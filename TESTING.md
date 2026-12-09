@@ -15,12 +15,12 @@ don't prove the game calls behave as expected: that's what the in-game cases are
 ## Setup
 
 - Deploy with [pz-tools](https://github.com/Fungusfriend/pz-tools)'
-  [`Deploy-PzMods.ps1`](https://github.com/Fungusfriend/pz-tools/blob/main/Deploy-PzMods.ps1).
+  [`Deploy-PzMods.ps1`](https://github.com/Fungusfriend/pz-tools/blob/main/scripts/Deploy-PzMods.ps1).
 - Single player: `Deploy-PzMods.ps1 rp-item-manipulation`, enable the mod, new sandbox game.
-- Multiplayer: follow [`MP-TWO-CLIENTS.md`](https://github.com/Fungusfriend/pz-tools/blob/main/MP-TWO-CLIENTS.md).
+- Multiplayer: follow [`MP-TWO-CLIENTS.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/MP-TWO-CLIENTS.md).
   Deploy with `-NoSteam`, server `servertest.ini`: `Mods=RPItemManipulation`. **A** carves, **B** looks.
 - Sandbox values: restart the game after changing them (see
-  [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/PZ-NOTES.md): Apply Changes is unreliable).
+  [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
 - Spawn test items with the debug item list: `Base.BaseballBat`, `Base.KitchenKnife`, `Base.ButterKnife`,
   `Base.Screwdriver`, `Base.Toolbox`, `Base.Bag_Schoolbag`, an apple, a T-shirt, a book.
 - Debug logging: with `-debug`, `[RPItemManipulation] ...` lines appear in `console.txt` when a carving changes nothing
