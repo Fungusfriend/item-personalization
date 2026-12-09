@@ -9,15 +9,15 @@ superseded rather than editing it. "By" is "Fungusfriend" for Fungusfriend's own
 2026-12-08 were backfilled from a review of the work sessions; where the review gave no date, the range of possible
 dates is shown.
 
-A superseded entry gets a strikethrough on its heading and a `[!CAUTION]` alert under it saying when and by what it
-was superseded, with a link. Don't otherwise change the heading: GitHub builds the anchor from the heading text, so
-an emoji or added word would break links to the entry.
+A superseded entry gets a strikethrough on its heading and, as its first line, a **Status:** line saying when and by
+what it was superseded, with a link. Don't otherwise change the heading: GitHub builds the anchor from the heading
+text, so an emoji or added word would break links to the entry.
 
 ```markdown
 ### ~~Old decision~~
 
-> [!CAUTION]
-> **Superseded** 2026-12-08 by [New decision](#new-decision).
+- **Status:** ❌ Superseded 2026-12-08 by [New decision](#new-decision).
+- **Date:** ...
 ```
 
 ---
