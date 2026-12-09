@@ -1,0 +1,25 @@
+# Copyright (C) 2026 Fungusfriend
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+<#
+.SYNOPSIS
+  Runs the offline Lua tests with LuaJIT. They stub the game API, so they check logic only:
+  in-game behaviour still needs TESTING.md.
+#>
+[CmdletBinding()]
+param(
+    [string]$LuaJit
+)
+$ErrorActionPreference = 'Stop'
+
+if (-not $LuaJit) {
+    $cmd = Get-Command luajit -ErrorAction SilentlyContinue
+    if ($cmd) { $LuaJit = $cmd.Source }
+    else { $LuaJit = Join-Path $env:LOCALAPPDATA 'Programs\LuaJIT\bin\luajit.exe' }
+}
+if (-not (Test-Path -LiteralPath $LuaJit)) { throw "LuaJIT not found. Pass -LuaJit <path>." }
+
+$repo = Split-Path -Parent $PSScriptRoot
+$luaRoot = Join-Path $repo 'Contents\mods\RPItemManipulation\42\media\lua'
+& $LuaJit (Join-Path $PSScriptRoot 'test_rp_item_manipulation.lua') ($luaRoot -replace '\\', '/')
+exit $LASTEXITCODE

@@ -1,0 +1,4 @@
+name=RP Item Manipulation
+id=RPItemManipulation
+description=Rename any item, and carve images or text onto hard goods with a knife, awl, screwdriver or chisel. Carvings show in the item's tooltip for everyone. For roleplay.
+versionMin=42.0.0

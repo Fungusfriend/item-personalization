@@ -1,0 +1,64 @@
+-- Copyright (C) 2026 Fungusfriend
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+--[[
+    RP Item Manipulation: carvings in the item tooltip.
+
+    The item tooltip is drawn in Java (InventoryItem.DoTooltipEmbedded) and has no Lua hook. Its one
+    free-text slot is mod data "Tooltip" (InventoryItem.setTooltip), but that replaces the item's own
+    script tooltip and holds a single line, so it isn't used. Instead, after vanilla's
+    ISToolTipInv.render, a matching box is drawn joined to the bottom of the tooltip (or the top, if
+    there is no room below) with one line per carving.
+
+    Every client draws this from the item's mod data, so other players see carvings on items they
+    hover (on the floor, in containers, while trading) as long as the item's data reached them.
+]]
+
+require "ISUI/ISToolTipInv"
+require "RPItemManipulation/Core"
+
+local RPIM = RPItemManipulation
+
+local PAD_X, PAD_Y = 5, 4
+local COLOR_TEXT = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
+local COLOR_SCRATCHED = { r = 0.6, g = 0.6, b = 0.6, a = 1 }
+
+local vanillaRender = ISToolTipInv.render
+
+function ISToolTipInv:render()
+    vanillaRender(self)
+
+    -- Vanilla draws nothing while a context menu is open; follow it.
+    if ISContextMenu.instance and ISContextMenu.instance.visibleCheck then return end
+    local item = self.item
+    if not item then return end
+    local lines = RPIM.tooltipLines(item)
+    if #lines == 0 then return end
+
+    local font = UIFont.Small
+    local tm = getTextManager()
+    local lineH = tm:getFontHeight(font)
+    local w = self.width
+    for _, line in ipairs(lines) do
+        w = math.max(w, tm:MeasureStringX(font, line.text) + PAD_X * 2)
+    end
+    local h = #lines * lineH + PAD_Y * 2
+
+    -- Join below the tooltip, overlapping its bottom border; above it if the screen ends first.
+    local core = getCore()
+    local y = self.height - 1
+    if self:getAbsoluteY() + y + h > core:getScreenHeight() then
+        y = -h + 1
+    end
+    local x = 0
+    local overflow = self:getAbsoluteX() + w - core:getScreenWidth()
+    if overflow > 0 then x = -overflow end
+
+    local bg, border = self.backgroundColor, self.borderColor
+    self:drawRect(x, y, w, h, bg.a, bg.r, bg.g, bg.b)
+    self:drawRectBorder(x, y, w, h, border.a, border.r, border.g, border.b)
+    for i, line in ipairs(lines) do
+        local c = line.scratched and COLOR_SCRATCHED or COLOR_TEXT
+        self:drawText(line.text, x + PAD_X, y + PAD_Y + (i - 1) * lineH, c.r, c.g, c.b, c.a, font)
+    end
+end

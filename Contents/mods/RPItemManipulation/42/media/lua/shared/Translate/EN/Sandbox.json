@@ -1,0 +1,17 @@
+{
+    "Sandbox_RPItemManipulation": "RP Item Manipulation",
+    "Sandbox_RPItemManipulation_EnableRename": "Allow renaming items",
+    "Sandbox_RPItemManipulation_EnableRename_tooltip": "Adds Rename to the Personalize menu for every item.",
+    "Sandbox_RPItemManipulation_EnableCarving": "Allow carving",
+    "Sandbox_RPItemManipulation_EnableCarving_tooltip": "Lets players carve images or text onto hard goods with a knife, awl, screwdriver or chisel, and scratch carvings out.",
+    "Sandbox_RPItemManipulation_MaxCarvings": "Carvings per item",
+    "Sandbox_RPItemManipulation_MaxCarvings_tooltip": "How many carvings one item can hold. A scratched-out carving still takes its slot.",
+    "Sandbox_RPItemManipulation_MaxEngravingLength": "Carving length (characters)",
+    "Sandbox_RPItemManipulation_MaxEngravingLength_tooltip": "The longest image description or text a player can carve.",
+    "Sandbox_RPItemManipulation_MaxNameLength": "Item name length (characters)",
+    "Sandbox_RPItemManipulation_MaxNameLength_tooltip": "The longest name a player can give an item. Vanilla's own Rename allows 28.",
+    "Sandbox_RPItemManipulation_CarvingXp": "Carving XP per carving",
+    "Sandbox_RPItemManipulation_CarvingXp_tooltip": "Carving skill XP for each finished carving. Scratching one out gives none. 0 turns it off.",
+    "Sandbox_RPItemManipulation_ConditionLossChance": "Condition loss chance (%)",
+    "Sandbox_RPItemManipulation_ConditionLossChance_tooltip": "Chance that the carved item, and separately the tool, loses 1 condition per carving. Each Carving and Maintenance level takes 5% of this off (both at 10: no loss). A dull knife doubles it."
+}

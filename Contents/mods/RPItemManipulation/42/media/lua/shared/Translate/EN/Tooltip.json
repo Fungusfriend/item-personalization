@@ -1,0 +1,9 @@
+{
+    "Tooltip_RPIM_EngravedWith": "Engraved with %1",
+    "Tooltip_RPIM_Engraving": "Engraving: %1",
+    "Tooltip_RPIM_ScratchedOut": "A scratched-out engraving.",
+    "Tooltip_RPIM_NeedTool": "Needs a knife, awl, screwdriver or chisel.",
+    "Tooltip_RPIM_UsingTool": "Using: %1",
+    "Tooltip_RPIM_DullTool": "A dull blade is slower and wears things down faster.",
+    "Tooltip_RPIM_NoRoom": "No room for more carvings (%1 at most)."
+}

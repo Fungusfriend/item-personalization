@@ -1,0 +1,60 @@
+VERSION = 1,
+
+option RPItemManipulation.EnableRename = {
+	type = boolean,
+	default = true,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_EnableRename,
+}
+
+option RPItemManipulation.EnableCarving = {
+	type = boolean,
+	default = true,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_EnableCarving,
+}
+
+option RPItemManipulation.MaxCarvings = {
+	type = integer,
+	default = 3,
+	min = 1,
+	max = 10,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_MaxCarvings,
+}
+
+option RPItemManipulation.MaxEngravingLength = {
+	type = integer,
+	default = 60,
+	min = 10,
+	max = 200,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_MaxEngravingLength,
+}
+
+option RPItemManipulation.MaxNameLength = {
+	type = integer,
+	default = 32,
+	min = 8,
+	max = 100,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_MaxNameLength,
+}
+
+option RPItemManipulation.CarvingXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_CarvingXp,
+}
+
+option RPItemManipulation.ConditionLossChance = {
+	type = integer,
+	default = 20,
+	min = 0,
+	max = 100,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_ConditionLossChance,
+}
