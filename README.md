@@ -7,9 +7,9 @@ and paintings: images or text that show in the item tooltip for every player.
 Etched with a stylized image of an orchid.
 Etching: Bitch Stick
 Embroidered with a red rose.
-Embroidery: Property of Bob
+Embroidery: Property of Carl
 Painted with a skull and crossbones.     (in the paint's color)
-Painted: KEEP OUT
+Painted: MINDY EATS BUGS
 ```
 
 ## What it adds
