@@ -8,21 +8,25 @@
     how long it takes and what it costs lives here, so the server checks the same rules the client
     used to build the menu.
 
-    Data: carvings are a list in the item's mod data, under DATA_KEY:
+    Data: carvings and embroideries ("marks") share one list in the item's mod data, under DATA_KEY:
         { { kind = "image", text = "a stylized image of an orchid" },
           { kind = "text",  text = "Bitch Stick" },
-          { kind = "scratched" } }
-    The prefix ("Engraved with ", "Engraving: ") is added when the tooltip is drawn, so it follows the
-    viewer's language. Mod data is saved with the item and travels with it between containers and
+          { kind = "scratched" },
+          { method = "embroider", kind = "text", text = "Property of Bob" } }
+    An entry without a method is a carving (the format before embroidery existed). An item takes
+    either carvings (hard goods) or embroidery (clothing and soft goods), never both, so the limit
+    (PersonalizationSlots) counts whichever it has.
+    The prefix ("Engraved with ", "Engraving: ", "Embroidered with ", "Embroidery: ") is added when
+    the tooltip is drawn, so it follows the viewer's language. Mod data is saved with the item and travels with it between containers and
     players. Renames use vanilla's own name field (setName + setCustomName).
 
     Sync (Build 42 multiplayer): syncItemModData() only sends from the server, and a client's
     item:syncItemFields() is how vanilla's own Rename reaches the server (it carries name, custom name
     flag, condition and mod data). So:
       * Rename runs on the client and calls item:syncItemFields(), as vanilla's Rename does.
-      * Carving runs in RPItemManipulationCarveAction:complete(), which the server runs in
-        multiplayer (and the client in single player), then calls item:syncItemFields() to send the
-        result to the owner.
+      * Carving runs in RPItemManipulationCarveAction:complete(), and embroidery in
+        RPItemManipulationEmbroiderAction:complete(). The server runs those in multiplayer (the
+        client in single player), then calls item:syncItemFields() to send the result to the owner.
 ]]
 
 RPItemManipulation = RPItemManipulation or {}
@@ -33,17 +37,23 @@ RPIM.DATA_KEY = "RPIM_Carvings"
 RPIM.KIND_IMAGE = "image"
 RPIM.KIND_TEXT = "text"
 RPIM.KIND_SCRATCHED = "scratched"
--- Action kinds: carve an image, carve text, or scratch one out.
+-- Action kinds: add an image or text (the KIND_ values), scratch out a carving, unpick an embroidery.
 RPIM.ACTION_SCRATCH = "scratch"
+RPIM.ACTION_UNPICK = "unpick"
+
+RPIM.METHOD_CARVE = "carve"
+RPIM.METHOD_EMBROIDER = "embroider"
 
 -- Sandbox defaults, used when SandboxVars has no value (e.g. an old save before the mod was added).
 RPIM.DEFAULTS = {
     EnableRename = true,
     EnableCarving = true,
-    MaxCarvings = 3,
-    MaxEngravingLength = 60,
+    EnableEmbroidery = true,
+    PersonalizationSlots = 3,
+    PersonalizationLength = 60,
     MaxNameLength = 32,
     CarvingXp = 5,
+    EmbroideryXp = 3,
     ConditionLossChance = 20,
 }
 
@@ -102,8 +112,85 @@ function RPIM.findTool(inventory, carvedItem)
     return best
 end
 
+-- Best sewing needle in the inventory (nested bags included), or nil.
+function RPIM.findNeedle(inventory)
+    local tag = ItemTag and ItemTag.SEWING_NEEDLE
+    if not tag then return nil end
+    return inventory:getFirstTagEvalRecurse(tag, function(i) return not i:isBroken() end)
+end
+
+function RPIM.isNeedle(item)
+    return item ~= nil and not item:isBroken() and hasAnyTag(item, { "SEWING_NEEDLE" })
+end
+
+-- Anything that can pick or cut stitches out. In order of preference: the first found is used.
+RPIM.UNPICK_TOOL_TAGS = { "SEWING_NEEDLE", "SCISSORS", "RAZOR", "SHARP_KNIFE", "AWL" }
+
+function RPIM.isUnpickTool(item)
+    return item ~= nil and not item:isBroken() and hasAnyTag(item, RPIM.UNPICK_TOOL_TAGS)
+end
+
+-- Tool to unpick embroidery with, never the embroidered item itself, or nil.
+function RPIM.findUnpickTool(inventory, item)
+    local skipId = item and item:getID()
+    for _, name in ipairs(RPIM.UNPICK_TOOL_TAGS) do
+        local tag = ItemTag and ItemTag[name]
+        if tag then
+            local found = inventory:getFirstTagEvalRecurse(tag, function(i)
+                return i:getID() ~= skipId and not i:isBroken()
+            end)
+            if found then return found end
+        end
+    end
+    return nil
+end
+
+function RPIM.isUsableThread(item)
+    local tag = ItemTag and ItemTag.THREAD
+    return item ~= nil and tag ~= nil and item:hasTag(tag) and item:getCurrentUses() > 0
+end
+
+-- A thread item with at least one use left, or nil. Each embroidery uses one.
+function RPIM.findThread(inventory)
+    local tag = ItemTag and ItemTag.THREAD
+    if not tag then return nil end
+    return inventory:getFirstTagEvalRecurse(tag, function(i) return i:getCurrentUses() > 0 end)
+end
+
+-- Which items take embroidery -----------------------------------------------------------------------
+-- Every clothing item (even hard hats have a fabric strap), anything with a vanilla FabricType (the
+-- same test vanilla uses for patching: rags, aprons, ...), bags, and the soft goods below.
+RPIM.SOFT_CATEGORIES = { Bag = true, Teddy = true }
+RPIM.SOFT_TYPES = {
+    ["Base.Sheet"] = true, ["Base.SheetRope"] = true, ["Base.BathTowel"] = true, ["Base.BathTowelWet"] = true,
+    ["Base.Pillow"] = true, ["Base.Pillow_Crafted"] = true, ["Base.Pillow_Happyface"] = true,
+    ["Base.Pillow_Heart"] = true, ["Base.Pillow_Star"] = true, ["Base.Doll"] = true,
+    -- Plush toys (their display categories are animal names that also hold keyrings and specimens).
+    ["Base.Spiffo"] = true, ["Base.SpiffoBig"] = true, ["Base.BorisBadger"] = true,
+    ["Base.FluffyfootBunny"] = true, ["Base.FreddyFox"] = true, ["Base.FurbertSquirrel"] = true,
+    ["Base.JacquesBeaver"] = true, ["Base.MoleyMole"] = true, ["Base.PancakeHedgehog"] = true,
+    ["Base.PanchoDog"] = true, ["Base.Plushabug"] = true, ["Base.TrashGoblin"] = true,
+}
+-- Lua patterns on the full type, for families of items: sleeping bags (packed and unpacked) and curtains.
+RPIM.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }
+
+function RPIM.isEmbroiderable(item)
+    if not item then return false end
+    if instanceof(item, "Clothing") then return true end
+    local fabric = item:getFabricType()
+    if fabric and fabric ~= "" then return true end
+    if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return true end
+    if RPIM.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
+    local fullType = item:getFullType()
+    if RPIM.SOFT_TYPES[fullType] then return true end
+    for _, pattern in ipairs(RPIM.SOFT_TYPE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
 -- Which items take a carving ------------------------------------------------------------------------
--- "Hard goods": not food, clothing, paper, wearable bags, animals or body parts.
+-- "Hard goods": not food, clothing or other soft goods, paper, animals or body parts.
 RPIM.EXCLUDED_CLASSES = { "Food", "Clothing", "Literature", "MapItem", "AnimalInventoryItem" }
 RPIM.EXCLUDED_CATEGORIES = {
     Food = true, Clothing = true, Literature = true, SkillBook = true, Cartography = true,
@@ -118,8 +205,9 @@ function RPIM.isCarvable(item)
         if instanceof(item, cls) then return false end
     end
     if RPIM.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] then return false end
-    -- Wearable bags (backpacks, purses) are fabric; toolboxes, crates and cases aren't wearable.
-    if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return false end
+    -- Soft goods take embroidery instead (wearable bags, rags, plushies, ...). Toolboxes, crates and
+    -- cases aren't wearable, so they stay carvable.
+    if RPIM.isEmbroiderable(item) then return false end
     return true
 end
 
@@ -145,14 +233,28 @@ local function storeCarvings(item, list)
 end
 
 function RPIM.hasRoom(item)
-    return #RPIM.getCarvings(item) < RPIM.option("MaxCarvings")
+    return #RPIM.getCarvings(item) < RPIM.option("PersonalizationSlots")
+end
+
+-- How a mark was made. Entries from before embroidery existed have no method: they are carvings.
+function RPIM.methodOf(c)
+    return c.method or RPIM.METHOD_CARVE
 end
 
 -- Indexes of carvings that can still be scratched out.
 function RPIM.scratchable(item)
     local out = {}
     for i, c in ipairs(RPIM.getCarvings(item)) do
-        if c.kind ~= RPIM.KIND_SCRATCHED then out[#out + 1] = i end
+        if RPIM.methodOf(c) == RPIM.METHOD_CARVE and c.kind ~= RPIM.KIND_SCRATCHED then out[#out + 1] = i end
+    end
+    return out
+end
+
+-- Indexes of embroideries that can be unpicked.
+function RPIM.unpickable(item)
+    local out = {}
+    for i, c in ipairs(RPIM.getCarvings(item)) do
+        if RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER then out[#out + 1] = i end
     end
     return out
 end
@@ -176,14 +278,15 @@ local function endsSentence(s)
     return s:match("[%.!%?]$") ~= nil
 end
 
--- Tooltip line for one carving.
+-- Tooltip line for one carving or embroidery.
 function RPIM.formatCarving(c)
+    local embroidered = RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER
     if c.kind == RPIM.KIND_IMAGE then
         local t = tostring(c.text or "")
         if not endsSentence(t) then t = t .. "." end
-        return getText("Tooltip_RPIM_EngravedWith", t)
+        return getText(embroidered and "Tooltip_RPIM_EmbroideredWith" or "Tooltip_RPIM_EngravedWith", t)
     elseif c.kind == RPIM.KIND_TEXT then
-        return getText("Tooltip_RPIM_Engraving", tostring(c.text or ""))
+        return getText(embroidered and "Tooltip_RPIM_Embroidery" or "Tooltip_RPIM_Engraving", tostring(c.text or ""))
     end
     return getText("Tooltip_RPIM_ScratchedOut")
 end
@@ -191,7 +294,8 @@ end
 function RPIM.tooltipLines(item)
     local lines = {}
     for _, c in ipairs(RPIM.getCarvings(item)) do
-        lines[#lines + 1] = { text = RPIM.formatCarving(c), scratched = c.kind == RPIM.KIND_SCRATCHED }
+        lines[#lines + 1] = { text = RPIM.formatCarving(c), scratched = c.kind == RPIM.KIND_SCRATCHED,
+                              embroidered = RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER }
     end
     return lines
 end
@@ -221,6 +325,18 @@ function RPIM.duration(kind, textLength, carvingLevel, dull)
     return math.floor(t)
 end
 
+-- Embroidery length in ticks: 150 + 5 per character (vanilla's patch is 150), unpicking 80. Each
+-- Tailoring level is 4% faster (vanilla's patch takes 6 ticks off per level, about the same).
+function RPIM.embroideryDuration(kind, textLength, tailoringLevel)
+    local t
+    if kind == RPIM.ACTION_UNPICK then
+        t = 80
+    else
+        t = 150 + 5 * (textLength or 0)
+    end
+    return math.floor(t * (1 - 0.04 * (tailoringLevel or 0)))
+end
+
 -- Changes (authoritative side) ----------------------------------------------------------------------
 function RPIM.canCarve(item)
     return RPIM.option("EnableCarving") and RPIM.isCarvable(item) and RPIM.hasRoom(item)
@@ -229,17 +345,67 @@ end
 function RPIM.canScratch(item, index)
     if not RPIM.option("EnableCarving") then return false end
     local c = RPIM.getCarvings(item)[index]
-    return c ~= nil and c.kind ~= RPIM.KIND_SCRATCHED
+    return c ~= nil and RPIM.methodOf(c) == RPIM.METHOD_CARVE and c.kind ~= RPIM.KIND_SCRATCHED
+end
+
+function RPIM.canEmbroider(item)
+    return RPIM.option("EnableEmbroidery") and RPIM.isEmbroiderable(item) and RPIM.hasRoom(item)
+end
+
+function RPIM.canUnpick(item, index)
+    if not RPIM.option("EnableEmbroidery") then return false end
+    local c = RPIM.getCarvings(item)[index]
+    return c ~= nil and RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER
+end
+
+local function addMark(item, method, kind, text)
+    if kind ~= RPIM.KIND_IMAGE and kind ~= RPIM.KIND_TEXT then return false end
+    text = RPIM.cleanText(text, RPIM.option("PersonalizationLength"))
+    if not text then return false end
+    local list = RPIM.getCarvings(item)
+    -- Carvings keep the original entry format (no method field).
+    list[#list + 1] = { method = method ~= RPIM.METHOD_CARVE and method or nil, kind = kind, text = text }
+    storeCarvings(item, list)
+    return true
 end
 
 -- Adds a carving. Returns true if it was added.
 function RPIM.addCarving(item, kind, text)
-    if kind ~= RPIM.KIND_IMAGE and kind ~= RPIM.KIND_TEXT then return false end
     if not RPIM.canCarve(item) then return false end
-    text = RPIM.cleanText(text, RPIM.option("MaxEngravingLength"))
-    if not text then return false end
+    return addMark(item, RPIM.METHOD_CARVE, kind, text)
+end
+
+-- Adds an embroidery. Returns true if it was added.
+function RPIM.addEmbroidery(item, kind, text)
+    if not RPIM.canEmbroider(item) then return false end
+    return addMark(item, RPIM.METHOD_EMBROIDER, kind, text)
+end
+
+-- Index of the embroidery to unpick: index itself if its text is expectText (or expectText is
+-- empty), else the first embroidery with that text. Unpicking shifts later entries up, so a second
+-- unpick queued from an older menu would otherwise hit the wrong line. nil if none matches.
+function RPIM.findUnpickIndex(item, index, expectText)
     local list = RPIM.getCarvings(item)
-    list[#list + 1] = { kind = kind, text = text }
+    local function matches(i)
+        local c = list[i]
+        return c ~= nil and RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER
+            and (expectText == nil or expectText == "" or c.text == expectText)
+    end
+    if matches(index) then return index end
+    if expectText == nil or expectText == "" then return nil end
+    for i = 1, #list do
+        if matches(i) then return i end
+    end
+    return nil
+end
+
+-- Pulls an embroidery's thread out: the entry is removed and its slot freed. Returns true if removed.
+function RPIM.unpick(item, index, expectText)
+    if not RPIM.option("EnableEmbroidery") then return false end
+    index = RPIM.findUnpickIndex(item, index, expectText)
+    if not index then return false end
+    local list = RPIM.getCarvings(item)
+    table.remove(list, index)
     storeCarvings(item, list)
     return true
 end

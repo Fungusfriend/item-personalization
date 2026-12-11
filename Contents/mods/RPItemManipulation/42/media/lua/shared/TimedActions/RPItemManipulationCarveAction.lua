@@ -7,8 +7,8 @@
     Shared, so a multiplayer server rebuilds the same action: Build 42 sends the action's Type and
     the values of its fields named like the parameters of new() (NetTimedAction.set), then calls
     RPItemManipulationCarveAction.new with them on the server. So every new() parameter must be
-    stored under the same name, and none may be nil (a missing value would shift the rest), which
-    is why text and index always have a value.
+    stored under the same name. A nil field is sent as a null marker and arrives as nil
+    (PZNetKahluaTableImpl type 27); text and index still default to "" and 0 to keep the checks simple.
 
     complete() runs on the server in multiplayer and on the client in single player. It re-checks
     the rules, changes the item, grants XP, rolls condition loss, and syncs.

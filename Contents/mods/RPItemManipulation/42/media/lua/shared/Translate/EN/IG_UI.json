@@ -2,5 +2,10 @@
     "IGUI_RPIM_RenameTitle": "Rename item",
     "IGUI_RPIM_CarveImageTitle": "Describe the image: Engraved with ...",
     "IGUI_RPIM_CarveTextTitle": "Text to carve: Engraving: ...",
-    "IGUI_RPIM_NoTool": "I need something sharp to carve with."
+    "IGUI_RPIM_NoTool": "I need something sharp to carve with.",
+    "IGUI_RPIM_EmbroiderImageTitle": "Describe the image: Embroidered with ...",
+    "IGUI_RPIM_EmbroiderTextTitle": "Text to embroider: Embroidery: ...",
+    "IGUI_RPIM_NoNeedle": "I need a sewing needle.",
+    "IGUI_RPIM_NoThread": "I need some thread.",
+    "IGUI_RPIM_NoUnpickTool": "I need something to pick the stitches out with."
 }

@@ -6,5 +6,10 @@
     "ContextMenu_RPIM_CarveText": "Carve Text...",
     "ContextMenu_RPIM_ScratchOut": "Scratch Out",
     "ContextMenu_RPIM_Carving": "Carving",
-    "ContextMenu_RPIM_ScratchingOut": "Scratching out"
+    "ContextMenu_RPIM_ScratchingOut": "Scratching out",
+    "ContextMenu_RPIM_EmbroiderImage": "Embroider Image...",
+    "ContextMenu_RPIM_EmbroiderText": "Embroider Text...",
+    "ContextMenu_RPIM_Unpick": "Unpick",
+    "ContextMenu_RPIM_Embroidering": "Embroidering",
+    "ContextMenu_RPIM_Unpicking": "Unpicking"
 }

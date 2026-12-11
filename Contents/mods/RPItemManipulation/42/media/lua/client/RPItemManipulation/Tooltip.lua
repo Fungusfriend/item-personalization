@@ -22,6 +22,7 @@ local RPIM = RPItemManipulation
 local PAD_X, PAD_Y = 5, 4
 local COLOR_TEXT = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
 local COLOR_SCRATCHED = { r = 0.6, g = 0.6, b = 0.6, a = 1 }
+local COLOR_EMBROIDERED = { r = 0.72, g = 0.84, b = 0.95, a = 1 }
 
 local vanillaRender = ISToolTipInv.render
 
@@ -58,7 +59,7 @@ function ISToolTipInv:render()
     self:drawRect(x, y, w, h, bg.a, bg.r, bg.g, bg.b)
     self:drawRectBorder(x, y, w, h, border.a, border.r, border.g, border.b)
     for i, line in ipairs(lines) do
-        local c = line.scratched and COLOR_SCRATCHED or COLOR_TEXT
+        local c = (line.scratched and COLOR_SCRATCHED) or (line.embroidered and COLOR_EMBROIDERED) or COLOR_TEXT
         self:drawText(line.text, x + PAD_X, y + PAD_Y + (i - 1) * lineH, c.r, c.g, c.b, c.a, font)
     end
 end
