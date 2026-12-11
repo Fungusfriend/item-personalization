@@ -1,5 +1,8 @@
 # Item Personalization
 
+> [!CAUTION]
+> Work in progress: this mod has not been fully tested yet. Expect bugs.
+
 Project Zomboid (Build 42) mod for roleplay. Players can rename any item and personalize it with etchings, scorings,
 embroidery and paintings: images or text that show in the item tooltip for every player.
 
