@@ -1,4 +1,4 @@
 name=RP Item Manipulation
 id=RPItemManipulation
-description=Rename any item, and carve images or text onto hard goods with a knife, awl, screwdriver or chisel. Carvings show in the item's tooltip for everyone. For roleplay.
+description=Rename any item, carve images or text onto hard goods with a knife, awl, screwdriver or chisel, and embroider them onto clothing and soft goods with a needle and thread. Shown in the item's tooltip for everyone. For roleplay. Server and client.
 versionMin=42.0.0

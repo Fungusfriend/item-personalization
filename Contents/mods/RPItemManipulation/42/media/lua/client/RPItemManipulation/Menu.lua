@@ -10,6 +10,9 @@
       Carve Image...          "Engraved with <description>."  (hard goods only, needs a carving tool)
       Carve Text...           "Engraving: <text>"
       Scratch Out >           one entry per carving still readable
+      Embroider Image...      "Embroidered with <description>."  (clothing and soft goods, needle + thread)
+      Embroider Text...       "Embroidery: <text>"
+      Unpick >                one entry per embroidery; removes it (needle, scissors, razor, knife or awl)
 
     The item (and tool) are moved to the main inventory first, as vanilla does for its actions:
     the timed action and a client-side syncItemFields both need them there.
@@ -19,6 +22,7 @@ require "ISUI/ISInventoryPaneContextMenu"
 require "ISUI/ISTextBox"
 require "RPItemManipulation/Core"
 require "TimedActions/RPItemManipulationCarveAction"
+require "TimedActions/RPItemManipulationEmbroiderAction"
 
 local RPIM = RPItemManipulation
 RPIM.Menu = RPIM.Menu or {}
@@ -130,7 +134,7 @@ end
 function Menu.onCarveClick(_, button, playerObj, item, kind)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
-        local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("MaxEngravingLength"))
+        local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("PersonalizationLength"))
         if text then queueCarve(playerObj, item, kind, text, 0) end
     end
     restoreInventoryFocus(playerNum)
@@ -138,7 +142,7 @@ end
 
 function Menu.onCarve(item, playerNum, kind)
     local title = kind == RPIM.KIND_IMAGE and getText("IGUI_RPIM_CarveImageTitle") or getText("IGUI_RPIM_CarveTextTitle")
-    openTextBox(playerNum, title, "", RPIM.option("MaxEngravingLength"), Menu.onCarveClick, item, kind)
+    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onCarveClick, item, kind)
 end
 
 function Menu.onScratch(item, playerNum, index)
@@ -148,7 +152,7 @@ end
 -- Builds the carve options' shared state: disabled with a tooltip when there is no tool or no room.
 local function carveBlocker(playerObj, item)
     if not RPIM.hasRoom(item) then
-        return getText("Tooltip_RPIM_NoRoom", RPIM.option("MaxCarvings"))
+        return getText("Tooltip_RPIM_NoRoom", RPIM.option("PersonalizationSlots"))
     end
     if not RPIM.findTool(playerObj:getInventory(), item) then
         return getText("Tooltip_RPIM_NeedTool")
@@ -166,9 +170,101 @@ local function toolTooltip(playerObj, item)
     return text
 end
 
+-- Embroidery ------------------------------------------------------------------------------------------
+local function queueEmbroider(playerObj, item, kind, text, index)
+    local inv = playerObj:getInventory()
+    local unpicking = kind == RPIM.ACTION_UNPICK
+    local tool
+    if unpicking then tool = RPIM.findUnpickTool(inv, item) else tool = RPIM.findNeedle(inv) end
+    if not tool then
+        HaloTextHelper.addBadText(playerObj, getText(unpicking and "IGUI_RPIM_NoUnpickTool" or "IGUI_RPIM_NoNeedle"))
+        return
+    end
+    local thread
+    if not unpicking then
+        thread = RPIM.findThread(inv)
+        if not thread then
+            HaloTextHelper.addBadText(playerObj, getText("IGUI_RPIM_NoThread"))
+            return
+        end
+        ISInventoryPaneContextMenu.transferIfNeeded(playerObj, thread)
+    end
+    ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
+    ISInventoryPaneContextMenu.transferIfNeeded(playerObj, tool)
+    ISTimedActionQueue.add(RPItemManipulationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
+        index or 0, thread))
+end
+
+function Menu.onEmbroiderClick(_, button, playerObj, item, kind)
+    local playerNum = playerObj:getPlayerNum()
+    if button.internal == "OK" then
+        local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("PersonalizationLength"))
+        if text then queueEmbroider(playerObj, item, kind, text, 0) end
+    end
+    restoreInventoryFocus(playerNum)
+end
+
+function Menu.onEmbroider(item, playerNum, kind)
+    local title = kind == RPIM.KIND_IMAGE and getText("IGUI_RPIM_EmbroiderImageTitle")
+        or getText("IGUI_RPIM_EmbroiderTextTitle")
+    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onEmbroiderClick, item, kind)
+end
+
+function Menu.onUnpick(item, playerNum, index, text)
+    queueEmbroider(getSpecificPlayer(playerNum), item, RPIM.ACTION_UNPICK, text, index)
+end
+
+-- Why embroidering (unpicking = false) or unpicking (true) is blocked, or nil.
+local function embroideryBlocker(playerObj, item, unpicking)
+    if playerObj:isEquippedClothing(item) then return getText("Tooltip_RPIM_TakeOffFirst") end
+    local inv = playerObj:getInventory()
+    if unpicking then
+        if not RPIM.findUnpickTool(inv, item) then return getText("Tooltip_RPIM_NeedUnpickTool") end
+        return nil
+    end
+    if not RPIM.findNeedle(inv) then return getText("Tooltip_RPIM_NeedNeedle") end
+    if not RPIM.findThread(inv) then return getText("Tooltip_RPIM_NeedThread") end
+    return nil
+end
+
+local function addEmbroideryOptions(sub, playerObj, playerNum, item)
+    local blocker
+    if not RPIM.hasRoom(item) then
+        blocker = getText("Tooltip_RPIM_NoRoom", RPIM.option("PersonalizationSlots"))
+    else
+        blocker = embroideryBlocker(playerObj, item, false)
+    end
+    local hint = blocker or getText("Tooltip_RPIM_UsesThread")
+    local optImage = sub:addOption(getText("ContextMenu_RPIM_EmbroiderImage"), item, Menu.onEmbroider, playerNum,
+        RPIM.KIND_IMAGE)
+    local optText = sub:addOption(getText("ContextMenu_RPIM_EmbroiderText"), item, Menu.onEmbroider, playerNum,
+        RPIM.KIND_TEXT)
+    for _, opt in ipairs({ optImage, optText }) do
+        opt.notAvailable = blocker ~= nil
+        addTooltip(opt, hint)
+    end
+
+    local indexes = RPIM.unpickable(item)
+    if #indexes == 0 then return end
+    local unpickOpt = sub:addOption(getText("ContextMenu_RPIM_Unpick"))
+    local unpickMenu = ISContextMenu:getNew(sub)
+    sub:addSubMenu(unpickOpt, unpickMenu)
+    local marks = RPIM.getCarvings(item)
+    local unpickBlocker = embroideryBlocker(playerObj, item, true)
+    local unpickTool = RPIM.findUnpickTool(playerObj:getInventory(), item)
+    local unpickHint = unpickBlocker or getText("Tooltip_RPIM_UsingTool", unpickTool:getDisplayName())
+    for _, i in ipairs(indexes) do
+        local o = unpickMenu:addOption(shorten(RPIM.formatCarving(marks[i]), MENU_LABEL_MAX), item, Menu.onUnpick,
+            playerNum, i, marks[i].text)
+        o.notAvailable = unpickBlocker ~= nil
+        addTooltip(o, unpickHint)
+    end
+end
+
 function Menu.fill(playerNum, context, items)
-    local renameOn, carveOn = RPIM.option("EnableRename"), RPIM.option("EnableCarving")
-    if not renameOn and not carveOn then return end
+    local renameOn, carveOn, embroiderOn = RPIM.option("EnableRename"), RPIM.option("EnableCarving"),
+        RPIM.option("EnableEmbroidery")
+    if not renameOn and not carveOn and not embroiderOn then return end
 
     local item = ISInventoryPane.getActualItems(items)[1]
     if not item then return end
@@ -176,7 +272,8 @@ function Menu.fill(playerNum, context, items)
     if not playerObj or playerObj:isDead() then return end
 
     local carvable = carveOn and RPIM.isCarvable(item)
-    if not renameOn and not carvable then return end
+    local embroiderable = embroiderOn and RPIM.isEmbroiderable(item)
+    if not renameOn and not carvable and not embroiderable then return end
 
     local parent = context:addOption(getText("ContextMenu_RPIM_Personalize"))
     local sub = ISContextMenu:getNew(context)
@@ -189,6 +286,10 @@ function Menu.fill(playerNum, context, items)
         end
     end
 
+    if embroiderable then
+        addEmbroideryOptions(sub, playerObj, playerNum, item)
+        return
+    end
     if not carvable then return end
 
     local blocker = carveBlocker(playerObj, item)

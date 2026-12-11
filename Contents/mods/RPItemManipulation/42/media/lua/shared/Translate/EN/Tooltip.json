@@ -5,5 +5,12 @@
     "Tooltip_RPIM_NeedTool": "Needs a knife, awl, screwdriver or chisel.",
     "Tooltip_RPIM_UsingTool": "Using: %1",
     "Tooltip_RPIM_DullTool": "A dull blade is slower and wears things down faster.",
-    "Tooltip_RPIM_NoRoom": "No room for more carvings (%1 at most)."
+    "Tooltip_RPIM_NoRoom": "No room for more (%1 at most).",
+    "Tooltip_RPIM_EmbroideredWith": "Embroidered with %1",
+    "Tooltip_RPIM_Embroidery": "Embroidery: %1",
+    "Tooltip_RPIM_NeedNeedle": "Needs a sewing needle.",
+    "Tooltip_RPIM_NeedThread": "Needs thread.",
+    "Tooltip_RPIM_NeedUnpickTool": "Needs a needle, scissors, a razor, a knife or an awl.",
+    "Tooltip_RPIM_UsesThread": "Uses 1 thread.",
+    "Tooltip_RPIM_TakeOffFirst": "Take it off first."
 }
