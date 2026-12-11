@@ -66,7 +66,8 @@ local function mkItem(opts)
                  tags = opts.tags or {}, cond = opts.cond or 10, condMax = opts.condMax or 10,
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
-                 usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color }
+                 usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
+                 dry = opts.dry, container = opts.container }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -92,6 +93,10 @@ local function mkItem(opts)
     function it:getColorRed() return self.color[1] end
     function it:getColorGreen() return self.color[2] end
     function it:getColorBlue() return self.color[3] end
+    function it:getContainer() return self.container end
+    function it:getWorldItem() return self.world end
+    function it:getItemWhenDry() return self.dry end
+    function it:getModule() return "Base" end
     return it
 end
 instanceof = function(o, cls)
@@ -244,10 +249,25 @@ local cases = {
     { "non-wearable bag (Bag category)", satchel, false, true },
     { "plush", plush, false, true },
     { "towel", towel, false, true },
+    { "dish cloth", mkItem({ category = "Household", fullType = "Base.DishCloth" }), false, true },
+    { "sandbag", mkItem({ category = "Material", fullType = "Base.Sandbag" }), false, true },
+    { "empty sack", mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.EmptySandbag" }),
+      false, true },
     { "sleeping bag (pattern)", mkItem({ category = "Camping", fullType = "Base.SleepingBag_Spiffo_Packed" }), false, true },
     { "curtain (pattern)", mkItem({ category = "Furniture", fullType = "Base.Mov_LongWhiteCurtain" }), false, true },
     { "dispenser not a curtain", mkItem({ category = "Furniture", fullType = "Base.Mov_TowelDispenser" }), true, false },
     { "empty FabricType ignored", mkItem({ fabric = "" }), true, false },
+    { "bunny ears (Ears category, hat, no fabric): soft only",
+      mkItem({ class = "Clothing", category = "Ears", loc = "base:hat", fullType = "Base.Hat_BunnyEarsBlack" }),
+      false, true },
+    { "bunny tail (Tail category): soft only",
+      mkItem({ class = "Clothing", category = "Tail", loc = "base:tail", fullType = "Base.BunnyTail" }), false, true },
+    { "bug keyring (Bug category)", mkItem({ class = "InventoryContainer", category = "Bug",
+      fullType = "Base.KeyRing_Bug" }), true, false },
+    { "bug plush (Bug category)", mkItem({ category = "Bug", fullType = "Base.Plushabug" }), false, true },
+    { "insect specimens (Bug category)", mkItem({ category = "Bug", fullType = "Base.Specimen_Beetles" }), true, false },
+    { "Eye of Cthulhu plush (Eye category)", mkItem({ category = "Eye", fullType = "Base.EyeOfCthulhu" }), false, true },
+    { "makeup (Appearance, debug-spawned)", mkItem({ category = "Appearance" }), false, false },
 }
 for _, c in ipairs(cases) do
     eq("etchable: " .. c[1], RPIM.isEtchable(c[2]), c[3])
@@ -754,7 +774,7 @@ SandboxVars.RPItemManipulation.ConditionLossChance = 100
 eq("score complete", sa:complete(), true)
 SandboxVars.RPItemManipulation.ConditionLossChance = nil
 eq("scored item never wears", unfiredPot.cond, potCond)
-eq("scoring tool can wear", clayTool.cond, toolCond - 1)
+eq("scoring tool never wears", clayTool.cond, toolCond)
 eq("score xp to Pottery", xpGiven[#xpGiven] and xpGiven[#xpGiven][1], "Pottery")
 eq("score xp amount", xpGiven[#xpGiven] and xpGiven[#xpGiven][2], 5)
 eq("scored pot synced", unfiredPot.synced > 0, true)
@@ -795,5 +815,71 @@ RPIM.addEtching(etchedKnife, "text", "Mine")
 eq("marked fired input ignored",
     RPIM.carryFiringMarks(list(etchedKnife), mkItem({ fullType = "Base.ClayBowl" }), 1), false)
 
+
+-- Items the game replaces ---------------------------------------------------------------------------
+eq("data key rides vanilla's condition copy", RPIM.DATA_KEY:sub(1, 10), "condition:")
+-- What InventoryItem.copyConditionModData does when an item is used up and replaced.
+local function vanillaReplace(old, new)
+    for k, v in pairs(old:getModData()) do
+        if type(k) == "string" and k:sub(1, 10) == "condition:" then new:getModData()[k] = v end
+    end
+end
+local paintCan = mkItem({ fullType = "Base.PaintRed", category = "Paint" })
+RPIM.addEtching(paintCan, "text", "Shed")
+local emptyCan = mkItem({ fullType = "Base.PaintbucketEmpty", category = "Paint" })
+vanillaReplace(paintCan, emptyCan)
+eq("empty can keeps etching", (RPIM.getMarks(emptyCan)[1] or {}).text, "Shed")
+RPIM.addEtching(emptyCan, "text", "Empty")
+eq("writing the new item leaves the old one", #RPIM.getMarks(paintCan), 1)
+eq("new item has both", #RPIM.getMarks(emptyCan), 2)
+
+eq("dry type", RPIM.dryType(mkItem({ dry = "Base.BathTowel" })), "Base.BathTowel")
+eq("dry type gets module", RPIM.dryType(mkItem({ dry = "DishCloth" })), "Base.DishCloth")
+eq("no dry type", RPIM.dryType(mkItem()), nil)
+
+local bag = {}
+local wetTowel = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
+RPIM.addEmbroidery(wetTowel, "text", "Bob")
+local oldTowel = mkItem({ fullType = "Base.BathTowel", container = bag })
+local cs = RPIM.newCarryState()
+local synced = RPIM.carryScan(cs, { wetTowel, oldTowel })
+eq("first scan syncs marked item", #synced == 1 and synced[1] == wetTowel, true)
+eq("second scan syncs nothing", #RPIM.carryScan(cs, { wetTowel, oldTowel }), 0)
+-- The towel dries: Java removes it and adds a new dry towel to the same container.
+wetTowel.container = nil
+local dryTowel = mkItem({ fullType = "Base.BathTowel", container = bag })
+synced = RPIM.carryScan(cs, { oldTowel, dryTowel })
+eq("dried towel gets markings", (RPIM.getMarks(dryTowel)[1] or {}).text, "Bob")
+eq("towel already there untouched", #RPIM.getMarks(oldTowel), 0)
+eq("dried towel synced", #synced == 1 and synced[1] == dryTowel, true)
+eq("dried towel not synced twice", #RPIM.carryScan(cs, { oldTowel, dryTowel }), 0)
+
+-- A wet towel that was moved, not dried, leaves no markings behind.
+local cloth = mkItem({ fullType = "Base.DishClothWet", dry = "Base.DishCloth", container = bag })
+RPIM.addEmbroidery(cloth, "text", "Kitchen")
+RPIM.carryScan(cs, { cloth })
+cloth.container = {}
+local strayCloth = mkItem({ fullType = "Base.DishCloth", container = bag })
+RPIM.carryScan(cs, { strayCloth })
+eq("moved wet cloth: no copy", #RPIM.getMarks(strayCloth), 0)
+cloth.container, cloth.world = nil, {}
+RPIM.carryScan(cs, { cloth })
+local floorCloth = mkItem({ fullType = "Base.DishCloth", container = bag })
+RPIM.carryScan(cs, { floorCloth })
+eq("dropped wet cloth: no copy", #RPIM.getMarks(floorCloth), 0)
+
+-- Two marked towels dry in the same scan: each new towel gets one set.
+local w1 = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
+local w2 = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
+RPIM.addEmbroidery(w1, "text", "One")
+RPIM.addEmbroidery(w2, "text", "Two")
+local cs2 = RPIM.newCarryState()
+RPIM.carryScan(cs2, { w1, w2 })
+w1.container, w2.container = nil, nil
+local d1 = mkItem({ fullType = "Base.BathTowel", container = bag })
+local d2 = mkItem({ fullType = "Base.BathTowel", container = bag })
+RPIM.carryScan(cs2, { d1, d2 })
+eq("two dried towels each marked", #RPIM.getMarks(d1) == 1 and #RPIM.getMarks(d2) == 1, true)
+eq("two dried towels different marks", RPIM.getMarks(d1)[1].text ~= RPIM.getMarks(d2)[1].text, true)
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

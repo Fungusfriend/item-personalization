@@ -305,3 +305,63 @@ text, so an emoji or added word would break links to the entry.
   needs hooks on dropping and a new way to show markings on world objects.
 - **Rejected:** Painting carried corpses anyway (markings lost on drop).
 - **By:** Claude, at Fungusfriend's request ("Add that if it's feasible")
+
+### Scoring wears nothing
+
+- **Date:** 2026-12-10
+- **Decision:** Scoring never costs condition: neither the scored item nor the tool.
+- **Reason:** Scoring only applies to soft material, so the tool shouldn't wear.
+- **Rejected:** The tool rolling the etching condition loss chance.
+- **By:** Fungusfriend
+
+### Markings survive items being used up
+
+- **Date:** 2026-12-10
+- **Decision:** Markings carry over when an item is used up and turns into another: towels and dish cloths turning wet,
+  and containers that empty (paint cans, buckets, crucibles, sacks). Crafting other than kiln firing still loses them.
+- **Reason:** Not recorded. Claude's estimate put this narrow version well below carrying markings through crafting,
+  where it's unclear which output should get which input's markings.
+- **Rejected:** Carrying markings through crafting as well; accepting the loss.
+- **By:** Fungusfriend, answering Claude's question
+
+### Carry markings with vanilla's condition copy
+
+- **Date:** 2026-12-10
+- **Decision:** The markings' mod data key starts with `condition:`, so vanilla's own copy (`copyConditionModData`) moves
+  them to the new item. That covers every used-up item, not only the list in the entry above.
+- **Reason:** Vanilla runs this copy on every use-up swap, also when crafting uses up a drainable, and needs no hook.
+  Every vanilla swap of a markable item is the same object in a new state, so the wider coverage only adds right
+  cases (gardening sprays, rags, leather and denim strips). Vanilla reads only its own `condition:<item type>` keys.
+- **Rejected:** Wrapping each action that uses these items up (many paths, some in Java, and still misses some).
+- **By:** Claude
+
+### Markings survive drying while carried
+
+- **Date:** 2026-12-10
+- **Decision:** Every game minute, in single player and on the server, carried items are scanned: a marked wet towel or
+  dish cloth that dried into a new item has its markings copied over, and each marked item is synced once in
+  multiplayer.
+- **Reason:** Drying makes a fresh item in Java with no Lua hook. The scan covers the usual case, a towel drying in the
+  player's inventory; towels drying in a dryer, on the floor or in a container still lose their markings.
+- **Rejected:** Accepting the loss and documenting it.
+- **By:** Fungusfriend, answering Claude's question
+
+### Sacks and dish cloths take embroidery
+
+- **Date:** 2026-12-10
+- **Decision:** Sacks (sandbags, gravel, dirt, clay, feed, compost and grass bags, and the empty sack) and dish cloths
+  are soft goods: embroidery and painting, no etching.
+- **Reason:** They counted as hard goods because their display categories (Material, Container, Gardening, Household)
+  don't mark them as soft.
+- **Rejected:** None recorded.
+- **By:** Claude
+
+### Costume ears, tails, plush toys and bug items are markable
+
+- **Date:** 2026-12-10
+- **Decision:** The `Ears`, `Tail`, `Eye` and `Bug` display categories are no longer excluded. Bunny and furry ears,
+  tails, the Plumpabug and Eye of Cthulhu plushes take embroidery; the bug keyring and insect specimen cases take
+  etching. Wounds, zombie damage, worn bandages, stubble and makeup stay excluded.
+- **Reason:** Those four categories hold real loot, not body parts, and were excluded by mistake.
+- **Rejected:** None recorded.
+- **By:** Claude

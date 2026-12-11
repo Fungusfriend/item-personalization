@@ -141,11 +141,15 @@ function RPItemManipulationEtchAction:complete()
         return false
     end
 
-    -- Scoring never wears the scored item: clay, dough and paper have no condition worth losing, and
-    -- a line cut into leather doesn't weaken it.
+    -- Scoring wears nothing: the material is soft enough that neither the item nor the tool loses
+    -- condition.
+    if self:isScoring() then
+        item:syncItemFields()
+        return true
+    end
     local chance = RPIM.conditionLossChance(self:perkLevel(), chr:getPerkLevel(Perks.Maintenance), self:isDull())
     if chance > 0 then
-        if not self:isScoring() and ZombRandFloat(0, 100) < chance and RPIM.wear(item) then
+        if ZombRandFloat(0, 100) < chance and RPIM.wear(item) then
             RPIM.log("etched item lost condition")
         end
         if ZombRandFloat(0, 100) < chance and RPIM.wear(tool) then

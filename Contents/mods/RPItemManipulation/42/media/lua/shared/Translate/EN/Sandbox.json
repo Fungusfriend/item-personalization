@@ -23,5 +23,5 @@
     "Sandbox_RPItemManipulation_EmbroideryXp": "Tailoring XP per embroidery",
     "Sandbox_RPItemManipulation_EmbroideryXp_tooltip": "Tailoring skill XP for each finished embroidery. Unpicking gives none. 0 turns it off.",
     "Sandbox_RPItemManipulation_ConditionLossChance": "Etching condition loss chance (%)",
-    "Sandbox_RPItemManipulation_ConditionLossChance_tooltip": "Chance that the etched item, and separately the tool, loses 1 condition per etching. Each Carving and Maintenance level takes 5% of this off (both at 10: no loss). A dull knife doubles it. Scoring uses the same chance for the tool only, with the material's skill in place of Carving. Embroidery and painting never cost condition."
+    "Sandbox_RPItemManipulation_ConditionLossChance_tooltip": "Chance that the etched item, and separately the tool, loses 1 condition per etching. Each Carving and Maintenance level takes 5% of this off (both at 10: no loss). A dull knife doubles it. Scoring never costs condition. Embroidery and painting never cost condition."
 }

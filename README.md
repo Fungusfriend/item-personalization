@@ -45,17 +45,17 @@ Which items take what (`Core.lua`):
   `Literature` and `MapItem` classes. Leather: clothing with `FabricType` Leather (which keeps embroidery too) and items
   with a `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
-  patching), bags, sleeping bags, curtains, sheets, towels, pillows, dolls and plush toys (`SOFT_CATEGORIES`,
-  `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all soft, such as underwear
-  and trousers (`SOFT_ONLY_LOCATIONS`).
+  patching), bags, sacks, sleeping bags, curtains, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
+  ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
+  soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`).
 - **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, belts, armor. Etchings and embroidery
   then share the item's slots.
 - **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
 - Worn clothing must be taken off first, for every marking.
 
-Not paintable, then: food (dough included), bandages, wounds and other pseudo-clothing, ammo,
-animals, animal parts, corpses, bugs, and the `Hidden`, `Ears`, `Tail` and `Eye` categories.
+Not paintable, then: food (dough included), ammo, animals, animal parts and corpses. (Wounds, zombie damage, worn
+bandages, stubble and makeup are excluded too, but they are character visuals that never show in an inventory.)
 
 Etching rules:
 
@@ -72,7 +72,7 @@ Scoring rules (same action as etching, `method = "score"`):
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for paper, Tailoring for leather. It takes
   Carving's place in the etching time and wear formulas.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
-- **Wear:** only the tool rolls, with the etching chance. The scored item never loses condition.
+- **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
 - **Firing:** kilns are craft benches, and a craft makes a new item without copying mod data. `Firing.lua` wraps
   `ISHandcraftAction:performRecipe` and `Actions.addOrDropItem`: when a craft makes exactly one item that isn't unfired
   or raw clay, and exactly one unfired input carries markings, the markings are copied onto the new item before vanilla
@@ -118,7 +118,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 | Carving XP per etching | 5 | 0–100 |
 | XP per scoring (the material's skill) | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
-| Etching condition loss chance (%) (also scoring tools) | 20 | 0–100 |
+| Etching condition loss chance (%) | 20 | 0–100 |
 
 ## How it works
 
@@ -149,10 +149,21 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
   ID card is locked to a random value, so only admins can rename it. Restore is offered only when the script has a
   display name (`originalName`): with no `DisplayName` and no `ItemName` translation, the game falls back to the full
   type (`Base.X`).
-- **Items that turn into other items** lose their markings, because the game makes a new item and copies no mod data:
-  eating or using up (`ReplaceOnUse`, `ReplaceOnDeplete`: a can of food becomes an empty can) and crafting. Vanilla
-  keeps mod data only when clothing switches variants (`ISClothingExtraAction`: hood up/down) and in
-  `InventoryItemFactory.CreateItem(item, type)`. Kiln firing keeps them through `Firing.lua`.
+- **Items that turn into other items:** the game makes a new item, and mostly copies no mod data.
+  - **Used up** (`ReplaceOnUse`, `ReplaceOnDeplete`: a towel turns wet, a paint can into an empty bucket, a sandbag
+    into an empty sack, a crucible is poured): markings carry over. `DATA_KEY` starts with `condition:`, and vanilla
+    copies mod data keys with that prefix to the new item (`InventoryItem.copyConditionModData`, called from
+    `ItemUser.UseItem`, including when crafting uses a drainable up). Vanilla reads only its own
+    `condition:<item type>` keys, which hold numbers. Every vanilla case is the same object in a new state; food
+    would be too (a can of chili and its empty can), but food can't be marked.
+  - **Drying:** a wet towel or dish cloth turns dry in Java (`InventoryItem.update`, clothes dryers) as a fresh item
+    with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player and
+    server), remembers marked wet items, and when one is gone copies its markings to the new item of its
+    `ItemWhenDry` type in the same container. Towels drying in a dryer, on the floor or in a container lose them.
+  - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
+    same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
+  - **Crafting** loses markings, except kiln firing (`Firing.lua`). Clothing variants (`ISClothingExtraAction`: hood
+    up/down) and `InventoryItemFactory.CreateItem(item, type)` copy all mod data themselves.
 
 ## Layout
 
@@ -160,6 +171,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 |---|---|
 | `shared/RPItemManipulation/Core.lua` | Sandbox access, tool, paint and item rules, marking data, text cleanup, time and wear formulas. |
 | `shared/RPItemManipulation/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
+| `shared/RPItemManipulation/Carry.lua` | Every game minute: markings back onto dried towels, multiplayer sync of replaced items. |
 | `shared/TimedActions/RPItemManipulationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
 | `shared/TimedActions/RPItemManipulationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
 | `shared/TimedActions/RPItemManipulationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or water, dirties hands. |

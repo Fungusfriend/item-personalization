@@ -33,7 +33,9 @@
 RPItemManipulation = RPItemManipulation or {}
 local RPIM = RPItemManipulation
 
-RPIM.DATA_KEY = "RPIM_Marks"
+-- Starts with "condition:" so vanilla copies it when an item is used up and replaced (see "Items the
+-- game replaces" below).
+RPIM.DATA_KEY = "condition:RPIM_Marks"
 
 RPIM.METHOD_ETCH = "etch"
 RPIM.METHOD_EMBROIDER = "embroider"
@@ -334,15 +336,15 @@ RPIM.SOFT_ONLY_LOCATIONS = {
     ["base:longskirt"] = true, ["base:pants"] = true, ["base:pants_skinny"] = true, ["base:pantsextra"] = true,
     ["base:shortpants"] = true, ["base:shortsshort"] = true, ["base:legs1"] = true, ["base:torso1legs1"] = true,
     ["base:fulltop"] = true, ["base:bathrobe"] = true, ["base:boilersuit"] = true, ["base:jacketsuit"] = true,
-    ["base:jersey"] = true, ["base:neck"] = true, ["base:scarf"] = true,
+    ["base:jersey"] = true, ["base:neck"] = true, ["base:scarf"] = true, ["base:tail"] = true,
     -- Skin textures (tattoo-like layers), not garments with hard parts.
     ["base:neck_texture"] = true, ["base:calf_left_texture"] = true, ["base:calf_right_texture"] = true,
     ["base:vesttexture"] = true,
 }
--- Clothing-class items that aren't real garments (wounds, zombie damage, body parts, bandages).
+-- Clothing-class items that aren't real garments: wounds, zombie damage, stubble, worn bandages,
+-- makeup. They never show in an inventory; this only guards against debug-spawned copies.
 RPIM.PSEUDO_CLOTHING_CATEGORIES = {
-    ZedDmg = true, Wound = true, Bandage = true, MaleBody = true, Ears = true, Tail = true,
-    Appearance = true,
+    ZedDmg = true, Wound = true, Bandage = true, MaleBody = true, Appearance = true,
 }
 
 local function bodyLocation(item)
@@ -360,6 +362,10 @@ end
 RPIM.SOFT_CATEGORIES = { Bag = true, Teddy = true }
 RPIM.SOFT_TYPES = {
     ["Base.Sheet"] = true, ["Base.SheetRope"] = true, ["Base.BathTowel"] = true, ["Base.BathTowelWet"] = true,
+    ["Base.DishCloth"] = true, ["Base.DishClothWet"] = true,
+    -- Sacks, full and empty (they all empty into Base.EmptySandbag).
+    ["Base.EmptySandbag"] = true, ["Base.Sandbag"] = true, ["Base.Gravelbag"] = true, ["Base.Dirtbag"] = true,
+    ["Base.Claybag"] = true, ["Base.AnimalFeedBag"] = true, ["Base.CompostBag"] = true, ["Base.GrassBag"] = true,
     ["Base.Pillow"] = true, ["Base.Pillow_Crafted"] = true, ["Base.Pillow_Happyface"] = true,
     ["Base.Pillow_Heart"] = true, ["Base.Pillow_Star"] = true, ["Base.Doll"] = true,
     -- Plush toys (their display categories are animal names that also hold keyrings and specimens).
@@ -367,6 +373,9 @@ RPIM.SOFT_TYPES = {
     ["Base.FluffyfootBunny"] = true, ["Base.FreddyFox"] = true, ["Base.FurbertSquirrel"] = true,
     ["Base.JacquesBeaver"] = true, ["Base.MoleyMole"] = true, ["Base.PancakeHedgehog"] = true,
     ["Base.PanchoDog"] = true, ["Base.Plushabug"] = true, ["Base.TrashGoblin"] = true,
+    ["Base.EyeOfCthulhu"] = true,
+    -- Costume ears: clothing without a FabricType in the hat location, but all soft.
+    ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
 }
 -- Lua patterns on the full type, for families of items: sleeping bags (packed and unpacked) and curtains.
 RPIM.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }
@@ -463,15 +472,17 @@ end
 RPIM.EXCLUDED_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
 RPIM.EXCLUDED_CATEGORIES = {
     Food = true, Clothing = true, Literature = true, SkillBook = true, Cartography = true,
-    Bag = true, Bandage = true, Wound = true, Ammo = true, Hidden = true,
-    AnimalPart = true, AnimalPartWeapon = true, Animal = true, Corpse = true, MaleBody = true,
-    ZedDmg = true, Bug = true, Ears = true, Tail = true, Eye = true,
+    Bag = true, Ammo = true, AnimalPart = true, AnimalPartWeapon = true, Animal = true, Corpse = true,
+    -- Never in an inventory (character visuals, internal items); guards against debug-spawned copies.
+    Bandage = true, Wound = true, ZedDmg = true, MaleBody = true, Appearance = true, Hidden = true,
 }
 
 function RPIM.isEtchable(item)
     if not item then return false end
     if isClothing(item) then
-        if isPseudoClothing(item) or hasFabric(item) then return false end
+        if isPseudoClothing(item) or hasFabric(item) or RPIM.SOFT_TYPES[item:getFullType()] then
+            return false
+        end
         return not RPIM.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
     end
     if RPIM.isScorable(item) then return false end
@@ -519,8 +530,19 @@ function RPIM.getMarks(item)
     return out
 end
 
+-- Every change stores a new list and never edits an entry in place: after vanilla copies the
+-- "condition:" keys, the old and new item share one list until the game is saved and loaded.
 local function storeMarks(item, list)
     item:getModData()[RPIM.DATA_KEY] = list
+end
+
+local function copyMarkList(list)
+    local copy = {}
+    for i, c in ipairs(list) do
+        local color = type(c.color) == "table" and { r = c.color.r, g = c.color.g, b = c.color.b } or nil
+        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color }
+    end
+    return copy
 end
 
 function RPIM.hasRoom(item)
@@ -863,13 +885,74 @@ function RPIM.carryFiringMarks(inputs, output, outputCount)
         end
     end
     if not source then return false end
-    local copy = {}
-    for i, c in ipairs(RPIM.getMarks(source)) do
-        local color = type(c.color) == "table" and { r = c.color.r, g = c.color.g, b = c.color.b } or nil
-        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color }
-    end
-    storeMarks(output, copy)
+    storeMarks(output, copyMarkList(RPIM.getMarks(source)))
     return true
+end
+
+-- Items the game replaces -------------------------------------------------------------------------
+-- When an item is used up and turns into another (ReplaceOnUse, ReplaceOnDeplete: a towel turning
+-- wet, a paint can turning into an empty bucket, a sandbag into an empty sack), vanilla copies the
+-- mod data keys that start with "condition:" onto the new item (InventoryItem.copyConditionModData).
+-- DATA_KEY starts with "condition:" so markings ride along; nothing here is needed for that.
+-- Vanilla only reads its own "condition:<item type>" keys, which hold numbers.
+--
+-- Two gaps are left, and Carry.lua fills them with a scan of carried items every game minute (single
+-- player and server):
+-- * Drying: a wet towel or dish cloth turns back into a dry one in Java (InventoryItem.update) as a
+--   fresh item with no mod data, and no Lua hook names it. The scan remembers marked wet items and,
+--   when one is gone, copies its markings onto the new dry item of its ItemWhenDry type in the same
+--   container.
+-- * Multiplayer: the server sends the new item to the client before copying the "condition:" keys,
+--   so the owner wouldn't see the markings. The scan syncs each marked item once.
+
+-- The full type a wet item turns into when it dries, or nil.
+function RPIM.dryType(item)
+    local dry = item.getItemWhenDry and item:getItemWhenDry()
+    if dry == nil or dry == "" then return nil end
+    if not dry:find(".", 1, true) then dry = item:getModule() .. "." .. dry end
+    return dry
+end
+
+function RPIM.newCarryState()
+    return { wet = {}, seen = {} }
+end
+
+-- One scan. items: Lua array of every item in the scanned inventories (bags included). Returns the
+-- items to send with syncItemFields (in multiplayer): marked items not seen before, and dry items
+-- that just got their markings back.
+function RPIM.carryScan(state, items)
+    local present, toSync = {}, {}
+    for _, it in ipairs(items) do present[it] = true end
+
+    -- Marked wet items gone since the last scan: dried (or destroyed) if they're nowhere, moved if
+    -- they're somewhere else. A dried one left a new dry item in its container.
+    local claimed = {}
+    for wet, w in pairs(state.wet) do
+        if not present[wet] and wet:getContainer() == nil and wet:getWorldItem() == nil then
+            for _, it in ipairs(items) do
+                if not state.seen[it] and not claimed[it] and it:getFullType() == w.dryType
+                        and it:getContainer() == w.container and #RPIM.getMarks(it) == 0 then
+                    storeMarks(it, copyMarkList(w.marks))
+                    claimed[it] = true
+                    toSync[#toSync + 1] = it
+                    break
+                end
+            end
+        end
+    end
+
+    local wet, seen = {}, {}
+    for _, it in ipairs(items) do
+        local marks = RPIM.getMarks(it)
+        if #marks > 0 then
+            if not state.seen[it] and not claimed[it] then toSync[#toSync + 1] = it end
+            local dry = RPIM.dryType(it)
+            if dry then wet[it] = { container = it:getContainer(), dryType = dry, marks = marks } end
+        end
+        seen[it] = true
+    end
+    state.wet, state.seen = wet, seen
+    return toSync
 end
 
 -- Names -----------------------------------------------------------------------------------------------
