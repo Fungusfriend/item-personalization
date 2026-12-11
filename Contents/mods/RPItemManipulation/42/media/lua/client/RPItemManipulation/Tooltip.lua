@@ -2,15 +2,15 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: carvings in the item tooltip.
+    RP Item Manipulation: etchings, embroidery and paintings in the item tooltip.
 
     The item tooltip is drawn in Java (InventoryItem.DoTooltipEmbedded) and has no Lua hook. Its one
     free-text slot is mod data "Tooltip" (InventoryItem.setTooltip), but that replaces the item's own
     script tooltip and holds a single line, so it isn't used. Instead, after vanilla's
     ISToolTipInv.render, a matching box is drawn joined to the bottom of the tooltip (or the top, if
-    there is no room below) with one line per carving.
+    there is no room below) with one line per marking. Paintings are drawn in their paint's color.
 
-    Every client draws this from the item's mod data, so other players see carvings on items they
+    Every client draws this from the item's mod data, so other players see markings on items they
     hover (on the floor, in containers, while trading) as long as the item's data reached them.
 ]]
 
@@ -20,7 +20,7 @@ require "RPItemManipulation/Core"
 local RPIM = RPItemManipulation
 
 local PAD_X, PAD_Y = 5, 4
-local COLOR_TEXT = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
+local COLOR_ETCHED = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
 local COLOR_SCRATCHED = { r = 0.6, g = 0.6, b = 0.6, a = 1 }
 local COLOR_EMBROIDERED = { r = 0.72, g = 0.84, b = 0.95, a = 1 }
 
@@ -58,8 +58,15 @@ function ISToolTipInv:render()
     local bg, border = self.backgroundColor, self.borderColor
     self:drawRect(x, y, w, h, bg.a, bg.r, bg.g, bg.b)
     self:drawRectBorder(x, y, w, h, border.a, border.r, border.g, border.b)
+    local band = RPIM.BACKDROP
     for i, line in ipairs(lines) do
-        local c = (line.scratched and COLOR_SCRATCHED) or (line.embroidered and COLOR_EMBROIDERED) or COLOR_TEXT
-        self:drawText(line.text, x + PAD_X, y + PAD_Y + (i - 1) * lineH, c.r, c.g, c.b, c.a, font)
+        local c = line.color or (line.style == "scratched" and COLOR_SCRATCHED)
+            or (line.style == "embroidered" and COLOR_EMBROIDERED) or COLOR_ETCHED
+        local lineY = y + PAD_Y + (i - 1) * lineH
+        if line.backdrop then
+            -- Grey band the width of the box, inside its border, so dark paint stays readable.
+            self:drawRect(x + 1, lineY, w - 2, lineH, band.a, band.r, band.g, band.b)
+        end
+        self:drawText(line.text, x + PAD_X, lineY, c.r, c.g, c.b, c.a or 1, font)
     end
 end

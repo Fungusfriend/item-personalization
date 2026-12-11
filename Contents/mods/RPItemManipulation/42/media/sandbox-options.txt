@@ -7,11 +7,11 @@ option RPItemManipulation.EnableRename = {
 	translation = RPItemManipulation_EnableRename,
 }
 
-option RPItemManipulation.EnableCarving = {
+option RPItemManipulation.EnableEtching = {
 	type = boolean,
 	default = true,
 	page = RPItemManipulation,
-	translation = RPItemManipulation_EnableCarving,
+	translation = RPItemManipulation_EnableEtching,
 }
 
 option RPItemManipulation.EnableEmbroidery = {
@@ -19,6 +19,13 @@ option RPItemManipulation.EnableEmbroidery = {
 	default = true,
 	page = RPItemManipulation,
 	translation = RPItemManipulation_EnableEmbroidery,
+}
+
+option RPItemManipulation.EnablePainting = {
+	type = boolean,
+	default = true,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_EnablePainting,
 }
 
 option RPItemManipulation.PersonalizationSlots = {
@@ -48,13 +55,13 @@ option RPItemManipulation.MaxNameLength = {
 	translation = RPItemManipulation_MaxNameLength,
 }
 
-option RPItemManipulation.CarvingXp = {
+option RPItemManipulation.EtchingXp = {
 	type = integer,
 	default = 5,
 	min = 0,
 	max = 100,
 	page = RPItemManipulation,
-	translation = RPItemManipulation_CarvingXp,
+	translation = RPItemManipulation_EtchingXp,
 }
 
 option RPItemManipulation.EmbroideryXp = {

@@ -1,7 +1,7 @@
 {
-    "Tooltip_RPIM_EngravedWith": "Engraved with %1",
-    "Tooltip_RPIM_Engraving": "Engraving: %1",
-    "Tooltip_RPIM_ScratchedOut": "A scratched-out engraving.",
+    "Tooltip_RPIM_EtchedWith": "Etched with %1",
+    "Tooltip_RPIM_Etching": "Etching: %1",
+    "Tooltip_RPIM_ScratchedOut": "A scratched-out etching.",
     "Tooltip_RPIM_NeedTool": "Needs a knife, awl, screwdriver or chisel.",
     "Tooltip_RPIM_UsingTool": "Using: %1",
     "Tooltip_RPIM_DullTool": "A dull blade is slower and wears things down faster.",
@@ -12,5 +12,15 @@
     "Tooltip_RPIM_NeedThread": "Needs thread.",
     "Tooltip_RPIM_NeedUnpickTool": "Needs a needle, scissors, a razor, a knife or an awl.",
     "Tooltip_RPIM_UsesThread": "Uses 1 thread.",
-    "Tooltip_RPIM_TakeOffFirst": "Take it off first."
+    "Tooltip_RPIM_TakeOffFirst": "Take it off first.",
+    "Tooltip_RPIM_PaintedWith": "Painted with %1",
+    "Tooltip_RPIM_Painted": "Painted: %1",
+    "Tooltip_RPIM_PaintedOver": "A painted-over marking.",
+    "Tooltip_RPIM_ScratchedOutPainting": "A scratched-out painting.",
+    "Tooltip_RPIM_NeedPaint": "Needs paint, spray paint or a marker.",
+    "Tooltip_RPIM_NeedCoverPaint": "Needs paint or spray paint (a marker can't cover it).",
+    "Tooltip_RPIM_FingerPaint": "No paintbrush: painting with your fingers takes twice as long and dirties your hands.",
+    "Tooltip_RPIM_UsesPaint": "Uses 1 paint.",
+    "Tooltip_RPIM_NeedScrubber": "Needs something to scrub with, such as a sponge.",
+    "Tooltip_RPIM_NeedWater": "Needs water in a bottle or other container."
 }

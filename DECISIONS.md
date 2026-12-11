@@ -22,8 +22,9 @@ text, so an emoji or added word would break links to the entry.
 
 ---
 
-### Rename and carve
+### ~~Rename and carve~~
 
+- **Status:** ❌ Superseded 2026-12-10 by [Carving becomes etching](#carving-becomes-etching).
 - **Date:** 2026-12-07
 - **Decision:** Players can rename any item, and carve onto items either as an image description ("Engraved with …") or
   as text ("Engraving: …").
@@ -89,8 +90,9 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
-### Embroidery on all clothing, fabric and soft goods
+### ~~Embroidery on all clothing, fabric and soft goods~~
 
+- **Status:** ❌ Superseded 2026-12-10 by [Items with hard and soft parts take etching and embroidery](#items-with-hard-and-soft-parts-take-etching-and-embroidery).
 - **Date:** 2026-12-10
 - **Decision:** Every clothing item, fabric items and soft goods can be embroidered.
 - **Reason:** Most clothing items, including hard hats, have at least some soft parts (such as the strap), so they can
@@ -156,4 +158,60 @@ text, so an emoji or added word would break links to the entry.
   because the mod isn't published yet, so no server has them customized.
 - **Rejected:** "Carvings or embroideries per item" and "Carving and embroidery length"; keeping the old internal
   names `MaxCarvings` and `MaxEngravingLength`.
+- **By:** Fungusfriend
+
+### Carving becomes etching
+
+- **Date:** 2026-12-10
+- **Decision:** Carving is renamed etching in every form (Carve → Etch, Carving → Etching, carved → etched). Tooltip
+  lines read "Etched with …" and "Etching: …". XP still goes to vanilla's Carving skill.
+- **Reason:** The action "Carve" could be confusing, because in vanilla it refers to crafting actions. Etching is
+  clearer.
+- **Rejected:** Keeping the tooltip lines "Engraved with …" and "Engraving: …".
+- **By:** Fungusfriend, answering Claude's question
+
+### Items with hard and soft parts take etching and embroidery
+
+- **Date:** 2026-12-10
+- **Decision:** An item can be both etched and embroidered when it fits both: clothing without a vanilla FabricType
+  (shoes, hard hats, helmets, belts). Jewelry, watches and glasses have no soft part and take etching only.
+- **Reason:** Realism and accessibility. Players may want to do one, the other, or both where appropriate.
+- **Rejected:** The same rule with jewelry, watches and glasses taking both; only hats and shoes taking both.
+- **By:** Fungusfriend, answering Claude's question
+
+### Painting
+
+- **Date:** 2026-12-10
+- **Decision:** Players can paint images or text onto items. It needs paint and uses 1 use per marking. Players can
+  paint with their fingers, which takes longer and dirties their hands; a brush or similar is quicker and keeps them
+  clean. The painted line shows in the paint's color.
+- **Reason:** Fun and accessible.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Paint cans, spray paint and markers
+
+- **Date:** 2026-12-10
+- **Decision:** Paint cans, spray paint and the colored markers all count as paint.
+- **Reason:** Maximum accessibility and usability. Spray paint is iffy because it has no color in vanilla, but it's
+  fun, so we roll with it.
+- **Rejected:** Paint cans only; paint cans and spray paint.
+- **By:** Fungusfriend, answering Claude's question
+
+### Paint Over, Scrub Off and Scratch Out for paintings
+
+- **Date:** 2026-12-10
+- **Decision:** Paint Over keeps the slot, costs 1 paint, and the line becomes "A painted-over marking." Scrub Off
+  frees the slot and needs a scrubbing item and water. Paintings can also be scratched out if the item can be etched.
+- **Reason:** Maximum accessibility and usability. All realistic.
+- **Rejected:** Only Paint Over; only Scrub Off; no removal.
+- **By:** Fungusfriend, answering Claude's question
+
+### Grey band behind black paint
+
+- **Date:** 2026-12-10
+- **Decision:** A painted line too dark to read on the tooltip (black paint, black marker, uncolored spray paint) gets
+  a grey background band behind it. The text keeps the exact paint color.
+- **Reason:** Black text might be impossible to read against the tooltip's dark background.
+- **Rejected:** None recorded.
 - **By:** Fungusfriend

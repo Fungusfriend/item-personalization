@@ -5,7 +5,7 @@
     RP Item Manipulation: embroider an image or text onto clothing or soft goods, or unpick one.
 
     Shared, so a multiplayer server rebuilds the same action from its Type and the values of its
-    fields named like the parameters of new() (see RPItemManipulationCarveAction for the details).
+    fields named like the parameters of new() (see RPItemManipulationEtchAction for the details).
     Parameter and field names must match. A nil field is sent as a null marker and arrives as nil
     (PZNetKahluaTableImpl type 27), so thread can be nil for an unpick.
 
@@ -49,9 +49,9 @@ function RPItemManipulationEmbroiderAction:isValid()
         return false
     end
     if not self:toolFits() then return false end
-    if self.character:isEquippedClothing(self.item) then return false end
+    if RPIM.isWorn(self.character, self.item) then return false end
     if self:isUnpick() then
-        return RPIM.option("EnableEmbroidery") and RPIM.findUnpickIndex(self.item, self.index, self.text) ~= nil
+        return RPIM.canRemove(self.item, RPIM.ACTION_UNPICK, self.index, self.text) ~= nil
     end
     if not inInventory(self.character, self.thread) or not RPIM.isUsableThread(self.thread) then
         return false
@@ -99,7 +99,7 @@ end
 
 function RPItemManipulationEmbroiderAction:complete()
     local item, chr = self.item, self.character
-    if not item or not self:toolFits() then return false end
+    if not item or not self:toolFits() or RPIM.isWorn(chr, item) then return false end
 
     if self:isUnpick() then
         if not RPIM.unpick(item, self.index, self.text) then
@@ -129,7 +129,7 @@ function RPItemManipulationEmbroiderAction:getDuration()
 end
 
 -- kind: RPIM.KIND_IMAGE, RPIM.KIND_TEXT or RPIM.ACTION_UNPICK.
--- text: the embroidery to sew, or for an unpick the text of the one to remove.
+-- text: the embroidery to sew, or for an unpick the RPIM.markKey of the one to remove.
 -- index: the embroidery to unpick (0 otherwise). tool: a needle to embroider, any unpick tool
 -- (RPIM.UNPICK_TOOL_TAGS) to unpick. thread: nil only for an unpick.
 function RPItemManipulationEmbroiderAction:new(character, item, tool, kind, text, index, thread)
