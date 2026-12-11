@@ -321,7 +321,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-10
 - **Decision:** Markings carry over when an item is used up and turns into another: towels and dish cloths turning wet,
   and containers that empty (paint cans, buckets, crucibles, sacks). Crafting other than kiln firing still loses them.
-- **Reason:** Necessary for consistency and realism. Claude's estimate put this narrow version well below carrying 
+- **Reason:** Necessary for consistency and realism. Claude's estimate put this narrow version well below carrying
   markings through crafting, where it's unclear which output should get which input's markings.
 - **Rejected:** Carrying markings through crafting as well; accepting the loss.
 - **By:** Fungusfriend, answering Claude's question
