@@ -29,8 +29,10 @@ SandboxVars = { RPItemManipulation = {} }
 ItemTag = { SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
             SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
-            PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains" }
-Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring" }
+            PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains", CLAY_TOOL = "ClayTool",
+            LEATHER_CRUDE_TANNED_SMALL = "LeatherCrudeTannedSmall" } -- other LEATHER_ tags "removed"
+Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring", Pottery = "Pottery",
+          Cooking = "Cooking" }
 Metabolics = { LightDomestic = 1 }
 Fluid = { Water = "Water", TaintedWater = "TaintedWater", Petrol = "Petrol" }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
@@ -223,7 +225,7 @@ local cases = {
     { "junk", mkItem(), true, false },
     { "bat", bat0, true, false },
     { "food", mkItem({ class = "Food", category = "Food" }), false, false },
-    { "book", mkItem({ class = "Literature", category = "Literature" }), false, false },
+    { "book: paint only", mkItem({ class = "Literature", category = "Literature" }), false, false, true },
     { "bandage category", mkItem({ category = "Bandage" }), false, false },
     { "toolbox", toolbox, true, false },
     { "keyring", keyring, true, false },
@@ -250,7 +252,7 @@ local cases = {
 for _, c in ipairs(cases) do
     eq("etchable: " .. c[1], RPIM.isEtchable(c[2]), c[3])
     eq("embroiderable: " .. c[1], RPIM.isEmbroiderable(c[2]), c[4])
-    eq("paintable: " .. c[1], RPIM.isPaintable(c[2]), c[3] or c[4])
+    eq("paintable: " .. c[1], RPIM.isPaintable(c[2]), c[5] or c[3] or c[4])
 end
 
 -- Etching data ----------------------------------------------------------------------
@@ -627,6 +629,171 @@ eq("scrub with petrol invalid", P:new(mkChar(mkInventory({ sign, sponge, petrol 
 painter.worn[sign] = true
 eq("worn item can't be painted", P:new(painter, sign, "text", "x", 0, marker, nil):isValid(), false)
 painter.worn[sign] = nil
+
+-- Names: write lock and original name ---------------------------------------------------------------
+local admin = false
+isAdmin = function() return admin end
+local function mkLit(lockedBy)
+    local it = mkItem({ class = "Literature", category = "Literature" })
+    it.lockedBy = lockedBy
+    function it:getLockedBy() return self.lockedBy end
+    return it
+end
+local ann = mkChar(mkInventory({}))
+function ann:getUsername() return "ann" end
+eq("unlocked diary not locked", RPIM.isLockedFor(mkLit(nil), ann), false)
+eq("empty lock not locked", RPIM.isLockedFor(mkLit(""), ann), false)
+eq("own lock not locked", RPIM.isLockedFor(mkLit("ann"), ann), false)
+eq("other's lock locked", RPIM.isLockedFor(mkLit("bob"), ann), true)
+eq("written ID card locked", RPIM.isLockedFor(mkLit("482913"), ann), true)
+eq("no character: locked", RPIM.isLockedFor(mkLit("ann"), nil), true)
+eq("not literature never locked", RPIM.isLockedFor(mkItem(), ann), false)
+admin = true
+eq("admin not locked", RPIM.isLockedFor(mkLit("bob"), ann), false)
+admin = false
+
+local function withScript(displayName, fullType)
+    local it = mkItem({ fullType = fullType })
+    function it:getScriptItem()
+        return { getDisplayName = function() return displayName end, getFullName = function() return fullType end }
+    end
+    return it
+end
+eq("original name", RPIM.originalName(withScript("Baseball Bat", "Base.BaseballBat")), "Baseball Bat")
+eq("no display name: full type isn't a name",
+    RPIM.originalName(withScript("Base.NW_AnnotatedMap", "Base.NW_AnnotatedMap")), nil)
+eq("empty display name", RPIM.originalName(withScript("", "Base.X")), nil)
+local noScript = mkItem()
+function noScript:getScriptItem() return nil end
+eq("no script item", RPIM.originalName(noScript), nil)
+
+-- Scoring: which items -----------------------------------------------------------------------------
+local rawClay = mkItem({ category = "Material", fullType = "Base.Clay" })
+local unfiredPot = mkItem({ category = "Material", fullType = "Base.ClayPotUnfired" })
+local firedPot = mkItem({ category = "Material", fullType = "Base.ClayPot" })
+local bread = mkItem({ class = "Food", category = "Food", fullType = "Base.BreadDough" })
+local pieDough = mkItem({ category = "Food", fullType = "Base.PieDough" }) -- a Normal item in vanilla
+local doughnut = mkItem({ class = "Food", category = "Food", fullType = "Base.DoughnutPlain" })
+local notebook = mkItem({ class = "Literature", category = "Literature", fullType = "Base.Notebook" })
+local map = mkItem({ class = "MapItem", category = "Cartography", fullType = "Base.Map" })
+local jacket = mkItem({ class = "Clothing", category = "Clothing", fabric = "Leather", loc = "base:jacket",
+                        fullType = "Base.Jacket_LeatherBlack" })
+local hide = mkItem({ category = "Material", fullType = "Base.Leather_Crude_Small_Tan",
+                      tags = { LeatherCrudeTannedSmall = true } })
+local untagged = mkItem({ category = "Material", fullType = "Base.Leather_Crude_Large" }) -- its tag "removed"
+local scoreCases = {
+    -- name, item, material, etch, paint
+    { "raw clay", rawClay, "clay", false, true },
+    { "unfired pot", unfiredPot, "clay", false, true },
+    { "fired pot: etch", firedPot, nil, true, true },
+    { "bread dough", bread, "dough", false, false },
+    { "pie dough (Normal, Food category)", pieDough, "dough", false, false },
+    { "doughnut isn't dough", doughnut, nil, false, false },
+    { "notebook", notebook, "paper", false, true },
+    { "map", map, "paper", false, true },
+    { "leather jacket", jacket, "leather", false, true },
+    { "tanned hide (tag)", hide, "leather", false, true },
+    { "missing tag constant: hard good", untagged, nil, true, true },
+    { "bat: wood stays etching", mkItem({ class = "HandWeapon", category = "Weapon" }), nil, true, true },
+    { "cotton shirt", shirt, nil, false, true },
+}
+for _, c in ipairs(scoreCases) do
+    eq("material: " .. c[1], RPIM.scoringMaterial(c[2]), c[3])
+    eq("etchable: " .. c[1], RPIM.isEtchable(c[2]), c[4])
+    eq("paintable: " .. c[1], RPIM.isPaintable(c[2]), c[5])
+end
+eq("leather jacket keeps embroidery", RPIM.isEmbroiderable(jacket), true)
+eq("cut method etch", RPIM.cutMethod(firedPot), "etch")
+eq("cut method score", RPIM.cutMethod(unfiredPot), "score")
+eq("cut method none", RPIM.cutMethod(shirt), nil)
+eq("perk clay", RPIM.scoringPerk(unfiredPot), "Pottery")
+eq("perk dough", RPIM.scoringPerk(bread), "Cooking")
+eq("perk paper", RPIM.scoringPerk(notebook), "Carving")
+eq("perk leather", RPIM.scoringPerk(jacket), "Tailoring")
+RPIM.SCORING_TYPES["MyMod.WaxTablet"] = "clay"
+eq("other mod's type", RPIM.scoringMaterial(mkItem({ fullType = "MyMod.WaxTablet" })), "clay")
+RPIM.SCORING_TYPES["MyMod.WaxTablet"] = nil
+
+-- Scoring: tools, data, action ------------------------------------------------------------------------
+local clayTool = mkItem({ tags = { ClayTool = true }, name = "Clay Tool" })
+eq("clay tool can't etch", RPIM.toolGrade(clayTool), nil)
+eq("clay tool scores", RPIM.toolGrade(clayTool, "score"), "sharp")
+eq("knife scores", RPIM.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score"), "sharp")
+eq("find scoring tool", RPIM.findTool(mkInventory({ clayTool }), unfiredPot, "score"), clayTool)
+eq("no etching tool", RPIM.findTool(mkInventory({ clayTool }), firedPot), nil)
+
+eq("score image", RPIM.addScoring(notebook, "image", "a spiral"), true)
+eq("score stored with method", RPIM.getMarks(notebook)[1].method, "score")
+eq("score line", RPIM.formatMark(RPIM.getMarks(notebook)[1]), "Tooltip_RPIM_ScoredWith")
+eq("score style", RPIM.tooltipLines(notebook)[1].style, "scored")
+eq("score text line", RPIM.formatMark({ method = "score", kind = "text", text = "x" }), "Tooltip_RPIM_Scoring")
+eq("scratched scoring line", RPIM.formatMark({ method = "score", kind = "scratched" }),
+    "Tooltip_RPIM_ScratchedOutScoring")
+eq("can't etch paper", RPIM.addEtching(notebook, "text", "x"), false)
+eq("can't score a bat", RPIM.addScoring(mkItem({ class = "HandWeapon", category = "Weapon" }), "text", "x"), false)
+eq("scratch targets the scoring", #RPIM.targets(notebook, "scratch"), 1)
+SandboxVars.RPItemManipulation.EnableScoring = false
+eq("scoring disabled", RPIM.addScoring(mkItem({ fullType = "Base.Clay" }), "text", "x"), false)
+eq("scratching scorings disabled", RPIM.canRemove(notebook, "scratch", 1, ""), nil)
+SandboxVars.RPItemManipulation.EnableEtching = false
+SandboxVars.RPItemManipulation.EnableScoring = nil
+eq("etching off doesn't stop scratching scorings", RPIM.canRemove(notebook, "scratch", 1, ""), 1)
+SandboxVars.RPItemManipulation.EnableEtching = nil
+
+xpGiven = {}
+local potter = mkChar(mkInventory({ unfiredPot, clayTool }), 0, 0, 0)
+potter.levels.Pottery = 5
+local sa = A:new(potter, unfiredPot, clayTool, "text", "Mine", 0, "score")
+eq("score action valid", sa:isValid(), true)
+eq("score duration uses Pottery", sa.maxTime, RPIM.duration("text", 4, 5, false))
+eq("etch action with clay tool invalid", A:new(potter, unfiredPot, clayTool, "text", "x", 0, "etch"):isValid(),
+    false)
+local potCond, toolCond = unfiredPot.cond, clayTool.cond
+rolls = { 0, 0 }
+SandboxVars.RPItemManipulation.ConditionLossChance = 100
+eq("score complete", sa:complete(), true)
+SandboxVars.RPItemManipulation.ConditionLossChance = nil
+eq("scored item never wears", unfiredPot.cond, potCond)
+eq("scoring tool can wear", clayTool.cond, toolCond - 1)
+eq("score xp to Pottery", xpGiven[#xpGiven] and xpGiven[#xpGiven][1], "Pottery")
+eq("score xp amount", xpGiven[#xpGiven] and xpGiven[#xpGiven][2], 5)
+eq("scored pot synced", unfiredPot.synced > 0, true)
+local sx = A:new(potter, unfiredPot, clayTool, "scratch", key(unfiredPot, 1), 1, "score")
+eq("scratch scoring valid", sx:isValid(), true)
+eq("scratch scoring complete", sx:complete(), true)
+eq("scratched scoring", RPIM.getMarks(unfiredPot)[1].kind, "scratched")
+eq("scratched keeps score method", RPIM.getMarks(unfiredPot)[1].method, "score")
+eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "text", "x", 0).method, "etch")
+
+-- Firing carries markings --------------------------------------------------------------------------
+local function list(...)
+    local l = ArrayList.new()
+    for _, x in ipairs({ ... }) do l:add(x) end
+    return l
+end
+local unfiredBowl = mkItem({ fullType = "Base.ClayBowlUnfired" })
+RPIM.addScoring(unfiredBowl, "text", "Grandma")
+RPIM.addPainting(unfiredBowl, "image", "a fish", { r = 0.5, g = 0.5, b = 0.8 })
+local logs = mkItem({ fullType = "Base.Log" })
+local bowl = mkItem({ fullType = "Base.ClayBowl" })
+eq("two outputs: no carry", RPIM.carryFiringMarks(list(unfiredBowl, logs), bowl, 2), false)
+eq("fired bowl gets markings", RPIM.carryFiringMarks(list(unfiredBowl, logs), bowl, 1), true)
+eq("carried count", #RPIM.getMarks(bowl), 2)
+eq("carried scoring", RPIM.formatMark(RPIM.getMarks(bowl)[1]), "Tooltip_RPIM_Scoring")
+eq("carried paint color", RPIM.getMarks(bowl)[2].color.b, 0.8)
+eq("carried color is a copy", RPIM.getMarks(bowl)[2].color ~= RPIM.getMarks(unfiredBowl)[2].color, true)
+eq("already marked output untouched", RPIM.carryFiringMarks(list(unfiredBowl), bowl, 1), false)
+eq("back to clay: no carry", RPIM.carryFiringMarks(list(unfiredBowl), mkItem({ fullType = "Base.Clay" }), 1), false)
+eq("to another unfired: no carry",
+    RPIM.carryFiringMarks(list(unfiredBowl), mkItem({ fullType = "Base.ClayJarUnfired" }), 1), false)
+local otherUnfired = mkItem({ fullType = "Base.ClayMugUnfired" })
+RPIM.addScoring(otherUnfired, "text", "Mug")
+eq("two marked unfired inputs: no carry",
+    RPIM.carryFiringMarks(list(unfiredBowl, otherUnfired), mkItem({ fullType = "Base.ClayBowl" }), 1), false)
+local etchedKnife = mkItem({ fullType = "Base.KitchenKnife" })
+RPIM.addEtching(etchedKnife, "text", "Mine")
+eq("marked fired input ignored",
+    RPIM.carryFiringMarks(list(etchedKnife), mkItem({ fullType = "Base.ClayBowl" }), 1), false)
 
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

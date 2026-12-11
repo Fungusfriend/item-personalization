@@ -1,4 +1,4 @@
 name=RP Item Manipulation
 id=RPItemManipulation
-description=Rename any item, and etch, embroider or paint images or text onto it: etch hard goods with a knife, awl, screwdriver or chisel, embroider clothing and soft goods with a needle and thread, paint almost anything with paint, spray paint or a marker. Shown in the item's tooltip for everyone. For roleplay. Server and client.
+description=Rename any item, and etch, score, embroider or paint images or text onto it: etch hard goods with a knife, awl, screwdriver or chisel, score clay, dough, paper and leather, embroider clothing and soft goods with a needle and thread, paint almost anything with paint, spray paint or a marker. Shown in the item's tooltip for everyone. For roleplay. Server and client.
 versionMin=42.0.0

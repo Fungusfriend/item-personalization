@@ -14,6 +14,13 @@ option RPItemManipulation.EnableEtching = {
 	translation = RPItemManipulation_EnableEtching,
 }
 
+option RPItemManipulation.EnableScoring = {
+	type = boolean,
+	default = true,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_EnableScoring,
+}
+
 option RPItemManipulation.EnableEmbroidery = {
 	type = boolean,
 	default = true,
@@ -62,6 +69,15 @@ option RPItemManipulation.EtchingXp = {
 	max = 100,
 	page = RPItemManipulation,
 	translation = RPItemManipulation_EtchingXp,
+}
+
+option RPItemManipulation.ScoringXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = RPItemManipulation,
+	translation = RPItemManipulation_ScoringXp,
 }
 
 option RPItemManipulation.EmbroideryXp = {

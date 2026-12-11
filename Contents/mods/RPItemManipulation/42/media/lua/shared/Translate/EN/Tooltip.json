@@ -22,5 +22,10 @@
     "Tooltip_RPIM_FingerPaint": "No paintbrush: painting with your fingers takes twice as long and dirties your hands.",
     "Tooltip_RPIM_UsesPaint": "Uses 1 paint.",
     "Tooltip_RPIM_NeedScrubber": "Needs something to scrub with, such as a sponge.",
-    "Tooltip_RPIM_NeedWater": "Needs water in a bottle or other container."
+    "Tooltip_RPIM_NeedWater": "Needs water in a bottle or other container.",
+    "Tooltip_RPIM_Locked": "Locked.",
+    "Tooltip_RPIM_ScoredWith": "Scored with %1",
+    "Tooltip_RPIM_Scoring": "Scoring: %1",
+    "Tooltip_RPIM_ScratchedOutScoring": "A scratched-out scoring.",
+    "Tooltip_RPIM_NeedScoringTool": "Needs a knife, awl, screwdriver, chisel or clay tool."
 }
