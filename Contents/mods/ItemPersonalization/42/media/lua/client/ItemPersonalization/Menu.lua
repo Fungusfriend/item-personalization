@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: inventory right-click menu.
+    Item Personalization: inventory right-click menu.
 
     Adds a "Personalize" submenu (OnFillInventoryObjectContextMenu) with:
       Rename...               any item; same mechanism as vanilla's Rename (client side + syncItemFields)
@@ -29,14 +29,14 @@
 
 require "ISUI/ISInventoryPaneContextMenu"
 require "ISUI/ISTextBox"
-require "RPItemManipulation/Core"
-require "TimedActions/RPItemManipulationEtchAction"
-require "TimedActions/RPItemManipulationEmbroiderAction"
-require "TimedActions/RPItemManipulationPaintAction"
+require "ItemPersonalization/Core"
+require "TimedActions/ItemPersonalizationEtchAction"
+require "TimedActions/ItemPersonalizationEmbroiderAction"
+require "TimedActions/ItemPersonalizationPaintAction"
 
-local RPIM = RPItemManipulation
-RPIM.Menu = RPIM.Menu or {}
-local Menu = RPIM.Menu
+local IPers = ItemPersonalization
+IPers.Menu = IPers.Menu or {}
+local Menu = IPers.Menu
 
 local MENU_LABEL_MAX = 40
 
@@ -103,11 +103,11 @@ end
 
 -- Adds an option per marking at the given indexes; onPick(item, playerNum, index, key[, extra]).
 local function addMarkList(menu, item, playerNum, indexes, onPick, blocker, hint, extra)
-    local marks = RPIM.getMarks(item)
+    local marks = IPers.getMarks(item)
     local opts = {}
     for _, i in ipairs(indexes) do
-        local o = menu:addOption(shorten(RPIM.formatMark(marks[i]), MENU_LABEL_MAX), item, onPick, playerNum, i,
-            RPIM.markKey(marks[i]), extra)
+        local o = menu:addOption(shorten(IPers.formatMark(marks[i]), MENU_LABEL_MAX), item, onPick, playerNum, i,
+            IPers.markKey(marks[i]), extra)
         o.notAvailable = blocker ~= nil
         if blocker or hint then addTooltip(o, blocker or hint) end
         opts[#opts + 1] = o
@@ -123,14 +123,14 @@ local function subMenu(parent, label)
 end
 
 local function noRoomText()
-    return getText("Tooltip_RPIM_NoRoom", RPIM.option("PersonalizationSlots"))
+    return getText("Tooltip_IPers_NoRoom", IPers.option("PersonalizationSlots"))
 end
 
 -- Rename ----------------------------------------------------------------------------------------------
 function Menu.onRenameClick(_, button, playerObj, item)
     local playerNum = playerObj:getPlayerNum()
-    if button.internal == "OK" and not RPIM.isLockedFor(item, playerObj) then
-        local name = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("MaxNameLength"))
+    if button.internal == "OK" and not IPers.isLockedFor(item, playerObj) then
+        local name = IPers.cleanText(button.parent.entry:getText(), IPers.option("MaxNameLength"))
         if name then
             item:setName(name)
             item:setCustomName(true)
@@ -142,7 +142,7 @@ function Menu.onRenameClick(_, button, playerObj, item)
 end
 
 function Menu.openRename(item, playerNum)
-    openTextBox(playerNum, getText("IGUI_RPIM_RenameTitle"), item:getName(), RPIM.option("MaxNameLength"),
+    openTextBox(playerNum, getText("IGUI_IPers_RenameTitle"), item:getName(), IPers.option("MaxNameLength"),
         Menu.onRenameClick, item)
 end
 
@@ -151,8 +151,8 @@ function Menu.onRename(item, playerNum)
 end
 
 function Menu.restoreName(item, playerNum)
-    local name = RPIM.originalName(item)
-    if not name or RPIM.isLockedFor(item, getSpecificPlayer(playerNum)) then return end
+    local name = IPers.originalName(item)
+    if not name or IPers.isLockedFor(item, getSpecificPlayer(playerNum)) then return end
     item:setName(name)
     item:setCustomName(false)
     item:syncItemFields()
@@ -164,35 +164,35 @@ function Menu.onRestoreName(item, playerNum)
 end
 
 -- Etching and scoring ---------------------------------------------------------------------------------
--- Both cut lines with a tool and share one action; method is RPIM.METHOD_ETCH or RPIM.METHOD_SCORE.
+-- Both cut lines with a tool and share one action; method is IPers.METHOD_ETCH or IPers.METHOD_SCORE.
 local CUT_TEXT = {
-    [RPIM.METHOD_ETCH] = {
-        image = "ContextMenu_RPIM_EtchImage", text = "ContextMenu_RPIM_EtchText",
-        imageTitle = "IGUI_RPIM_EtchImageTitle", textTitle = "IGUI_RPIM_EtchTextTitle",
-        noTool = "IGUI_RPIM_NoTool", needTool = "Tooltip_RPIM_NeedTool",
+    [IPers.METHOD_ETCH] = {
+        image = "ContextMenu_IPers_EtchImage", text = "ContextMenu_IPers_EtchText",
+        imageTitle = "IGUI_IPers_EtchImageTitle", textTitle = "IGUI_IPers_EtchTextTitle",
+        noTool = "IGUI_IPers_NoTool", needTool = "Tooltip_IPers_NeedTool",
     },
-    [RPIM.METHOD_SCORE] = {
-        image = "ContextMenu_RPIM_ScoreImage", text = "ContextMenu_RPIM_ScoreText",
-        imageTitle = "IGUI_RPIM_ScoreImageTitle", textTitle = "IGUI_RPIM_ScoreTextTitle",
-        noTool = "IGUI_RPIM_NoScoringTool", needTool = "Tooltip_RPIM_NeedScoringTool",
+    [IPers.METHOD_SCORE] = {
+        image = "ContextMenu_IPers_ScoreImage", text = "ContextMenu_IPers_ScoreText",
+        imageTitle = "IGUI_IPers_ScoreImageTitle", textTitle = "IGUI_IPers_ScoreTextTitle",
+        noTool = "IGUI_IPers_NoScoringTool", needTool = "Tooltip_IPers_NeedScoringTool",
     },
 }
 
 local function queueCut(playerObj, item, kind, text, index, method)
-    local tool = RPIM.findTool(playerObj:getInventory(), item, method)
+    local tool = IPers.findTool(playerObj:getInventory(), item, method)
     if not tool then
         HaloTextHelper.addBadText(playerObj, getText(CUT_TEXT[method].noTool))
         return
     end
     transfer(playerObj, item, tool)
-    ISTimedActionQueue.add(RPItemManipulationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0,
+    ISTimedActionQueue.add(ItemPersonalizationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0,
         method))
 end
 
 function Menu.onCutClick(_, button, playerObj, item, kind, method)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
-        local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("PersonalizationLength"))
+        local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
         if text then queueCut(playerObj, item, kind, text, 0, method) end
     end
     restoreInventoryFocus(playerNum)
@@ -200,32 +200,32 @@ end
 
 function Menu.onCut(item, playerNum, kind, method)
     local t = CUT_TEXT[method]
-    local title = getText(kind == RPIM.KIND_IMAGE and t.imageTitle or t.textTitle)
-    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onCutClick, item, kind, method)
+    local title = getText(kind == IPers.KIND_IMAGE and t.imageTitle or t.textTitle)
+    openTextBox(playerNum, title, "", IPers.option("PersonalizationLength"), Menu.onCutClick, item, kind, method)
 end
 
 function Menu.onScratch(item, playerNum, index, key)
-    queueCut(getSpecificPlayer(playerNum), item, RPIM.ACTION_SCRATCH, key, index, RPIM.cutMethod(item))
+    queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index, IPers.cutMethod(item))
 end
 
 local function toolTooltip(playerObj, item, method)
-    local tool = RPIM.findTool(playerObj:getInventory(), item, method)
+    local tool = IPers.findTool(playerObj:getInventory(), item, method)
     if not tool then return getText(CUT_TEXT[method].needTool) end
-    local text = getText("Tooltip_RPIM_UsingTool", tool:getDisplayName())
-    if RPIM.toolGrade(tool, method) == "dull" then
-        text = text .. " <LINE> " .. getText("Tooltip_RPIM_DullTool")
+    local text = getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
+    if IPers.toolGrade(tool, method) == "dull" then
+        text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool")
     end
     return text
 end
 
 local function addCutOptions(sub, playerObj, playerNum, item, worn, method)
-    local haveTool = RPIM.findTool(playerObj:getInventory(), item, method) ~= nil
+    local haveTool = IPers.findTool(playerObj:getInventory(), item, method) ~= nil
     local blocker = worn
-    if not blocker and not RPIM.hasRoom(item) then blocker = noRoomText() end
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
     if not blocker and not haveTool then blocker = getText(CUT_TEXT[method].needTool) end
     local hint = blocker or toolTooltip(playerObj, item, method)
-    for _, kind in ipairs({ RPIM.KIND_IMAGE, RPIM.KIND_TEXT }) do
-        local label = kind == RPIM.KIND_IMAGE and CUT_TEXT[method].image or CUT_TEXT[method].text
+    for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
+        local label = kind == IPers.KIND_IMAGE and CUT_TEXT[method].image or CUT_TEXT[method].text
         local opt = sub:addOption(getText(label), item, Menu.onCut, playerNum, kind, method)
         opt.notAvailable = blocker ~= nil
         addTooltip(opt, hint)
@@ -233,13 +233,13 @@ local function addCutOptions(sub, playerObj, playerNum, item, worn, method)
 end
 
 -- Scratch Out covers etchings or scorings and, on items that can be etched or scored, paintings.
--- method: the item's RPIM.cutMethod.
+-- method: the item's IPers.cutMethod.
 local function addScratchOptions(sub, playerObj, playerNum, item, worn, method)
-    local indexes = RPIM.targets(item, RPIM.ACTION_SCRATCH)
+    local indexes = IPers.targets(item, IPers.ACTION_SCRATCH)
     if #indexes == 0 then return end
-    local menu = subMenu(sub, getText("ContextMenu_RPIM_ScratchOut"))
+    local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
     local blocker = worn
-    if not blocker and not RPIM.findTool(playerObj:getInventory(), item, method) then
+    if not blocker and not IPers.findTool(playerObj:getInventory(), item, method) then
         blocker = getText(CUT_TEXT[method].needTool)
     end
     addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method))
@@ -248,125 +248,127 @@ end
 -- Embroidery ------------------------------------------------------------------------------------------
 local function queueEmbroider(playerObj, item, kind, text, index)
     local inv = playerObj:getInventory()
-    local unpicking = kind == RPIM.ACTION_UNPICK
+    local unpicking = kind == IPers.ACTION_UNPICK
     local tool
-    if unpicking then tool = RPIM.findUnpickTool(inv, item) else tool = RPIM.findNeedle(inv) end
+    if unpicking then tool = IPers.findUnpickTool(inv, item) else tool = IPers.findNeedle(inv) end
     if not tool then
-        HaloTextHelper.addBadText(playerObj, getText(unpicking and "IGUI_RPIM_NoUnpickTool" or "IGUI_RPIM_NoNeedle"))
+        HaloTextHelper.addBadText(playerObj, getText(unpicking and "IGUI_IPers_NoUnpickTool" or "IGUI_IPers_NoNeedle"))
         return
     end
     local thread
     if not unpicking then
-        thread = RPIM.findThread(inv)
+        thread = IPers.findThread(inv)
         if not thread then
-            HaloTextHelper.addBadText(playerObj, getText("IGUI_RPIM_NoThread"))
+            HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoThread"))
             return
         end
     end
     transfer(playerObj, thread, item, tool)
-    ISTimedActionQueue.add(RPItemManipulationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
+    ISTimedActionQueue.add(ItemPersonalizationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
         index or 0, thread))
 end
 
 function Menu.onEmbroiderClick(_, button, playerObj, item, kind)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
-        local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("PersonalizationLength"))
+        local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
         if text then queueEmbroider(playerObj, item, kind, text, 0) end
     end
     restoreInventoryFocus(playerNum)
 end
 
 function Menu.onEmbroider(item, playerNum, kind)
-    local title = kind == RPIM.KIND_IMAGE and getText("IGUI_RPIM_EmbroiderImageTitle")
-        or getText("IGUI_RPIM_EmbroiderTextTitle")
-    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onEmbroiderClick, item, kind)
+    local title = kind == IPers.KIND_IMAGE and getText("IGUI_IPers_EmbroiderImageTitle")
+        or getText("IGUI_IPers_EmbroiderTextTitle")
+    openTextBox(playerNum, title, "", IPers.option("PersonalizationLength"), Menu.onEmbroiderClick, item, kind)
 end
 
 function Menu.onUnpick(item, playerNum, index, key)
-    queueEmbroider(getSpecificPlayer(playerNum), item, RPIM.ACTION_UNPICK, key, index)
+    queueEmbroider(getSpecificPlayer(playerNum), item, IPers.ACTION_UNPICK, key, index)
 end
 
 local function addEmbroideryOptions(sub, playerObj, playerNum, item, worn)
     local inv = playerObj:getInventory()
     local blocker = worn
-    if not blocker and not RPIM.hasRoom(item) then blocker = noRoomText() end
-    if not blocker and not RPIM.findNeedle(inv) then blocker = getText("Tooltip_RPIM_NeedNeedle") end
-    if not blocker and not RPIM.findThread(inv) then blocker = getText("Tooltip_RPIM_NeedThread") end
-    local hint = blocker or getText("Tooltip_RPIM_UsesThread")
-    for _, kind in ipairs({ RPIM.KIND_IMAGE, RPIM.KIND_TEXT }) do
-        local label = kind == RPIM.KIND_IMAGE and "ContextMenu_RPIM_EmbroiderImage" or "ContextMenu_RPIM_EmbroiderText"
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
+    if not blocker and not IPers.findNeedle(inv) then blocker = getText("Tooltip_IPers_NeedNeedle") end
+    if not blocker and not IPers.findThread(inv) then blocker = getText("Tooltip_IPers_NeedThread") end
+    local hint = blocker or getText("Tooltip_IPers_UsesThread")
+    for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
+        local label = kind == IPers.KIND_IMAGE and "ContextMenu_IPers_EmbroiderImage"
+            or "ContextMenu_IPers_EmbroiderText"
         local opt = sub:addOption(getText(label), item, Menu.onEmbroider, playerNum, kind)
         opt.notAvailable = blocker ~= nil
         addTooltip(opt, hint)
     end
 
-    local indexes = RPIM.targets(item, RPIM.ACTION_UNPICK)
+    local indexes = IPers.targets(item, IPers.ACTION_UNPICK)
     if #indexes == 0 then return end
-    local menu = subMenu(sub, getText("ContextMenu_RPIM_Unpick"))
-    local tool = RPIM.findUnpickTool(inv, item)
-    local unpickBlocker = worn or (not tool and getText("Tooltip_RPIM_NeedUnpickTool")) or nil
-    local unpickHint = tool and getText("Tooltip_RPIM_UsingTool", tool:getDisplayName())
+    local menu = subMenu(sub, getText("ContextMenu_IPers_Unpick"))
+    local tool = IPers.findUnpickTool(inv, item)
+    local unpickBlocker = worn or (not tool and getText("Tooltip_IPers_NeedUnpickTool")) or nil
+    local unpickHint = tool and getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
     addMarkList(menu, item, playerNum, indexes, Menu.onUnpick, unpickBlocker, unpickHint)
 end
 
 -- Painting --------------------------------------------------------------------------------------------
 local function queuePaint(playerObj, item, kind, text, index, paint)
     local inv = playerObj:getInventory()
-    if not paint or not inv:containsRecursive(paint) or not RPIM.isUsablePaint(paint) then
-        HaloTextHelper.addBadText(playerObj, getText("IGUI_RPIM_NoPaint"))
+    if not paint or not inv:containsRecursive(paint) or not IPers.isUsablePaint(paint) then
+        HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoPaint"))
         return
     end
     local brush
-    if RPIM.paintStyle(paint) == "can" then brush = RPIM.findBrush(inv, item) end
+    if IPers.paintStyle(paint) == "can" then brush = IPers.findBrush(inv, item) end
     transfer(playerObj, item, paint, brush)
-    ISTimedActionQueue.add(RPItemManipulationPaintAction:new(playerObj, item, kind, text or "", index or 0, paint,
+    ISTimedActionQueue.add(ItemPersonalizationPaintAction:new(playerObj, item, kind, text or "", index or 0, paint,
         brush))
 end
 
 function Menu.onPaintClick(_, button, playerObj, item, kind, paint)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
-        local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("PersonalizationLength"))
+        local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
         if text then queuePaint(playerObj, item, kind, text, 0, paint) end
     end
     restoreInventoryFocus(playerNum)
 end
 
 function Menu.onPaint(item, playerNum, kind, paint)
-    local title = kind == RPIM.KIND_IMAGE and getText("IGUI_RPIM_PaintImageTitle") or getText("IGUI_RPIM_PaintTextTitle")
-    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onPaintClick, item, kind, paint)
+    local title = kind == IPers.KIND_IMAGE and getText("IGUI_IPers_PaintImageTitle")
+        or getText("IGUI_IPers_PaintTextTitle")
+    openTextBox(playerNum, title, "", IPers.option("PersonalizationLength"), Menu.onPaintClick, item, kind, paint)
 end
 
 function Menu.onPaintOver(item, playerNum, index, key, paint)
-    queuePaint(getSpecificPlayer(playerNum), item, RPIM.ACTION_PAINT_OVER, key, index, paint)
+    queuePaint(getSpecificPlayer(playerNum), item, IPers.ACTION_PAINT_OVER, key, index, paint)
 end
 
 function Menu.onScrub(item, playerNum, index, key)
     local playerObj = getSpecificPlayer(playerNum)
     local inv = playerObj:getInventory()
-    local scrubber, water = RPIM.findScrubber(inv, item), RPIM.findWater(inv, item)
+    local scrubber, water = IPers.findScrubber(inv, item), IPers.findWater(inv, item)
     if not scrubber or not water then
-        HaloTextHelper.addBadText(playerObj, getText(scrubber and "IGUI_RPIM_NoWater" or "IGUI_RPIM_NoScrubber"))
+        HaloTextHelper.addBadText(playerObj, getText(scrubber and "IGUI_IPers_NoWater" or "IGUI_IPers_NoScrubber"))
         return
     end
     transfer(playerObj, item, scrubber, water)
-    ISTimedActionQueue.add(RPItemManipulationPaintAction:new(playerObj, item, RPIM.ACTION_SCRUB, key, index, water,
+    ISTimedActionQueue.add(ItemPersonalizationPaintAction:new(playerObj, item, IPers.ACTION_SCRUB, key, index, water,
         scrubber))
 end
 
 -- Tooltip for painting with this paint: what applies it, and what it costs.
 local function paintHint(paint, brush)
-    local method = RPIM.paintMethod(paint, brush)
+    local method = IPers.paintMethod(paint, brush)
     local text
     if method == "brush" then
-        text = getText("Tooltip_RPIM_UsingTool", brush:getDisplayName())
+        text = getText("Tooltip_IPers_UsingTool", brush:getDisplayName())
     elseif method == "fingers" then
-        text = getText("Tooltip_RPIM_FingerPaint")
+        text = getText("Tooltip_IPers_FingerPaint")
     else
-        text = getText("Tooltip_RPIM_UsingTool", paint:getDisplayName())
+        text = getText("Tooltip_IPers_UsingTool", paint:getDisplayName())
     end
-    if RPIM.paintUsesUp(paint) then text = text .. " <LINE> " .. getText("Tooltip_RPIM_UsesPaint") end
+    if IPers.paintUsesUp(paint) then text = text .. " <LINE> " .. getText("Tooltip_IPers_UsesPaint") end
     return text
 end
 
@@ -386,61 +388,63 @@ end
 
 local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
     local inv = playerObj:getInventory()
-    local paints = RPIM.findPaints(inv, item)
-    local brush = RPIM.findBrush(inv, item)
+    local paints = IPers.findPaints(inv, item)
+    local brush = IPers.findBrush(inv, item)
     local blocker = worn
-    if not blocker and not RPIM.hasRoom(item) then blocker = noRoomText() end
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
 
-    for _, kind in ipairs({ RPIM.KIND_IMAGE, RPIM.KIND_TEXT }) do
-        local label = getText(kind == RPIM.KIND_IMAGE and "ContextMenu_RPIM_PaintImage" or "ContextMenu_RPIM_PaintText")
+    for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
+        local label = getText(kind == IPers.KIND_IMAGE and "ContextMenu_IPers_PaintImage"
+            or "ContextMenu_IPers_PaintText")
         if #paints == 0 then
             local opt = sub:addOption(label)
             opt.notAvailable = true
-            addTooltip(opt, blocker or getText("Tooltip_RPIM_NeedPaint"))
+            addTooltip(opt, blocker or getText("Tooltip_IPers_NeedPaint"))
         else
             local menu = subMenu(sub, label)
             addPaintList(menu, paints, brush, blocker, item, Menu.onPaint, playerNum, kind)
         end
     end
 
-    local overIndexes = RPIM.targets(item, RPIM.ACTION_PAINT_OVER)
+    local overIndexes = IPers.targets(item, IPers.ACTION_PAINT_OVER)
     if #overIndexes > 0 then
-        local menu = subMenu(sub, getText("ContextMenu_RPIM_PaintOver"))
+        local menu = subMenu(sub, getText("ContextMenu_IPers_PaintOver"))
         local covers = {}
         for _, p in ipairs(paints) do
-            if RPIM.canCoverWith(p) then covers[#covers + 1] = p end
+            if IPers.canCoverWith(p) then covers[#covers + 1] = p end
         end
-        local marks = RPIM.getMarks(item)
+        local marks = IPers.getMarks(item)
         for _, i in ipairs(overIndexes) do
-            local label = shorten(RPIM.formatMark(marks[i]), MENU_LABEL_MAX)
+            local label = shorten(IPers.formatMark(marks[i]), MENU_LABEL_MAX)
             if worn or #covers == 0 then
                 local o = menu:addOption(label)
                 o.notAvailable = true
-                addTooltip(o, worn or getText("Tooltip_RPIM_NeedCoverPaint"))
+                addTooltip(o, worn or getText("Tooltip_IPers_NeedCoverPaint"))
             else
                 local paintMenu = subMenu(menu, label)
-                addPaintList(paintMenu, covers, brush, nil, item, Menu.onPaintOver, playerNum, i, RPIM.markKey(marks[i]))
+                addPaintList(paintMenu, covers, brush, nil, item, Menu.onPaintOver, playerNum, i,
+                    IPers.markKey(marks[i]))
             end
         end
     end
 
-    local scrubIndexes = RPIM.targets(item, RPIM.ACTION_SCRUB)
+    local scrubIndexes = IPers.targets(item, IPers.ACTION_SCRUB)
     if #scrubIndexes > 0 then
-        local menu = subMenu(sub, getText("ContextMenu_RPIM_ScrubOff"))
-        local scrubber, water = RPIM.findScrubber(inv, item), RPIM.findWater(inv, item)
+        local menu = subMenu(sub, getText("ContextMenu_IPers_ScrubOff"))
+        local scrubber, water = IPers.findScrubber(inv, item), IPers.findWater(inv, item)
         local scrubBlocker = worn
-        if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_RPIM_NeedScrubber") end
-        if not scrubBlocker and not water then scrubBlocker = getText("Tooltip_RPIM_NeedWater") end
-        local hint = scrubber and getText("Tooltip_RPIM_UsingTool", scrubber:getDisplayName())
+        if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
+        if not scrubBlocker and not water then scrubBlocker = getText("Tooltip_IPers_NeedWater") end
+        local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName())
         addMarkList(menu, item, playerNum, scrubIndexes, Menu.onScrub, scrubBlocker, hint)
     end
 end
 
 -- Menu ------------------------------------------------------------------------------------------------
 function Menu.fill(playerNum, context, items)
-    local renameOn, etchOn, embroiderOn, paintOn = RPIM.option("EnableRename"), RPIM.option("EnableEtching"),
-        RPIM.option("EnableEmbroidery"), RPIM.option("EnablePainting")
-    local scoreOn = RPIM.option("EnableScoring")
+    local renameOn, etchOn, embroiderOn, paintOn = IPers.option("EnableRename"), IPers.option("EnableEtching"),
+        IPers.option("EnableEmbroidery"), IPers.option("EnablePainting")
+    local scoreOn = IPers.option("EnableScoring")
     if not renameOn and not etchOn and not embroiderOn and not paintOn and not scoreOn then return end
 
     local item = ISInventoryPane.getActualItems(items)[1]
@@ -448,31 +452,31 @@ function Menu.fill(playerNum, context, items)
     local playerObj = getSpecificPlayer(playerNum)
     if not playerObj or playerObj:isDead() then return end
 
-    local cut = RPIM.cutMethod(item)
-    local etchable = etchOn and cut == RPIM.METHOD_ETCH
-    local scorable = scoreOn and cut == RPIM.METHOD_SCORE
-    local embroiderable = embroiderOn and RPIM.isEmbroiderable(item)
-    local paintable = paintOn and RPIM.isPaintable(item)
+    local cut = IPers.cutMethod(item)
+    local etchable = etchOn and cut == IPers.METHOD_ETCH
+    local scorable = scoreOn and cut == IPers.METHOD_SCORE
+    local embroiderable = embroiderOn and IPers.isEmbroiderable(item)
+    local paintable = paintOn and IPers.isPaintable(item)
     if not renameOn and not etchable and not scorable and not embroiderable and not paintable then return end
 
-    local parent = context:addOption(getText("ContextMenu_RPIM_Personalize"))
+    local parent = context:addOption(getText("ContextMenu_IPers_Personalize"))
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(parent, sub)
 
     if renameOn then
-        local opts = { sub:addOption(getText("ContextMenu_RPIM_Rename"), item, Menu.onRename, playerNum) }
-        if item:isCustomName() and RPIM.originalName(item) then
-            opts[2] = sub:addOption(getText("ContextMenu_RPIM_RestoreName"), item, Menu.onRestoreName, playerNum)
+        local opts = { sub:addOption(getText("ContextMenu_IPers_Rename"), item, Menu.onRename, playerNum) }
+        if item:isCustomName() and IPers.originalName(item) then
+            opts[2] = sub:addOption(getText("ContextMenu_IPers_RestoreName"), item, Menu.onRestoreName, playerNum)
         end
-        if RPIM.isLockedFor(item, playerObj) then
+        if IPers.isLockedFor(item, playerObj) then
             for _, o in ipairs(opts) do
                 o.notAvailable = true
-                addTooltip(o, getText("Tooltip_RPIM_Locked"))
+                addTooltip(o, getText("Tooltip_IPers_Locked"))
             end
         end
     end
 
-    local worn = RPIM.isWorn(playerObj, item) and getText("Tooltip_RPIM_TakeOffFirst") or nil
+    local worn = IPers.isWorn(playerObj, item) and getText("Tooltip_IPers_TakeOffFirst") or nil
     if etchable or scorable then
         addCutOptions(sub, playerObj, playerNum, item, worn, cut)
         addScratchOptions(sub, playerObj, playerNum, item, worn, cut)

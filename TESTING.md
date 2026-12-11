@@ -1,4 +1,4 @@
-# Testing RP Item Manipulation
+# Testing Item Personalization
 
 ## Offline tests
 
@@ -16,19 +16,22 @@ spray with and without its own color, markers, other mods' paint), brush/fingers
 paint used (markers never), Paint Over (no markers), Scrub Off (scrubber, water amount, tainted water, not petrol), and
 which removals apply to which markings. Scoring: which items take it (clay, unfired pottery, dough but not doughnuts,
 paper, maps, leather clothing and hides, a missing tag constant, other mods' types) and that they're never etched, the
-clay tool, the material's skill for time and XP, tool-only wear, scratching scorings out under its own sandbox option,
+clay tool, the material's skill for time and XP, no wear, scratching scorings out under its own sandbox option,
 and carrying markings from unfired to fired pottery (one output only, not back to clay, not with two marked inputs).
+Replaced items: the data key vanilla copies on use-up, a write after the copy leaving the old item alone, the dry
+type, and the drying scan (dried towel marked and synced once, a towel already there or a moved or dropped wet one left
+alone, two towels drying at once). Item types: costume ears and tails, plushes, bug items, dish cloths and sacks.
 Names: the write lock (own, someone else's, a written ID card, admins) and when an item has an original name to
-restore. All with the game API stubbed out. They don't prove the game calls behave as
-expected: that's what the in-game cases are for.
+restore. All with the game API stubbed out. They don't prove the game calls behave as expected: that's what the
+in-game cases are for.
 
 ## Setup
 
 - Deploy with [pz-tools](https://github.com/Fungusfriend/pz-tools)'
   [`Deploy-PzMods.ps1`](https://github.com/Fungusfriend/pz-tools/blob/main/scripts/Deploy-PzMods.ps1).
-- Single player: `Deploy-PzMods.ps1 rp-item-manipulation`, enable the mod, new sandbox game.
+- Single player: `Deploy-PzMods.ps1 item-personalization`, enable the mod, new sandbox game.
 - Multiplayer: follow [`MP-TWO-CLIENTS.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/MP-TWO-CLIENTS.md).
-  Deploy with `-NoSteam`, server `servertest.ini`: `Mods=RPItemManipulation`. **A** etches, **B** looks.
+  Deploy with `-NoSteam`, server `servertest.ini`: `Mods=ItemPersonalization`. **A** etches, **B** looks.
 - Sandbox values: restart the game after changing them (see
   [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
 - Spawn test items with the debug item list: `Base.BaseballBat`, `Base.KitchenKnife`, `Base.ButterKnife`,
@@ -39,8 +42,10 @@ expected: that's what the in-game cases are for.
   `Base.PaintBlack`, `Base.SprayPaint`, `Base.MarkerBlue`, `Base.Paintbrush`, `Base.Sponge`, `Base.WaterBottle`
   (filled), `Base.Gloves_LeatherGloves`. For scoring: `Base.Clay`, `Base.ClayBowlUnfired`, `Base.ClayTool`,
   `Base.BreadDough`, `Base.Notebook`, `Base.Leather_Crude_Small_Tan`, `Base.Gloves_LeatherGloves`, and a small kiln
-  with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`.
-- Debug logging: with `-debug`, `[RPItemManipulation] ...` lines appear in `console.txt` when a marking changes nothing
+  with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`. For
+  replaced items: `Base.Sandbag`, `Base.BathTowel`, `Base.DishCloth`. For item types: `Base.Hat_BunnyEarsBlack`,
+  `Base.BunnyTail`, `Base.Plushabug`, `Base.EyeOfCthulhu`, `Base.KeyRing_Bug`, `Base.Specimen_Beetles`.
+- Debug logging: with `-debug`, `[ItemPersonalization] ...` lines appear in `console.txt` when a marking changes nothing
   or wear is rolled.
 
 ## In-game cases
@@ -67,7 +72,7 @@ expected: that's what the in-game cases are for.
 | 18 | MP | **Wear syncs.** Chance 100: after a etching, A's bat and knife show 1 less condition; values survive relog. | [ ] |
 | 19 | MP | **Trade.** A trades the etched bat to B: B's tooltip shows the etchings. | [ ] |
 | 20 | MP | **Server rules win.** Server sandbox Personalization slots = 1, client has a stale menu: second etching's action completes but adds nothing (`complete: nothing changed` in server log with `-debug`). | [ ] |
-| 21 | both | **No errors.** Search `console.txt` (client and server) for `RPItemManipulation`, `ERROR` and `tried to call nil`. | [ ] |
+| 21 | both | **No errors.** Search `console.txt` (client and server) for `ItemPersonalization`, `ERROR` and `tried to call nil`. | [ ] |
 | 22 | SP | **Embroidery menu.** On a T-shirt, rags, school bag and Spiffo plush: Embroider Image... and Embroider Text..., no Etch options. On the blue fox keyring and toolbox: Etch options, no Embroider options. | [ ] |
 | 23 | SP | **No needle or thread.** No needle: Embroider options greyed out, `Needs a sewing needle.` Needle but no thread (or an empty spool): `Needs thread.` | [ ] |
 | 24 | SP | **Worn.** Wear the T-shirt: Embroider options greyed out, `Take it off first.` Take it off: available. | [ ] |
@@ -98,12 +103,16 @@ expected: that's what the in-game cases are for.
 | 49 | MP | **Journal lock.** Without Project Writing, A and B not admins, B without `-debug`. A renames a notebook `A's Diary`, writes in it, presses the lock button, closes it and drops it. B picks it up: Rename... and Restore Original Name greyed out with `Locked.`, vanilla offers only Read. B hands it back: A has both. An admin client has both. A unlocks it: B can rename it. | [ ] |
 | 50 | SP | **Restore needs a name.** With Project Writing: make an annotated map, then Personalize → Rename it. Restore Original Name isn't offered (the item has no display name). A renamed bat still offers it (case 2). | [ ] |
 | 51 | SP | **Scoring menu.** Score Image... and Score Text..., no Etch options, on: clay, unfired clay bowl, bread dough, notebook, tanned leather, leather gloves (these also have Embroider). Paint options on the clay, bowl, notebook, leather and gloves; none on the dough. A fired clay bowl has Etch, not Score. No tool: Score greyed out, `Needs a knife, awl, screwdriver, chisel or clay tool.` Only a clay tool: Score available with `Using: Clay Tool`; on a bat the Etch options stay greyed out. | [ ] |
-| 52 | SP | **Score and XP.** Score Text... on the unfired bowl → `Grandma's Bowl`: action plays, line `Scoring: Grandma's Bowl` in terracotta. Pottery XP up 5. Score the dough: Cooking XP; the notebook: Carving XP; the leather: Tailoring XP. Set Etching condition loss chance to 100 (restart): the tool loses 1 condition per scoring, the scored item never does. | [ ] |
+| 52 | SP | **Score and XP.** Score Text... on the unfired bowl → `Grandma's Bowl`: action plays, line `Scoring: Grandma's Bowl` in terracotta. Pottery XP up 5. Score the dough: Cooking XP; the notebook: Carving XP; the leather: Tailoring XP. Set Etching condition loss chance to 100 (restart): neither the tool nor the scored item loses condition. | [ ] |
 | 53 | SP | **Scratch out scorings.** Scratch Out on the bowl lists the scoring; result `A scratched-out scoring.` in grey, slot kept. Allow etching off (restart): Score and Scratch Out still work on the bowl. Allow scoring off: no Score or Scratch Out on the bowl; the bat still has its Etch options once etching is back on. | [ ] |
 | 54 | SP | **Kiln firing.** Score and paint an unfired clay bowl, fire it in a small kiln: the fired Clay Bowl shows both lines, the painting in its color. Fire an unmarked unfired bowl: no lines. Fire two marked pieces one after another: each keeps its own lines. | [ ] |
 | 55 | SP | **Baking.** Score `Happy Birthday` on bread dough and bake it: the bread still shows the line. | [ ] |
-| 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `RPItemManipulation` errors. | [ ] |
+| 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `ItemPersonalization` errors. | [ ] |
 | 57 | SP | **Clothing variants keep markings.** Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`, put it on, and switch the hood up and down: the line stays. | [ ] |
+| 58 | SP | **Used up keeps markings.** Embroider `Flood` on a sandbag and empty it (vanilla's empty option): the empty sack shows the line. Etch `Shed` on a red paint can and paint with it until it's empty: the empty paint bucket shows the line. | [ ] |
+| 59 | SP | **Towel drying.** Embroider `Bob` on a bath towel. Get wet, then Dry Yourself with it until it turns wet: the wet towel shows the line. Carry it until it dries: the dry towel shows the line (within a game minute of drying). A marked wet towel left on the floor until it dries loses the line (known limit). | [ ] |
+| 60 | MP | **Replaced items sync.** A dries off with an embroidered towel: A sees the line on the wet towel within a few seconds, without a relog. A drops it: B sees the line. Search the server's `console.txt` for `carry scan failed`. | [ ] |
+| 61 | SP | **Item types.** Bunny ears, bunny tail, Plumpabug, Eye of Cthulhu, dish cloth, sandbag and empty sack: Embroider options, no Etch. Bug keyring and insect specimen case: Etch options. | [ ] |
 
 ## Results
 
@@ -118,8 +127,8 @@ expected: that's what the in-game cases are for.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
-- Markings are lost when the game swaps an item for a new one: using it up (`ReplaceOnUse`, `ReplaceOnDeplete`) and
-  crafting. Kiln firing (via `Firing.lua`) and clothing variants (vanilla copies mod data) keep them.
+- Crafting loses markings, except kiln firing. Used-up items keep them. A towel or dish cloth keeps them through drying
+  only while carried: drying in a dryer, on the floor or in a container loses them.
 - Scoring picks items by type, class and tag, because B42 items have no material. Wood stays with etching. A soft
   material from another mod gets scoring only if added to `SCORING_TYPES`.
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the

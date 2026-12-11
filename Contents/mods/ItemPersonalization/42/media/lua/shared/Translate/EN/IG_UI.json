@@ -1,0 +1,19 @@
+{
+    "IGUI_IPers_RenameTitle": "Rename item",
+    "IGUI_IPers_EtchImageTitle": "Describe the image: Etched with ...",
+    "IGUI_IPers_EtchTextTitle": "Text to etch: Etching: ...",
+    "IGUI_IPers_NoTool": "I need something sharp to etch with.",
+    "IGUI_IPers_EmbroiderImageTitle": "Describe the image: Embroidered with ...",
+    "IGUI_IPers_EmbroiderTextTitle": "Text to embroider: Embroidery: ...",
+    "IGUI_IPers_NoNeedle": "I need a sewing needle.",
+    "IGUI_IPers_NoThread": "I need some thread.",
+    "IGUI_IPers_NoUnpickTool": "I need something to pick the stitches out with.",
+    "IGUI_IPers_PaintImageTitle": "Describe the image: Painted with ...",
+    "IGUI_IPers_PaintTextTitle": "Text to paint: Painted: ...",
+    "IGUI_IPers_NoPaint": "I'm out of that paint.",
+    "IGUI_IPers_NoScrubber": "I need something to scrub with.",
+    "IGUI_IPers_NoWater": "I need some water.",
+    "IGUI_IPers_ScoreImageTitle": "Describe the image: Scored with ...",
+    "IGUI_IPers_ScoreTextTitle": "Text to score: Scoring: ...",
+    "IGUI_IPers_NoScoringTool": "I need something sharp to score with."
+}

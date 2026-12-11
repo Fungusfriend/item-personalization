@@ -20,6 +20,6 @@ if (-not $LuaJit) {
 if (-not (Test-Path -LiteralPath $LuaJit)) { throw "LuaJIT not found. Pass -LuaJit <path>." }
 
 $repo = Split-Path -Parent $PSScriptRoot
-$luaRoot = Join-Path $repo 'Contents\mods\RPItemManipulation\42\media\lua'
-& $LuaJit (Join-Path $PSScriptRoot 'test_rp_item_manipulation.lua') ($luaRoot -replace '\\', '/')
+$luaRoot = Join-Path $repo 'Contents\mods\ItemPersonalization\42\media\lua'
+& $LuaJit (Join-Path $PSScriptRoot 'test_item_personalization.lua') ($luaRoot -replace '\\', '/')
 exit $LASTEXITCODE

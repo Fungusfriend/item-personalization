@@ -1,19 +1,19 @@
-# RP Item Manipulation
+# Item Personalization
 
 ## Scope
 - Roleplay item personalization: rename any item; etch, score, embroider or paint image descriptions or text onto
-  items; scratch out, unpick, paint over or scrub off markings. Markings live in item mod data (`RPIM_Marks`) and show
-  in an extra box under the item tooltip.
-- Server and client. Rules live in `shared/RPItemManipulation/Core.lua` so the server re-checks what the client offered.
+  items; scratch out, unpick, paint over or scrub off markings. Markings live in item mod data
+  (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
+- Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
-- Scoring is etching for softer material (unfired clay, dough, paper, leather). It shares `RPItemManipulationEtchAction`
+- Scoring is etching for softer material (unfired clay, dough, paper, leather). It shares `ItemPersonalizationEtchAction`
   (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is etched or scored, never both
   (`cutMethod`); wood stays with etching.
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
   (vanilla Rename does this; it carries name, custom-name flag, condition and mod data).
-- Markings change in the `complete()` of `RPItemManipulationEtchAction`, `...EmbroiderAction` and `...PaintAction`
+- Markings change in the `complete()` of `ItemPersonalizationEtchAction`, `...EmbroiderAction` and `...PaintAction`
   (server in MP). B42 rebuilds the action on the server by calling `new()` with fields named like its parameters
   (`NetTimedAction.set`): keep parameter and field names equal. A nil field is sent as a null marker and arrives as nil,
   so nil parameters are safe.
@@ -27,7 +27,11 @@
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - Kiln firing makes a new item and crafting copies no mod data. `Firing.lua` wraps `ISHandcraftAction:performRecipe`
   and `Actions.addOrDropItem` to copy markings onto the fired piece before vanilla adds and sends it
-  (`carryFiringMarks`). Other item swaps (`ReplaceOnUse`, `ReplaceOnDeplete`, other crafts) lose markings.
+  (`carryFiringMarks`). Other crafts lose markings.
+- `DATA_KEY` starts with `condition:` so vanilla copies it when an item is used up and replaced
+  (`copyConditionModData`). Never edit a stored list or entry in place: the old and new item share it until reload.
+  `Carry.lua` scans carried items every game minute (SP and server): dried towels get their markings back, and each
+  marked item is synced once in MP, because the server sends the replacement before the copy.
 - Rename and Restore follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`); Restore needs a script
   display name that isn't the full type (`originalName`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
@@ -35,8 +39,11 @@
   `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`) and body locations in `Core.lua`, the paint item types in
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for firing
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems` and `CraftRecipeData.getAllInputItems` /
-  `getAllConsumedItems`. In vanilla Lua: `ISHandcraftAction:performRecipe` still calls `Actions.addOrDropItem` for each
-  output, and the kiln recipes still turn one `*Unfired` item into one fired item.
+  `getAllConsumedItems`; for replaced items `InventoryItem.copyConditionModData` (still copies the `condition:`
+  prefix?), `ItemUser.UseItem` (still calls `copyConditionStatesFrom`?), `InventoryItem.getItemWhenDry`, and
+  `InventoryItem.update` (drying still makes a fresh item?). In vanilla Lua: `ISHandcraftAction:performRecipe` still
+  calls `Actions.addOrDropItem` for each output, and the kiln recipes still turn one `*Unfired` item into one fired
+  item.
 
 ## Testing
 - `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API).

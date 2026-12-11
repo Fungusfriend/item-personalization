@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: paint an image or text onto an item, paint over a painting, or scrub one off.
+    Item Personalization: paint an image or text onto an item, paint over a painting, or scrub one off.
 
     Shared, so a multiplayer server rebuilds the same action from its Type and the values of its
-    fields named like the parameters of new() (see RPItemManipulationEtchAction for the details).
+    fields named like the parameters of new() (see ItemPersonalizationEtchAction for the details).
     Parameter and field names must match. A nil field arrives as nil, so tool can be nil.
 
       paint (KIND_IMAGE / KIND_TEXT)  supply = paint, tool = brush or nil
@@ -22,11 +22,11 @@
 ]]
 
 require "TimedActions/ISBaseTimedAction"
-require "RPItemManipulation/Core"
+require "ItemPersonalization/Core"
 
-local RPIM = RPItemManipulation
+local IPers = ItemPersonalization
 
-RPItemManipulationPaintAction = ISBaseTimedAction:derive("RPItemManipulationPaintAction")
+ItemPersonalizationPaintAction = ISBaseTimedAction:derive("ItemPersonalizationPaintAction")
 
 local function inInventory(character, item)
     if not item then return false end
@@ -36,57 +36,57 @@ local function inInventory(character, item)
     return character:getInventory():contains(item)
 end
 
-function RPItemManipulationPaintAction:isScrub()
-    return self.kind == RPIM.ACTION_SCRUB
+function ItemPersonalizationPaintAction:isScrub()
+    return self.kind == IPers.ACTION_SCRUB
 end
 
-function RPItemManipulationPaintAction:isPaintOver()
-    return self.kind == RPIM.ACTION_PAINT_OVER
+function ItemPersonalizationPaintAction:isPaintOver()
+    return self.kind == IPers.ACTION_PAINT_OVER
 end
 
 -- "brush", "fingers" or "self" for painting and painting over; nil for scrubbing.
-function RPItemManipulationPaintAction:method()
+function ItemPersonalizationPaintAction:method()
     if self:isScrub() then return nil end
-    return RPIM.paintMethod(self.supply, self.tool)
+    return IPers.paintMethod(self.supply, self.tool)
 end
 
-function RPItemManipulationPaintAction:suppliesFit()
+function ItemPersonalizationPaintAction:suppliesFit()
     if self:isScrub() then
-        return RPIM.isScrubber(self.tool) and RPIM.isWaterSupply(self.supply)
+        return IPers.isScrubber(self.tool) and IPers.isWaterSupply(self.supply)
     end
-    if self.tool and not RPIM.isBrush(self.tool) then return false end
-    if self:isPaintOver() then return RPIM.canCoverWith(self.supply) end
-    return RPIM.isUsablePaint(self.supply)
+    if self.tool and not IPers.isBrush(self.tool) then return false end
+    if self:isPaintOver() then return IPers.canCoverWith(self.supply) end
+    return IPers.isUsablePaint(self.supply)
 end
 
-function RPItemManipulationPaintAction:isValid()
+function ItemPersonalizationPaintAction:isValid()
     local chr = self.character
     if not inInventory(chr, self.item) or not inInventory(chr, self.supply) then return false end
     if self.tool and not inInventory(chr, self.tool) then return false end
-    if RPIM.isWorn(chr, self.item) or not self:suppliesFit() then return false end
+    if IPers.isWorn(chr, self.item) or not self:suppliesFit() then return false end
     if self:isScrub() or self:isPaintOver() then
-        return RPIM.canRemove(self.item, self.kind, self.index, self.text) ~= nil
+        return IPers.canRemove(self.item, self.kind, self.index, self.text) ~= nil
     end
-    return RPIM.canPaint(self.item)
+    return IPers.canPaint(self.item)
 end
 
-function RPItemManipulationPaintAction:update()
+function ItemPersonalizationPaintAction:update()
     self.item:setJobDelta(self:getJobDelta())
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
 end
 
-function RPItemManipulationPaintAction:start()
+function ItemPersonalizationPaintAction:start()
     if isClient() then
         local inv = self.character:getInventory()
         self.item = inv:getItemById(self.item:getID()) or self.item
         self.supply = inv:getItemById(self.supply:getID()) or self.supply
         if self.tool then self.tool = inv:getItemById(self.tool:getID()) or self.tool end
     end
-    local job = "ContextMenu_RPIM_Painting"
+    local job = "ContextMenu_IPers_Painting"
     if self:isScrub() then
-        job = "ContextMenu_RPIM_Scrubbing"
+        job = "ContextMenu_IPers_Scrubbing"
     elseif self:isPaintOver() then
-        job = "ContextMenu_RPIM_PaintingOver"
+        job = "ContextMenu_IPers_PaintingOver"
     end
     self.item:setJobType(getText(job))
     self.item:setJobDelta(0.0)
@@ -105,81 +105,81 @@ function RPItemManipulationPaintAction:start()
     else
         self:setOverrideHandModels(nil, self.item)
     end
-    if RPIM.paintStyle(self.supply) == "can" then
+    if IPers.paintStyle(self.supply) == "can" then
         self.sound = self.character:playSound("Painting")
     end
 end
 
-function RPItemManipulationPaintAction:stopSound()
+function ItemPersonalizationPaintAction:stopSound()
     if self.sound and self.sound ~= 0 then
         self.character:stopOrTriggerSound(self.sound)
         self.sound = nil
     end
 end
 
-function RPItemManipulationPaintAction:stop()
+function ItemPersonalizationPaintAction:stop()
     self:stopSound()
     self.item:setJobDelta(0.0)
     ISBaseTimedAction.stop(self)
 end
 
 -- Paint on bare fingers (or gloves) shows as dirt on both hands.
-function RPItemManipulationPaintAction:dirtyHands()
+function ItemPersonalizationPaintAction:dirtyHands()
     if not BloodBodyPartType then return end
     self.character:addDirt(BloodBodyPartType.Hand_L, nil, false)
     self.character:addDirt(BloodBodyPartType.Hand_R, nil, false)
 end
 
-function RPItemManipulationPaintAction:perform()
+function ItemPersonalizationPaintAction:perform()
     self:stopSound()
     self.item:setJobDelta(0.0)
     if self:method() == "fingers" then self:dirtyHands() end
     ISBaseTimedAction.perform(self)
 end
 
-function RPItemManipulationPaintAction:complete()
+function ItemPersonalizationPaintAction:complete()
     local item, supply = self.item, self.supply
-    if not item or not supply or RPIM.isWorn(self.character, item) or not self:suppliesFit() then
+    if not item or not supply or IPers.isWorn(self.character, item) or not self:suppliesFit() then
         return false
     end
 
     local changed
     if self:isScrub() then
-        changed = RPIM.scrubOff(item, self.index, self.text)
+        changed = IPers.scrubOff(item, self.index, self.text)
         if changed then
             local fc = supply:getFluidContainer()
-            fc:adjustAmount(fc:getAmount() - RPIM.SCRUB_WATER)
+            fc:adjustAmount(fc:getAmount() - IPers.SCRUB_WATER)
             sendItemStats(supply)
         end
     else
-        local color = RPIM.paintColor(supply)
+        local color = IPers.paintColor(supply)
         if self:isPaintOver() then
-            changed = RPIM.paintOver(item, self.index, self.text, color)
+            changed = IPers.paintOver(item, self.index, self.text, color)
         else
-            changed = RPIM.addPainting(item, self.kind, self.text, color)
+            changed = IPers.addPainting(item, self.kind, self.text, color)
         end
-        if changed and RPIM.paintUsesUp(supply) then supply:UseAndSync() end
+        if changed and IPers.paintUsesUp(supply) then supply:UseAndSync() end
     end
     if not changed then
-        RPIM.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
+        IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
         return false
     end
     item:syncItemFields()
     return true
 end
 
-function RPItemManipulationPaintAction:getDuration()
+function ItemPersonalizationPaintAction:getDuration()
     if self.character:isTimedActionInstant() then
         return 1
     end
     local len = (self:isScrub() or self:isPaintOver()) and 0 or #self.text
-    return RPIM.paintDuration(self.kind, len, self:method(), RPIM.paintStyle(self.supply))
+    return IPers.paintDuration(self.kind, len, self:method(), IPers.paintStyle(self.supply))
 end
 
--- kind: RPIM.KIND_IMAGE, RPIM.KIND_TEXT, RPIM.ACTION_PAINT_OVER or RPIM.ACTION_SCRUB.
--- text: the painting, or for a paint-over or scrub the marking's RPIM.markKey. index: the marking to
+-- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, IPers.ACTION_PAINT_OVER or IPers.ACTION_SCRUB.
+-- text: the painting, or for a paint-over or scrub the marking's IPers.markKey. index: the marking to
 -- paint over or scrub (0 otherwise). supply and tool: see the header.
-function RPItemManipulationPaintAction:new(character, item, kind, text, index, supply, tool)
+function ItemPersonalizationPaintAction:new(character, item, kind, text, index, supply, tool)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.kind = kind
