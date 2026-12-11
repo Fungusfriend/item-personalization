@@ -159,7 +159,14 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
   - **Drying:** a wet towel or dish cloth turns dry in Java (`InventoryItem.update`, clothes dryers) as a fresh item
     with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player and
     server), remembers marked wet items, and when one is gone copies its markings to the new item of its
-    `ItemWhenDry` type in the same container. Towels drying in a dryer, on the floor or in a container lose them.
+    `ItemWhenDry` type in the same container (`carryScan`). A marked wet item put down, in a container, a dryer or a
+    vehicle goes on a list in global mod data (`ItemPersonalization_Drying`), with its item ID, the square it's on
+    and the dry-type items already there (`awayUpdate`). The scan follows the item while it can, and after a reload
+    or an unload finds it again by ID on that square. On the floor the dry item keeps the wet one's ID
+    (`IsoWorldInventoryObject.swapItem`); in a container it's a new item in the same container, and the one that
+    wasn't there a minute ago gets the markings. Drying runs only while the area is loaded, with no catch-up, so
+    the wet item is always seen first. In multiplayer, a restored item in a container is resent whole with
+    `sendReplaceItemInContainer`; `syncItemFields` on the server only reaches items in a player's inventory.
   - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
     same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
   - **Crafting** loses markings, except kiln firing (`Firing.lua`). Clothing variants (`ISClothingExtraAction`: hood
@@ -171,7 +178,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 |---|---|
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint and item rules, marking data, text cleanup, time and wear formulas. |
 | `shared/ItemPersonalization/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
-| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels, multiplayer sync of replaced items. |
+| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels, carried or not, multiplayer sync of replaced items. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
 | `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or water, dirties hands. |

@@ -888,5 +888,154 @@ local d2 = mkItem({ fullType = "Base.BathTowel", container = bag })
 IPers.carryScan(cs2, { d1, d2 })
 eq("two dried towels each marked", #IPers.getMarks(d1) == 1 and #IPers.getMarks(d2) == 1, true)
 eq("two dried towels different marks", IPers.getMarks(d1)[1].text ~= IPers.getMarks(d2)[1].text, true)
+
+-- Drying away from players: carryScan hands over marked wet items that were put down.
+local cs3 = IPers.newCarryState()
+local handTowel = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
+IPers.addPainting(handTowel, "text", "Red", { r = 1, g = 0, b = 0 })
+local _, left = IPers.carryScan(cs3, { handTowel })
+eq("nothing left while carried", #left, 0)
+local crate = {}
+handTowel.container = crate
+_, left = IPers.carryScan(cs3, {})
+eq("put-down wet towel handed over", #left == 1 and left[1].item == handTowel, true)
+eq("handed over with dry type", left[1].dryType, "Base.BathTowel")
+local _, gone = IPers.carryScan(cs3, {})
+eq("handed over once", #gone, 0)
+
+local function towelAt(container, id, wet)
+    local t = mkItem({ fullType = wet and "Base.BathTowelWet" or "Base.BathTowel", container = container,
+                       dry = wet and "Base.BathTowel" or nil })
+    if id then t.id = id end
+    return t
+end
+local function newEntries(item, now)
+    local e = IPers.newAwayEntry(item, IPers.dryType(item), IPers.getMarks(item), now or 0)
+    return { [IPers.awayKey(item:getID())] = e }, IPers.awayKey(item:getID())
+end
+
+-- Drying in a container: the dry towel already there keeps no markings, the new one gets them.
+local entries, key = newEntries(handTowel)
+local crateOld = towelAt(crate)
+local restored = IPers.awayUpdate(entries, { [key] = { present = true, items = { handTowel, crateOld },
+                                                      x = 10, y = 20, z = 0 } }, 1)
+eq("present: nothing restored", #restored, 0)
+eq("present: square recorded", entries[key].x == 10 and entries[key].y == 20 and entries[key].z == 0, true)
+eq("present: dry towel there known", entries[key].known[IPers.awayKey(crateOld:getID())], true)
+eq("present: seen updated", entries[key].seen, 1)
+local crateNew = towelAt(crate)
+restored = IPers.awayUpdate(entries, { [key] = { present = false, items = { crateOld, crateNew } } }, 2)
+eq("container: new dry towel marked", (IPers.getMarks(crateNew)[1] or {}).text, "Red")
+eq("container: paint color kept", (IPers.getMarks(crateNew)[1] or {}).color.r, 1)
+eq("container: known towel untouched", #IPers.getMarks(crateOld), 0)
+eq("container: restored returned", #restored == 1 and restored[1] == crateNew, true)
+eq("container: entry dropped", entries[key], nil)
+
+-- Drying on the floor: the dry towel keeps the wet one's ID.
+local floorWet = towelAt(nil, nil, true)
+IPers.addEmbroidery(floorWet, "text", "Floor")
+entries, key = newEntries(floorWet)
+local floorDry = towelAt(nil, floorWet:getID())
+local floorOther = towelAt(nil)
+IPers.awayUpdate(entries, { [key] = { present = false, items = { floorOther, floorDry } } }, 1)
+eq("floor: same-ID towel marked", (IPers.getMarks(floorDry)[1] or {}).text, "Floor")
+eq("floor: other new towel untouched", #IPers.getMarks(floorOther), 0)
+
+-- After a reload (or an unloaded area) the entry waits, keeping what was known before.
+local saveWet = towelAt(crate, nil, true)
+IPers.addEmbroidery(saveWet, "text", "Saved")
+entries, key = newEntries(saveWet)
+local saveOld = towelAt(crate)
+IPers.awayUpdate(entries, { [key] = { present = true, items = { saveWet, saveOld }, x = 1, y = 2, z = 0 } }, 0)
+IPers.awayUpdate(entries, {}, 100)
+eq("unloaded: entry kept", entries[key] ~= nil, true)
+eq("unloaded: square kept", entries[key].x, 1)
+local saveNew = towelAt(crate)
+IPers.awayUpdate(entries, { [key] = { present = false, items = { saveNew, saveOld } } }, 101)
+eq("reloaded: new towel marked", (IPers.getMarks(saveNew)[1] or {}).text, "Saved")
+eq("reloaded: known towel untouched", #IPers.getMarks(saveOld), 0)
+
+-- Marks read back from saved mod data: copied, never shared with the entry.
+local savedMarks = towelAt(crate, nil, true)
+IPers.addEmbroidery(savedMarks, "text", "Copy")
+entries, key = newEntries(savedMarks)
+local entryMarks = entries[key].marks
+local copyDry = towelAt(crate)
+IPers.awayUpdate(entries, { [key] = { present = false, items = { copyDry } } }, 1)
+eq("restored list is a copy", IPers.getMarks(copyDry)[1] ~= entryMarks[1], true)
+
+-- Expiry: an entry never seen again is dropped after AWAY_MAX_HOURS.
+local oldWet = towelAt(crate, nil, true)
+IPers.addEmbroidery(oldWet, "text", "Old")
+entries, key = newEntries(oldWet, 0)
+IPers.awayUpdate(entries, {}, IPers.AWAY_MAX_HOURS)
+eq("not expired at the limit", entries[key] ~= nil, true)
+IPers.awayUpdate(entries, {}, IPers.AWAY_MAX_HOURS + 1)
+eq("expired after the limit", entries[key], nil)
+
+-- Picked up again: the carry scan takes over, nothing restored.
+local pickWet = towelAt(crate, nil, true)
+IPers.addEmbroidery(pickWet, "text", "Pick")
+entries, key = newEntries(pickWet)
+local pickDry = towelAt(crate)
+restored = IPers.awayUpdate(entries, { [key] = { carried = true } }, 1)
+eq("carried: entry dropped", entries[key], nil)
+eq("carried: nothing restored", #restored + #IPers.getMarks(pickDry), 0)
+
+-- Destroyed: gone with nothing new there.
+local burnWet = towelAt(crate, nil, true)
+IPers.addEmbroidery(burnWet, "text", "Burnt")
+entries, key = newEntries(burnWet)
+local burnOld = towelAt(crate)
+IPers.awayUpdate(entries, { [key] = { present = true, items = { burnWet, burnOld } } }, 0)
+restored = IPers.awayUpdate(entries, { [key] = { present = false, items = { burnOld } } }, 1)
+eq("destroyed: entry dropped", entries[key], nil)
+eq("destroyed: nothing restored", #restored + #IPers.getMarks(burnOld), 0)
+
+-- A towel with its own markings, or of another type, isn't taken.
+local skipWet = towelAt(crate, nil, true)
+IPers.addEmbroidery(skipWet, "text", "Skip")
+entries, key = newEntries(skipWet)
+local markedDry = towelAt(crate)
+IPers.addEmbroidery(markedDry, "text", "Mine")
+local cloth2 = mkItem({ fullType = "Base.DishCloth", container = crate })
+IPers.awayUpdate(entries, { [key] = { present = false, items = { markedDry, cloth2 } } }, 1)
+eq("marked dry towel keeps its own", #IPers.getMarks(markedDry) == 1 and IPers.getMarks(markedDry)[1].text, "Mine")
+eq("other dry type untouched", #IPers.getMarks(cloth2), 0)
+
+-- Two marked towels dry in one spot in the same minute: each new towel gets one set.
+local twoA = towelAt(crate, nil, true)
+local twoB = towelAt(crate, nil, true)
+IPers.addEmbroidery(twoA, "text", "A")
+IPers.addEmbroidery(twoB, "text", "B")
+entries = {}
+for _, t in ipairs({ twoA, twoB }) do
+    entries[IPers.awayKey(t:getID())] = IPers.newAwayEntry(t, "Base.BathTowel", IPers.getMarks(t), 0)
+end
+local newA, newB = towelAt(crate), towelAt(crate)
+local obs2 = {}
+for k in pairs(entries) do obs2[k] = { present = false, items = { newA, newB } } end
+restored = IPers.awayUpdate(entries, obs2, 1)
+eq("two in one spot: both restored", #restored, 2)
+eq("two in one spot: one set each", #IPers.getMarks(newA) == 1 and #IPers.getMarks(newB) == 1, true)
+eq("two in one spot: different sets", IPers.getMarks(newA)[1].text ~= IPers.getMarks(newB)[1].text, true)
+
+-- One dried on the floor (same ID) next to one dried in a crate on that square: the floor towel
+-- goes to its own entry, never to the other.
+local fWet, cWet = towelAt(nil, nil, true), towelAt(crate, nil, true)
+IPers.addEmbroidery(fWet, "text", "FloorOne")
+IPers.addEmbroidery(cWet, "text", "CrateOne")
+entries = {}
+-- Make the crate towel's key sort first, so it would see the floor towel first.
+fWet.id, cWet.id = 9002, 9001
+for _, t in ipairs({ fWet, cWet }) do
+    entries[IPers.awayKey(t:getID())] = IPers.newAwayEntry(t, "Base.BathTowel", IPers.getMarks(t), 0)
+end
+local fDry, cDry = towelAt(nil, 9002), towelAt(crate)
+local obs3 = {}
+for k in pairs(entries) do obs3[k] = { present = false, items = { fDry, cDry } } end
+IPers.awayUpdate(entries, obs3, 1)
+eq("floor towel to its own entry", (IPers.getMarks(fDry)[1] or {}).text, "FloorOne")
+eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

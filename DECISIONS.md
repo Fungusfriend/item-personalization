@@ -335,8 +335,9 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Wrapping each action that uses these items up (many paths, some in Java, and still misses some).
 - **By:** Claude
 
-### Markings survive drying while carried
+### ~~Markings survive drying while carried~~
 
+- **Status:** ❌ Superseded 2026-12-11 by [Markings survive drying anywhere](#markings-survive-drying-anywhere).
 - **Date:** 2026-12-10
 - **Decision:** Every game minute, in single player and on the server, carried items are scanned: a marked wet towel or
   dish cloth that dried into a new item has its markings copied over, and each marked item is synced once in
@@ -376,4 +377,27 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Not recorded. Done before the first Workshop upload, so the mod ID and mod data key change breaks no
   saves but the author's own test saves.
 - **Rejected:** Renaming only the visible names; renaming only the repo and docs; keeping "RP" in the title.
+- **By:** Fungusfriend, answering Claude's question
+
+### Markings survive drying anywhere
+
+- **Date:** 2026-12-11
+- **Decision:** A marked wet towel or dish cloth that leaves the carried inventories keeps its markings when it dries on
+  the floor, in a container, a dryer or a vehicle. The minute scan follows the item while it's loaded, and a list in
+  global mod data (item ID, square, the dry towels already there) finds it again after a save and reload, a server
+  restart or an unloaded area.
+- **Reason:** Towels left to dry on the floor or in a dryer often sit through a save and quit or a server restart, so
+  following the item only while it's loaded isn't enough.
+- **Rejected:** Following the item only while it's loaded, with no saved list; scanning containers near players every
+  minute.
+- **By:** Fungusfriend, answering Claude's question
+
+### Restore markings even when the dried towel is ambiguous
+
+- **Date:** 2026-12-11
+- **Decision:** When two marked towels of one type dry in the same spot in the same game minute, or an unmarked dry
+  towel of that type is put there in that minute, markings are restored anyway, even though they may land on the wrong
+  towel.
+- **Reason:** Not recorded.
+- **Rejected:** Skipping the restore when the match is ambiguous.
 - **By:** Fungusfriend, answering Claude's question

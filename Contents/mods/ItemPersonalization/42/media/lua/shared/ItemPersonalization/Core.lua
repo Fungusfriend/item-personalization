@@ -896,12 +896,13 @@ end
 -- DATA_KEY starts with "condition:" so markings ride along; nothing here is needed for that.
 -- Vanilla only reads its own "condition:<item type>" keys, which hold numbers.
 --
--- Two gaps are left, and Carry.lua fills them with a scan of carried items every game minute (single
--- player and server):
--- * Drying: a wet towel or dish cloth turns back into a dry one in Java (InventoryItem.update) as a
---   fresh item with no mod data, and no Lua hook names it. The scan remembers marked wet items and,
---   when one is gone, copies its markings onto the new dry item of its ItemWhenDry type in the same
---   container.
+-- Two gaps are left, and Carry.lua fills them with a scan every game minute (single player and
+-- server):
+-- * Drying: a wet towel or dish cloth turns back into a dry one in Java (InventoryItem.update,
+--   ClothingDryerLogic.update) as a fresh item with no mod data, and no Lua hook names it. The scan
+--   remembers marked wet items and, when one is gone, copies its markings onto the new dry item of
+--   its ItemWhenDry type in the same place. Carried items: carryScan. Items put down, in a container,
+--   a dryer or a vehicle: awayUpdate, with a list kept in global mod data.
 -- * Multiplayer: the server sends the new item to the client before copying the "condition:" keys,
 --   so the owner wouldn't see the markings. The scan syncs each marked item once.
 
@@ -919,24 +920,29 @@ end
 
 -- One scan. items: Lua array of every item in the scanned inventories (bags included). Returns the
 -- items to send with syncItemFields (in multiplayer): marked items not seen before, and dry items
--- that just got their markings back.
+-- that just got their markings back; and the marked wet items that left the scanned inventories but
+-- still exist (put down, put in a container), as { item, dryType, marks }, for awayUpdate.
 function IPers.carryScan(state, items)
-    local present, toSync = {}, {}
+    local present, toSync, left = {}, {}, {}
     for _, it in ipairs(items) do present[it] = true end
 
     -- Marked wet items gone since the last scan: dried (or destroyed) if they're nowhere, moved if
     -- they're somewhere else. A dried one left a new dry item in its container.
     local claimed = {}
     for wet, w in pairs(state.wet) do
-        if not present[wet] and wet:getContainer() == nil and wet:getWorldItem() == nil then
-            for _, it in ipairs(items) do
-                if not state.seen[it] and not claimed[it] and it:getFullType() == w.dryType
-                        and it:getContainer() == w.container and #IPers.getMarks(it) == 0 then
-                    storeMarks(it, copyMarkList(w.marks))
-                    claimed[it] = true
-                    toSync[#toSync + 1] = it
-                    break
+        if not present[wet] then
+            if wet:getContainer() == nil and wet:getWorldItem() == nil then
+                for _, it in ipairs(items) do
+                    if not state.seen[it] and not claimed[it] and it:getFullType() == w.dryType
+                            and it:getContainer() == w.container and #IPers.getMarks(it) == 0 then
+                        storeMarks(it, copyMarkList(w.marks))
+                        claimed[it] = true
+                        toSync[#toSync + 1] = it
+                        break
+                    end
                 end
+            else
+                left[#left + 1] = { item = wet, dryType = w.dryType, marks = w.marks }
             end
         end
     end
@@ -952,7 +958,113 @@ function IPers.carryScan(state, items)
         seen[it] = true
     end
     state.wet, state.seen = wet, seen
-    return toSync
+    return toSync, left
+end
+
+-- Drying away from players ------------------------------------------------------------------------
+-- A marked wet item that leaves the carried inventories but still exists gets an entry in a list
+-- that Carry.lua keeps in global mod data, so it outlasts saves and unloaded areas. Carry.lua follows
+-- the item itself while it can, and after a reload or an unload finds it again by item ID on the
+-- square it was last seen on. Where the dry item lands (checked in build 26486631):
+-- * on the floor, IsoWorldInventoryObject.swapItem puts it in the same world object and gives it
+--   the wet item's ID;
+-- * in a container (crate, bag, vehicle, dryer), it's a new item with a new ID in the same container.
+-- Drying runs only while the area is loaded and doesn't catch up on load, so the wet item is always
+-- seen on its square first. Each scan records which dry-type items are at its spot ("known"), so
+-- the dry item it becomes is the one that wasn't there a minute ago.
+--
+-- An entry: { id, dryType, marks, seen (world age in hours), known = { [awayKey(id)] = true },
+-- x, y, z }. No x, y, z when the spot moves (a vehicle, a character, a corpse): only the live
+-- object can follow it there.
+IPers.AWAY_MAX_HOURS = 365 * 24 -- drop entries not seen for an in-game year
+
+function IPers.awayKey(id)
+    return tostring(id)
+end
+
+-- A plain array from a list that may have come out of saved mod data (keys are Kahlua doubles).
+local function arrayOf(list)
+    local out, i = {}, 1
+    while type(list) == "table" and list[i] ~= nil do
+        out[i] = list[i]
+        i = i + 1
+    end
+    return out
+end
+
+function IPers.newAwayEntry(item, dryType, marks, now)
+    return { id = item:getID(), dryType = dryType, marks = copyMarkList(marks), seen = now, known = {} }
+end
+
+local function dryIds(items, dryType)
+    local ids = {}
+    for _, it in ipairs(items or {}) do
+        if it:getFullType() == dryType then ids[IPers.awayKey(it:getID())] = true end
+    end
+    return ids
+end
+
+-- One pass over the entries (the mod data table, changed in place). obs[key] is what Carry.lua saw
+-- this minute for entries[key]:
+--   nil: nothing (area not loaded, or a moving spot with no live object): only the age check;
+--   { carried = true }: back in a carried inventory, where carryScan takes over;
+--   { present = true, items, x, y, z }: the wet item still exists; items: everything at its spot;
+--   { present = false, items }: the wet item is gone from its loaded spot; items: everything there.
+-- A gone entry gives its markings to a dry item of its type that has none: the one with its ID (the
+-- floor), else one that isn't known. Two that dry in one spot in the same minute may swap markings.
+-- Returns the dry items that got markings.
+function IPers.awayUpdate(entries, obs, now)
+    local restored, claimed, drop, gone = {}, {}, {}, {}
+    for key, e in pairs(entries) do
+        local o = obs[key]
+        if o == nil then
+            if now - (tonumber(e.seen) or now) > IPers.AWAY_MAX_HOURS then drop[#drop + 1] = key end
+        elseif o.carried then
+            drop[#drop + 1] = key
+        elseif o.present then
+            e.seen, e.x, e.y, e.z = now, o.x, o.y, o.z
+            e.known = dryIds(o.items, e.dryType)
+        else
+            gone[#gone + 1] = key
+            drop[#drop + 1] = key
+        end
+    end
+    table.sort(gone)
+
+    local goneIds, done = {}, {}
+    for _, key in ipairs(gone) do goneIds[IPers.awayKey(entries[key].id)] = true end
+    local function restore(key, it)
+        storeMarks(it, copyMarkList(arrayOf(entries[key].marks)))
+        claimed[it], done[key] = true, true
+        restored[#restored + 1] = it
+    end
+    -- The floor first: the dry item kept the wet one's ID.
+    for _, key in ipairs(gone) do
+        local e = entries[key]
+        for _, it in ipairs(obs[key].items or {}) do
+            if not claimed[it] and it:getID() == e.id and it:getFullType() == e.dryType then
+                restore(key, it)
+                break
+            end
+        end
+    end
+    for _, key in ipairs(gone) do
+        if not done[key] then
+            local e = entries[key]
+            local known = type(e.known) == "table" and e.known or {}
+            for _, it in ipairs(obs[key].items or {}) do
+                local id = IPers.awayKey(it:getID())
+                if not claimed[it] and it:getFullType() == e.dryType and not known[id] and not goneIds[id]
+                        and #IPers.getMarks(it) == 0 then
+                    restore(key, it)
+                    break
+                end
+            end
+        end
+    end
+
+    for _, key in ipairs(drop) do entries[key] = nil end
+    return restored
 end
 
 -- Names -----------------------------------------------------------------------------------------------

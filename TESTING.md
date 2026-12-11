@@ -20,7 +20,11 @@ clay tool, the material's skill for time and XP, no wear, scratching scorings ou
 and carrying markings from unfired to fired pottery (one output only, not back to clay, not with two marked inputs).
 Replaced items: the data key vanilla copies on use-up, a write after the copy leaving the old item alone, the dry
 type, and the drying scan (dried towel marked and synced once, a towel already there or a moved or dropped wet one left
-alone, two towels drying at once). Item types: costume ears and tails, plushes, bug items, dish cloths and sacks.
+alone, two towels drying at once), and drying away from players (a put-down wet towel handed over once, the square
+and dry towels already there recorded, a container's new dry towel marked and the old one not, the floor towel by its
+ID even next to another drying towel, waiting through an unloaded area and a reload, copies of saved markings,
+expiry, picked up again, destroyed, a marked or other-type towel never taken, two towels drying in one spot). Item
+types: costume ears and tails, plushes, bug items, dish cloths and sacks.
 Names: the write lock (own, someone else's, a written ID card, admins) and when an item has an original name to
 restore. All with the game API stubbed out. They don't prove the game calls behave as expected: that's what the
 in-game cases are for.
@@ -110,9 +114,15 @@ in-game cases are for.
 | 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `ItemPersonalization` errors. | |
 | 57 | SP | **Clothing variants keep markings.** Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`, put it on, and switch the hood up and down: the line stays. | |
 | 58 | SP | **Used up keeps markings.** Embroider `Flood` on a sandbag and empty it (vanilla's empty option): the empty sack shows the line. Etch `Shed` on a red paint can and paint with it until it's empty: the empty paint bucket shows the line. | |
-| 59 | SP | **Towel drying.** Embroider `Bob` on a bath towel. Get wet, then Dry Yourself with it until it turns wet: the wet towel shows the line. Carry it until it dries: the dry towel shows the line (within a game minute of drying). A marked wet towel left on the floor until it dries loses the line (known limit). | |
+| 59 | SP | **Towel drying.** Embroider `Bob` on a bath towel. Get wet, then Dry Yourself with it until it turns wet: the wet towel shows the line. Carry it until it dries: the dry towel shows the line (within a game minute of drying). Drying away from you: cases 62 to 67. | |
 | 60 | MP | **Replaced items sync.** A dries off with an embroidered towel: A sees the line on the wet towel within a few seconds, without a relog. A drops it: B sees the line. Search the server's `console.txt` for `carry scan failed`. | |
 | 61 | SP | **Item types.** Bunny ears, bunny tail, Plumpabug, Eye of Cthulhu, dish cloth, sandbag and empty sack: Embroider options, no Etch. Bug keyring and insect specimen case: Etch options. | |
+| 62 | SP | **Floor drying.** Drop an unmarked dry bath towel, then a wet towel embroidered `Floor` (case 59) on the same square. Wait until it dries without picking it up: the dry towel from it shows `Floor`; the other towel shows nothing. | |
+| 63 | SP | **Container drying.** Put an unmarked dry bath towel and a wet towel embroidered `Crate` in a crate. Put a wet dish cloth embroidered `Bag` in a school bag and drop the bag. Wait until both dry: the new towel in the crate shows `Crate`, the old one nothing; the dish cloth in the bag shows `Bag`. | |
+| 64 | SP | **Clothes dryer.** Powered dryer (generator or debug power). Put a wet towel embroidered `Dryer` in it and turn it on: the dry towel shows `Dryer` within a game minute of drying. | |
+| 65 | SP | **Save, reload and unload.** Put a wet towel embroidered `Saved` in a crate. Save and quit before it dries, load, wait until it dries: it shows `Saved`. Again with a new towel, but walk or teleport far enough away for the area to unload (well over 100 squares), come back and wait: it shows the line. | |
+| 66 | SP | **Vehicle.** Put a wet towel embroidered `Trunk` in a car's trunk and stay nearby until it dries: it shows `Trunk`. Take a wet marked towel out of the trunk before it dries: it keeps the line in your inventory. | |
+| 67 | MP | **Drying away from players syncs.** A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate: B sees the line without a relog. A drops a wet towel embroidered `Floor` and it dries; B picks it up: B sees the line within a game minute. Restart the server while a marked wet towel is in a crate, then wait until it dries: it shows the line. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. | |
 
 ## Results
 
@@ -128,7 +138,15 @@ in-game cases are for.
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
 - Crafting loses markings, except kiln firing. Used-up items keep them. A towel or dish cloth keeps them through drying
-  only while carried: drying in a dryer, on the floor or in a container loses them.
+  carried, on the floor, in a container or a dryer, also across reloads. Gaps:
+  - In a vehicle, on a character or on a corpse, nothing records a square, so the towel must dry before its area
+    unloads or the game reloads. Otherwise it loses them, unless someone carries it again first.
+  - A towel that is put down and dries in the same game minute loses them.
+  - Two marked towels of one type drying in the same spot in the same minute may swap markings. An unmarked dry towel
+    of that type put there in that minute can take them instead.
+  - Multiplayer: a towel that dried on the floor shows its markings to players only once someone picks it up
+    (vanilla's floor update packet carries no mod data).
+  - The list forgets a towel not seen for an in-game year (`AWAY_MAX_HOURS`).
 - Scoring picks items by type, class and tag, because B42 items have no material. Wood stays with etching. A soft
   material from another mod gets scoring only if added to `SCORING_TYPES`.
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the
