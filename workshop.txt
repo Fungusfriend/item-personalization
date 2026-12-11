@@ -1,5 +1,5 @@
 version=1
-title=RP Item Manipulation
+title=Item Personalization
 description=Make items your character's own, for roleplay. Rename anything, and etch, score, embroider or paint images or words onto it. Everyone sees the names and markings in the item tooltip.
 description=
 description=[img]TODO: an item tooltip with an etching, an embroidery and a red painting shown under it[/img]
@@ -54,7 +54,7 @@ description=Take worn clothing off before marking it.
 description=
 description=[h2]Bonus features[/h2]
 description=[list]
-description=[*]For modders: RPItemManipulation.getMarks(item) reads an item's markings, and the tool, paint and item rules can be extended from another mod.
+description=[*]For modders: ItemPersonalization.getMarks(item) reads an item's markings, and the tool, paint and item rules can be extended from another mod.
 description=[/list]
 description=
 description=[h2]Options[/h2]
@@ -93,7 +93,7 @@ description=[*]Vanilla spray paint has no color yet, so spray paintings are blac
 description=[/list]
 description=
 description=[h2]Source[/h2]
-description=Source code, bug reports and details of how it works: [url=https://github.com/Fungusfriend/rp-item-manipulation]GitHub[/url]
+description=Source code, bug reports and details of how it works: [url=https://github.com/Fungusfriend/item-personalization]GitHub[/url]
 description=License: GPL-3.0-or-later.
 description=
 description=[h2]AI disclosure[/h2]

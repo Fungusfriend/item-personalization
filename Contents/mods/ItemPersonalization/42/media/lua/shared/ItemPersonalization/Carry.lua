@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: markings on items the game replaces.
+    Item Personalization: markings on items the game replaces.
 
     Vanilla already copies the markings when an item is used up and replaced (the data key starts
     with "condition:"; see Core.lua, "Items the game replaces"). This scan fills the two gaps, once
@@ -13,11 +13,11 @@
     Only carried items are scanned (every player's inventory and bags).
 ]]
 
-require "RPItemManipulation/Core"
+require "ItemPersonalization/Core"
 
-local RPIM = RPItemManipulation
+local IPers = ItemPersonalization
 
-local state = RPIM.newCarryState()
+local state = IPers.newCarryState()
 
 local function players()
     local list = {}
@@ -45,12 +45,12 @@ end
 local function scan()
     if isClient() then return end
     local ok, err = pcall(function()
-        local toSync = RPIM.carryScan(state, carriedItems())
+        local toSync = IPers.carryScan(state, carriedItems())
         if isServer() then
             for _, it in ipairs(toSync) do it:syncItemFields() end
         end
     end)
-    if not ok then RPIM.log("carry scan failed: " .. tostring(err)) end
+    if not ok then IPers.log("carry scan failed: " .. tostring(err)) end
 end
 
 Events.EveryOneMinute.Add(scan)

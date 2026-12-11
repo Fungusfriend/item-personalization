@@ -1,4 +1,4 @@
-# Testing RP Item Manipulation
+# Testing Item Personalization
 
 ## Offline tests
 
@@ -29,9 +29,9 @@ in-game cases are for.
 
 - Deploy with [pz-tools](https://github.com/Fungusfriend/pz-tools)'
   [`Deploy-PzMods.ps1`](https://github.com/Fungusfriend/pz-tools/blob/main/scripts/Deploy-PzMods.ps1).
-- Single player: `Deploy-PzMods.ps1 rp-item-manipulation`, enable the mod, new sandbox game.
+- Single player: `Deploy-PzMods.ps1 item-personalization`, enable the mod, new sandbox game.
 - Multiplayer: follow [`MP-TWO-CLIENTS.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/MP-TWO-CLIENTS.md).
-  Deploy with `-NoSteam`, server `servertest.ini`: `Mods=RPItemManipulation`. **A** etches, **B** looks.
+  Deploy with `-NoSteam`, server `servertest.ini`: `Mods=ItemPersonalization`. **A** etches, **B** looks.
 - Sandbox values: restart the game after changing them (see
   [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
 - Spawn test items with the debug item list: `Base.BaseballBat`, `Base.KitchenKnife`, `Base.ButterKnife`,
@@ -45,7 +45,7 @@ in-game cases are for.
   with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`. For
   replaced items: `Base.Sandbag`, `Base.BathTowel`, `Base.DishCloth`. For item types: `Base.Hat_BunnyEarsBlack`,
   `Base.BunnyTail`, `Base.Plushabug`, `Base.EyeOfCthulhu`, `Base.KeyRing_Bug`, `Base.Specimen_Beetles`.
-- Debug logging: with `-debug`, `[RPItemManipulation] ...` lines appear in `console.txt` when a marking changes nothing
+- Debug logging: with `-debug`, `[ItemPersonalization] ...` lines appear in `console.txt` when a marking changes nothing
   or wear is rolled.
 
 ## In-game cases
@@ -72,7 +72,7 @@ in-game cases are for.
 | 18 | MP | **Wear syncs.** Chance 100: after a etching, A's bat and knife show 1 less condition; values survive relog. | [ ] |
 | 19 | MP | **Trade.** A trades the etched bat to B: B's tooltip shows the etchings. | [ ] |
 | 20 | MP | **Server rules win.** Server sandbox Personalization slots = 1, client has a stale menu: second etching's action completes but adds nothing (`complete: nothing changed` in server log with `-debug`). | [ ] |
-| 21 | both | **No errors.** Search `console.txt` (client and server) for `RPItemManipulation`, `ERROR` and `tried to call nil`. | [ ] |
+| 21 | both | **No errors.** Search `console.txt` (client and server) for `ItemPersonalization`, `ERROR` and `tried to call nil`. | [ ] |
 | 22 | SP | **Embroidery menu.** On a T-shirt, rags, school bag and Spiffo plush: Embroider Image... and Embroider Text..., no Etch options. On the blue fox keyring and toolbox: Etch options, no Embroider options. | [ ] |
 | 23 | SP | **No needle or thread.** No needle: Embroider options greyed out, `Needs a sewing needle.` Needle but no thread (or an empty spool): `Needs thread.` | [ ] |
 | 24 | SP | **Worn.** Wear the T-shirt: Embroider options greyed out, `Take it off first.` Take it off: available. | [ ] |
@@ -107,7 +107,7 @@ in-game cases are for.
 | 53 | SP | **Scratch out scorings.** Scratch Out on the bowl lists the scoring; result `A scratched-out scoring.` in grey, slot kept. Allow etching off (restart): Score and Scratch Out still work on the bowl. Allow scoring off: no Score or Scratch Out on the bowl; the bat still has its Etch options once etching is back on. | [ ] |
 | 54 | SP | **Kiln firing.** Score and paint an unfired clay bowl, fire it in a small kiln: the fired Clay Bowl shows both lines, the painting in its color. Fire an unmarked unfired bowl: no lines. Fire two marked pieces one after another: each keeps its own lines. | [ ] |
 | 55 | SP | **Baking.** Score `Happy Birthday` on bread dough and bake it: the bread still shows the line. | [ ] |
-| 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `RPItemManipulation` errors. | [ ] |
+| 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `ItemPersonalization` errors. | [ ] |
 | 57 | SP | **Clothing variants keep markings.** Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`, put it on, and switch the hood up and down: the line stays. | [ ] |
 | 58 | SP | **Used up keeps markings.** Embroider `Flood` on a sandbag and empty it (vanilla's empty option): the empty sack shows the line. Etch `Shed` on a red paint can and paint with it until it's empty: the empty paint bucket shows the line. | [ ] |
 | 59 | SP | **Towel drying.** Embroider `Bob` on a bath towel. Get wet, then Dry Yourself with it until it turns wet: the wet towel shows the line. Carry it until it dries: the dry towel shows the line (within a game minute of drying). A marked wet towel left on the floor until it dries loses the line (known limit). | [ ] |

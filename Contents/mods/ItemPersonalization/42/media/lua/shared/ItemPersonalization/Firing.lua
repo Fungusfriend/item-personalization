@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: markings on unfired pottery survive the kiln.
+    Item Personalization: markings on unfired pottery survive the kiln.
 
     Kilns are craft benches: firing runs ISHandcraftAction:performRecipe() (the server's complete()
     in multiplayer, perform() in single player). It makes the fired piece as a new item, hands it to
@@ -11,14 +11,14 @@
       * Actions.addOrDropItem is wrapped to copy the markings onto each item that craft made before
         vanilla adds and sends it, so the client gets the item with its markings.
     The copy only happens for an item among the running craft's created outputs, so a stale note
-    (vanilla's performRecipe throwing) can't touch other items. RPIM.carryFiringMarks decides.
+    (vanilla's performRecipe throwing) can't touch other items. IPers.carryFiringMarks decides.
 ]]
 
 require "Entity/TimedActions/ISHandcraftAction"
 require "ActionManager"
-require "RPItemManipulation/Core"
+require "ItemPersonalization/Core"
 
-local RPIM = RPItemManipulation
+local IPers = ItemPersonalization
 
 local running -- HandcraftLogic of the craft being performed, or nil
 
@@ -47,8 +47,8 @@ local function carry(logic, item)
     local inputs = ArrayList.new()
     addAll(inputs, data:getAllInputItems())
     addAll(inputs, data:getAllConsumedItems())
-    if RPIM.carryFiringMarks(inputs, item, outputs:size()) then
-        RPIM.log("firing: markings moved to " .. tostring(item:getFullType()))
+    if IPers.carryFiringMarks(inputs, item, outputs:size()) then
+        IPers.log("firing: markings moved to " .. tostring(item:getFullType()))
     end
 end
 
@@ -57,7 +57,7 @@ if ISHandcraftAction and ISHandcraftAction.performRecipe and Actions and Actions
     function Actions.addOrDropItem(character, item, ...)
         if running and item then
             local ok, err = pcall(carry, running, item)
-            if not ok then RPIM.log("firing: " .. tostring(err)) end
+            if not ok then IPers.log("firing: " .. tostring(err)) end
         end
         return vanillaAddOrDrop(character, item, ...)
     end

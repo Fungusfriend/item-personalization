@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: etchings, embroidery and paintings in the item tooltip.
+    Item Personalization: etchings, embroidery and paintings in the item tooltip.
 
     The item tooltip is drawn in Java (InventoryItem.DoTooltipEmbedded) and has no Lua hook. Its one
     free-text slot is mod data "Tooltip" (InventoryItem.setTooltip), but that replaces the item's own
@@ -15,9 +15,9 @@
 ]]
 
 require "ISUI/ISToolTipInv"
-require "RPItemManipulation/Core"
+require "ItemPersonalization/Core"
 
-local RPIM = RPItemManipulation
+local IPers = ItemPersonalization
 
 local PAD_X, PAD_Y = 5, 4
 local COLOR_ETCHED = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
@@ -34,7 +34,7 @@ function ISToolTipInv:render()
     if ISContextMenu.instance and ISContextMenu.instance.visibleCheck then return end
     local item = self.item
     if not item then return end
-    local lines = RPIM.tooltipLines(item)
+    local lines = IPers.tooltipLines(item)
     if #lines == 0 then return end
 
     local font = UIFont.Small
@@ -59,7 +59,7 @@ function ISToolTipInv:render()
     local bg, border = self.backgroundColor, self.borderColor
     self:drawRect(x, y, w, h, bg.a, bg.r, bg.g, bg.b)
     self:drawRectBorder(x, y, w, h, border.a, border.r, border.g, border.b)
-    local band = RPIM.BACKDROP
+    local band = IPers.BACKDROP
     for i, line in ipairs(lines) do
         local c = line.color or (line.style == "scratched" and COLOR_SCRATCHED)
             or (line.style == "embroidered" and COLOR_EMBROIDERED) or (line.style == "scored" and COLOR_SCORED)

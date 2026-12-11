@@ -2,29 +2,29 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: etch or score an image or text onto an item, or scratch out an etching,
+    Item Personalization: etch or score an image or text onto an item, or scratch out an etching,
     scoring or painting.
 
     Shared, so a multiplayer server rebuilds the same action: Build 42 sends the action's Type and
     the values of its fields named like the parameters of new() (NetTimedAction.set), then calls
-    RPItemManipulationEtchAction.new with them on the server. So every new() parameter must be
+    ItemPersonalizationEtchAction.new with them on the server. So every new() parameter must be
     stored under the same name. A nil field is sent as a null marker and arrives as nil
     (PZNetKahluaTableImpl type 27); text and index still default to "" and 0 to keep the checks simple.
 
-    method is RPIM.METHOD_ETCH or RPIM.METHOD_SCORE: which marking is added, and for a scratch which
+    method is IPers.METHOD_ETCH or IPers.METHOD_SCORE: which marking is added, and for a scratch which
     tools count. Etching trains vanilla's Carving skill; scoring trains the material's skill
-    (RPIM.scoringPerk: Pottery, Cooking, Carving or Tailoring).
+    (IPers.scoringPerk: Pottery, Cooking, Carving or Tailoring).
 
     complete() runs on the server in multiplayer and on the client in single player. It re-checks
     the rules, changes the item, grants XP, rolls condition loss, and syncs.
 ]]
 
 require "TimedActions/ISBaseTimedAction"
-require "RPItemManipulation/Core"
+require "ItemPersonalization/Core"
 
-local RPIM = RPItemManipulation
+local IPers = ItemPersonalization
 
-RPItemManipulationEtchAction = ISBaseTimedAction:derive("RPItemManipulationEtchAction")
+ItemPersonalizationEtchAction = ISBaseTimedAction:derive("ItemPersonalizationEtchAction")
 
 local SOUND = "CraftWeaponSpearWood"
 
@@ -36,59 +36,59 @@ local function inInventory(character, item)
     return character:getInventory():contains(item)
 end
 
-function RPItemManipulationEtchAction:isScratch()
-    return self.kind == RPIM.ACTION_SCRATCH
+function ItemPersonalizationEtchAction:isScratch()
+    return self.kind == IPers.ACTION_SCRATCH
 end
 
-function RPItemManipulationEtchAction:isScoring()
-    return self.method == RPIM.METHOD_SCORE
+function ItemPersonalizationEtchAction:isScoring()
+    return self.method == IPers.METHOD_SCORE
 end
 
-function RPItemManipulationEtchAction:isDull()
-    return RPIM.toolGrade(self.tool, self.method) == "dull"
+function ItemPersonalizationEtchAction:isDull()
+    return IPers.toolGrade(self.tool, self.method) == "dull"
 end
 
 -- The skill that speeds this up and gets the XP: Carving for etching, the material's for scoring.
-function RPItemManipulationEtchAction:perk()
-    if self:isScoring() then return RPIM.scoringPerk(self.item) end
+function ItemPersonalizationEtchAction:perk()
+    if self:isScoring() then return IPers.scoringPerk(self.item) end
     return Perks.Carving
 end
 
-function RPItemManipulationEtchAction:perkLevel()
+function ItemPersonalizationEtchAction:perkLevel()
     local perk = self:perk()
     return perk and self.character:getPerkLevel(perk) or 0
 end
 
-function RPItemManipulationEtchAction:isValid()
+function ItemPersonalizationEtchAction:isValid()
     if not inInventory(self.character, self.item) or not inInventory(self.character, self.tool) then
         return false
     end
-    if not RPIM.toolGrade(self.tool, self.method) then return false end
-    if RPIM.isWorn(self.character, self.item) then return false end
+    if not IPers.toolGrade(self.tool, self.method) then return false end
+    if IPers.isWorn(self.character, self.item) then return false end
     if self:isScratch() then
-        return RPIM.canRemove(self.item, RPIM.ACTION_SCRATCH, self.index, self.text) ~= nil
+        return IPers.canRemove(self.item, IPers.ACTION_SCRATCH, self.index, self.text) ~= nil
     end
-    if self:isScoring() then return RPIM.canScore(self.item) end
-    return RPIM.canEtch(self.item)
+    if self:isScoring() then return IPers.canScore(self.item) end
+    return IPers.canEtch(self.item)
 end
 
-function RPItemManipulationEtchAction:update()
+function ItemPersonalizationEtchAction:update()
     self.item:setJobDelta(self:getJobDelta())
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
 end
 
-function RPItemManipulationEtchAction:start()
+function ItemPersonalizationEtchAction:start()
     if isClient() then
         -- Same as vanilla's shared actions: use this client's copies of the items.
         local inv = self.character:getInventory()
         self.item = inv:getItemById(self.item:getID()) or self.item
         self.tool = inv:getItemById(self.tool:getID()) or self.tool
     end
-    local job = "ContextMenu_RPIM_Etching"
+    local job = "ContextMenu_IPers_Etching"
     if self:isScratch() then
-        job = "ContextMenu_RPIM_ScratchingOut"
+        job = "ContextMenu_IPers_ScratchingOut"
     elseif self:isScoring() then
-        job = "ContextMenu_RPIM_Scoring"
+        job = "ContextMenu_IPers_Scoring"
     end
     self.item:setJobType(getText(job))
     self.item:setJobDelta(0.0)
@@ -98,46 +98,46 @@ function RPItemManipulationEtchAction:start()
     self.sound = self.character:playSound(SOUND)
 end
 
-function RPItemManipulationEtchAction:stopSound()
+function ItemPersonalizationEtchAction:stopSound()
     if self.sound and self.sound ~= 0 then
         self.character:stopOrTriggerSound(self.sound)
         self.sound = nil
     end
 end
 
-function RPItemManipulationEtchAction:stop()
+function ItemPersonalizationEtchAction:stop()
     self:stopSound()
     self.item:setJobDelta(0.0)
     ISBaseTimedAction.stop(self)
 end
 
-function RPItemManipulationEtchAction:perform()
+function ItemPersonalizationEtchAction:perform()
     self:stopSound()
     self.item:setJobDelta(0.0)
     ISBaseTimedAction.perform(self)
 end
 
-function RPItemManipulationEtchAction:complete()
+function ItemPersonalizationEtchAction:complete()
     local item, tool, chr = self.item, self.tool, self.character
-    if not RPIM.toolGrade(tool, self.method) or RPIM.isWorn(chr, item) then return false end
+    if not IPers.toolGrade(tool, self.method) or IPers.isWorn(chr, item) then return false end
 
     local changed
     if self:isScratch() then
-        changed = RPIM.scratchOut(item, self.index, self.text)
+        changed = IPers.scratchOut(item, self.index, self.text)
     else
         local xp
         if self:isScoring() then
-            changed = RPIM.addScoring(item, self.kind, self.text)
-            xp = RPIM.option("ScoringXp")
+            changed = IPers.addScoring(item, self.kind, self.text)
+            xp = IPers.option("ScoringXp")
         else
-            changed = RPIM.addEtching(item, self.kind, self.text)
-            xp = RPIM.option("EtchingXp")
+            changed = IPers.addEtching(item, self.kind, self.text)
+            xp = IPers.option("EtchingXp")
         end
         local perk = self:perk()
         if changed and perk and xp > 0 then addXp(chr, perk, xp) end
     end
     if not changed then
-        RPIM.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
+        IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
         return false
     end
 
@@ -147,13 +147,13 @@ function RPItemManipulationEtchAction:complete()
         item:syncItemFields()
         return true
     end
-    local chance = RPIM.conditionLossChance(self:perkLevel(), chr:getPerkLevel(Perks.Maintenance), self:isDull())
+    local chance = IPers.conditionLossChance(self:perkLevel(), chr:getPerkLevel(Perks.Maintenance), self:isDull())
     if chance > 0 then
-        if ZombRandFloat(0, 100) < chance and RPIM.wear(item) then
-            RPIM.log("etched item lost condition")
+        if ZombRandFloat(0, 100) < chance and IPers.wear(item) then
+            IPers.log("etched item lost condition")
         end
-        if ZombRandFloat(0, 100) < chance and RPIM.wear(tool) then
-            RPIM.log("tool lost condition")
+        if ZombRandFloat(0, 100) < chance and IPers.wear(tool) then
+            IPers.log("tool lost condition")
             tool:syncItemFields()
         end
     end
@@ -161,25 +161,25 @@ function RPItemManipulationEtchAction:complete()
     return true
 end
 
-function RPItemManipulationEtchAction:getDuration()
+function ItemPersonalizationEtchAction:getDuration()
     if self.character:isTimedActionInstant() then
         return 1
     end
     local len = self:isScratch() and 0 or #self.text
-    return RPIM.duration(self.kind, len, self:perkLevel(), self:isDull())
+    return IPers.duration(self.kind, len, self:perkLevel(), self:isDull())
 end
 
--- kind: RPIM.KIND_IMAGE, RPIM.KIND_TEXT or RPIM.ACTION_SCRATCH.
--- text: the marking, or for a scratch the marking's RPIM.markKey. index: the marking to scratch out
--- (0 otherwise). method: RPIM.METHOD_ETCH (default) or RPIM.METHOD_SCORE.
-function RPItemManipulationEtchAction:new(character, item, tool, kind, text, index, method)
+-- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT or IPers.ACTION_SCRATCH.
+-- text: the marking, or for a scratch the marking's IPers.markKey. index: the marking to scratch out
+-- (0 otherwise). method: IPers.METHOD_ETCH (default) or IPers.METHOD_SCORE.
+function ItemPersonalizationEtchAction:new(character, item, tool, kind, text, index, method)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.tool = tool
     o.kind = kind
     o.text = text or ""
     o.index = index or 0
-    o.method = method or RPIM.METHOD_ETCH
+    o.method = method or IPers.METHOD_ETCH
     o.maxTime = o:getDuration()
     return o
 end

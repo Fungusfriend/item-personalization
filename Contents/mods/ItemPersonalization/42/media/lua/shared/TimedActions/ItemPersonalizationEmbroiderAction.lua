@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: embroider an image or text onto clothing or soft goods, or unpick one.
+    Item Personalization: embroider an image or text onto clothing or soft goods, or unpick one.
 
     Shared, so a multiplayer server rebuilds the same action from its Type and the values of its
-    fields named like the parameters of new() (see RPItemManipulationEtchAction for the details).
+    fields named like the parameters of new() (see ItemPersonalizationEtchAction for the details).
     Parameter and field names must match. A nil field is sent as a null marker and arrives as nil
     (PZNetKahluaTableImpl type 27), so thread can be nil for an unpick.
 
@@ -18,11 +18,11 @@
 ]]
 
 require "TimedActions/ISBaseTimedAction"
-require "RPItemManipulation/Core"
+require "ItemPersonalization/Core"
 
-local RPIM = RPItemManipulation
+local IPers = ItemPersonalization
 
-RPItemManipulationEmbroiderAction = ISBaseTimedAction:derive("RPItemManipulationEmbroiderAction")
+ItemPersonalizationEmbroiderAction = ISBaseTimedAction:derive("ItemPersonalizationEmbroiderAction")
 
 local SOUND = "Sewing"
 
@@ -34,105 +34,105 @@ local function inInventory(character, item)
     return character:getInventory():contains(item)
 end
 
-function RPItemManipulationEmbroiderAction:isUnpick()
-    return self.kind == RPIM.ACTION_UNPICK
+function ItemPersonalizationEmbroiderAction:isUnpick()
+    return self.kind == IPers.ACTION_UNPICK
 end
 
 -- Embroidering needs a needle; unpicking takes a needle, scissors, a razor, a knife or an awl.
-function RPItemManipulationEmbroiderAction:toolFits()
-    if self:isUnpick() then return RPIM.isUnpickTool(self.tool) end
-    return RPIM.isNeedle(self.tool)
+function ItemPersonalizationEmbroiderAction:toolFits()
+    if self:isUnpick() then return IPers.isUnpickTool(self.tool) end
+    return IPers.isNeedle(self.tool)
 end
 
-function RPItemManipulationEmbroiderAction:isValid()
+function ItemPersonalizationEmbroiderAction:isValid()
     if not inInventory(self.character, self.item) or not inInventory(self.character, self.tool) then
         return false
     end
     if not self:toolFits() then return false end
-    if RPIM.isWorn(self.character, self.item) then return false end
+    if IPers.isWorn(self.character, self.item) then return false end
     if self:isUnpick() then
-        return RPIM.canRemove(self.item, RPIM.ACTION_UNPICK, self.index, self.text) ~= nil
+        return IPers.canRemove(self.item, IPers.ACTION_UNPICK, self.index, self.text) ~= nil
     end
-    if not inInventory(self.character, self.thread) or not RPIM.isUsableThread(self.thread) then
+    if not inInventory(self.character, self.thread) or not IPers.isUsableThread(self.thread) then
         return false
     end
-    return RPIM.canEmbroider(self.item)
+    return IPers.canEmbroider(self.item)
 end
 
-function RPItemManipulationEmbroiderAction:update()
+function ItemPersonalizationEmbroiderAction:update()
     self.item:setJobDelta(self:getJobDelta())
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
 end
 
-function RPItemManipulationEmbroiderAction:start()
+function ItemPersonalizationEmbroiderAction:start()
     if isClient() then
         local inv = self.character:getInventory()
         self.item = inv:getItemById(self.item:getID()) or self.item
         self.tool = inv:getItemById(self.tool:getID()) or self.tool
         if self.thread then self.thread = inv:getItemById(self.thread:getID()) or self.thread end
     end
-    local job = self:isUnpick() and "ContextMenu_RPIM_Unpicking" or "ContextMenu_RPIM_Embroidering"
+    local job = self:isUnpick() and "ContextMenu_IPers_Unpicking" or "ContextMenu_IPers_Embroidering"
     self.item:setJobType(getText(job))
     self.item:setJobDelta(0.0)
     self:setActionAnim("SewingCloth") -- vanilla's patch animation
     self.sound = self.character:playSound(SOUND)
 end
 
-function RPItemManipulationEmbroiderAction:stopSound()
+function ItemPersonalizationEmbroiderAction:stopSound()
     if self.sound and self.sound ~= 0 then
         self.character:stopOrTriggerSound(self.sound)
         self.sound = nil
     end
 end
 
-function RPItemManipulationEmbroiderAction:stop()
+function ItemPersonalizationEmbroiderAction:stop()
     self:stopSound()
     self.item:setJobDelta(0.0)
     ISBaseTimedAction.stop(self)
 end
 
-function RPItemManipulationEmbroiderAction:perform()
+function ItemPersonalizationEmbroiderAction:perform()
     self:stopSound()
     self.item:setJobDelta(0.0)
     ISBaseTimedAction.perform(self)
 end
 
-function RPItemManipulationEmbroiderAction:complete()
+function ItemPersonalizationEmbroiderAction:complete()
     local item, chr = self.item, self.character
-    if not item or not self:toolFits() or RPIM.isWorn(chr, item) then return false end
+    if not item or not self:toolFits() or IPers.isWorn(chr, item) then return false end
 
     if self:isUnpick() then
-        if not RPIM.unpick(item, self.index, self.text) then
-            RPIM.log("complete: nothing to unpick")
+        if not IPers.unpick(item, self.index, self.text) then
+            IPers.log("complete: nothing to unpick")
             return false
         end
     else
-        if not RPIM.isUsableThread(self.thread) then return false end
-        if not RPIM.addEmbroidery(item, self.kind, self.text) then
-            RPIM.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
+        if not IPers.isUsableThread(self.thread) then return false end
+        if not IPers.addEmbroidery(item, self.kind, self.text) then
+            IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
             return false
         end
         self.thread:UseAndSync()
-        local xp = RPIM.option("EmbroideryXp")
+        local xp = IPers.option("EmbroideryXp")
         if xp > 0 then addXp(chr, Perks.Tailoring, xp) end
     end
     item:syncItemFields()
     return true
 end
 
-function RPItemManipulationEmbroiderAction:getDuration()
+function ItemPersonalizationEmbroiderAction:getDuration()
     if self.character:isTimedActionInstant() then
         return 1
     end
     local len = self:isUnpick() and 0 or #self.text
-    return RPIM.embroideryDuration(self.kind, len, self.character:getPerkLevel(Perks.Tailoring))
+    return IPers.embroideryDuration(self.kind, len, self.character:getPerkLevel(Perks.Tailoring))
 end
 
--- kind: RPIM.KIND_IMAGE, RPIM.KIND_TEXT or RPIM.ACTION_UNPICK.
--- text: the embroidery to sew, or for an unpick the RPIM.markKey of the one to remove.
+-- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT or IPers.ACTION_UNPICK.
+-- text: the embroidery to sew, or for an unpick the IPers.markKey of the one to remove.
 -- index: the embroidery to unpick (0 otherwise). tool: a needle to embroider, any unpick tool
--- (RPIM.UNPICK_TOOL_TAGS) to unpick. thread: nil only for an unpick.
-function RPItemManipulationEmbroiderAction:new(character, item, tool, kind, text, index, thread)
+-- (IPers.UNPICK_TOOL_TAGS) to unpick. thread: nil only for an unpick.
+function ItemPersonalizationEmbroiderAction:new(character, item, tool, kind, text, index, thread)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.tool = tool

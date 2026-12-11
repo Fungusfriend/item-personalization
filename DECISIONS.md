@@ -1,6 +1,6 @@
 # Decisions
 
-Why RP Item Manipulation is the way it is: the reason, what was rejected, and who decided. What the mod does is in the
+Why Item Personalization is the way it is: the reason, what was rejected, and who decided. What the mod does is in the
 README. Decisions that apply to every Fungusfriend mod (licensing, layout, testing) are in
 [pz-tools `DECISIONS.md`](https://github.com/Fungusfriend/pz-tools/blob/main/DECISIONS.md).
 
@@ -365,3 +365,15 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Those four categories hold real loot, not body parts, and were excluded by mistake.
 - **Rejected:** None recorded.
 - **By:** Claude
+
+### Renamed to Item Personalization
+
+- **Date:** 2026-12-10
+- **Decision:** The mod is renamed from RP Item Manipulation to Item Personalization, everywhere: the GitHub repo
+  (`item-personalization`), mod ID `ItemPersonalization`, Workshop and in-game title, Lua global and file names, the
+  `IPers` prefix for translation keys and the local alias, the sandbox namespace, and the mod data key
+  (`condition:ItemPersonalization_Marks`). Entries above keep the old names.
+- **Reason:** Not recorded. Done before the first Workshop upload, so the mod ID and mod data key change breaks no
+  saves but the author's own test saves.
+- **Rejected:** Renaming only the visible names; renaming only the repo and docs; keeping "RP" in the title.
+- **By:** Fungusfriend, answering Claude's question

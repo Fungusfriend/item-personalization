@@ -1,19 +1,19 @@
-# RP Item Manipulation
+# Item Personalization
 
 ## Scope
 - Roleplay item personalization: rename any item; etch, score, embroider or paint image descriptions or text onto
-  items; scratch out, unpick, paint over or scrub off markings. Markings live in item mod data (`RPIM_Marks`) and show
-  in an extra box under the item tooltip.
-- Server and client. Rules live in `shared/RPItemManipulation/Core.lua` so the server re-checks what the client offered.
+  items; scratch out, unpick, paint over or scrub off markings. Markings live in item mod data
+  (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
+- Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
-- Scoring is etching for softer material (unfired clay, dough, paper, leather). It shares `RPItemManipulationEtchAction`
+- Scoring is etching for softer material (unfired clay, dough, paper, leather). It shares `ItemPersonalizationEtchAction`
   (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is etched or scored, never both
   (`cutMethod`); wood stays with etching.
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
   (vanilla Rename does this; it carries name, custom-name flag, condition and mod data).
-- Markings change in the `complete()` of `RPItemManipulationEtchAction`, `...EmbroiderAction` and `...PaintAction`
+- Markings change in the `complete()` of `ItemPersonalizationEtchAction`, `...EmbroiderAction` and `...PaintAction`
   (server in MP). B42 rebuilds the action on the server by calling `new()` with fields named like its parameters
   (`NetTimedAction.set`): keep parameter and field names equal. A nil field is sent as a null marker and arrives as nil,
   so nil parameters are safe.

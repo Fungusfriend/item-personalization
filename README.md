@@ -1,4 +1,4 @@
-# RP Item Manipulation
+# Item Personalization
 
 Project Zomboid (Build 42) mod for roleplay. Players can rename any item and personalize it with etchings, scorings,
 embroidery and paintings: images or text that show in the item tooltip for every player.
@@ -122,14 +122,14 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 
 ## How it works
 
-- **Data:** all markings share one list in the item's mod data, key `RPIM_Marks`:
+- **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
   `{ method = "etch"|"score"|"embroider"|"paint", kind = "image"|"text"|"scratched"|"paintedover", text = "...",
   color = { r, g, b } (paint only) }`. Only the raw text is stored; the prefix is added when drawn, so it follows each
   viewer's language. Mod data is saved with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
   - Rename runs on the client and calls `item:syncItemFields()`, exactly like vanilla's Rename (that packet carries
     name, custom-name flag, condition and mod data).
-  - Etching and scoring, embroidery and painting are shared timed actions (`RPItemManipulationEtchAction`,
+  - Etching and scoring, embroidery and painting are shared timed actions (`ItemPersonalizationEtchAction`,
     `...EmbroiderAction`, `...PaintAction`). Their `complete()` runs on the server in MP (on the client in SP), re-checks every rule with the
     server's sandbox values, then calls `item:syncItemFields()`. Thread and paint are used with `UseAndSync()`; water
     is taken with `adjustAmount` + `sendItemStats`, as vanilla's graffiti cleaning does.
@@ -169,26 +169,26 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 
 | File | What it does |
 |---|---|
-| `shared/RPItemManipulation/Core.lua` | Sandbox access, tool, paint and item rules, marking data, text cleanup, time and wear formulas. |
-| `shared/RPItemManipulation/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
-| `shared/RPItemManipulation/Carry.lua` | Every game minute: markings back onto dried towels, multiplayer sync of replaced items. |
-| `shared/TimedActions/RPItemManipulationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
-| `shared/TimedActions/RPItemManipulationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
-| `shared/TimedActions/RPItemManipulationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or water, dirties hands. |
-| `client/RPItemManipulation/Menu.lua` | Personalize submenu, text boxes, rename. |
-| `client/RPItemManipulation/Tooltip.lua` | Markings under the item tooltip. |
+| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint and item rules, marking data, text cleanup, time and wear formulas. |
+| `shared/ItemPersonalization/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
+| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels, multiplayer sync of replaced items. |
+| `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
+| `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
+| `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or water, dirties hands. |
+| `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, rename. |
+| `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 
 ## For other mods
 
 ```lua
-RPItemManipulation.getMarks(item)                        -- { {method=, kind=, text=, color=}, ... }, never creates mod data
-RPItemManipulation.EXCLUDED_CATEGORIES.Material = true   -- stop etching on a display category
-table.insert(RPItemManipulation.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
-RPItemManipulation.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another item type
-table.insert(RPItemManipulation.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
-RPItemManipulation.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
-RPItemManipulation.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
-table.insert(RPItemManipulation.SCORING_TOOL_TAGS, "SAW")   -- another ItemTag constant name as a scoring-only tool
+ItemPersonalization.getMarks(item)                        -- { {method=, kind=, text=, color=}, ... }, never creates mod data
+ItemPersonalization.EXCLUDED_CATEGORIES.Material = true   -- stop etching on a display category
+table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
+ItemPersonalization.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another item type
+table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
+ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
+ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
+table.insert(ItemPersonalization.SCORING_TOOL_TAGS, "SAW")   -- another ItemTag constant name as a scoring-only tool
 ```
 
 ## Testing
@@ -207,4 +207,4 @@ Bug reports, fixes and translations are welcome: see the shared
 ## License
 
 Copyright (C) 2026 Fungusfriend. Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later):
-see [LICENSE](LICENSE). A copy ships with the mod in `Contents/mods/RPItemManipulation/LICENSE`.
+see [LICENSE](LICENSE). A copy ships with the mod in `Contents/mods/ItemPersonalization/LICENSE`.

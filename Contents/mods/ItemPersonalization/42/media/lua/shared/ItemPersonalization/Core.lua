@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    RP Item Manipulation: shared rules and data.
+    Item Personalization: shared rules and data.
 
     Loaded on clients and the server. Everything that decides whether a rename or a marking is
     allowed, how long it takes and what it costs lives here, so the server checks the same rules the
@@ -25,35 +25,35 @@
     item:syncItemFields() is how vanilla's own Rename reaches the server (it carries name, custom name
     flag, condition and mod data). So:
       * Rename runs on the client and calls item:syncItemFields(), as vanilla's Rename does.
-      * Markings change in the complete() of RPItemManipulationEtchAction, ...EmbroiderAction and
+      * Markings change in the complete() of ItemPersonalizationEtchAction, ...EmbroiderAction and
         ...PaintAction. The server runs those in multiplayer (the client in single player), then calls
         item:syncItemFields() to send the result to the owner.
 ]]
 
-RPItemManipulation = RPItemManipulation or {}
-local RPIM = RPItemManipulation
+ItemPersonalization = ItemPersonalization or {}
+local IPers = ItemPersonalization
 
 -- Starts with "condition:" so vanilla copies it when an item is used up and replaced (see "Items the
 -- game replaces" below).
-RPIM.DATA_KEY = "condition:RPIM_Marks"
+IPers.DATA_KEY = "condition:ItemPersonalization_Marks"
 
-RPIM.METHOD_ETCH = "etch"
-RPIM.METHOD_EMBROIDER = "embroider"
-RPIM.METHOD_PAINT = "paint"
-RPIM.METHOD_SCORE = "score"
+IPers.METHOD_ETCH = "etch"
+IPers.METHOD_EMBROIDER = "embroider"
+IPers.METHOD_PAINT = "paint"
+IPers.METHOD_SCORE = "score"
 
-RPIM.KIND_IMAGE = "image"
-RPIM.KIND_TEXT = "text"
-RPIM.KIND_SCRATCHED = "scratched"
-RPIM.KIND_PAINTED_OVER = "paintedover"
+IPers.KIND_IMAGE = "image"
+IPers.KIND_TEXT = "text"
+IPers.KIND_SCRATCHED = "scratched"
+IPers.KIND_PAINTED_OVER = "paintedover"
 -- Action kinds besides adding an image or text (the KIND_ values).
-RPIM.ACTION_SCRATCH = "scratch"
-RPIM.ACTION_UNPICK = "unpick"
-RPIM.ACTION_PAINT_OVER = "paintover"
-RPIM.ACTION_SCRUB = "scrub"
+IPers.ACTION_SCRATCH = "scratch"
+IPers.ACTION_UNPICK = "unpick"
+IPers.ACTION_PAINT_OVER = "paintover"
+IPers.ACTION_SCRUB = "scrub"
 
 -- Sandbox defaults, used when SandboxVars has no value (e.g. an old save before the mod was added).
-RPIM.DEFAULTS = {
+IPers.DEFAULTS = {
     EnableRename = true,
     EnableEtching = true,
     EnableEmbroidery = true,
@@ -68,10 +68,10 @@ RPIM.DEFAULTS = {
     ConditionLossChance = 20,
 }
 
-function RPIM.option(name)
-    local sv = SandboxVars and SandboxVars.RPItemManipulation
+function IPers.option(name)
+    local sv = SandboxVars and SandboxVars.ItemPersonalization
     local v = sv and sv[name]
-    if v == nil then return RPIM.DEFAULTS[name] end
+    if v == nil then return IPers.DEFAULTS[name] end
     return v
 end
 
@@ -106,21 +106,21 @@ end
 local function notBroken(i) return not i:isBroken() end
 
 -- Etching tools ---------------------------------------------------------------------------------------
-RPIM.SHARP_TOOL_TAGS = {
+IPers.SHARP_TOOL_TAGS = {
     "SHARP_KNIFE", "AWL", "SCREWDRIVER",
     "CARPENTRY_CHISEL", "CRUDE_CHISEL", "MASONS_CHISEL", "METALWORKING_CHISEL",
 }
-RPIM.DULL_TOOL_TAGS = { "DULL_KNIFE" }
+IPers.DULL_TOOL_TAGS = { "DULL_KNIFE" }
 -- Scoring takes the etching tools and these too.
-RPIM.SCORING_TOOL_TAGS = { "CLAY_TOOL" }
+IPers.SCORING_TOOL_TAGS = { "CLAY_TOOL" }
 
 -- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score (not a tool, or
 -- broken).
-function RPIM.toolGrade(item, method)
+function IPers.toolGrade(item, method)
     if not item or item:isBroken() then return nil end
-    if hasAnyTag(item, RPIM.SHARP_TOOL_TAGS) then return "sharp" end
-    if method == RPIM.METHOD_SCORE and hasAnyTag(item, RPIM.SCORING_TOOL_TAGS) then return "sharp" end
-    if hasAnyTag(item, RPIM.DULL_TOOL_TAGS) then return "dull" end
+    if hasAnyTag(item, IPers.SHARP_TOOL_TAGS) then return "sharp" end
+    if method == IPers.METHOD_SCORE and hasAnyTag(item, IPers.SCORING_TOOL_TAGS) then return "sharp" end
+    if hasAnyTag(item, IPers.DULL_TOOL_TAGS) then return "dull" end
     return nil
 end
 
@@ -132,48 +132,48 @@ end
 
 -- Best etching (or with METHOD_SCORE scoring) tool in the inventory (nested bags included), never
 -- the item being marked. Sharp beats dull; then the one in better condition.
-function RPIM.findTool(inventory, etchedItem, method)
+function IPers.findTool(inventory, etchedItem, method)
     local skipId = etchedItem and etchedItem:getID()
     local found = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and RPIM.toolGrade(i, method) ~= nil
+        return i:getID() ~= skipId and IPers.toolGrade(i, method) ~= nil
     end, ArrayList.new())
     local best, bestScore
     for i = 0, found:size() - 1 do
         local t = found:get(i)
-        local score = (RPIM.toolGrade(t, method) == "sharp" and 10 or 0) + conditionRatio(t)
+        local score = (IPers.toolGrade(t, method) == "sharp" and 10 or 0) + conditionRatio(t)
         if not best or score > bestScore then best, bestScore = t, score end
     end
     return best
 end
 
 -- Embroidery tools ------------------------------------------------------------------------------------
-function RPIM.findNeedle(inventory)
+function IPers.findNeedle(inventory)
     return findFirstByTags(inventory, { "SEWING_NEEDLE" }, nil, notBroken)
 end
 
-function RPIM.isNeedle(item)
+function IPers.isNeedle(item)
     return item ~= nil and not item:isBroken() and hasAnyTag(item, { "SEWING_NEEDLE" })
 end
 
 -- Anything that can pick or cut stitches out. In order of preference: the first found is used.
-RPIM.UNPICK_TOOL_TAGS = { "SEWING_NEEDLE", "SCISSORS", "RAZOR", "SHARP_KNIFE", "AWL" }
+IPers.UNPICK_TOOL_TAGS = { "SEWING_NEEDLE", "SCISSORS", "RAZOR", "SHARP_KNIFE", "AWL" }
 
-function RPIM.isUnpickTool(item)
-    return item ~= nil and not item:isBroken() and hasAnyTag(item, RPIM.UNPICK_TOOL_TAGS)
+function IPers.isUnpickTool(item)
+    return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.UNPICK_TOOL_TAGS)
 end
 
 -- Tool to unpick embroidery with, never the embroidered item itself, or nil.
-function RPIM.findUnpickTool(inventory, item)
-    return findFirstByTags(inventory, RPIM.UNPICK_TOOL_TAGS, item, notBroken)
+function IPers.findUnpickTool(inventory, item)
+    return findFirstByTags(inventory, IPers.UNPICK_TOOL_TAGS, item, notBroken)
 end
 
-function RPIM.isUsableThread(item)
+function IPers.isUsableThread(item)
     local tag = ItemTag and ItemTag.THREAD
     return item ~= nil and tag ~= nil and item:hasTag(tag) and item:getCurrentUses() > 0
 end
 
 -- A thread item with at least one use left, or nil. Each embroidery uses one.
-function RPIM.findThread(inventory)
+function IPers.findThread(inventory)
     return findFirstByTags(inventory, { "THREAD" }, nil, function(i) return i:getCurrentUses() > 0 end)
 end
 
@@ -181,7 +181,7 @@ end
 -- style: "can" (needs a brush, or fingers), "spray" or "marker" (apply themselves).
 -- Colors of the cans are vanilla's wall-paint colors (ISPaintCursor). Spray paint takes the item's
 -- own color when it has one set (vanilla sets none in this build), else black. Markers never run out.
-RPIM.PAINTS = {
+IPers.PAINTS = {
     ["Base.PaintBlack"]      = { style = "can", r = 0.20, g = 0.20, b = 0.20 },
     ["Base.PaintBlue"]       = { style = "can", r = 0.35, g = 0.35, b = 0.80 },
     ["Base.PaintBrown"]      = { style = "can", r = 0.45, g = 0.23, b = 0.11 },
@@ -205,19 +205,19 @@ RPIM.PAINTS = {
 }
 -- Paint from other mods: anything with the vanilla Paint tag counts as a can, in its own color if
 -- set, else grey.
-RPIM.OTHER_PAINT_TAGS = { "PAINT" }
-RPIM.BRUSH_TAGS = { "PAINTBRUSH" }
+IPers.OTHER_PAINT_TAGS = { "PAINT" }
+IPers.BRUSH_TAGS = { "PAINTBRUSH" }
 
 local function paintEntry(item)
     if not item then return nil end
-    local e = RPIM.PAINTS[item:getFullType()]
+    local e = IPers.PAINTS[item:getFullType()]
     if e then return e end
-    if hasAnyTag(item, RPIM.OTHER_PAINT_TAGS) then return { style = "can", r = 0.5, g = 0.5, b = 0.5 } end
+    if hasAnyTag(item, IPers.OTHER_PAINT_TAGS) then return { style = "can", r = 0.5, g = 0.5, b = 0.5 } end
     return nil
 end
 
 -- "can", "spray", "marker", or nil if the item isn't paint.
-function RPIM.paintStyle(item)
+function IPers.paintStyle(item)
     local e = paintEntry(item)
     return e and e.style
 end
@@ -225,11 +225,11 @@ end
 local function round2(v) return math.floor(v * 100 + 0.5) / 100 end
 
 -- { r, g, b } the paint writes in, or nil if the item isn't paint.
-function RPIM.paintColor(item)
+function IPers.paintColor(item)
     local e = paintEntry(item)
     if not e then return nil end
     local r, g, b = e.r, e.g, e.b
-    if e.style ~= "can" or not RPIM.PAINTS[item:getFullType()] then
+    if e.style ~= "can" or not IPers.PAINTS[item:getFullType()] then
         -- Spray paint and other mods' paint: the item's own color wins when it has one.
         if item:isCustomColor() then r, g, b = item:getColorRed(), item:getColorGreen(), item:getColorBlue() end
     end
@@ -237,30 +237,30 @@ function RPIM.paintColor(item)
 end
 
 -- Markers don't run out; cans and spray paint lose one use per marking.
-function RPIM.paintUsesUp(item)
-    return RPIM.paintStyle(item) ~= "marker"
+function IPers.paintUsesUp(item)
+    return IPers.paintStyle(item) ~= "marker"
 end
 
-function RPIM.isUsablePaint(item)
-    if not RPIM.paintStyle(item) then return false end
-    return not RPIM.paintUsesUp(item) or item:getCurrentUses() > 0
+function IPers.isUsablePaint(item)
+    if not IPers.paintStyle(item) then return false end
+    return not IPers.paintUsesUp(item) or item:getCurrentUses() > 0
 end
 
 -- Paint Over needs real paint, not a marker.
-function RPIM.canCoverWith(item)
-    return RPIM.isUsablePaint(item) and RPIM.paintStyle(item) ~= "marker"
+function IPers.canCoverWith(item)
+    return IPers.isUsablePaint(item) and IPers.paintStyle(item) ~= "marker"
 end
 
 -- Usable paints in the inventory (nested bags included), one per type and color, for the menu.
-function RPIM.findPaints(inventory, skip)
+function IPers.findPaints(inventory, skip)
     local skipId = skip and skip:getID()
     local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and RPIM.isUsablePaint(i)
+        return i:getID() ~= skipId and IPers.isUsablePaint(i)
     end, ArrayList.new())
     local out, seen = {}, {}
     for i = 0, all:size() - 1 do
         local p = all:get(i)
-        local c = RPIM.paintColor(p)
+        local c = IPers.paintColor(p)
         local key = p:getFullType() .. ":" .. c.r .. "," .. c.g .. "," .. c.b
         if not seen[key] then
             seen[key] = true
@@ -270,46 +270,46 @@ function RPIM.findPaints(inventory, skip)
     return out
 end
 
-function RPIM.isBrush(item)
-    return item ~= nil and not item:isBroken() and hasAnyTag(item, RPIM.BRUSH_TAGS)
+function IPers.isBrush(item)
+    return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.BRUSH_TAGS)
 end
 
-function RPIM.findBrush(inventory, skip)
-    return findFirstByTags(inventory, RPIM.BRUSH_TAGS, skip, notBroken)
+function IPers.findBrush(inventory, skip)
+    return findFirstByTags(inventory, IPers.BRUSH_TAGS, skip, notBroken)
 end
 
 -- How paint goes on: "brush", "fingers" (a can without a brush: slower, dirty hands), or "self"
 -- (spray paint and markers).
-function RPIM.paintMethod(paint, brush)
-    if RPIM.paintStyle(paint) ~= "can" then return "self" end
-    if RPIM.isBrush(brush) then return "brush" end
+function IPers.paintMethod(paint, brush)
+    if IPers.paintStyle(paint) ~= "can" then return "self" end
+    if IPers.isBrush(brush) then return "brush" end
     return "fingers"
 end
 
 -- Scrubbing paint off ------------------------------------------------------------------------------------
-RPIM.SCRUBBER_TAGS = { "CLEAN_STAINS" }
-RPIM.SCRUB_WATER = 0.1 -- litres per scrub
+IPers.SCRUBBER_TAGS = { "CLEAN_STAINS" }
+IPers.SCRUB_WATER = 0.1 -- litres per scrub
 
-function RPIM.isScrubber(item)
-    return item ~= nil and not item:isBroken() and hasAnyTag(item, RPIM.SCRUBBER_TAGS)
+function IPers.isScrubber(item)
+    return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.SCRUBBER_TAGS)
 end
 
-function RPIM.findScrubber(inventory, skip)
-    return findFirstByTags(inventory, RPIM.SCRUBBER_TAGS, skip, notBroken)
+function IPers.findScrubber(inventory, skip)
+    return findFirstByTags(inventory, IPers.SCRUBBER_TAGS, skip, notBroken)
 end
 
 -- A fluid container holding enough clean or tainted water to scrub with.
-function RPIM.isWaterSupply(item)
+function IPers.isWaterSupply(item)
     if not item or not Fluid then return false end
     local fc = item:getFluidContainer()
-    if not fc or fc:getAmount() < RPIM.SCRUB_WATER then return false end
+    if not fc or fc:getAmount() < IPers.SCRUB_WATER then return false end
     return fc:contains(Fluid.Water) or fc:contains(Fluid.TaintedWater)
 end
 
-function RPIM.findWater(inventory, skip)
+function IPers.findWater(inventory, skip)
     local skipId = skip and skip:getID()
     local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and RPIM.isWaterSupply(i)
+        return i:getID() ~= skipId and IPers.isWaterSupply(i)
     end, ArrayList.new())
     if all:size() == 0 then return nil end
     return all:get(0)
@@ -320,14 +320,14 @@ end
 -- Clothing without a vanilla FabricType has hard parts (shoes, hard hats, helmets, belts, armor), so
 -- it takes etching as well as embroidery, except garments listed as soft only. Jewelry, watches and
 -- glasses have no soft part: etching only.
-RPIM.HARD_ONLY_LOCATIONS = {
+IPers.HARD_ONLY_LOCATIONS = {
     ["base:necklace"] = true, ["base:necklace_long"] = true, ["base:ears"] = true, ["base:eartop"] = true,
     ["base:nose"] = true, ["base:bellybutton"] = true, ["base:eyes"] = true,
     ["base:left_ringfinger"] = true, ["base:right_ringfinger"] = true,
     ["base:left_middlefinger"] = true, ["base:right_middlefinger"] = true,
     ["base:leftwrist"] = true, ["base:rightwrist"] = true,
 }
-RPIM.SOFT_ONLY_LOCATIONS = {
+IPers.SOFT_ONLY_LOCATIONS = {
     ["base:underweartop"] = true, ["base:underwear"] = true, ["base:underwearbottom"] = true,
     ["base:underwearextra1"] = true, ["base:underwearextra2"] = true, ["base:socks"] = true,
     ["base:tshirt"] = true, ["base:shortsleeveshirt"] = true, ["base:shirt"] = true, ["base:tanktop"] = true,
@@ -343,7 +343,7 @@ RPIM.SOFT_ONLY_LOCATIONS = {
 }
 -- Clothing-class items that aren't real garments: wounds, zombie damage, stubble, worn bandages,
 -- makeup. They never show in an inventory; this only guards against debug-spawned copies.
-RPIM.PSEUDO_CLOTHING_CATEGORIES = {
+IPers.PSEUDO_CLOTHING_CATEGORIES = {
     ZedDmg = true, Wound = true, Bandage = true, MaleBody = true, Appearance = true,
 }
 
@@ -359,8 +359,8 @@ local function hasFabric(item)
 end
 
 -- Soft goods outside clothing: bags, plushies, sheets, ...
-RPIM.SOFT_CATEGORIES = { Bag = true, Teddy = true }
-RPIM.SOFT_TYPES = {
+IPers.SOFT_CATEGORIES = { Bag = true, Teddy = true }
+IPers.SOFT_TYPES = {
     ["Base.Sheet"] = true, ["Base.SheetRope"] = true, ["Base.BathTowel"] = true, ["Base.BathTowelWet"] = true,
     ["Base.DishCloth"] = true, ["Base.DishClothWet"] = true,
     -- Sacks, full and empty (they all empty into Base.EmptySandbag).
@@ -378,34 +378,34 @@ RPIM.SOFT_TYPES = {
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
 }
 -- Lua patterns on the full type, for families of items: sleeping bags (packed and unpacked) and curtains.
-RPIM.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }
+IPers.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }
 
 local function isClothing(item)
     return instanceof(item, "Clothing")
 end
 
 local function isPseudoClothing(item)
-    return RPIM.PSEUDO_CLOTHING_CATEGORIES[item:getDisplayCategory() or ""] == true
+    return IPers.PSEUDO_CLOTHING_CATEGORIES[item:getDisplayCategory() or ""] == true
 end
 
 -- Soft goods that aren't clothing.
 local function isSoftGood(item)
     if hasFabric(item) then return true end
     if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return true end
-    if RPIM.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
+    if IPers.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
     local fullType = item:getFullType()
-    if RPIM.SOFT_TYPES[fullType] then return true end
-    for _, pattern in ipairs(RPIM.SOFT_TYPE_PATTERNS) do
+    if IPers.SOFT_TYPES[fullType] then return true end
+    for _, pattern in ipairs(IPers.SOFT_TYPE_PATTERNS) do
         if fullType:match(pattern) then return true end
     end
     return false
 end
 
-function RPIM.isEmbroiderable(item)
+function IPers.isEmbroiderable(item)
     if not item then return false end
     if isClothing(item) then
         if isPseudoClothing(item) then return false end
-        return hasFabric(item) or not RPIM.HARD_ONLY_LOCATIONS[bodyLocation(item)]
+        return hasFabric(item) or not IPers.HARD_ONLY_LOCATIONS[bodyLocation(item)]
     end
     return isSoftGood(item)
 end
@@ -419,11 +419,11 @@ end
 --   dough              food whose type ends in "Dough" (bread, pie and cookie dough; not doughnuts)
 --   leather            hides and leather (the LEATHER_* tags)
 -- Items that can be scored are never etched. Wood stays with etching.
-RPIM.SCORING_TYPES = {}
-RPIM.CLAY_TYPES = { ["Base.Clay"] = true }
-RPIM.UNFIRED_PATTERN = "Unfired$"
-RPIM.DOUGH_PATTERN = "Dough$"
-RPIM.LEATHER_TAGS = {
+IPers.SCORING_TYPES = {}
+IPers.CLAY_TYPES = { ["Base.Clay"] = true }
+IPers.UNFIRED_PATTERN = "Unfired$"
+IPers.DOUGH_PATTERN = "Dough$"
+IPers.LEATHER_TAGS = {
     "LEATHER_CRUDE_LARGE", "LEATHER_CRUDE_MEDIUM", "LEATHER_CRUDE_SMALL",
     "LEATHER_CRUDE_TANNED_LARGE", "LEATHER_CRUDE_TANNED_MEDIUM", "LEATHER_CRUDE_TANNED_SMALL",
     "LEATHER_CRUDE_WET_LARGE", "LEATHER_CRUDE_WET_MEDIUM", "LEATHER_CRUDE_WET_SMALL",
@@ -433,92 +433,92 @@ RPIM.LEATHER_TAGS = {
     "LEATHER_FUR_WET_LARGE", "LEATHER_FUR_WET_MEDIUM", "LEATHER_FUR_WET_SMALL",
 }
 -- Skill each material trains and speeds up (Perks field names).
-RPIM.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring" }
+IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring" }
 -- Scorable materials that can also be painted: not dough (food).
-RPIM.PAINTABLE_SCORING = { clay = true, paper = true, leather = true }
+IPers.PAINTABLE_SCORING = { clay = true, paper = true, leather = true }
 
-function RPIM.isUnfired(item)
-    return item ~= nil and item:getFullType():match(RPIM.UNFIRED_PATTERN) ~= nil
+function IPers.isUnfired(item)
+    return item ~= nil and item:getFullType():match(IPers.UNFIRED_PATTERN) ~= nil
 end
 
-function RPIM.scoringMaterial(item)
+function IPers.scoringMaterial(item)
     if not item then return nil end
     local fullType = item:getFullType()
-    if RPIM.SCORING_TYPES[fullType] then return RPIM.SCORING_TYPES[fullType] end
+    if IPers.SCORING_TYPES[fullType] then return IPers.SCORING_TYPES[fullType] end
     if isClothing(item) then
         if isPseudoClothing(item) then return nil end
         return item:getFabricType() == "Leather" and "leather" or nil
     end
     if instanceof(item, "Literature") or instanceof(item, "MapItem") then return "paper" end
-    if RPIM.CLAY_TYPES[fullType] or RPIM.isUnfired(item) then return "clay" end
-    if (instanceof(item, "Food") or item:getDisplayCategory() == "Food") and fullType:match(RPIM.DOUGH_PATTERN) then
+    if IPers.CLAY_TYPES[fullType] or IPers.isUnfired(item) then return "clay" end
+    if (instanceof(item, "Food") or item:getDisplayCategory() == "Food") and fullType:match(IPers.DOUGH_PATTERN) then
         return "dough"
     end
-    if hasAnyTag(item, RPIM.LEATHER_TAGS) then return "leather" end
+    if hasAnyTag(item, IPers.LEATHER_TAGS) then return "leather" end
     return nil
 end
 
-function RPIM.isScorable(item)
-    return RPIM.scoringMaterial(item) ~= nil
+function IPers.isScorable(item)
+    return IPers.scoringMaterial(item) ~= nil
 end
 
 -- The Perks entry scoring this item trains, or nil.
-function RPIM.scoringPerk(item)
-    local name = RPIM.SCORING_PERKS[RPIM.scoringMaterial(item) or ""]
+function IPers.scoringPerk(item)
+    local name = IPers.SCORING_PERKS[IPers.scoringMaterial(item) or ""]
     return name and Perks and Perks[name] or nil
 end
 
 -- "Hard goods": not food, soft goods, paper, animals or body parts.
-RPIM.EXCLUDED_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
-RPIM.EXCLUDED_CATEGORIES = {
+IPers.EXCLUDED_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
+IPers.EXCLUDED_CATEGORIES = {
     Food = true, Clothing = true, Literature = true, SkillBook = true, Cartography = true,
     Bag = true, Ammo = true, AnimalPart = true, AnimalPartWeapon = true, Animal = true, Corpse = true,
     -- Never in an inventory (character visuals, internal items); guards against debug-spawned copies.
     Bandage = true, Wound = true, ZedDmg = true, MaleBody = true, Appearance = true, Hidden = true,
 }
 
-function RPIM.isEtchable(item)
+function IPers.isEtchable(item)
     if not item then return false end
     if isClothing(item) then
-        if isPseudoClothing(item) or hasFabric(item) or RPIM.SOFT_TYPES[item:getFullType()] then
+        if isPseudoClothing(item) or hasFabric(item) or IPers.SOFT_TYPES[item:getFullType()] then
             return false
         end
-        return not RPIM.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
+        return not IPers.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
     end
-    if RPIM.isScorable(item) then return false end
-    for _, cls in ipairs(RPIM.EXCLUDED_CLASSES) do
+    if IPers.isScorable(item) then return false end
+    for _, cls in ipairs(IPers.EXCLUDED_CLASSES) do
         if instanceof(item, cls) then return false end
     end
-    if RPIM.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] then return false end
+    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] then return false end
     -- Soft goods take embroidery instead. Toolboxes, crates and cases aren't wearable, so they stay.
     return not isSoftGood(item)
 end
 
-function RPIM.isPaintable(item)
-    return RPIM.isEtchable(item) or RPIM.isEmbroiderable(item)
-        or RPIM.PAINTABLE_SCORING[RPIM.scoringMaterial(item) or ""] == true
+function IPers.isPaintable(item)
+    return IPers.isEtchable(item) or IPers.isEmbroiderable(item)
+        or IPers.PAINTABLE_SCORING[IPers.scoringMaterial(item) or ""] == true
 end
 
 -- Which cutting marking the item takes: METHOD_ETCH, METHOD_SCORE, or nil. Never both. Scratch Out
 -- uses that method's tools.
-function RPIM.cutMethod(item)
-    if RPIM.isEtchable(item) then return RPIM.METHOD_ETCH end
-    if RPIM.isScorable(item) then return RPIM.METHOD_SCORE end
+function IPers.cutMethod(item)
+    if IPers.isEtchable(item) then return IPers.METHOD_ETCH end
+    if IPers.isScorable(item) then return IPers.METHOD_SCORE end
     return nil
 end
 
 -- Worn clothing can't be marked: vanilla's own patch action skips its item sync for worn clothing,
 -- so that's not a path this mod relies on.
-function RPIM.isWorn(character, item)
+function IPers.isWorn(character, item)
     return character ~= nil and item ~= nil and character:isEquippedClothing(item)
 end
 
 -- Marking data ------------------------------------------------------------------------------------------
 -- Read-only view; returns an empty table for items without markings and never creates mod data
 -- (the tooltip calls this for every hovered item).
-function RPIM.getMarks(item)
+function IPers.getMarks(item)
     if not item or not item:hasModData() then return {} end
-    local list = item:getModData()[RPIM.DATA_KEY]
+    local list = item:getModData()[IPers.DATA_KEY]
     if type(list) ~= "table" then return {} end
     -- Copy into a plain array: after a load, keys are Kahlua doubles and # may not be reliable.
     local out = {}
@@ -533,7 +533,7 @@ end
 -- Every change stores a new list and never edits an entry in place: after vanilla copies the
 -- "condition:" keys, the old and new item share one list until the game is saved and loaded.
 local function storeMarks(item, list)
-    item:getModData()[RPIM.DATA_KEY] = list
+    item:getModData()[IPers.DATA_KEY] = list
 end
 
 local function copyMarkList(list)
@@ -545,44 +545,44 @@ local function copyMarkList(list)
     return copy
 end
 
-function RPIM.hasRoom(item)
-    return #RPIM.getMarks(item) < RPIM.option("PersonalizationSlots")
+function IPers.hasRoom(item)
+    return #IPers.getMarks(item) < IPers.option("PersonalizationSlots")
 end
 
-function RPIM.methodOf(c)
-    return c.method or RPIM.METHOD_ETCH
+function IPers.methodOf(c)
+    return c.method or IPers.METHOD_ETCH
 end
 
 -- Identifies a marking for an action queued from a menu: removing a marking shifts the ones below it
 -- up, so actions check the marking at their index still matches, and look for it otherwise.
-function RPIM.markKey(c)
-    return RPIM.methodOf(c) .. "|" .. tostring(c.kind or "") .. "|" .. tostring(c.text or "")
+function IPers.markKey(c)
+    return IPers.methodOf(c) .. "|" .. tostring(c.kind or "") .. "|" .. tostring(c.text or "")
 end
 
 -- What each removal works on.
 local PREDICATES = {
-    [RPIM.ACTION_SCRATCH] = function(c)
-        local m = RPIM.methodOf(c)
-        return (m == RPIM.METHOD_ETCH or m == RPIM.METHOD_SCORE or m == RPIM.METHOD_PAINT)
-            and c.kind ~= RPIM.KIND_SCRATCHED
+    [IPers.ACTION_SCRATCH] = function(c)
+        local m = IPers.methodOf(c)
+        return (m == IPers.METHOD_ETCH or m == IPers.METHOD_SCORE or m == IPers.METHOD_PAINT)
+            and c.kind ~= IPers.KIND_SCRATCHED
     end,
-    [RPIM.ACTION_UNPICK] = function(c) return RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER end,
-    [RPIM.ACTION_PAINT_OVER] = function(c)
-        return RPIM.methodOf(c) == RPIM.METHOD_PAINT and (c.kind == RPIM.KIND_IMAGE or c.kind == RPIM.KIND_TEXT)
+    [IPers.ACTION_UNPICK] = function(c) return IPers.methodOf(c) == IPers.METHOD_EMBROIDER end,
+    [IPers.ACTION_PAINT_OVER] = function(c)
+        return IPers.methodOf(c) == IPers.METHOD_PAINT and (c.kind == IPers.KIND_IMAGE or c.kind == IPers.KIND_TEXT)
     end,
-    [RPIM.ACTION_SCRUB] = function(c)
-        return RPIM.methodOf(c) == RPIM.METHOD_PAINT and c.kind ~= RPIM.KIND_SCRATCHED
+    [IPers.ACTION_SCRUB] = function(c)
+        return IPers.methodOf(c) == IPers.METHOD_PAINT and c.kind ~= IPers.KIND_SCRATCHED
     end,
 }
 
 -- Indexes of the markings an action (ACTION_SCRATCH, _UNPICK, _PAINT_OVER, _SCRUB) can work on.
 -- Scratching out needs an item that can be etched or scored.
-function RPIM.targets(item, action)
+function IPers.targets(item, action)
     local pred = PREDICATES[action]
     if not pred then return {} end
-    if action == RPIM.ACTION_SCRATCH and not RPIM.cutMethod(item) then return {} end
+    if action == IPers.ACTION_SCRATCH and not IPers.cutMethod(item) then return {} end
     local out = {}
-    for i, c in ipairs(RPIM.getMarks(item)) do
+    for i, c in ipairs(IPers.getMarks(item)) do
         if pred(c) then out[#out + 1] = i end
     end
     return out
@@ -590,14 +590,14 @@ end
 
 -- Index of the marking an action works on: index itself if it fits and its key is expectKey (or
 -- expectKey is empty), else the first fitting marking with that key. nil if none.
-function RPIM.findMarkIndex(item, action, index, expectKey)
+function IPers.findMarkIndex(item, action, index, expectKey)
     local pred = PREDICATES[action]
     if not pred then return nil end
-    if action == RPIM.ACTION_SCRATCH and not RPIM.cutMethod(item) then return nil end
-    local list = RPIM.getMarks(item)
+    if action == IPers.ACTION_SCRATCH and not IPers.cutMethod(item) then return nil end
+    local list = IPers.getMarks(item)
     local function matches(i)
         local c = list[i]
-        return c ~= nil and pred(c) and (expectKey == nil or expectKey == "" or RPIM.markKey(c) == expectKey)
+        return c ~= nil and pred(c) and (expectKey == nil or expectKey == "" or IPers.markKey(c) == expectKey)
     end
     if matches(index) then return index end
     if expectKey == nil or expectKey == "" then return nil end
@@ -614,7 +614,7 @@ end
 
 -- One line, trimmed, collapsed whitespace. Returns nil for empty text. Truncates to maxLen bytes
 -- (the client's text box already refuses longer text; this guards the server).
-function RPIM.cleanText(text, maxLen)
+function IPers.cleanText(text, maxLen)
     if type(text) ~= "string" then return nil end
     text = trim(text:gsub("[\r\n\t]", " "):gsub("%s%s+", " "))
     if maxLen and #text > maxLen then text = trim(text:sub(1, maxLen)) end
@@ -627,65 +627,65 @@ local function endsSentence(s)
 end
 
 local IMAGE_KEYS = {
-    [RPIM.METHOD_ETCH] = "Tooltip_RPIM_EtchedWith",
-    [RPIM.METHOD_EMBROIDER] = "Tooltip_RPIM_EmbroideredWith",
-    [RPIM.METHOD_PAINT] = "Tooltip_RPIM_PaintedWith",
-    [RPIM.METHOD_SCORE] = "Tooltip_RPIM_ScoredWith",
+    [IPers.METHOD_ETCH] = "Tooltip_IPers_EtchedWith",
+    [IPers.METHOD_EMBROIDER] = "Tooltip_IPers_EmbroideredWith",
+    [IPers.METHOD_PAINT] = "Tooltip_IPers_PaintedWith",
+    [IPers.METHOD_SCORE] = "Tooltip_IPers_ScoredWith",
 }
 local TEXT_KEYS = {
-    [RPIM.METHOD_ETCH] = "Tooltip_RPIM_Etching",
-    [RPIM.METHOD_EMBROIDER] = "Tooltip_RPIM_Embroidery",
-    [RPIM.METHOD_PAINT] = "Tooltip_RPIM_Painted",
-    [RPIM.METHOD_SCORE] = "Tooltip_RPIM_Scoring",
+    [IPers.METHOD_ETCH] = "Tooltip_IPers_Etching",
+    [IPers.METHOD_EMBROIDER] = "Tooltip_IPers_Embroidery",
+    [IPers.METHOD_PAINT] = "Tooltip_IPers_Painted",
+    [IPers.METHOD_SCORE] = "Tooltip_IPers_Scoring",
 }
 
 -- Tooltip line for one marking.
-function RPIM.formatMark(c)
-    local m = RPIM.methodOf(c)
-    if c.kind == RPIM.KIND_IMAGE then
+function IPers.formatMark(c)
+    local m = IPers.methodOf(c)
+    if c.kind == IPers.KIND_IMAGE then
         local t = tostring(c.text or "")
         if not endsSentence(t) then t = t .. "." end
-        return getText(IMAGE_KEYS[m] or IMAGE_KEYS[RPIM.METHOD_ETCH], t)
-    elseif c.kind == RPIM.KIND_TEXT then
-        return getText(TEXT_KEYS[m] or TEXT_KEYS[RPIM.METHOD_ETCH], tostring(c.text or ""))
-    elseif c.kind == RPIM.KIND_PAINTED_OVER then
-        return getText("Tooltip_RPIM_PaintedOver")
+        return getText(IMAGE_KEYS[m] or IMAGE_KEYS[IPers.METHOD_ETCH], t)
+    elseif c.kind == IPers.KIND_TEXT then
+        return getText(TEXT_KEYS[m] or TEXT_KEYS[IPers.METHOD_ETCH], tostring(c.text or ""))
+    elseif c.kind == IPers.KIND_PAINTED_OVER then
+        return getText("Tooltip_IPers_PaintedOver")
     end
-    if m == RPIM.METHOD_PAINT then return getText("Tooltip_RPIM_ScratchedOutPainting") end
-    if m == RPIM.METHOD_SCORE then return getText("Tooltip_RPIM_ScratchedOutScoring") end
-    return getText("Tooltip_RPIM_ScratchedOut")
+    if m == IPers.METHOD_PAINT then return getText("Tooltip_IPers_ScratchedOutPainting") end
+    if m == IPers.METHOD_SCORE then return getText("Tooltip_IPers_ScratchedOutScoring") end
+    return getText("Tooltip_IPers_ScratchedOut")
 end
 
 -- Paint too dark to read on the dark tooltip (black paint, spray paint and marker) gets a grey band
 -- behind its line. Brightness is the strongest channel, so saturated dark red still counts as readable.
-RPIM.DARK_PAINT_LIMIT = 0.35
-RPIM.BACKDROP = { r = 0.6, g = 0.6, b = 0.6, a = 0.9 }
+IPers.DARK_PAINT_LIMIT = 0.35
+IPers.BACKDROP = { r = 0.6, g = 0.6, b = 0.6, a = 0.9 }
 
-function RPIM.needsBackdrop(color)
+function IPers.needsBackdrop(color)
     if type(color) ~= "table" then return false end
-    return math.max(color.r or 0, color.g or 0, color.b or 0) < RPIM.DARK_PAINT_LIMIT
+    return math.max(color.r or 0, color.g or 0, color.b or 0) < IPers.DARK_PAINT_LIMIT
 end
 
 -- One entry per marking: text, and style ("etched", "scored", "embroidered", "painted", "scratched");
 -- painted lines (painted over too) carry the paint's color, and backdrop = true when it's too dark to
 -- read.
-function RPIM.tooltipLines(item)
+function IPers.tooltipLines(item)
     local lines = {}
-    for _, c in ipairs(RPIM.getMarks(item)) do
-        local m = RPIM.methodOf(c)
+    for _, c in ipairs(IPers.getMarks(item)) do
+        local m = IPers.methodOf(c)
         local style = "etched"
-        if c.kind == RPIM.KIND_SCRATCHED then
+        if c.kind == IPers.KIND_SCRATCHED then
             style = "scratched"
-        elseif m == RPIM.METHOD_SCORE then
+        elseif m == IPers.METHOD_SCORE then
             style = "scored"
-        elseif m == RPIM.METHOD_EMBROIDER then
+        elseif m == IPers.METHOD_EMBROIDER then
             style = "embroidered"
-        elseif m == RPIM.METHOD_PAINT then
+        elseif m == IPers.METHOD_PAINT then
             style = "painted"
         end
         local color = style == "painted" and type(c.color) == "table" and c.color or nil
-        lines[#lines + 1] = { text = RPIM.formatMark(c), style = style, color = color,
-                              backdrop = RPIM.needsBackdrop(color) }
+        lines[#lines + 1] = { text = IPers.formatMark(c), style = style, color = color,
+                              backdrop = IPers.needsBackdrop(color) }
     end
     return lines
 end
@@ -695,8 +695,8 @@ end
 -- Each Carving and Maintenance level takes 5% of the base off (levels 10 + 10 = no loss);
 -- a dull tool doubles it. Scoring rolls it for the tool only, with the material's skill in place of
 -- Carving.
-function RPIM.conditionLossChance(carvingLevel, maintenanceLevel, dull)
-    local chance = RPIM.option("ConditionLossChance")
+function IPers.conditionLossChance(carvingLevel, maintenanceLevel, dull)
+    local chance = IPers.option("ConditionLossChance")
     chance = chance * math.max(0, 1 - 0.05 * ((carvingLevel or 0) + (maintenanceLevel or 0)))
     if dull then chance = chance * 2 end
     return math.max(0, math.min(100, chance))
@@ -704,9 +704,9 @@ end
 
 -- Etching (and scoring) length in ticks. Longer text takes longer; each Carving level (for scoring,
 -- the material's skill) is 4% faster; a dull tool takes half again as long.
-function RPIM.duration(kind, textLength, carvingLevel, dull)
+function IPers.duration(kind, textLength, carvingLevel, dull)
     local t
-    if kind == RPIM.ACTION_SCRATCH then
+    if kind == IPers.ACTION_SCRATCH then
         t = 100
     else
         t = 120 + 5 * (textLength or 0)
@@ -718,9 +718,9 @@ end
 
 -- Embroidery length in ticks: 150 + 5 per character (vanilla's patch is 150), unpicking 80. Each
 -- Tailoring level is 4% faster (vanilla's patch takes 6 ticks off per level, about the same).
-function RPIM.embroideryDuration(kind, textLength, tailoringLevel)
+function IPers.embroideryDuration(kind, textLength, tailoringLevel)
     local t
-    if kind == RPIM.ACTION_UNPICK then
+    if kind == IPers.ACTION_UNPICK then
         t = 80
     else
         t = 150 + 5 * (textLength or 0)
@@ -730,10 +730,10 @@ end
 
 -- Painting length in ticks: 100 + 4 per character, painting over 80, scrubbing 150. Fingers
 -- (method "fingers") take twice as long; spray paint (style "spray") a quarter less. No skill applies.
-function RPIM.paintDuration(kind, textLength, method, style)
-    if kind == RPIM.ACTION_SCRUB then return 150 end
+function IPers.paintDuration(kind, textLength, method, style)
+    if kind == IPers.ACTION_SCRUB then return 150 end
     local t
-    if kind == RPIM.ACTION_PAINT_OVER then
+    if kind == IPers.ACTION_PAINT_OVER then
         t = 80
     else
         t = 100 + 4 * (textLength or 0)
@@ -744,119 +744,119 @@ function RPIM.paintDuration(kind, textLength, method, style)
 end
 
 -- Changes (authoritative side) ----------------------------------------------------------------------
-function RPIM.canEtch(item)
-    return RPIM.option("EnableEtching") and RPIM.isEtchable(item) and RPIM.hasRoom(item)
+function IPers.canEtch(item)
+    return IPers.option("EnableEtching") and IPers.isEtchable(item) and IPers.hasRoom(item)
 end
 
-function RPIM.canEmbroider(item)
-    return RPIM.option("EnableEmbroidery") and RPIM.isEmbroiderable(item) and RPIM.hasRoom(item)
+function IPers.canEmbroider(item)
+    return IPers.option("EnableEmbroidery") and IPers.isEmbroiderable(item) and IPers.hasRoom(item)
 end
 
-function RPIM.canPaint(item)
-    return RPIM.option("EnablePainting") and RPIM.isPaintable(item) and RPIM.hasRoom(item)
+function IPers.canPaint(item)
+    return IPers.option("EnablePainting") and IPers.isPaintable(item) and IPers.hasRoom(item)
 end
 
-function RPIM.canScore(item)
-    return RPIM.option("EnableScoring") and RPIM.isScorable(item) and RPIM.hasRoom(item)
+function IPers.canScore(item)
+    return IPers.option("EnableScoring") and IPers.isScorable(item) and IPers.hasRoom(item)
 end
 
 local ACTION_OPTION = {
-    [RPIM.ACTION_UNPICK] = "EnableEmbroidery",
-    [RPIM.ACTION_PAINT_OVER] = "EnablePainting",
-    [RPIM.ACTION_SCRUB] = "EnablePainting",
+    [IPers.ACTION_UNPICK] = "EnableEmbroidery",
+    [IPers.ACTION_PAINT_OVER] = "EnablePainting",
+    [IPers.ACTION_SCRUB] = "EnablePainting",
 }
 
 -- Sandbox option that allows the action on this item. Scratch Out follows the item's cutting
 -- method: Allow etching on items that are etched, Allow scoring on items that are scored.
 local function actionOption(item, action)
-    if action == RPIM.ACTION_SCRATCH then
-        return RPIM.cutMethod(item) == RPIM.METHOD_SCORE and "EnableScoring" or "EnableEtching"
+    if action == IPers.ACTION_SCRATCH then
+        return IPers.cutMethod(item) == IPers.METHOD_SCORE and "EnableScoring" or "EnableEtching"
     end
     return ACTION_OPTION[action]
 end
 
 -- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking).
-function RPIM.canRemove(item, action, index, expectKey)
+function IPers.canRemove(item, action, index, expectKey)
     local opt = actionOption(item, action)
-    if not opt or not RPIM.option(opt) then return nil end
-    return RPIM.findMarkIndex(item, action, index, expectKey)
+    if not opt or not IPers.option(opt) then return nil end
+    return IPers.findMarkIndex(item, action, index, expectKey)
 end
 
 local function addMark(item, method, kind, text, color)
-    if kind ~= RPIM.KIND_IMAGE and kind ~= RPIM.KIND_TEXT then return false end
-    text = RPIM.cleanText(text, RPIM.option("PersonalizationLength"))
+    if kind ~= IPers.KIND_IMAGE and kind ~= IPers.KIND_TEXT then return false end
+    text = IPers.cleanText(text, IPers.option("PersonalizationLength"))
     if not text then return false end
-    local list = RPIM.getMarks(item)
+    local list = IPers.getMarks(item)
     list[#list + 1] = { method = method, kind = kind, text = text, color = color }
     storeMarks(item, list)
     return true
 end
 
 -- Each returns true if the marking was added.
-function RPIM.addEtching(item, kind, text)
-    if not RPIM.canEtch(item) then return false end
-    return addMark(item, RPIM.METHOD_ETCH, kind, text)
+function IPers.addEtching(item, kind, text)
+    if not IPers.canEtch(item) then return false end
+    return addMark(item, IPers.METHOD_ETCH, kind, text)
 end
 
-function RPIM.addScoring(item, kind, text)
-    if not RPIM.canScore(item) then return false end
-    return addMark(item, RPIM.METHOD_SCORE, kind, text)
+function IPers.addScoring(item, kind, text)
+    if not IPers.canScore(item) then return false end
+    return addMark(item, IPers.METHOD_SCORE, kind, text)
 end
 
-function RPIM.addEmbroidery(item, kind, text)
-    if not RPIM.canEmbroider(item) then return false end
-    return addMark(item, RPIM.METHOD_EMBROIDER, kind, text)
+function IPers.addEmbroidery(item, kind, text)
+    if not IPers.canEmbroider(item) then return false end
+    return addMark(item, IPers.METHOD_EMBROIDER, kind, text)
 end
 
-function RPIM.addPainting(item, kind, text, color)
-    if not RPIM.canPaint(item) or type(color) ~= "table" then return false end
-    return addMark(item, RPIM.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b })
+function IPers.addPainting(item, kind, text, color)
+    if not IPers.canPaint(item) or type(color) ~= "table" then return false end
+    return addMark(item, IPers.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b })
 end
 
 -- Replaces an etching, scoring or painting with a scratched-out mark. It still takes a slot.
-function RPIM.scratchOut(item, index, expectKey)
-    index = RPIM.canRemove(item, RPIM.ACTION_SCRATCH, index, expectKey)
+function IPers.scratchOut(item, index, expectKey)
+    index = IPers.canRemove(item, IPers.ACTION_SCRATCH, index, expectKey)
     if not index then return false end
-    local list = RPIM.getMarks(item)
-    list[index] = { method = RPIM.methodOf(list[index]), kind = RPIM.KIND_SCRATCHED }
+    local list = IPers.getMarks(item)
+    list[index] = { method = IPers.methodOf(list[index]), kind = IPers.KIND_SCRATCHED }
     storeMarks(item, list)
     return true
 end
 
 -- Pulls an embroidery's thread out: the entry is removed and its slot freed.
-function RPIM.unpick(item, index, expectKey)
-    index = RPIM.canRemove(item, RPIM.ACTION_UNPICK, index, expectKey)
+function IPers.unpick(item, index, expectKey)
+    index = IPers.canRemove(item, IPers.ACTION_UNPICK, index, expectKey)
     if not index then return false end
-    local list = RPIM.getMarks(item)
+    local list = IPers.getMarks(item)
     table.remove(list, index)
     storeMarks(item, list)
     return true
 end
 
 -- Covers a painting with paint of the given color. It still takes a slot.
-function RPIM.paintOver(item, index, expectKey, color)
+function IPers.paintOver(item, index, expectKey, color)
     if type(color) ~= "table" then return false end
-    index = RPIM.canRemove(item, RPIM.ACTION_PAINT_OVER, index, expectKey)
+    index = IPers.canRemove(item, IPers.ACTION_PAINT_OVER, index, expectKey)
     if not index then return false end
-    local list = RPIM.getMarks(item)
-    list[index] = { method = RPIM.METHOD_PAINT, kind = RPIM.KIND_PAINTED_OVER,
+    local list = IPers.getMarks(item)
+    list[index] = { method = IPers.METHOD_PAINT, kind = IPers.KIND_PAINTED_OVER,
                     color = { r = color.r, g = color.g, b = color.b } }
     storeMarks(item, list)
     return true
 end
 
 -- Washes a painting (or painted-over patch) off: the entry is removed and its slot freed.
-function RPIM.scrubOff(item, index, expectKey)
-    index = RPIM.canRemove(item, RPIM.ACTION_SCRUB, index, expectKey)
+function IPers.scrubOff(item, index, expectKey)
+    index = IPers.canRemove(item, IPers.ACTION_SCRUB, index, expectKey)
     if not index then return false end
-    local list = RPIM.getMarks(item)
+    local list = IPers.getMarks(item)
     table.remove(list, index)
     storeMarks(item, list)
     return true
 end
 
 -- Takes 1 condition off an item that has condition. Returns true if it did.
-function RPIM.wear(item)
+function IPers.wear(item)
     if item:getConditionMax() > 0 and item:getCondition() > 0 then
         item:setCondition(item:getCondition() - 1)
         return true
@@ -872,20 +872,20 @@ end
 -- Moves only when the craft made exactly one item, that item isn't itself unfired or raw clay
 -- (reworking a piece back into clay wipes it), and exactly one unfired input has markings.
 -- Returns true if markings were copied.
-function RPIM.carryFiringMarks(inputs, output, outputCount)
+function IPers.carryFiringMarks(inputs, output, outputCount)
     if outputCount ~= 1 or not output or not inputs then return false end
-    if RPIM.isUnfired(output) or RPIM.CLAY_TYPES[output:getFullType()] then return false end
-    if #RPIM.getMarks(output) > 0 then return false end
+    if IPers.isUnfired(output) or IPers.CLAY_TYPES[output:getFullType()] then return false end
+    if #IPers.getMarks(output) > 0 then return false end
     local source
     for i = 0, inputs:size() - 1 do
         local it = inputs:get(i)
-        if it ~= output and RPIM.isUnfired(it) and #RPIM.getMarks(it) > 0 then
+        if it ~= output and IPers.isUnfired(it) and #IPers.getMarks(it) > 0 then
             if source and source ~= it then return false end
             source = it
         end
     end
     if not source then return false end
-    storeMarks(output, copyMarkList(RPIM.getMarks(source)))
+    storeMarks(output, copyMarkList(IPers.getMarks(source)))
     return true
 end
 
@@ -906,21 +906,21 @@ end
 --   so the owner wouldn't see the markings. The scan syncs each marked item once.
 
 -- The full type a wet item turns into when it dries, or nil.
-function RPIM.dryType(item)
+function IPers.dryType(item)
     local dry = item.getItemWhenDry and item:getItemWhenDry()
     if dry == nil or dry == "" then return nil end
     if not dry:find(".", 1, true) then dry = item:getModule() .. "." .. dry end
     return dry
 end
 
-function RPIM.newCarryState()
+function IPers.newCarryState()
     return { wet = {}, seen = {} }
 end
 
 -- One scan. items: Lua array of every item in the scanned inventories (bags included). Returns the
 -- items to send with syncItemFields (in multiplayer): marked items not seen before, and dry items
 -- that just got their markings back.
-function RPIM.carryScan(state, items)
+function IPers.carryScan(state, items)
     local present, toSync = {}, {}
     for _, it in ipairs(items) do present[it] = true end
 
@@ -931,7 +931,7 @@ function RPIM.carryScan(state, items)
         if not present[wet] and wet:getContainer() == nil and wet:getWorldItem() == nil then
             for _, it in ipairs(items) do
                 if not state.seen[it] and not claimed[it] and it:getFullType() == w.dryType
-                        and it:getContainer() == w.container and #RPIM.getMarks(it) == 0 then
+                        and it:getContainer() == w.container and #IPers.getMarks(it) == 0 then
                     storeMarks(it, copyMarkList(w.marks))
                     claimed[it] = true
                     toSync[#toSync + 1] = it
@@ -943,10 +943,10 @@ function RPIM.carryScan(state, items)
 
     local wet, seen = {}, {}
     for _, it in ipairs(items) do
-        local marks = RPIM.getMarks(it)
+        local marks = IPers.getMarks(it)
         if #marks > 0 then
             if not state.seen[it] and not claimed[it] then toSync[#toSync + 1] = it end
-            local dry = RPIM.dryType(it)
+            local dry = IPers.dryType(it)
             if dry then wet[it] = { container = it:getContainer(), dryType = dry, marks = marks } end
         end
         seen[it] = true
@@ -960,7 +960,7 @@ end
 -- writer's username, and writing a base:lockonwrite item (a blank ID card) sets it to a random
 -- number, so no one can edit it again. Vanilla (ISUIWriteJournal) and Project Writing let only the
 -- locker and admins edit the title; Rename and Restore Original Name follow the same rule.
-function RPIM.isLockedFor(item, character)
+function IPers.isLockedFor(item, character)
     if not item or not instanceof(item, "Literature") then return false end
     local by = item:getLockedBy()
     if by == nil or by == "" then return false end
@@ -970,7 +970,7 @@ end
 
 -- The item's script display name, or nil if it has none. With no DisplayName and no ItemName
 -- translation, the game falls back to the full type ("Base.X"), which isn't a name to restore.
-function RPIM.originalName(item)
+function IPers.originalName(item)
     local script = item and item:getScriptItem()
     if not script then return nil end
     local name = script:getDisplayName()
@@ -979,6 +979,6 @@ function RPIM.originalName(item)
 end
 
 -- Logging ---------------------------------------------------------------------------------------------
-function RPIM.log(msg)
-    if isDebugEnabled() then print("[RPItemManipulation] " .. tostring(msg)) end
+function IPers.log(msg)
+    if isDebugEnabled() then print("[ItemPersonalization] " .. tostring(msg)) end
 end
