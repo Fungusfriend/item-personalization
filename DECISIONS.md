@@ -222,8 +222,8 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Rename and Restore Original Name are greyed out, with a "Locked." tooltip, on literature someone else
   locked: a journal locked by another player, or a written blank ID card (vanilla locks it for everyone). The player
   who locked it and admins can still use them, as in vanilla's journal and Project Writing.
-- **Reason:** Not recorded. Found in the compatibility check against Project Writing: Rename skipped the lock that
-  vanilla and Project Writing respect.
+- **Reason:** The mod would otherwise work around vanilla's locking mechanism, which is unintended. Found in the
+  compatibility check against Project Writing: Rename skipped the lock that vanilla and Project Writing respect.
 - **Rejected:** Hiding the options.
 - **By:** Fungusfriend, answering Claude's question
 
@@ -231,8 +231,8 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-10
 - **Decision:** Restore Original Name isn't offered for items with no `DisplayName` and no `ItemName` translation.
-- **Reason:** Not recorded. Restoring such an item would set its name to the raw full type (e.g. Project Writing's
-  annotated maps).
+- **Reason:** Restoring such an item would set its name to the raw full type (e.g. Project Writing's annotated maps).
+  Raw types look like debug code and shouldn't be displayed to players.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
@@ -240,7 +240,8 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-10
 - **Decision:** A new marking, scoring: the same as etching, for softer materials that can't be etched.
-- **Reason:** Not recorded.
+- **Reason:** It doesn't make sense to etch soft materials the same way hard materials are etched. Scoring has
+  different mechanics as well as different labeling.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
@@ -249,7 +250,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-10
 - **Decision:** Unfired clay (clay and unfired pottery), dough, paper (literature and maps) and leather (leather clothing,
   hides and tanned leather) take scoring. Unfired clay switches from etching to scoring.
-- **Reason:** Not recorded.
+- **Reason:** Realism.
 - **Rejected:** None recorded (all four offered materials were chosen).
 - **By:** Fungusfriend, answering Claude's question
 
@@ -267,7 +268,8 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-10
 - **Decision:** Scoring gives XP in the material's skill: Pottery for clay, Cooking for dough, Carving for paper,
   Tailoring for leather.
-- **Reason:** Not recorded.
+- **Reason:** Realism and fun. Materials related to one's craft would naturally be easier to work with, and working
+  with a given material should count as skill experience.
 - **Rejected:** Carving for every material, like etching.
 - **By:** Fungusfriend, answering Claude's question
 
@@ -275,7 +277,7 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-10
 - **Decision:** Markings on unfired pottery carry over to the fired piece when it's fired in a kiln.
-- **Reason:** Not recorded.
+- **Reason:** Realism. Markings are made more permanent this way. Fired pottery is not soft and can't be scored.
 - **Rejected:** Accepting the loss and documenting it as a known limit.
 - **By:** Fungusfriend, answering Claude's question
 
@@ -283,7 +285,7 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-10
 - **Decision:** Hides and tanned leather (the `LEATHER_*` tags) take scoring only; they no longer take etching.
-- **Reason:** Not recorded.
+- **Reason:** Makes more sense and is simpler.
 - **Rejected:** Keeping etching on them alongside scoring.
 - **By:** Fungusfriend, answering Claude's question
 
@@ -291,8 +293,8 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-10
 - **Decision:** Books, papers and maps take painting (and markers) as well as scoring. Dough still can't be painted.
-- **Reason:** Not recorded. They were left out only because painting followed etching and embroidery, and paper takes
-  neither.
+- **Reason:** Players may want to customize journals, notebooks, etc or paint on pieces of paper. They were left out
+  earlier because painting followed etching and embroidery, and paper takes neither.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
@@ -319,8 +321,8 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-10
 - **Decision:** Markings carry over when an item is used up and turns into another: towels and dish cloths turning wet,
   and containers that empty (paint cans, buckets, crucibles, sacks). Crafting other than kiln firing still loses them.
-- **Reason:** Not recorded. Claude's estimate put this narrow version well below carrying markings through crafting,
-  where it's unclear which output should get which input's markings.
+- **Reason:** Necessary for consistency and realism. Claude's estimate put this narrow version well below carrying
+  markings through crafting, where it's unclear which output should get which input's markings.
 - **Rejected:** Carrying markings through crafting as well; accepting the loss.
 - **By:** Fungusfriend, answering Claude's question
 
@@ -335,8 +337,9 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Wrapping each action that uses these items up (many paths, some in Java, and still misses some).
 - **By:** Claude
 
-### Markings survive drying while carried
+### ~~Markings survive drying while carried~~
 
+- **Status:** ❌ Superseded 2026-12-11 by [Markings survive drying anywhere](#markings-survive-drying-anywhere).
 - **Date:** 2026-12-10
 - **Decision:** Every game minute, in single player and on the server, carried items are scanned: a marked wet towel or
   dish cloth that dried into a new item has its markings copied over, and each marked item is synced once in
@@ -373,7 +376,32 @@ text, so an emoji or added word would break links to the entry.
   (`item-personalization`), mod ID `ItemPersonalization`, Workshop and in-game title, Lua global and file names, the
   `IPers` prefix for translation keys and the local alias, the sandbox namespace, and the mod data key
   (`condition:ItemPersonalization_Marks`). Entries above keep the old names.
-- **Reason:** Not recorded. Done before the first Workshop upload, so the mod ID and mod data key change breaks no
-  saves but the author's own test saves.
+- **Reason:** The new name is a more precise description of the mod's intended purpose. Roleplay is its main intent,
+  but that's not the only reason to use it, so the 'RP' part of the name was dropped. Done before the first Workshop
+  upload, so the mod ID and mod data key change breaks no saves but my own test saves.
 - **Rejected:** Renaming only the visible names; renaming only the repo and docs; keeping "RP" in the title.
+- **By:** Fungusfriend, answering Claude's question
+
+### Markings survive drying anywhere
+
+- **Date:** 2026-12-11
+- **Decision:** A marked wet towel or dish cloth that leaves the carried inventories keeps its markings when it dries on
+  the floor, in a container, a dryer or a vehicle. The minute scan follows the item while it's loaded, and a list in
+  global mod data (item ID, square, the dry towels already there) finds it again after a save and reload, a server
+  restart or an unloaded area.
+- **Reason:** Towels left to dry on the floor or in a dryer often sit through a save and quit or a server restart, so
+  following the item only while it's loaded isn't enough.
+- **Rejected:** Following the item only while it's loaded, with no saved list; scanning containers near players every
+  minute.
+- **By:** Fungusfriend, answering Claude's question
+
+### Restore markings even when the dried towel is ambiguous
+
+- **Date:** 2026-12-11
+- **Decision:** When two marked towels of one type dry in the same spot in the same game minute, or an unmarked dry
+  towel of that type is put there in that minute, markings are restored anyway, even though they may land on the wrong
+  towel.
+- **Reason:** Players won't notice if the markings are swapped to a different towel. Towels are indistinguishable from
+  each other aside from their markings. If another mod makes towels distinguishable, this won't be true.
+- **Rejected:** Skipping the restore when the match is ambiguous.
 - **By:** Fungusfriend, answering Claude's question

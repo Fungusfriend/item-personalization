@@ -31,7 +31,11 @@
 - `DATA_KEY` starts with `condition:` so vanilla copies it when an item is used up and replaced
   (`copyConditionModData`). Never edit a stored list or entry in place: the old and new item share it until reload.
   `Carry.lua` scans carried items every game minute (SP and server): dried towels get their markings back, and each
-  marked item is synced once in MP, because the server sends the replacement before the copy.
+  marked item is synced once in MP, because the server sends the replacement before the copy. Marked wet items put
+  down go on a list in global mod data (`ItemPersonalization_Drying`; `awayUpdate`), found again by item ID on their
+  square after a reload. Keep Java calls in `Carry.lua` and the decisions in `Core.lua`. On the server,
+  `syncItemFields` only reaches items in a player's inventory: restored items in containers go out with
+  `sendReplaceItemInContainer(c, item, item)`.
 - Rename and Restore follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`); Restore needs a script
   display name that isn't the full type (`originalName`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
@@ -41,7 +45,10 @@
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems` and `CraftRecipeData.getAllInputItems` /
   `getAllConsumedItems`; for replaced items `InventoryItem.copyConditionModData` (still copies the `condition:`
   prefix?), `ItemUser.UseItem` (still calls `copyConditionStatesFrom`?), `InventoryItem.getItemWhenDry`, and
-  `InventoryItem.update` (drying still makes a fresh item?). In vanilla Lua: `ISHandcraftAction:performRecipe` still
+  `InventoryItem.update` (drying still makes a fresh item?), `IsoWorldInventoryObject.swapItem` (still keeps the item
+ID?), `ClothingDryerLogic.update` (dry item still in the dryer's container?), `ItemContainer.addItem` (still adds to
+the processed items?), item IDs still saved in `InventoryItem.save`/`load`, `ReplaceInventoryItemInContainerPacket`
+(client still removes by old ID, then adds the whole item?). In vanilla Lua: `ISHandcraftAction:performRecipe` still
   calls `Actions.addOrDropItem` for each output, and the kiln recipes still turn one `*Unfired` item into one fired
   item.
 
