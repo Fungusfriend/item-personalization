@@ -12,11 +12,15 @@ isClient = function() return client end
 isDebugEnabled = function() return false end
 getText = function(key, a)
     local t = ({
-        Tooltip_RPIM_EngravedWith = "Engraved with %1",
-        Tooltip_RPIM_Engraving = "Engraving: %1",
-        Tooltip_RPIM_ScratchedOut = "A scratched-out engraving.",
+        Tooltip_RPIM_EtchedWith = "Etched with %1",
+        Tooltip_RPIM_Etching = "Etching: %1",
+        Tooltip_RPIM_ScratchedOut = "A scratched-out etching.",
         Tooltip_RPIM_EmbroideredWith = "Embroidered with %1",
         Tooltip_RPIM_Embroidery = "Embroidery: %1",
+        Tooltip_RPIM_PaintedWith = "Painted with %1",
+        Tooltip_RPIM_Painted = "Painted: %1",
+        Tooltip_RPIM_PaintedOver = "A painted-over marking.",
+        Tooltip_RPIM_ScratchedOutPainting = "A scratched-out painting.",
     })[key] or key
     if a ~= nil then t = t:gsub("%%1", (tostring(a):gsub("%%", "%%%%"))) end
     return t
@@ -24,13 +28,18 @@ end
 SandboxVars = { RPItemManipulation = {} }
 ItemTag = { SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
-            SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor" }
+            SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
+            PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains" }
 Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring" }
 Metabolics = { LightDomestic = 1 }
+Fluid = { Water = "Water", TaintedWater = "TaintedWater", Petrol = "Petrol" }
+BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local rolls = {}
 ZombRandFloat = function() return table.remove(rolls, 1) or 99.9 end
 local xpGiven = {}
 addXp = function(chr, perk, n) xpGiven[#xpGiven + 1] = { perk, n } end
+local statsSent = {}
+sendItemStats = function(item) statsSent[#statsSent + 1] = item end
 
 ArrayList = { new = function()
     local l = { items = {} }
@@ -40,6 +49,14 @@ ArrayList = { new = function()
     return l
 end }
 
+local function mkFluid(fluid, amount)
+    local fc = { fluid = fluid, amount = amount }
+    function fc:getAmount() return self.amount end
+    function fc:adjustAmount(a) self.amount = a end
+    function fc:contains(f) return self.fluid == f end
+    return fc
+end
+
 local nextId = 1
 local function mkItem(opts)
     opts = opts or {}
@@ -47,7 +64,7 @@ local function mkItem(opts)
                  tags = opts.tags or {}, cond = opts.cond or 10, condMax = opts.condMax or 10,
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
-                 usedSynced = 0 }
+                 usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -67,6 +84,12 @@ local function mkItem(opts)
     function it:getFullType() return self.fullType end
     function it:getCurrentUses() return self.uses end
     function it:UseAndSync() self.uses = self.uses - 1; self.usedSynced = self.usedSynced + 1 end
+    function it:getBodyLocation() return self.loc end
+    function it:getFluidContainer() return self.fluid end
+    function it:isCustomColor() return self.color ~= nil end
+    function it:getColorRed() return self.color[1] end
+    function it:getColorGreen() return self.color[2] end
+    function it:getColorBlue() return self.color[3] end
     return it
 end
 instanceof = function(o, cls)
@@ -92,12 +115,13 @@ end
 
 local function mkChar(inv, carving, maint, tailoring)
     local c = { inv = inv, levels = { Carving = carving or 0, Maintenance = maint or 0, Tailoring = tailoring or 0 },
-                worn = {} }
+                worn = {}, dirt = {} }
     function c:getInventory() return self.inv end
     function c:isEquippedClothing(it) return self.worn[it] == true end
     function c:getPerkLevel(p) return self.levels[p] or 0 end
     function c:isTimedActionInstant() return false end
     function c:setMetabolicTarget() end
+    function c:addDirt(part) self.dirt[#self.dirt + 1] = part end
     return c
 end
 
@@ -111,11 +135,13 @@ end
 function ISBaseTimedAction.new(cls, character)
     return setmetatable({ character = character }, cls)
 end
+function ISBaseTimedAction:perform() end
 package.preload["TimedActions/ISBaseTimedAction"] = function() end
 
 require "RPItemManipulation/Core"
-require "TimedActions/RPItemManipulationCarveAction"
+require "TimedActions/RPItemManipulationEtchAction"
 require "TimedActions/RPItemManipulationEmbroiderAction"
+require "TimedActions/RPItemManipulationPaintAction"
 local RPIM = RPItemManipulation
 
 -- Harness ---------------------------------------------------------------------
@@ -128,6 +154,7 @@ local function eq(name, got, want)
         print("ok   " .. name)
     end
 end
+local function key(item, i) return RPIM.markKey(RPIM.getMarks(item)[i]) end
 
 -- cleanText -------------------------------------------------------------------
 eq("clean trims", RPIM.cleanText("  hi there  ", 60), "hi there")
@@ -137,17 +164,22 @@ eq("clean non-string -> nil", RPIM.cleanText(nil, 60), nil)
 eq("clean truncates", RPIM.cleanText("abcdefghij", 5), "abcde")
 eq("clean truncate then trim", RPIM.cleanText("abcd efgh", 5), "abcd")
 
--- formatCarving -----------------------------------------------------------------
-eq("image adds period", RPIM.formatCarving({ kind = "image", text = "a stylized image of an orchid" }),
-    "Engraved with a stylized image of an orchid.")
-eq("image keeps own period", RPIM.formatCarving({ kind = "image", text = "an image of Spiffo eating a brain." }),
-    "Engraved with an image of Spiffo eating a brain.")
-eq("image keeps !", RPIM.formatCarving({ kind = "image", text = "a skull!" }), "Engraved with a skull!")
-eq("text no period", RPIM.formatCarving({ kind = "text", text = "Bitch Stick" }), "Engraving: Bitch Stick")
-eq("text with % survives", RPIM.formatCarving({ kind = "text", text = "100% mine" }), "Engraving: 100% mine")
-eq("scratched", RPIM.formatCarving({ kind = "scratched" }), "A scratched-out engraving.")
+-- formatMark --------------------------------------------------------------------
+eq("image adds period", RPIM.formatMark({ method = "etch", kind = "image", text = "a stylized image of an orchid" }),
+    "Etched with a stylized image of an orchid.")
+eq("image keeps own period", RPIM.formatMark({ method = "etch", kind = "image", text = "Spiffo eating a brain." }),
+    "Etched with Spiffo eating a brain.")
+eq("image keeps !", RPIM.formatMark({ method = "etch", kind = "image", text = "a skull!" }), "Etched with a skull!")
+eq("text no period", RPIM.formatMark({ method = "etch", kind = "text", text = "Bitch Stick" }), "Etching: Bitch Stick")
+eq("text with % survives", RPIM.formatMark({ method = "etch", kind = "text", text = "100% mine" }), "Etching: 100% mine")
+eq("scratched etching", RPIM.formatMark({ method = "etch", kind = "scratched" }), "A scratched-out etching.")
+eq("no method = etching", RPIM.formatMark({ kind = "text", text = "x" }), "Etching: x")
+eq("painted image", RPIM.formatMark({ method = "paint", kind = "image", text = "a red star" }), "Painted with a red star.")
+eq("painted text", RPIM.formatMark({ method = "paint", kind = "text", text = "KEEP OUT" }), "Painted: KEEP OUT")
+eq("painted over", RPIM.formatMark({ method = "paint", kind = "paintedover" }), "A painted-over marking.")
+eq("scratched painting", RPIM.formatMark({ method = "paint", kind = "scratched" }), "A scratched-out painting.")
 
--- Tools -------------------------------------------------------------------------
+-- Etching tools ---------------------------------------------------------------------
 local knife = mkItem({ tags = { SharpKnife = true }, cond = 5 })
 local knife2 = mkItem({ tags = { SharpKnife = true }, cond = 9 })
 local butter = mkItem({ tags = { DullKnife = true }, cond = 10 })
@@ -160,52 +192,102 @@ eq("missing ItemTag constant skipped", RPIM.toolGrade(masons), nil)
 eq("findTool prefers sharp, then condition",
     RPIM.findTool(mkInventory({ butter, knife, knife2, brokenAwl })), knife2)
 eq("findTool falls back to dull", RPIM.findTool(mkInventory({ butter, brokenAwl })), butter)
-eq("findTool never picks carved item", RPIM.findTool(mkInventory({ knife }), knife), nil)
+eq("findTool never picks etched item", RPIM.findTool(mkInventory({ knife }), knife), nil)
 eq("findTool none", RPIM.findTool(mkInventory({})), nil)
 
--- Carvable ------------------------------------------------------------------------
-eq("junk carvable", RPIM.isCarvable(mkItem()), true)
-eq("weapon carvable", RPIM.isCarvable(mkItem({ class = "HandWeapon", category = "Weapon" })), true)
-eq("food not", RPIM.isCarvable(mkItem({ class = "Food", category = "Food" })), false)
-eq("clothing not", RPIM.isCarvable(mkItem({ class = "Clothing", category = "Clothing" })), false)
-eq("book not", RPIM.isCarvable(mkItem({ class = "Literature", category = "Literature" })), false)
-eq("bandage category not", RPIM.isCarvable(mkItem({ category = "Bandage" })), false)
-eq("toolbox carvable", RPIM.isCarvable(mkItem({ class = "InventoryContainer", category = "Container" })), true)
-eq("backpack not", RPIM.isCarvable(mkItem({ class = "InventoryContainer", category = "Container", equip = "Back" })), false)
+-- Which items take which marking --------------------------------------------------
+local function clothing(loc, fabric, category)
+    return mkItem({ class = "Clothing", category = category or "Clothing", loc = loc, fabric = fabric })
+end
+local shirt = clothing("base:tshirt", "Cotton")
+local hardHat = clothing("base:hat", nil, "ProtectiveGear")
+local boots = clothing("base:shoes", nil)
+local belt = clothing("base:belt", nil, "Accessory")
+local ring = clothing("base:left_ringfinger", nil, "Accessory")
+local watch = clothing("base:leftwrist", nil, "Accessory")
+local glasses = clothing("base:eyes", nil, "Accessory")
+local briefs = clothing("base:underwearbottom", nil)
+local trousers = clothing("base:pants", nil)
+local wound = clothing("base:wound", nil, "Wound")
+local rag = mkItem({ category = "Household", fabric = "Cotton", fullType = "Base.RippedSheets" })
+local backpack = mkItem({ class = "InventoryContainer", category = "Bag", equip = "Back" })
+local satchel = mkItem({ class = "InventoryContainer", category = "Bag" })
+local plush = mkItem({ category = "Raccoon", fullType = "Base.Spiffo" })
+local towel = mkItem({ category = "Household", fullType = "Base.BathTowel" })
+local keyring = mkItem({ category = "Fox", fullType = "Base.KeyRing_BlueFox" })
+local toolbox = mkItem({ class = "InventoryContainer", category = "Container" })
+local bat0 = mkItem({ class = "HandWeapon", category = "Weapon" })
 
--- Data ----------------------------------------------------------------------------
+local cases = {
+    -- name, item, etch, embroider
+    { "junk", mkItem(), true, false },
+    { "bat", bat0, true, false },
+    { "food", mkItem({ class = "Food", category = "Food" }), false, false },
+    { "book", mkItem({ class = "Literature", category = "Literature" }), false, false },
+    { "bandage category", mkItem({ category = "Bandage" }), false, false },
+    { "toolbox", toolbox, true, false },
+    { "keyring", keyring, true, false },
+    { "fabric shirt", shirt, false, true },
+    { "hard hat (no fabric)", hardHat, true, true },
+    { "boots (no fabric)", boots, true, true },
+    { "belt (no fabric)", belt, true, true },
+    { "ring: hard only", ring, true, false },
+    { "watch: hard only", watch, true, false },
+    { "glasses: hard only", glasses, true, false },
+    { "no-fabric underwear: soft only", briefs, false, true },
+    { "no-fabric trousers: soft only", trousers, false, true },
+    { "wound: neither", wound, false, false },
+    { "rag (FabricType)", rag, false, true },
+    { "backpack", backpack, false, true },
+    { "non-wearable bag (Bag category)", satchel, false, true },
+    { "plush", plush, false, true },
+    { "towel", towel, false, true },
+    { "sleeping bag (pattern)", mkItem({ category = "Camping", fullType = "Base.SleepingBag_Spiffo_Packed" }), false, true },
+    { "curtain (pattern)", mkItem({ category = "Furniture", fullType = "Base.Mov_LongWhiteCurtain" }), false, true },
+    { "dispenser not a curtain", mkItem({ category = "Furniture", fullType = "Base.Mov_TowelDispenser" }), true, false },
+    { "empty FabricType ignored", mkItem({ fabric = "" }), true, false },
+}
+for _, c in ipairs(cases) do
+    eq("etchable: " .. c[1], RPIM.isEtchable(c[2]), c[3])
+    eq("embroiderable: " .. c[1], RPIM.isEmbroiderable(c[2]), c[4])
+    eq("paintable: " .. c[1], RPIM.isPaintable(c[2]), c[3] or c[4])
+end
+
+-- Etching data ----------------------------------------------------------------------
 local bat = mkItem({ class = "HandWeapon", category = "Weapon" })
-eq("no mod data read doesn't create it", (function() RPIM.getCarvings(bat); return bat:hasModData() end)(), false)
-eq("add image", RPIM.addCarving(bat, "image", "  an orchid "), true)
-eq("stored trimmed", RPIM.getCarvings(bat)[1].text, "an orchid")
-eq("add text", RPIM.addCarving(bat, "text", "Bitch Stick"), true)
-eq("bad kind refused", RPIM.addCarving(bat, "scratched", "x"), false)
-eq("empty refused", RPIM.addCarving(bat, "text", "  "), false)
-eq("add third", RPIM.addCarving(bat, "text", "3"), true)
-eq("full", RPIM.addCarving(bat, "text", "4"), false)
-eq("count 3", #RPIM.getCarvings(bat), 3)
-eq("scratchable 3", #RPIM.scratchable(bat), 3)
-eq("scratch 2", RPIM.scratchOut(bat, 2), true)
-eq("scratch 2 again refused", RPIM.scratchOut(bat, 2), false)
-eq("scratch out of range refused", RPIM.scratchOut(bat, 7), false)
+eq("no mod data read doesn't create it", (function() RPIM.getMarks(bat); return bat:hasModData() end)(), false)
+eq("add image", RPIM.addEtching(bat, "image", "  an orchid "), true)
+eq("stored trimmed", RPIM.getMarks(bat)[1].text, "an orchid")
+eq("stored with method", RPIM.getMarks(bat)[1].method, "etch")
+eq("add text", RPIM.addEtching(bat, "text", "Bitch Stick"), true)
+eq("bad kind refused", RPIM.addEtching(bat, "scratched", "x"), false)
+eq("empty refused", RPIM.addEtching(bat, "text", "  "), false)
+eq("add third", RPIM.addEtching(bat, "text", "3"), true)
+eq("full", RPIM.addEtching(bat, "text", "4"), false)
+eq("count 3", #RPIM.getMarks(bat), 3)
+eq("scratch targets 3", #RPIM.targets(bat, "scratch"), 3)
+eq("scratch 2", RPIM.scratchOut(bat, 2, key(bat, 2)), true)
+eq("scratch 2 again refused", RPIM.scratchOut(bat, 2, ""), false)
+eq("scratch out of range refused", RPIM.scratchOut(bat, 7, ""), false)
 eq("scratched keeps slot", RPIM.hasRoom(bat), false)
-eq("scratchable now 2", #RPIM.scratchable(bat), 2)
+eq("scratch targets now 2", #RPIM.targets(bat, "scratch"), 2)
 local lines = RPIM.tooltipLines(bat)
-eq("tooltip line 1", lines[1].text, "Engraved with an orchid.")
-eq("tooltip line 2 scratched", lines[2].scratched, true)
-eq("tooltip line 3", lines[3].text, "Engraving: 3")
+eq("tooltip line 1", lines[1].text, "Etched with an orchid.")
+eq("tooltip line 1 style", lines[1].style, "etched")
+eq("tooltip line 2 scratched", lines[2].style, "scratched")
+eq("tooltip line 3", lines[3].text, "Etching: 3")
 SandboxVars.RPItemManipulation.PersonalizationSlots = 5
 eq("sandbox raises limit", RPIM.hasRoom(bat), true)
 SandboxVars.RPItemManipulation.PersonalizationSlots = nil
 SandboxVars.RPItemManipulation.PersonalizationLength = 4
 local rock = mkItem()
-RPIM.addCarving(rock, "text", "abcdefgh")
-eq("server truncates to sandbox length", RPIM.getCarvings(rock)[1].text, "abcd")
+RPIM.addEtching(rock, "text", "abcdefgh")
+eq("server truncates to sandbox length", RPIM.getMarks(rock)[1].text, "abcd")
 SandboxVars.RPItemManipulation.PersonalizationLength = nil
-SandboxVars.RPItemManipulation.EnableCarving = false
-eq("carving disabled", RPIM.addCarving(mkItem(), "text", "x"), false)
-eq("scratch disabled", RPIM.canScratch(bat, 1), false)
-SandboxVars.RPItemManipulation.EnableCarving = nil
+SandboxVars.RPItemManipulation.EnableEtching = false
+eq("etching disabled", RPIM.addEtching(mkItem(), "text", "x"), false)
+eq("scratch disabled", RPIM.canRemove(bat, "scratch", 1, ""), nil)
+SandboxVars.RPItemManipulation.EnableEtching = nil
 
 -- Cost ----------------------------------------------------------------------------
 eq("chance base", RPIM.conditionLossChance(0, 0, false), 20)
@@ -224,32 +306,33 @@ eq("wear", RPIM.wear(worn), true)
 eq("wear stops at 0", RPIM.wear(worn), false)
 eq("no-condition item not worn", RPIM.wear(mkItem({ condMax = 0, cond = 0 })), false)
 
--- Action --------------------------------------------------------------------------
+-- Etch action -----------------------------------------------------------------------
 local target = mkItem({ class = "HandWeapon", category = "Weapon", cond = 10 })
 local tool = mkItem({ tags = { SharpKnife = true }, cond = 10 })
 local chr = mkChar(mkInventory({ target, tool }), 0, 0)
-local A = RPItemManipulationCarveAction
+local A = RPItemManipulationEtchAction
 local act = A:new(chr, target, tool, "text", "Mine", 0)
 eq("action maxTime", act.maxTime, 140)
 eq("action valid", act:isValid(), true)
 rolls = { 5, 50 } -- item loses condition (5 < 20), tool doesn't (50)
 eq("action complete", act:complete(), true)
-eq("carving added", RPIM.getCarvings(target)[1].text, "Mine")
-eq("xp given", xpGiven[1] and xpGiven[1][2], 5)
+eq("etching added", RPIM.getMarks(target)[1].text, "Mine")
+eq("xp to Carving", xpGiven[1] and xpGiven[1][1] == "Carving" and xpGiven[1][2] == 5, true)
 eq("item worn", target.cond, 9)
 eq("tool kept", tool.cond, 10)
 eq("item synced", target.synced, 1)
 eq("tool not synced", tool.synced, 0)
 
-local scratch = A:new(chr, target, tool, "scratch", nil, 1)
-eq("scratch text defaults to empty (no nil params)", scratch.text, "")
+local scratch = A:new(chr, target, tool, "scratch", key(target, 1), 1)
+eq("scratch maxTime ignores key length", scratch.maxTime, 100)
 rolls = { 99, 1 }
 eq("scratch valid", scratch:isValid(), true)
 eq("scratch complete", scratch:complete(), true)
-eq("scratched", RPIM.getCarvings(target)[1].kind, "scratched")
+eq("scratched", RPIM.getMarks(target)[1].kind, "scratched")
 eq("no xp for scratch", #xpGiven, 1)
 eq("tool worn + synced", tool.cond == 9 and tool.synced == 1, true)
 eq("scratch again invalid", A:new(chr, target, tool, "scratch", "", 1):isValid(), false)
+eq("nil text defaults to empty", A:new(chr, target, tool, "scratch", nil, 1).text, "")
 
 local outsider = mkItem()
 eq("item not in inventory invalid", A:new(chr, outsider, tool, "text", "x", 0):isValid(), false)
@@ -263,40 +346,22 @@ tool.cond = 0
 eq("broken tool invalid", A:new(chr, target, tool, "text", "x", 0):isValid(), false)
 eq("broken tool complete refused", A:new(chr, target, tool, "text", "x", 0):complete(), false)
 
--- Embroidery: which items -------------------------------------------------------
-local shirt = mkItem({ class = "Clothing", category = "Clothing", fabric = "Cotton" })
-local hardHat = mkItem({ class = "Clothing", category = "ProtectiveGear" })
-local rag = mkItem({ category = "Household", fabric = "Cotton", fullType = "Base.RippedSheets" })
-local backpack = mkItem({ class = "InventoryContainer", category = "Bag", equip = "Back" })
-local satchel = mkItem({ class = "InventoryContainer", category = "Bag" })
-local plush = mkItem({ category = "Raccoon", fullType = "Base.Spiffo" })
-local towel = mkItem({ category = "Household", fullType = "Base.BathTowel" })
-local keyring = mkItem({ category = "Fox", fullType = "Base.KeyRing_BlueFox" })
-local toolbox = mkItem({ class = "InventoryContainer", category = "Container" })
-eq("shirt embroiderable", RPIM.isEmbroiderable(shirt), true)
-eq("hard hat embroiderable (all clothing)", RPIM.isEmbroiderable(hardHat), true)
-eq("rag embroiderable (FabricType)", RPIM.isEmbroiderable(rag), true)
-eq("backpack embroiderable", RPIM.isEmbroiderable(backpack), true)
-eq("non-wearable bag embroiderable (Bag category)", RPIM.isEmbroiderable(satchel), true)
-eq("plush embroiderable", RPIM.isEmbroiderable(plush), true)
-eq("towel embroiderable", RPIM.isEmbroiderable(towel), true)
-eq("keyring not embroiderable", RPIM.isEmbroiderable(keyring), false)
-eq("sleeping bag embroiderable (pattern)",
-    RPIM.isEmbroiderable(mkItem({ category = "Camping", fullType = "Base.SleepingBag_Spiffo_Packed" })), true)
-eq("curtain embroiderable (pattern)",
-    RPIM.isEmbroiderable(mkItem({ category = "Furniture", fullType = "Base.Mov_LongWhiteCurtain" })), true)
-eq("curtain dispenser-like name not matched",
-    RPIM.isEmbroiderable(mkItem({ category = "Furniture", fullType = "Base.Mov_TowelDispenser" })), false)
-eq("toolbox not embroiderable", RPIM.isEmbroiderable(toolbox), false)
-eq("bat not embroiderable", RPIM.isEmbroiderable(mkItem({ class = "HandWeapon", category = "Weapon" })), false)
-eq("empty FabricType ignored", RPIM.isEmbroiderable(mkItem({ fabric = "" })), false)
--- No item takes both.
-for name, it in pairs({ shirt = shirt, hardHat = hardHat, rag = rag, backpack = backpack, satchel = satchel,
-                        plush = plush, towel = towel }) do
-    eq("not carvable: " .. name, RPIM.isCarvable(it), false)
-end
-eq("keyring still carvable", RPIM.isCarvable(keyring), true)
-eq("toolbox still carvable", RPIM.isCarvable(toolbox), true)
+-- Hard and soft on one item -------------------------------------------------------
+local helmet = clothing("base:hat", nil, "ProtectiveGear")
+eq("etch helmet", RPIM.addEtching(helmet, "text", "Unit 7"), true)
+eq("embroider helmet strap", RPIM.addEmbroidery(helmet, "text", "Bob"), true)
+eq("both share the limit", RPIM.addPainting(helmet, "text", "x", { r = 1, g = 1, b = 1 }), true)
+eq("then full", RPIM.addEtching(helmet, "text", "4"), false)
+eq("etching and painting are scratchable", #RPIM.targets(helmet, "scratch"), 2)
+eq("only the embroidery unpicks", #RPIM.targets(helmet, "unpick"), 1)
+local smith = mkChar(mkInventory({ helmet, knife2 }))
+smith.worn[helmet] = true
+eq("worn helmet can't be etched", A:new(smith, helmet, knife2, "scratch", key(helmet, 1), 1):isValid(), false)
+smith.worn[helmet] = nil
+eq("taken off: scratch valid", A:new(smith, helmet, knife2, "scratch", key(helmet, 1), 1):isValid(), true)
+eq("etching refused on soft-only shirt", RPIM.addEtching(shirt, "text", "x"), false)
+eq("embroidery refused on ring", RPIM.addEmbroidery(ring, "text", "x"), false)
+eq("etching on ring", RPIM.addEtching(ring, "text", "Forever"), true)
 
 -- Embroidery: needle and thread ---------------------------------------------------
 local needle = mkItem({ tags = { SewingNeedle = true }, condMax = 0, cond = 0 })
@@ -310,37 +375,32 @@ eq("usable thread", RPIM.isUsableThread(spool), true)
 eq("empty thread unusable", RPIM.isUsableThread(emptySpool), false)
 
 -- Embroidery: data ------------------------------------------------------------------
-local jacket = mkItem({ class = "Clothing", category = "Clothing", fabric = "Denim" })
+local jacket = clothing("base:jacket", "Denim")
 eq("embroider image", RPIM.addEmbroidery(jacket, "image", "a red rose"), true)
-eq("carving refused on clothing", RPIM.addCarving(jacket, "text", "x"), false)
+eq("etching refused on jacket", RPIM.addEtching(jacket, "text", "x"), false)
 eq("embroidery refused on bat", RPIM.addEmbroidery(mkItem({ class = "HandWeapon", category = "Weapon" }), "text", "x"), false)
 eq("embroider text", RPIM.addEmbroidery(jacket, "text", "Property of Bob"), true)
 local jl = RPIM.tooltipLines(jacket)
 eq("embroidered image line", jl[1].text, "Embroidered with a red rose.")
 eq("embroidery text line", jl[2].text, "Embroidery: Property of Bob")
-eq("line flagged embroidered", jl[2].embroidered, true)
-eq("carving line not flagged", RPIM.tooltipLines(bat)[1].embroidered, false)
-eq("embroidery not scratchable", #RPIM.scratchable(jacket), 0)
-eq("carving not unpickable", #RPIM.unpickable(bat), 0)
-eq("canScratch refuses embroidery", RPIM.canScratch(jacket, 1), false)
+eq("line style embroidered", jl[2].style, "embroidered")
+eq("embroidery not scratchable", #RPIM.targets(jacket, "scratch"), 0)
+eq("etching not unpickable", #RPIM.targets(bat, "unpick"), 0)
 eq("third embroidery", RPIM.addEmbroidery(jacket, "text", "3rd"), true)
 eq("embroidery shares limit", RPIM.addEmbroidery(jacket, "text", "4th"), false)
-eq("unpick frees slot", RPIM.unpick(jacket, 1, "a red rose") and RPIM.hasRoom(jacket), true)
-eq("entries shift up", RPIM.getCarvings(jacket)[1].text, "Property of Bob")
--- A second unpick queued from the old menu (index 2 = "Property of Bob" back then) finds it by text.
-eq("stale index matched by text", RPIM.findUnpickIndex(jacket, 2, "Property of Bob"), 1)
-eq("text gone -> nil", RPIM.findUnpickIndex(jacket, 1, "a red rose"), nil)
-eq("unpick by stale index", RPIM.unpick(jacket, 2, "Property of Bob"), true)
-eq("one left", #RPIM.getCarvings(jacket), 1)
-eq("unpick refuses carving", RPIM.unpick(bat, 1, ""), false)
+local bobKey = key(jacket, 2)
+eq("unpick frees slot", RPIM.unpick(jacket, 1, key(jacket, 1)) and RPIM.hasRoom(jacket), true)
+eq("entries shift up", RPIM.getMarks(jacket)[1].text, "Property of Bob")
+-- A second unpick queued from the old menu (index 2 = "Property of Bob" back then) finds it by key.
+eq("stale index matched by key", RPIM.findMarkIndex(jacket, "unpick", 2, bobKey), 1)
+eq("key gone -> nil", RPIM.findMarkIndex(jacket, "unpick", 1, "embroider|image|a red rose"), nil)
+eq("unpick by stale index", RPIM.unpick(jacket, 2, bobKey), true)
+eq("one left", #RPIM.getMarks(jacket), 1)
+eq("unpick refuses etching", RPIM.unpick(bat, 1, ""), false)
 SandboxVars.RPItemManipulation.EnableEmbroidery = false
 eq("embroidery disabled", RPIM.addEmbroidery(shirt, "text", "x"), false)
-eq("unpick disabled", RPIM.unpick(jacket, 1, "3rd"), false)
+eq("unpick disabled", RPIM.unpick(jacket, 1, ""), false)
 SandboxVars.RPItemManipulation.EnableEmbroidery = nil
-local legacy = mkItem()
-legacy:getModData()[RPIM.DATA_KEY] = { { kind = "text", text = "old" } }
-eq("entry without method is a carving", RPIM.methodOf(RPIM.getCarvings(legacy)[1]), "carve")
-eq("new carvings keep old format (no method)", RPIM.getCarvings(bat)[1].method, nil)
 
 -- Embroidery: time ------------------------------------------------------------------
 eq("embroidery duration", RPIM.embroideryDuration("text", 10, 0), 200)
@@ -349,7 +409,7 @@ eq("unpick duration", RPIM.embroideryDuration("unpick", 0, 0), 80)
 
 -- Embroidery: action ----------------------------------------------------------------
 local E = RPItemManipulationEmbroiderAction
-local tee = mkItem({ class = "Clothing", category = "Clothing", fabric = "Cotton" })
+local tee = clothing("base:tshirt", "Cotton")
 local thread = mkItem({ tags = { Thread = true }, uses = 1 })
 local tailor = mkChar(mkInventory({ tee, needle, thread }), 0, 0, 0)
 local xpBefore = #xpGiven
@@ -360,7 +420,7 @@ tailor.worn[tee] = true
 eq("worn item invalid", ea:isValid(), false)
 tailor.worn[tee] = nil
 eq("embroider complete", ea:complete(), true)
-eq("embroidery stored", RPIM.getCarvings(tee)[1].method, "embroider")
+eq("embroidery stored", RPIM.getMarks(tee)[1].method, "embroider")
 eq("thread used + synced", thread.uses == 0 and thread.usedSynced == 1, true)
 eq("tailoring xp", xpGiven[#xpGiven][1] == "Tailoring" and xpGiven[#xpGiven][2] == 3 and #xpGiven == xpBefore + 1, true)
 eq("item synced", tee.synced, 1)
@@ -368,13 +428,13 @@ eq("no condition loss", tee.cond, 10)
 eq("empty thread invalid", E:new(tailor, tee, needle, "text", "x", 0, thread):isValid(), false)
 eq("empty thread complete refused", E:new(tailor, tee, needle, "text", "x", 0, thread):complete(), false)
 eq("no thread invalid", E:new(tailor, tee, needle, "text", "x", 0, nil):isValid(), false)
-local up = E:new(tailor, tee, needle, "unpick", "Bob", 1, nil)
+local up = E:new(tailor, tee, needle, "unpick", key(tee, 1), 1, nil)
 eq("unpick without thread valid", up:isValid(), true)
 eq("unpick maxTime", up.maxTime, 80)
 eq("unpick complete", up:complete(), true)
-eq("unpicked", #RPIM.getCarvings(tee), 0)
+eq("unpicked", #RPIM.getMarks(tee), 0)
 eq("no xp for unpick", #xpGiven, xpBefore + 1)
-eq("unpick again invalid", E:new(tailor, tee, needle, "unpick", "Bob", 1, nil):isValid(), false)
+eq("unpick again invalid", E:new(tailor, tee, needle, "unpick", "", 1, nil):isValid(), false)
 eq("needle not in inventory invalid",
     E:new(mkChar(mkInventory({ tee, thread })), tee, needle, "text", "x", 0, thread):isValid(), false)
 
@@ -397,18 +457,176 @@ eq("findUnpickTool skips broken and dull", RPIM.findUnpickTool(mkInventory({ bro
 eq("findUnpickTool none", RPIM.findUnpickTool(mkInventory({ butterKnife }), tee), nil)
 eq("findUnpickTool never the item itself", RPIM.findUnpickTool(mkInventory({ scissors }), scissors), nil)
 
-local cap = mkItem({ class = "Clothing", category = "Clothing" })
+local cap = clothing("base:hat", "Cotton")
 local spool2 = mkItem({ tags = { Thread = true }, uses = 5 })
 local cutter = mkChar(mkInventory({ cap, scissors, spool2, needle }))
 eq("embroider with scissors invalid", E:new(cutter, cap, scissors, "text", "x", 0, spool2):isValid(), false)
 eq("embroider with scissors refused", E:new(cutter, cap, scissors, "text", "x", 0, spool2):complete(), false)
 RPIM.addEmbroidery(cap, "text", "Cap")
-eq("unpick with scissors valid", E:new(cutter, cap, scissors, "unpick", "Cap", 1, nil):isValid(), true)
-eq("unpick with scissors complete", E:new(cutter, cap, scissors, "unpick", "Cap", 1, nil):complete(), true)
-eq("unpicked by scissors", #RPIM.getCarvings(cap), 0)
+eq("unpick with scissors valid", E:new(cutter, cap, scissors, "unpick", key(cap, 1), 1, nil):isValid(), true)
+eq("unpick with scissors complete", E:new(cutter, cap, scissors, "unpick", key(cap, 1), 1, nil):complete(), true)
+eq("unpicked by scissors", #RPIM.getMarks(cap), 0)
 RPIM.addEmbroidery(cap, "text", "Cap")
 eq("unpick with dull knife invalid",
-    E:new(mkChar(mkInventory({ cap, butterKnife })), cap, butterKnife, "unpick", "Cap", 1, nil):isValid(), false)
+    E:new(mkChar(mkInventory({ cap, butterKnife })), cap, butterKnife, "unpick", key(cap, 1), 1, nil):isValid(), false)
+
+-- Paint supplies ----------------------------------------------------------------------
+local red = mkItem({ fullType = "Base.PaintRed", tags = { Paint = true }, uses = 2, condMax = 0, cond = 0 })
+local emptyRed = mkItem({ fullType = "Base.PaintRed", tags = { Paint = true }, uses = 0, condMax = 0, cond = 0 })
+local white = mkItem({ fullType = "Base.PaintWhite", tags = { Paint = true }, uses = 5, condMax = 0, cond = 0 })
+local spray = mkItem({ fullType = "Base.SprayPaint", uses = 3, condMax = 0, cond = 0 })
+local greenSpray = mkItem({ fullType = "Base.SprayPaint", uses = 3, condMax = 0, cond = 0, color = { 0.1, 0.9, 0.2 } })
+local marker = mkItem({ fullType = "Base.MarkerBlue", condMax = 0, cond = 0 })
+local modPaint = mkItem({ fullType = "Mod.GlitterPaint", tags = { Paint = true }, uses = 1, condMax = 0, cond = 0 })
+local brush = mkItem({ tags = { Paintbrush = true } })
+eq("can style", RPIM.paintStyle(red), "can")
+eq("spray style", RPIM.paintStyle(spray), "spray")
+eq("marker style", RPIM.paintStyle(marker), "marker")
+eq("mod paint by tag", RPIM.paintStyle(modPaint), "can")
+eq("not paint", RPIM.paintStyle(knife), nil)
+local rc = RPIM.paintColor(red)
+eq("red color", rc.r == 0.63 and rc.g == 0.1 and rc.b == 0.1, true)
+eq("spray without color is black", RPIM.paintColor(spray).r, 0.2)
+eq("spray takes its own color", RPIM.paintColor(greenSpray).g, 0.9)
+eq("can ignores item color", RPIM.paintColor(mkItem({ fullType = "Base.PaintRed", color = { 0, 1, 0 } })).r, 0.63)
+eq("empty can unusable", RPIM.isUsablePaint(emptyRed), false)
+eq("marker always usable", RPIM.isUsablePaint(marker), true)
+eq("marker doesn't use up", RPIM.paintUsesUp(marker), false)
+eq("marker can't cover", RPIM.canCoverWith(marker), false)
+eq("spray can cover", RPIM.canCoverWith(spray), true)
+local paints = RPIM.findPaints(mkInventory({ red, emptyRed, mkItem({ fullType = "Base.PaintRed", uses = 1 }), spray,
+    greenSpray, marker, knife }))
+eq("findPaints: one per type and color, usable only", #paints, 4)
+eq("method brush", RPIM.paintMethod(red, brush), "brush")
+eq("method fingers", RPIM.paintMethod(red, nil), "fingers")
+eq("method broken brush = fingers", RPIM.paintMethod(red, mkItem({ tags = { Paintbrush = true }, cond = 0 })), "fingers")
+eq("method spray self", RPIM.paintMethod(spray, brush), "self")
+eq("method marker self", RPIM.paintMethod(marker, nil), "self")
+eq("paint duration brush", RPIM.paintDuration("text", 10, "brush", "can"), 140)
+eq("paint duration fingers", RPIM.paintDuration("text", 10, "fingers", "can"), 280)
+eq("paint duration spray", RPIM.paintDuration("text", 10, "self", "spray"), 105)
+eq("paint over duration", RPIM.paintDuration("paintover", 0, "brush", "can"), 80)
+eq("scrub duration", RPIM.paintDuration("scrub", 0, nil, nil), 150)
+
+local sponge = mkItem({ tags = { CleanStains = true } })
+local bottle = mkItem({ fluid = mkFluid("Water", 0.5) })
+local dirtyBottle = mkItem({ fluid = mkFluid("TaintedWater", 0.5) })
+local lowBottle = mkItem({ fluid = mkFluid("Water", 0.05) })
+local petrol = mkItem({ fluid = mkFluid("Petrol", 1) })
+eq("water supply", RPIM.isWaterSupply(bottle), true)
+eq("tainted water works", RPIM.isWaterSupply(dirtyBottle), true)
+eq("too little water", RPIM.isWaterSupply(lowBottle), false)
+eq("petrol isn't water", RPIM.isWaterSupply(petrol), false)
+eq("no container", RPIM.isWaterSupply(knife), false)
+eq("findWater", RPIM.findWater(mkInventory({ petrol, lowBottle, bottle })), bottle)
+eq("findScrubber", RPIM.findScrubber(mkInventory({ knife, sponge })), sponge)
+
+-- Painting data -----------------------------------------------------------------------
+local crate = mkItem({ category = "Container", class = "InventoryContainer" })
+eq("paint on hard good", RPIM.addPainting(crate, "text", "KEEP OUT", RPIM.paintColor(red)), true)
+eq("paint needs a color", RPIM.addPainting(crate, "text", "x", nil), false)
+eq("paint on soft good", RPIM.addPainting(mkItem({ category = "Raccoon", fullType = "Base.Spiffo" }), "image", "a heart",
+    RPIM.paintColor(red)), true)
+eq("paint refused on food", RPIM.addPainting(mkItem({ class = "Food", category = "Food" }), "text", "x",
+    RPIM.paintColor(red)), false)
+local cl = RPIM.tooltipLines(crate)[1]
+eq("painted line", cl.text, "Painted: KEEP OUT")
+eq("painted style", cl.style, "painted")
+eq("painted line in paint color", cl.color and cl.color.r, 0.63)
+eq("etched line has no color", RPIM.tooltipLines(bat)[1].color, nil)
+eq("red line no backdrop", cl.backdrop, false)
+local blackPaint = mkItem({ fullType = "Base.PaintBlack", uses = 1 })
+for name, p in pairs({ ["black can"] = blackPaint, ["black marker"] = mkItem({ fullType = "Base.MarkerBlack" }),
+                       ["plain spray"] = spray }) do
+    eq("backdrop: " .. name, RPIM.needsBackdrop(RPIM.paintColor(p)), true)
+end
+for _, t in ipairs({ "Base.PaintRed", "Base.PaintBrown", "Base.PaintBlue", "Base.PaintWhite", "Base.MarkerRed",
+                     "Base.MarkerBlue", "Base.PaintGrey" }) do
+    eq("no backdrop: " .. t, RPIM.needsBackdrop(RPIM.paintColor(mkItem({ fullType = t }))), false)
+end
+eq("no backdrop without color", RPIM.needsBackdrop(nil), false)
+local dark = mkItem({ category = "Junk" })
+RPIM.addPainting(dark, "text", "x", RPIM.paintColor(blackPaint))
+eq("black painted line has backdrop", RPIM.tooltipLines(dark)[1].backdrop, true)
+RPIM.paintOver(dark, 1, key(dark, 1), RPIM.paintColor(blackPaint))
+eq("black painted-over line has backdrop", RPIM.tooltipLines(dark)[1].backdrop, true)
+RPIM.scratchOut(dark, 1, key(dark, 1))
+eq("scratched line no backdrop", RPIM.tooltipLines(dark)[1].backdrop, false)
+eq("etched line no backdrop", RPIM.tooltipLines(bat)[1].backdrop, false)
+eq("painting can be painted over", #RPIM.targets(crate, "paintover"), 1)
+eq("painting can be scrubbed", #RPIM.targets(crate, "scrub"), 1)
+eq("painting on etchable item can be scratched", #RPIM.targets(crate, "scratch"), 1)
+local teddy = mkItem({ category = "Raccoon", fullType = "Base.Spiffo" })
+RPIM.addPainting(teddy, "text", "x", RPIM.paintColor(red))
+eq("painting on soft-only item can't be scratched", #RPIM.targets(teddy, "scratch"), 0)
+eq("etching isn't painted over", #RPIM.targets(bat, "paintover"), 0)
+eq("embroidery isn't scrubbed", #RPIM.targets(jacket, "scrub"), 0)
+eq("paint over", RPIM.paintOver(crate, 1, key(crate, 1), RPIM.paintColor(white)), true)
+local over = RPIM.getMarks(crate)[1]
+eq("painted over kind", over.kind, "paintedover")
+eq("painted over takes the cover color", over.color.r, 0.92)
+eq("painted over keeps slot", #RPIM.getMarks(crate), 1)
+eq("painted over line", RPIM.tooltipLines(crate)[1].text, "A painted-over marking.")
+eq("painted over can't be painted over again", #RPIM.targets(crate, "paintover"), 0)
+eq("painted over can be scrubbed", #RPIM.targets(crate, "scrub"), 1)
+eq("painted over can be scratched", RPIM.scratchOut(crate, 1, key(crate, 1)), true)
+eq("scratched painting line", RPIM.tooltipLines(crate)[1].text, "A scratched-out painting.")
+eq("scratched painting grey (no color)", RPIM.tooltipLines(crate)[1].color, nil)
+eq("scratched painting can't be scrubbed", #RPIM.targets(crate, "scrub"), 0)
+SandboxVars.RPItemManipulation.EnablePainting = false
+eq("painting disabled", RPIM.addPainting(mkItem(), "text", "x", RPIM.paintColor(red)), false)
+eq("scrub disabled", RPIM.canRemove(teddy, "scrub", 1, ""), nil)
+SandboxVars.RPItemManipulation.EnablePainting = nil
+
+-- Paint action --------------------------------------------------------------------------
+local P = RPItemManipulationPaintAction
+local sign = mkItem({ category = "Junk" })
+local painter = mkChar(mkInventory({ sign, red, brush, marker, spray, sponge, bottle }))
+local pa = P:new(painter, sign, "text", "KEEP OUT", 0, red, brush)
+eq("brush paint maxTime", pa.maxTime, 132)
+eq("brush paint valid", pa:isValid(), true)
+pa:perform()
+eq("brush: hands clean", #painter.dirt, 0)
+eq("brush paint complete", pa:complete(), true)
+eq("paint used + synced", red.uses == 1 and red.usedSynced == 1, true)
+eq("painting color stored", RPIM.getMarks(sign)[1].color.r, 0.63)
+eq("item synced", sign.synced, 1)
+eq("no condition loss on paint", sign.cond, 10)
+local fa = P:new(painter, sign, "image", "a skull", 0, red, nil)
+eq("finger paint slower", fa.maxTime, 2 * (100 + 4 * 7))
+eq("finger paint valid", fa:isValid(), true)
+fa:perform()
+eq("fingers: both hands dirty", #painter.dirt == 2 and painter.dirt[1] == "Hand_L" and painter.dirt[2] == "Hand_R", true)
+eq("finger paint complete", fa:complete(), true)
+eq("can now empty", red.uses, 0)
+eq("empty can invalid", P:new(painter, sign, "text", "x", 0, red, brush):isValid(), false)
+local ma = P:new(painter, sign, "text", "Bob", 0, marker, nil)
+eq("marker valid", ma:isValid(), true)
+ma:perform()
+eq("marker: hands clean", #painter.dirt, 2)
+eq("marker complete", ma:complete(), true)
+eq("marker not used up", marker.usedSynced, 0)
+eq("sign full", RPIM.hasRoom(sign), false)
+eq("not a brush rejected", P:new(painter, sign, "paintover", key(sign, 1), 1, spray, knife):isValid(), false)
+local po = P:new(painter, sign, "paintover", key(sign, 1), 1, spray, nil)
+eq("spray paint over valid", po:isValid(), true)
+eq("spray paint over complete", po:complete(), true)
+eq("spray used", spray.uses, 2)
+eq("marker can't paint over", P:new(painter, sign, "paintover", key(sign, 2), 2, marker, nil):isValid(), false)
+local sc = P:new(painter, sign, "scrub", key(sign, 2), 2, bottle, sponge)
+eq("scrub valid", sc:isValid(), true)
+sc:perform()
+eq("scrub: hands clean", #painter.dirt, 2)
+eq("scrub complete", sc:complete(), true)
+eq("scrub frees slot", #RPIM.getMarks(sign), 2)
+eq("water used", math.abs(bottle.fluid.amount - 0.4) < 1e-9, true)
+eq("water stats sent", statsSent[#statsSent], bottle)
+eq("scrub without scrubber invalid", P:new(painter, sign, "scrub", key(sign, 1), 1, bottle, brush):isValid(), false)
+eq("scrub with petrol invalid", P:new(mkChar(mkInventory({ sign, sponge, petrol })), sign, "scrub", key(sign, 1), 1,
+    petrol, sponge):isValid(), false)
+painter.worn[sign] = true
+eq("worn item can't be painted", P:new(painter, sign, "text", "x", 0, marker, nil):isValid(), false)
+painter.worn[sign] = nil
 
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)
