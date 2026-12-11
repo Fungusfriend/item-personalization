@@ -14,7 +14,12 @@ condition rolls, syncs. Embroidery: needle and thread picking, unpick tools, unp
 again by its key), thread used and synced, Tailoring XP, worn items refused. Painting: paint styles and colors (cans,
 spray with and without its own color, markers, other mods' paint), brush/fingers/self, finger dirt on both hands,
 paint used (markers never), Paint Over (no markers), Scrub Off (scrubber, water amount, tainted water, not petrol), and
-which removals apply to which markings. All with the game API stubbed out. They don't prove the game calls behave as
+which removals apply to which markings. Scoring: which items take it (clay, unfired pottery, dough but not doughnuts,
+paper, maps, leather clothing and hides, a missing tag constant, other mods' types) and that they're never etched, the
+clay tool, the material's skill for time and XP, tool-only wear, scratching scorings out under its own sandbox option,
+and carrying markings from unfired to fired pottery (one output only, not back to clay, not with two marked inputs).
+Names: the write lock (own, someone else's, a written ID card, admins) and when an item has an original name to
+restore. All with the game API stubbed out. They don't prove the game calls behave as
 expected: that's what the in-game cases are for.
 
 ## Setup
@@ -32,7 +37,9 @@ expected: that's what the in-game cases are for.
   both hard and soft: `Base.Shoes_ArmyBoots`, `Base.Belt2`, and for etch-only clothing `Base.Ring_Left_RingFinger_Gold`,
   `Base.WristWatch_Left_DigitalBlack`, `Base.Glasses_Normal`. For painting: `Base.PaintRed`, `Base.PaintWhite`,
   `Base.PaintBlack`, `Base.SprayPaint`, `Base.MarkerBlue`, `Base.Paintbrush`, `Base.Sponge`, `Base.WaterBottle`
-  (filled), `Base.Gloves_LeatherGloves`.
+  (filled), `Base.Gloves_LeatherGloves`. For scoring: `Base.Clay`, `Base.ClayBowlUnfired`, `Base.ClayTool`,
+  `Base.BreadDough`, `Base.Notebook`, `Base.Leather_Crude_Small_Tan`, `Base.Gloves_LeatherGloves`, and a small kiln
+  with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`.
 - Debug logging: with `-debug`, `[RPItemManipulation] ...` lines appear in `console.txt` when a marking changes nothing
   or wear is rolled.
 
@@ -40,7 +47,7 @@ expected: that's what the in-game cases are for.
 
 | # | Mode | Case | Pass |
 |---|---|---|---|
-| 1 | SP | **Menu.** Right-click a bat → Personalize: Rename..., Etch Image..., Etch Text..., Paint Image ▸, Paint Text ▸. No Scratch Out yet. On an apple or a book: Rename... only. On a T-shirt or school bag: Rename..., the Embroider options and the Paint options, no Etch options. | [ ] |
+| 1 | SP | **Menu.** Right-click a bat → Personalize: Rename..., Etch Image..., Etch Text..., Paint Image ▸, Paint Text ▸. No Scratch Out yet. On an apple: Rename... only. On a book: Rename..., Score Image..., Score Text..., Paint Image ▸, Paint Text ▸. On a T-shirt or school bag: Rename..., the Embroider options and the Paint options, no Etch options. | [ ] |
 | 2 | SP | **Rename.** Rename the bat `Old Faithful`: inventory row and tooltip title change. Restore Original Name appears; it puts `Baseball Bat` back. Text box refuses empty text and text over 32 characters. | [ ] |
 | 3 | SP | **Rename from a container.** Bat on the floor or in a crate: Rename walks/transfers it to the inventory first, then opens the box. | [ ] |
 | 4 | SP | **No tool.** No knife etc. in inventory: Etch options greyed out, tooltip `Needs a knife, awl, screwdriver or chisel.` | [ ] |
@@ -72,7 +79,7 @@ expected: that's what the in-game cases are for.
 | 30 | MP | **Embroidery syncs.** A embroiders a shirt: A sees the line after the action, A's thread shows one use less (after relog too). A drops the shirt; B hovers it: same line. B picks it up and wears it: still there. | [ ] |
 | 31 | MP | **Unpick syncs.** A unpicks a line: gone for A, and for B after A drops it. Server log has no `nothing to unpick`. | [ ] |
 | 32 | SP | **Unpick tools.** Remove the needle. With only scissors, then only a razor, then only a kitchen knife, then only an awl: Unpick works, and its tooltip says `Using: <tool>`. With only a butter knife (dull) or nothing: Unpick entries greyed out, `Needs a needle, scissors, a razor, a knife or an awl.` Embroider options still need the needle. | [ ] |
-| 33 | SP | **Sandbox labels.** Sandbox page shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching, embroidery and painting. Allow etching (not carving), Allow painting, `Carving XP per etching` and `Etching condition loss chance (%)` are there. | [ ] |
+| 33 | SP | **Sandbox labels.** Sandbox page shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching, embroidery and painting. Allow etching (not carving), Allow scoring, Allow painting, `Carving XP per etching`, `XP per scoring` and `Etching condition loss chance (%)` are there. | [ ] |
 | 34 | SP | **Hard and soft.** Hard hat, army boots and belt: both the Etch and Embroider options. Etch `Unit 7` and embroider `Bob` on the hard hat: both lines show (tan and light blue) and share the 3 slots. Scratch Out lists only the etching; Unpick only the embroidery. Wear the hard hat: every option greyed out with `Take it off first.` | [ ] |
 | 35 | SP | **Etch-only clothing.** Gold ring, wristwatch and glasses: Etch options (and Paint), no Embroider options. | [ ] |
 | 36 | SP | **Paint menu.** With red paint, white paint, black paint, spray paint and a blue marker: Paint Image ▸ and Paint Text ▸ list each once (two cans of red show once). No paint at all: both greyed out, `Needs paint, spray paint or a marker.` | [ ] |
@@ -87,6 +94,16 @@ expected: that's what the in-game cases are for.
 | 45 | MP | **Painting syncs.** A paints a crate red: A and B see the red line; A's can shows one use less after relog. A paints over it and scrubs it off: B sees each change after A drops the crate. | [ ] |
 | 46 | MP | **Finger dirt syncs.** A finger-paints: B sees dirt on A's hands. | [ ] |
 | 47 | MP | **Water syncs.** After a scrub, A's water bottle shows 0.1 L less, also after relog. | [ ] |
+| 48 | SP | **Locked ID card.** Without Project Writing (its window doesn't lock). Rename a blank ID card `Fake ID` with Personalize, then write on it with a pencil and press OK: vanilla locks it. Personalize: Rename... and Restore Original Name are greyed out with `Locked.`. A fresh blank ID card: both available. (If a debug game counts you as admin, both stay available: note it.) | [ ] |
+| 49 | MP | **Journal lock.** Without Project Writing, A and B not admins, B without `-debug`. A renames a notebook `A's Diary`, writes in it, presses the lock button, closes it and drops it. B picks it up: Rename... and Restore Original Name greyed out with `Locked.`, vanilla offers only Read. B hands it back: A has both. An admin client has both. A unlocks it: B can rename it. | [ ] |
+| 50 | SP | **Restore needs a name.** With Project Writing: make an annotated map, then Personalize → Rename it. Restore Original Name isn't offered (the item has no display name). A renamed bat still offers it (case 2). | [ ] |
+| 51 | SP | **Scoring menu.** Score Image... and Score Text..., no Etch options, on: clay, unfired clay bowl, bread dough, notebook, tanned leather, leather gloves (these also have Embroider). Paint options on the clay, bowl, notebook, leather and gloves; none on the dough. A fired clay bowl has Etch, not Score. No tool: Score greyed out, `Needs a knife, awl, screwdriver, chisel or clay tool.` Only a clay tool: Score available with `Using: Clay Tool`; on a bat the Etch options stay greyed out. | [ ] |
+| 52 | SP | **Score and XP.** Score Text... on the unfired bowl → `Grandma's Bowl`: action plays, line `Scoring: Grandma's Bowl` in terracotta. Pottery XP up 5. Score the dough: Cooking XP; the notebook: Carving XP; the leather: Tailoring XP. Set Etching condition loss chance to 100 (restart): the tool loses 1 condition per scoring, the scored item never does. | [ ] |
+| 53 | SP | **Scratch out scorings.** Scratch Out on the bowl lists the scoring; result `A scratched-out scoring.` in grey, slot kept. Allow etching off (restart): Score and Scratch Out still work on the bowl. Allow scoring off: no Score or Scratch Out on the bowl; the bat still has its Etch options once etching is back on. | [ ] |
+| 54 | SP | **Kiln firing.** Score and paint an unfired clay bowl, fire it in a small kiln: the fired Clay Bowl shows both lines, the painting in its color. Fire an unmarked unfired bowl: no lines. Fire two marked pieces one after another: each keeps its own lines. | [ ] |
+| 55 | SP | **Baking.** Score `Happy Birthday` on bread dough and bake it: the bread still shows the line. | [ ] |
+| 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `RPItemManipulation` errors. | [ ] |
+| 57 | SP | **Clothing variants keep markings.** Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`, put it on, and switch the hood up and down: the line stays. | [ ] |
 
 ## Results
 
@@ -99,7 +116,12 @@ expected: that's what the in-game cases are for.
 - Markings are text only; nothing changes on the item's icon or 3D model.
 - Scratched-out and painted-over markings keep their slot for good. Raise Personalization slots if that's too strict.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
-  name.
+  name. Items with no display name and no `ItemName` translation don't offer it.
+- Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
+- Markings are lost when the game swaps an item for a new one: using it up (`ReplaceOnUse`, `ReplaceOnDeplete`) and
+  crafting. Kiln firing (via `Firing.lua`) and clothing variants (vanilla copies mod data) keep them.
+- Scoring picks items by type, class and tag, because B42 items have no material. Wood stays with etching. A soft
+  material from another mod gets scoring only if added to `SCORING_TYPES`.
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the
   category to `EXCLUDED_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
   embroidery instead.

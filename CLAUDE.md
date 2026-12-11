@@ -1,11 +1,14 @@
 # RP Item Manipulation
 
 ## Scope
-- Roleplay item personalization: rename any item; etch, embroider or paint image descriptions or text onto items;
-  scratch out, unpick, paint over or scrub off markings. Markings live in item mod data (`RPIM_Marks`) and show in an
-  extra box under the item tooltip.
+- Roleplay item personalization: rename any item; etch, score, embroider or paint image descriptions or text onto
+  items; scratch out, unpick, paint over or scrub off markings. Markings live in item mod data (`RPIM_Marks`) and show
+  in an extra box under the item tooltip.
 - Server and client. Rules live in `shared/RPItemManipulation/Core.lua` so the server re-checks what the client offered.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
+- Scoring is etching for softer material (unfired clay, dough, paper, leather). It shares `RPItemManipulationEtchAction`
+  (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is etched or scored, never both
+  (`cutMethod`); wood stays with etching.
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
@@ -16,13 +19,24 @@
   so nil parameters are safe.
 - Character visuals changed on the server (`addDirt`) don't reach clients: finger-paint dirt goes on in `perform()`.
 - Removals pass the marking's `markKey` with its index, because unpicking and scrubbing shift later lines up.
-- Which items take what: `isEtchable`, `isEmbroiderable` (an item can be both: clothing without a `FabricType`, minus
-  `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`), `isPaintable` = either. All markings share `PersonalizationSlots`.
+- Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
+  embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
+  scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper or leather (`PAINTABLE_SCORING`).
+  All markings share `PersonalizationSlots`.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
+- Kiln firing makes a new item and crafting copies no mod data. `Firing.lua` wraps `ISHandcraftAction:performRecipe`
+  and `Actions.addOrDropItem` to copy markings onto the fired piece before vanilla adds and sends it
+  (`carryFiringMarks`). Other item swaps (`ReplaceOnUse`, `ReplaceOnDeplete`, other crafts) lose markings.
+- Rename and Restore follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`); Restore needs a script
+  display name that isn't the full type (`originalName`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`, the
-  `ItemTag` constants and body locations in `Core.lua`, and the paint item types in `PAINTS`.
+  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`) and body locations in `Core.lua`, the paint item types in
+  `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for firing
+  `HandcraftLogic.getRecipeData` / `getCreatedOutputItems` and `CraftRecipeData.getAllInputItems` /
+  `getAllConsumedItems`. In vanilla Lua: `ISHandcraftAction:performRecipe` still calls `Actions.addOrDropItem` for each
+  output, and the kiln recipes still turn one `*Unfired` item into one fired item.
 
 ## Testing
 - `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API).

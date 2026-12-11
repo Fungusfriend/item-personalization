@@ -6,10 +6,14 @@
 
     Adds a "Personalize" submenu (OnFillInventoryObjectContextMenu) with:
       Rename...               any item; same mechanism as vanilla's Rename (client side + syncItemFields)
-      Restore Original Name   when the item has a custom name
+      Restore Original Name   when the item has a custom name and its script has a display name
+    Both are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
       Etch Image...           "Etched with <description>."  (hard goods, needs an etching tool)
       Etch Text...            "Etching: <text>"
-      Scratch Out >           one entry per etching or painting still readable (items that can be etched)
+      Score Image...          "Scored with <description>."  (clay, dough, paper, leather; same tools + clay tool)
+      Score Text...           "Scoring: <text>"
+      Scratch Out >           one entry per etching, scoring or painting still readable (items that can be
+                              etched or scored)
       Embroider Image...      "Embroidered with <description>."  (clothing and soft goods, needle + thread)
       Embroider Text...       "Embroidery: <text>"
       Unpick >                one entry per embroidery; removes it (needle, scissors, razor, knife or awl)
@@ -125,7 +129,7 @@ end
 -- Rename ----------------------------------------------------------------------------------------------
 function Menu.onRenameClick(_, button, playerObj, item)
     local playerNum = playerObj:getPlayerNum()
-    if button.internal == "OK" then
+    if button.internal == "OK" and not RPIM.isLockedFor(item, playerObj) then
         local name = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("MaxNameLength"))
         if name then
             item:setName(name)
@@ -147,8 +151,9 @@ function Menu.onRename(item, playerNum)
 end
 
 function Menu.restoreName(item, playerNum)
-    local script = item:getScriptItem()
-    if script then item:setName(script:getDisplayName()) end
+    local name = RPIM.originalName(item)
+    if not name or RPIM.isLockedFor(item, getSpecificPlayer(playerNum)) then return end
+    item:setName(name)
     item:setCustomName(false)
     item:syncItemFields()
     refreshInventories(playerNum)
@@ -158,69 +163,86 @@ function Menu.onRestoreName(item, playerNum)
     withItemInInventory(getSpecificPlayer(playerNum), item, playerNum, Menu.restoreName)
 end
 
--- Etching ---------------------------------------------------------------------------------------------
-local function queueEtch(playerObj, item, kind, text, index)
-    local tool = RPIM.findTool(playerObj:getInventory(), item)
+-- Etching and scoring ---------------------------------------------------------------------------------
+-- Both cut lines with a tool and share one action; method is RPIM.METHOD_ETCH or RPIM.METHOD_SCORE.
+local CUT_TEXT = {
+    [RPIM.METHOD_ETCH] = {
+        image = "ContextMenu_RPIM_EtchImage", text = "ContextMenu_RPIM_EtchText",
+        imageTitle = "IGUI_RPIM_EtchImageTitle", textTitle = "IGUI_RPIM_EtchTextTitle",
+        noTool = "IGUI_RPIM_NoTool", needTool = "Tooltip_RPIM_NeedTool",
+    },
+    [RPIM.METHOD_SCORE] = {
+        image = "ContextMenu_RPIM_ScoreImage", text = "ContextMenu_RPIM_ScoreText",
+        imageTitle = "IGUI_RPIM_ScoreImageTitle", textTitle = "IGUI_RPIM_ScoreTextTitle",
+        noTool = "IGUI_RPIM_NoScoringTool", needTool = "Tooltip_RPIM_NeedScoringTool",
+    },
+}
+
+local function queueCut(playerObj, item, kind, text, index, method)
+    local tool = RPIM.findTool(playerObj:getInventory(), item, method)
     if not tool then
-        HaloTextHelper.addBadText(playerObj, getText("IGUI_RPIM_NoTool"))
+        HaloTextHelper.addBadText(playerObj, getText(CUT_TEXT[method].noTool))
         return
     end
     transfer(playerObj, item, tool)
-    ISTimedActionQueue.add(RPItemManipulationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0))
+    ISTimedActionQueue.add(RPItemManipulationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0,
+        method))
 end
 
-function Menu.onEtchClick(_, button, playerObj, item, kind)
+function Menu.onCutClick(_, button, playerObj, item, kind, method)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
         local text = RPIM.cleanText(button.parent.entry:getText(), RPIM.option("PersonalizationLength"))
-        if text then queueEtch(playerObj, item, kind, text, 0) end
+        if text then queueCut(playerObj, item, kind, text, 0, method) end
     end
     restoreInventoryFocus(playerNum)
 end
 
-function Menu.onEtch(item, playerNum, kind)
-    local title = kind == RPIM.KIND_IMAGE and getText("IGUI_RPIM_EtchImageTitle") or getText("IGUI_RPIM_EtchTextTitle")
-    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onEtchClick, item, kind)
+function Menu.onCut(item, playerNum, kind, method)
+    local t = CUT_TEXT[method]
+    local title = getText(kind == RPIM.KIND_IMAGE and t.imageTitle or t.textTitle)
+    openTextBox(playerNum, title, "", RPIM.option("PersonalizationLength"), Menu.onCutClick, item, kind, method)
 end
 
 function Menu.onScratch(item, playerNum, index, key)
-    queueEtch(getSpecificPlayer(playerNum), item, RPIM.ACTION_SCRATCH, key, index)
+    queueCut(getSpecificPlayer(playerNum), item, RPIM.ACTION_SCRATCH, key, index, RPIM.cutMethod(item))
 end
 
-local function toolTooltip(playerObj, item)
-    local tool = RPIM.findTool(playerObj:getInventory(), item)
-    if not tool then return getText("Tooltip_RPIM_NeedTool") end
+local function toolTooltip(playerObj, item, method)
+    local tool = RPIM.findTool(playerObj:getInventory(), item, method)
+    if not tool then return getText(CUT_TEXT[method].needTool) end
     local text = getText("Tooltip_RPIM_UsingTool", tool:getDisplayName())
-    if RPIM.toolGrade(tool) == "dull" then
+    if RPIM.toolGrade(tool, method) == "dull" then
         text = text .. " <LINE> " .. getText("Tooltip_RPIM_DullTool")
     end
     return text
 end
 
-local function addEtchingOptions(sub, playerObj, playerNum, item, worn)
-    local haveTool = RPIM.findTool(playerObj:getInventory(), item) ~= nil
+local function addCutOptions(sub, playerObj, playerNum, item, worn, method)
+    local haveTool = RPIM.findTool(playerObj:getInventory(), item, method) ~= nil
     local blocker = worn
     if not blocker and not RPIM.hasRoom(item) then blocker = noRoomText() end
-    if not blocker and not haveTool then blocker = getText("Tooltip_RPIM_NeedTool") end
-    local hint = blocker or toolTooltip(playerObj, item)
+    if not blocker and not haveTool then blocker = getText(CUT_TEXT[method].needTool) end
+    local hint = blocker or toolTooltip(playerObj, item, method)
     for _, kind in ipairs({ RPIM.KIND_IMAGE, RPIM.KIND_TEXT }) do
-        local label = kind == RPIM.KIND_IMAGE and "ContextMenu_RPIM_EtchImage" or "ContextMenu_RPIM_EtchText"
-        local opt = sub:addOption(getText(label), item, Menu.onEtch, playerNum, kind)
+        local label = kind == RPIM.KIND_IMAGE and CUT_TEXT[method].image or CUT_TEXT[method].text
+        local opt = sub:addOption(getText(label), item, Menu.onCut, playerNum, kind, method)
         opt.notAvailable = blocker ~= nil
         addTooltip(opt, hint)
     end
 end
 
--- Scratch Out covers etchings and, on items that can be etched, paintings.
-local function addScratchOptions(sub, playerObj, playerNum, item, worn)
+-- Scratch Out covers etchings or scorings and, on items that can be etched or scored, paintings.
+-- method: the item's RPIM.cutMethod.
+local function addScratchOptions(sub, playerObj, playerNum, item, worn, method)
     local indexes = RPIM.targets(item, RPIM.ACTION_SCRATCH)
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_RPIM_ScratchOut"))
     local blocker = worn
-    if not blocker and not RPIM.findTool(playerObj:getInventory(), item) then
-        blocker = getText("Tooltip_RPIM_NeedTool")
+    if not blocker and not RPIM.findTool(playerObj:getInventory(), item, method) then
+        blocker = getText(CUT_TEXT[method].needTool)
     end
-    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item))
+    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method))
 end
 
 -- Embroidery ------------------------------------------------------------------------------------------
@@ -418,32 +440,43 @@ end
 function Menu.fill(playerNum, context, items)
     local renameOn, etchOn, embroiderOn, paintOn = RPIM.option("EnableRename"), RPIM.option("EnableEtching"),
         RPIM.option("EnableEmbroidery"), RPIM.option("EnablePainting")
-    if not renameOn and not etchOn and not embroiderOn and not paintOn then return end
+    local scoreOn = RPIM.option("EnableScoring")
+    if not renameOn and not etchOn and not embroiderOn and not paintOn and not scoreOn then return end
 
     local item = ISInventoryPane.getActualItems(items)[1]
     if not item then return end
     local playerObj = getSpecificPlayer(playerNum)
     if not playerObj or playerObj:isDead() then return end
 
-    local etchable = etchOn and RPIM.isEtchable(item)
+    local cut = RPIM.cutMethod(item)
+    local etchable = etchOn and cut == RPIM.METHOD_ETCH
+    local scorable = scoreOn and cut == RPIM.METHOD_SCORE
     local embroiderable = embroiderOn and RPIM.isEmbroiderable(item)
     local paintable = paintOn and RPIM.isPaintable(item)
-    if not renameOn and not etchable and not embroiderable and not paintable then return end
+    if not renameOn and not etchable and not scorable and not embroiderable and not paintable then return end
 
     local parent = context:addOption(getText("ContextMenu_RPIM_Personalize"))
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(parent, sub)
 
     if renameOn then
-        sub:addOption(getText("ContextMenu_RPIM_Rename"), item, Menu.onRename, playerNum)
-        if item:isCustomName() then
-            sub:addOption(getText("ContextMenu_RPIM_RestoreName"), item, Menu.onRestoreName, playerNum)
+        local opts = { sub:addOption(getText("ContextMenu_RPIM_Rename"), item, Menu.onRename, playerNum) }
+        if item:isCustomName() and RPIM.originalName(item) then
+            opts[2] = sub:addOption(getText("ContextMenu_RPIM_RestoreName"), item, Menu.onRestoreName, playerNum)
+        end
+        if RPIM.isLockedFor(item, playerObj) then
+            for _, o in ipairs(opts) do
+                o.notAvailable = true
+                addTooltip(o, getText("Tooltip_RPIM_Locked"))
+            end
         end
     end
 
     local worn = RPIM.isWorn(playerObj, item) and getText("Tooltip_RPIM_TakeOffFirst") or nil
-    if etchable then addEtchingOptions(sub, playerObj, playerNum, item, worn) end
-    if etchOn then addScratchOptions(sub, playerObj, playerNum, item, worn) end
+    if etchable or scorable then
+        addCutOptions(sub, playerObj, playerNum, item, worn, cut)
+        addScratchOptions(sub, playerObj, playerNum, item, worn, cut)
+    end
     if embroiderable then addEmbroideryOptions(sub, playerObj, playerNum, item, worn) end
     if paintable then addPaintingOptions(sub, playerObj, playerNum, item, worn) end
 end

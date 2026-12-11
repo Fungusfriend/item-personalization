@@ -38,6 +38,7 @@ RPIM.DATA_KEY = "RPIM_Marks"
 RPIM.METHOD_ETCH = "etch"
 RPIM.METHOD_EMBROIDER = "embroider"
 RPIM.METHOD_PAINT = "paint"
+RPIM.METHOD_SCORE = "score"
 
 RPIM.KIND_IMAGE = "image"
 RPIM.KIND_TEXT = "text"
@@ -55,11 +56,13 @@ RPIM.DEFAULTS = {
     EnableEtching = true,
     EnableEmbroidery = true,
     EnablePainting = true,
+    EnableScoring = true,
     PersonalizationSlots = 3,
     PersonalizationLength = 60,
     MaxNameLength = 32,
     EtchingXp = 5,
     EmbroideryXp = 3,
+    ScoringXp = 5,
     ConditionLossChance = 20,
 }
 
@@ -106,11 +109,15 @@ RPIM.SHARP_TOOL_TAGS = {
     "CARPENTRY_CHISEL", "CRUDE_CHISEL", "MASONS_CHISEL", "METALWORKING_CHISEL",
 }
 RPIM.DULL_TOOL_TAGS = { "DULL_KNIFE" }
+-- Scoring takes the etching tools and these too.
+RPIM.SCORING_TOOL_TAGS = { "CLAY_TOOL" }
 
--- "sharp", "dull", or nil if the item can't etch (not a tool, or broken).
-function RPIM.toolGrade(item)
+-- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score (not a tool, or
+-- broken).
+function RPIM.toolGrade(item, method)
     if not item or item:isBroken() then return nil end
     if hasAnyTag(item, RPIM.SHARP_TOOL_TAGS) then return "sharp" end
+    if method == RPIM.METHOD_SCORE and hasAnyTag(item, RPIM.SCORING_TOOL_TAGS) then return "sharp" end
     if hasAnyTag(item, RPIM.DULL_TOOL_TAGS) then return "dull" end
     return nil
 end
@@ -121,17 +128,17 @@ local function conditionRatio(item)
     return item:getCondition() / max
 end
 
--- Best etching tool in the inventory (nested bags included), never the item being etched.
--- Sharp beats dull; then the one in better condition.
-function RPIM.findTool(inventory, etchedItem)
+-- Best etching (or with METHOD_SCORE scoring) tool in the inventory (nested bags included), never
+-- the item being marked. Sharp beats dull; then the one in better condition.
+function RPIM.findTool(inventory, etchedItem, method)
     local skipId = etchedItem and etchedItem:getID()
     local found = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and RPIM.toolGrade(i) ~= nil
+        return i:getID() ~= skipId and RPIM.toolGrade(i, method) ~= nil
     end, ArrayList.new())
     local best, bestScore
     for i = 0, found:size() - 1 do
         local t = found:get(i)
-        local score = (RPIM.toolGrade(t) == "sharp" and 10 or 0) + conditionRatio(t)
+        local score = (RPIM.toolGrade(t, method) == "sharp" and 10 or 0) + conditionRatio(t)
         if not best or score > bestScore then best, bestScore = t, score end
     end
     return best
@@ -394,6 +401,64 @@ function RPIM.isEmbroiderable(item)
     return isSoftGood(item)
 end
 
+-- Scoring: cutting lines into softer material. Which material an item is ("clay", "dough",
+-- "paper", "leather"), in this order:
+--   SCORING_TYPES      full types from other mods, e.g. ["MyMod.WaxTablet"] = "clay"
+--   clothing           FabricType Leather (it keeps embroidery too)
+--   paper              literature (books, notebooks, cards, papers, seed packets) and maps
+--   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
+--   dough              food whose type ends in "Dough" (bread, pie and cookie dough; not doughnuts)
+--   leather            hides and leather (the LEATHER_* tags)
+-- Items that can be scored are never etched. Wood stays with etching.
+RPIM.SCORING_TYPES = {}
+RPIM.CLAY_TYPES = { ["Base.Clay"] = true }
+RPIM.UNFIRED_PATTERN = "Unfired$"
+RPIM.DOUGH_PATTERN = "Dough$"
+RPIM.LEATHER_TAGS = {
+    "LEATHER_CRUDE_LARGE", "LEATHER_CRUDE_MEDIUM", "LEATHER_CRUDE_SMALL",
+    "LEATHER_CRUDE_TANNED_LARGE", "LEATHER_CRUDE_TANNED_MEDIUM", "LEATHER_CRUDE_TANNED_SMALL",
+    "LEATHER_CRUDE_WET_LARGE", "LEATHER_CRUDE_WET_MEDIUM", "LEATHER_CRUDE_WET_SMALL",
+    "LEATHER_FULL_LARGE", "LEATHER_FULL_MEDIUM", "LEATHER_FULL_SMALL",
+    "LEATHER_FUR_LARGE", "LEATHER_FUR_MEDIUM", "LEATHER_FUR_SMALL",
+    "LEATHER_FUR_TANNED_LARGE", "LEATHER_FUR_TANNED_MEDIUM", "LEATHER_FUR_TANNED_SMALL",
+    "LEATHER_FUR_WET_LARGE", "LEATHER_FUR_WET_MEDIUM", "LEATHER_FUR_WET_SMALL",
+}
+-- Skill each material trains and speeds up (Perks field names).
+RPIM.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring" }
+-- Scorable materials that can also be painted: not dough (food).
+RPIM.PAINTABLE_SCORING = { clay = true, paper = true, leather = true }
+
+function RPIM.isUnfired(item)
+    return item ~= nil and item:getFullType():match(RPIM.UNFIRED_PATTERN) ~= nil
+end
+
+function RPIM.scoringMaterial(item)
+    if not item then return nil end
+    local fullType = item:getFullType()
+    if RPIM.SCORING_TYPES[fullType] then return RPIM.SCORING_TYPES[fullType] end
+    if isClothing(item) then
+        if isPseudoClothing(item) then return nil end
+        return item:getFabricType() == "Leather" and "leather" or nil
+    end
+    if instanceof(item, "Literature") or instanceof(item, "MapItem") then return "paper" end
+    if RPIM.CLAY_TYPES[fullType] or RPIM.isUnfired(item) then return "clay" end
+    if (instanceof(item, "Food") or item:getDisplayCategory() == "Food") and fullType:match(RPIM.DOUGH_PATTERN) then
+        return "dough"
+    end
+    if hasAnyTag(item, RPIM.LEATHER_TAGS) then return "leather" end
+    return nil
+end
+
+function RPIM.isScorable(item)
+    return RPIM.scoringMaterial(item) ~= nil
+end
+
+-- The Perks entry scoring this item trains, or nil.
+function RPIM.scoringPerk(item)
+    local name = RPIM.SCORING_PERKS[RPIM.scoringMaterial(item) or ""]
+    return name and Perks and Perks[name] or nil
+end
+
 -- "Hard goods": not food, soft goods, paper, animals or body parts.
 RPIM.EXCLUDED_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
 RPIM.EXCLUDED_CATEGORIES = {
@@ -409,6 +474,7 @@ function RPIM.isEtchable(item)
         if isPseudoClothing(item) or hasFabric(item) then return false end
         return not RPIM.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
     end
+    if RPIM.isScorable(item) then return false end
     for _, cls in ipairs(RPIM.EXCLUDED_CLASSES) do
         if instanceof(item, cls) then return false end
     end
@@ -419,6 +485,15 @@ end
 
 function RPIM.isPaintable(item)
     return RPIM.isEtchable(item) or RPIM.isEmbroiderable(item)
+        or RPIM.PAINTABLE_SCORING[RPIM.scoringMaterial(item) or ""] == true
+end
+
+-- Which cutting marking the item takes: METHOD_ETCH, METHOD_SCORE, or nil. Never both. Scratch Out
+-- uses that method's tools.
+function RPIM.cutMethod(item)
+    if RPIM.isEtchable(item) then return RPIM.METHOD_ETCH end
+    if RPIM.isScorable(item) then return RPIM.METHOD_SCORE end
+    return nil
 end
 
 -- Worn clothing can't be marked: vanilla's own patch action skips its item sync for worn clothing,
@@ -466,7 +541,8 @@ end
 local PREDICATES = {
     [RPIM.ACTION_SCRATCH] = function(c)
         local m = RPIM.methodOf(c)
-        return (m == RPIM.METHOD_ETCH or m == RPIM.METHOD_PAINT) and c.kind ~= RPIM.KIND_SCRATCHED
+        return (m == RPIM.METHOD_ETCH or m == RPIM.METHOD_SCORE or m == RPIM.METHOD_PAINT)
+            and c.kind ~= RPIM.KIND_SCRATCHED
     end,
     [RPIM.ACTION_UNPICK] = function(c) return RPIM.methodOf(c) == RPIM.METHOD_EMBROIDER end,
     [RPIM.ACTION_PAINT_OVER] = function(c)
@@ -478,11 +554,11 @@ local PREDICATES = {
 }
 
 -- Indexes of the markings an action (ACTION_SCRATCH, _UNPICK, _PAINT_OVER, _SCRUB) can work on.
--- Scratching out needs an item that can be etched.
+-- Scratching out needs an item that can be etched or scored.
 function RPIM.targets(item, action)
     local pred = PREDICATES[action]
     if not pred then return {} end
-    if action == RPIM.ACTION_SCRATCH and not RPIM.isEtchable(item) then return {} end
+    if action == RPIM.ACTION_SCRATCH and not RPIM.cutMethod(item) then return {} end
     local out = {}
     for i, c in ipairs(RPIM.getMarks(item)) do
         if pred(c) then out[#out + 1] = i end
@@ -495,7 +571,7 @@ end
 function RPIM.findMarkIndex(item, action, index, expectKey)
     local pred = PREDICATES[action]
     if not pred then return nil end
-    if action == RPIM.ACTION_SCRATCH and not RPIM.isEtchable(item) then return nil end
+    if action == RPIM.ACTION_SCRATCH and not RPIM.cutMethod(item) then return nil end
     local list = RPIM.getMarks(item)
     local function matches(i)
         local c = list[i]
@@ -532,11 +608,13 @@ local IMAGE_KEYS = {
     [RPIM.METHOD_ETCH] = "Tooltip_RPIM_EtchedWith",
     [RPIM.METHOD_EMBROIDER] = "Tooltip_RPIM_EmbroideredWith",
     [RPIM.METHOD_PAINT] = "Tooltip_RPIM_PaintedWith",
+    [RPIM.METHOD_SCORE] = "Tooltip_RPIM_ScoredWith",
 }
 local TEXT_KEYS = {
     [RPIM.METHOD_ETCH] = "Tooltip_RPIM_Etching",
     [RPIM.METHOD_EMBROIDER] = "Tooltip_RPIM_Embroidery",
     [RPIM.METHOD_PAINT] = "Tooltip_RPIM_Painted",
+    [RPIM.METHOD_SCORE] = "Tooltip_RPIM_Scoring",
 }
 
 -- Tooltip line for one marking.
@@ -552,6 +630,7 @@ function RPIM.formatMark(c)
         return getText("Tooltip_RPIM_PaintedOver")
     end
     if m == RPIM.METHOD_PAINT then return getText("Tooltip_RPIM_ScratchedOutPainting") end
+    if m == RPIM.METHOD_SCORE then return getText("Tooltip_RPIM_ScratchedOutScoring") end
     return getText("Tooltip_RPIM_ScratchedOut")
 end
 
@@ -565,8 +644,9 @@ function RPIM.needsBackdrop(color)
     return math.max(color.r or 0, color.g or 0, color.b or 0) < RPIM.DARK_PAINT_LIMIT
 end
 
--- One entry per marking: text, and style ("etched", "embroidered", "painted", "scratched"); painted
--- lines (painted over too) carry the paint's color, and backdrop = true when it's too dark to read.
+-- One entry per marking: text, and style ("etched", "scored", "embroidered", "painted", "scratched");
+-- painted lines (painted over too) carry the paint's color, and backdrop = true when it's too dark to
+-- read.
 function RPIM.tooltipLines(item)
     local lines = {}
     for _, c in ipairs(RPIM.getMarks(item)) do
@@ -574,6 +654,8 @@ function RPIM.tooltipLines(item)
         local style = "etched"
         if c.kind == RPIM.KIND_SCRATCHED then
             style = "scratched"
+        elseif m == RPIM.METHOD_SCORE then
+            style = "scored"
         elseif m == RPIM.METHOD_EMBROIDER then
             style = "embroidered"
         elseif m == RPIM.METHOD_PAINT then
@@ -589,7 +671,8 @@ end
 -- Cost ------------------------------------------------------------------------------------------------
 -- Percent chance (0-100) that the etched item, and separately the tool, loses 1 condition.
 -- Each Carving and Maintenance level takes 5% of the base off (levels 10 + 10 = no loss);
--- a dull tool doubles it.
+-- a dull tool doubles it. Scoring rolls it for the tool only, with the material's skill in place of
+-- Carving.
 function RPIM.conditionLossChance(carvingLevel, maintenanceLevel, dull)
     local chance = RPIM.option("ConditionLossChance")
     chance = chance * math.max(0, 1 - 0.05 * ((carvingLevel or 0) + (maintenanceLevel or 0)))
@@ -597,8 +680,8 @@ function RPIM.conditionLossChance(carvingLevel, maintenanceLevel, dull)
     return math.max(0, math.min(100, chance))
 end
 
--- Etching length in ticks. Longer text takes longer; each Carving level is 4% faster; a dull tool
--- takes half again as long.
+-- Etching (and scoring) length in ticks. Longer text takes longer; each Carving level (for scoring,
+-- the material's skill) is 4% faster; a dull tool takes half again as long.
 function RPIM.duration(kind, textLength, carvingLevel, dull)
     local t
     if kind == RPIM.ACTION_SCRATCH then
@@ -651,16 +734,28 @@ function RPIM.canPaint(item)
     return RPIM.option("EnablePainting") and RPIM.isPaintable(item) and RPIM.hasRoom(item)
 end
 
+function RPIM.canScore(item)
+    return RPIM.option("EnableScoring") and RPIM.isScorable(item) and RPIM.hasRoom(item)
+end
+
 local ACTION_OPTION = {
-    [RPIM.ACTION_SCRATCH] = "EnableEtching",
     [RPIM.ACTION_UNPICK] = "EnableEmbroidery",
     [RPIM.ACTION_PAINT_OVER] = "EnablePainting",
     [RPIM.ACTION_SCRUB] = "EnablePainting",
 }
 
+-- Sandbox option that allows the action on this item. Scratch Out follows the item's cutting
+-- method: Allow etching on items that are etched, Allow scoring on items that are scored.
+local function actionOption(item, action)
+    if action == RPIM.ACTION_SCRATCH then
+        return RPIM.cutMethod(item) == RPIM.METHOD_SCORE and "EnableScoring" or "EnableEtching"
+    end
+    return ACTION_OPTION[action]
+end
+
 -- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking).
 function RPIM.canRemove(item, action, index, expectKey)
-    local opt = ACTION_OPTION[action]
+    local opt = actionOption(item, action)
     if not opt or not RPIM.option(opt) then return nil end
     return RPIM.findMarkIndex(item, action, index, expectKey)
 end
@@ -681,6 +776,11 @@ function RPIM.addEtching(item, kind, text)
     return addMark(item, RPIM.METHOD_ETCH, kind, text)
 end
 
+function RPIM.addScoring(item, kind, text)
+    if not RPIM.canScore(item) then return false end
+    return addMark(item, RPIM.METHOD_SCORE, kind, text)
+end
+
 function RPIM.addEmbroidery(item, kind, text)
     if not RPIM.canEmbroider(item) then return false end
     return addMark(item, RPIM.METHOD_EMBROIDER, kind, text)
@@ -691,7 +791,7 @@ function RPIM.addPainting(item, kind, text, color)
     return addMark(item, RPIM.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b })
 end
 
--- Replaces an etching or painting with a scratched-out mark. It still takes a slot.
+-- Replaces an etching, scoring or painting with a scratched-out mark. It still takes a slot.
 function RPIM.scratchOut(item, index, expectKey)
     index = RPIM.canRemove(item, RPIM.ACTION_SCRATCH, index, expectKey)
     if not index then return false end
@@ -740,6 +840,59 @@ function RPIM.wear(item)
         return true
     end
     return false
+end
+
+-- Firing ----------------------------------------------------------------------------------------------
+-- Firing unfired pottery in a kiln is a craft recipe: it makes a new item, and crafting copies no mod
+-- data. Firing.lua calls this for each item a craft hands out, so markings on the unfired piece move
+-- to the fired one.
+--   inputs: the craft's input items (Java list); outputCount: how many items the craft made.
+-- Moves only when the craft made exactly one item, that item isn't itself unfired or raw clay
+-- (reworking a piece back into clay wipes it), and exactly one unfired input has markings.
+-- Returns true if markings were copied.
+function RPIM.carryFiringMarks(inputs, output, outputCount)
+    if outputCount ~= 1 or not output or not inputs then return false end
+    if RPIM.isUnfired(output) or RPIM.CLAY_TYPES[output:getFullType()] then return false end
+    if #RPIM.getMarks(output) > 0 then return false end
+    local source
+    for i = 0, inputs:size() - 1 do
+        local it = inputs:get(i)
+        if it ~= output and RPIM.isUnfired(it) and #RPIM.getMarks(it) > 0 then
+            if source and source ~= it then return false end
+            source = it
+        end
+    end
+    if not source then return false end
+    local copy = {}
+    for i, c in ipairs(RPIM.getMarks(source)) do
+        local color = type(c.color) == "table" and { r = c.color.r, g = c.color.g, b = c.color.b } or nil
+        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color }
+    end
+    storeMarks(output, copy)
+    return true
+end
+
+-- Names -----------------------------------------------------------------------------------------------
+-- Vanilla's write lock on literature (Literature.lockedBy): the journal's lock button sets it to the
+-- writer's username, and writing a base:lockonwrite item (a blank ID card) sets it to a random
+-- number, so no one can edit it again. Vanilla (ISUIWriteJournal) and Project Writing let only the
+-- locker and admins edit the title; Rename and Restore Original Name follow the same rule.
+function RPIM.isLockedFor(item, character)
+    if not item or not instanceof(item, "Literature") then return false end
+    local by = item:getLockedBy()
+    if by == nil or by == "" then return false end
+    if isAdmin and isAdmin() then return false end
+    return character == nil or by ~= character:getUsername()
+end
+
+-- The item's script display name, or nil if it has none. With no DisplayName and no ItemName
+-- translation, the game falls back to the full type ("Base.X"), which isn't a name to restore.
+function RPIM.originalName(item)
+    local script = item and item:getScriptItem()
+    if not script then return nil end
+    local name = script:getDisplayName()
+    if name == nil or name == "" or name == script:getFullName() then return nil end
+    return name
 end
 
 -- Logging ---------------------------------------------------------------------------------------------

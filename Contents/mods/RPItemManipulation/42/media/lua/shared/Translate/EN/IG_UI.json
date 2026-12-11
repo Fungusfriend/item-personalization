@@ -12,5 +12,8 @@
     "IGUI_RPIM_PaintTextTitle": "Text to paint: Painted: ...",
     "IGUI_RPIM_NoPaint": "I'm out of that paint.",
     "IGUI_RPIM_NoScrubber": "I need something to scrub with.",
-    "IGUI_RPIM_NoWater": "I need some water."
+    "IGUI_RPIM_NoWater": "I need some water.",
+    "IGUI_RPIM_ScoreImageTitle": "Describe the image: Scored with ...",
+    "IGUI_RPIM_ScoreTextTitle": "Text to score: Scoring: ...",
+    "IGUI_RPIM_NoScoringTool": "I need something sharp to score with."
 }

@@ -18,5 +18,8 @@
     "ContextMenu_RPIM_ScrubOff": "Scrub Off",
     "ContextMenu_RPIM_Painting": "Painting",
     "ContextMenu_RPIM_PaintingOver": "Painting over",
-    "ContextMenu_RPIM_Scrubbing": "Scrubbing"
+    "ContextMenu_RPIM_Scrubbing": "Scrubbing",
+    "ContextMenu_RPIM_ScoreImage": "Score Image...",
+    "ContextMenu_RPIM_ScoreText": "Score Text...",
+    "ContextMenu_RPIM_Scoring": "Scoring"
 }

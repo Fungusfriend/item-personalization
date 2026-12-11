@@ -215,3 +215,93 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Black text might be impossible to read against the tooltip's dark background.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
+
+### Rename follows vanilla's write lock
+
+- **Date:** 2026-12-10
+- **Decision:** Rename and Restore Original Name are greyed out, with a "Locked." tooltip, on literature someone else
+  locked: a journal locked by another player, or a written blank ID card (vanilla locks it for everyone). The player
+  who locked it and admins can still use them, as in vanilla's journal and Project Writing.
+- **Reason:** Not recorded. Found in the compatibility check against Project Writing: Rename skipped the lock that
+  vanilla and Project Writing respect.
+- **Rejected:** Hiding the options.
+- **By:** Fungusfriend, answering Claude's question
+
+### Restore Original Name only for items with a name
+
+- **Date:** 2026-12-10
+- **Decision:** Restore Original Name isn't offered for items with no `DisplayName` and no `ItemName` translation.
+- **Reason:** Not recorded. Restoring such an item would set its name to the raw full type (e.g. Project Writing's
+  annotated maps).
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Scoring
+
+- **Date:** 2026-12-10
+- **Decision:** A new marking, scoring: the same as etching, for softer materials that can't be etched.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Scoring materials
+
+- **Date:** 2026-12-10
+- **Decision:** Unfired clay (clay and unfired pottery), dough, paper (literature and maps) and leather (leather clothing,
+  hides and tanned leather) take scoring. Unfired clay switches from etching to scoring.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded (all four offered materials were chosen).
+- **By:** Fungusfriend, answering Claude's question
+
+### Wood stays with etching
+
+- **Date:** 2026-12-10
+- **Decision:** Wooden items keep etching and don't take scoring.
+- **Reason:** Build 42 items have no material field, so scoring wood would need a hand-made list of wooden items that
+  misses some vanilla and all modded items (the recommendation in Claude's question, accepted).
+- **Rejected:** Wood takes both etching and scoring; scoring replaces etching for listed wooden items.
+- **By:** Fungusfriend, answering Claude's question
+
+### Scoring XP by material
+
+- **Date:** 2026-12-10
+- **Decision:** Scoring gives XP in the material's skill: Pottery for clay, Cooking for dough, Carving for paper,
+  Tailoring for leather.
+- **Reason:** Not recorded.
+- **Rejected:** Carving for every material, like etching.
+- **By:** Fungusfriend, answering Claude's question
+
+### Markings survive kiln firing
+
+- **Date:** 2026-12-10
+- **Decision:** Markings on unfired pottery carry over to the fired piece when it's fired in a kiln.
+- **Reason:** Not recorded.
+- **Rejected:** Accepting the loss and documenting it as a known limit.
+- **By:** Fungusfriend, answering Claude's question
+
+### Hides and tanned leather are scored, not etched
+
+- **Date:** 2026-12-10
+- **Decision:** Hides and tanned leather (the `LEATHER_*` tags) take scoring only; they no longer take etching.
+- **Reason:** Not recorded.
+- **Rejected:** Keeping etching on them alongside scoring.
+- **By:** Fungusfriend, answering Claude's question
+
+### Paper can be painted
+
+- **Date:** 2026-12-10
+- **Decision:** Books, papers and maps take painting (and markers) as well as scoring. Dough still can't be painted.
+- **Reason:** Not recorded. They were left out only because painting followed etching and embroidery, and paper takes
+  neither.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Corpses stay unpaintable
+
+- **Date:** 2026-12-10
+- **Decision:** Corpses can't be painted.
+- **Reason:** A carried human corpse is rebuilt from a snapshot of the body taken when it was picked up, so paint
+  added while carrying it would vanish when it's put down, and a corpse on the ground shows no tooltip. Making it work
+  needs hooks on dropping and a new way to show markings on world objects.
+- **Rejected:** Painting carried corpses anyway (markings lost on drop).
+- **By:** Claude, at Fungusfriend's request ("Add that if it's feasible")

@@ -23,6 +23,7 @@ local PAD_X, PAD_Y = 5, 4
 local COLOR_ETCHED = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
 local COLOR_SCRATCHED = { r = 0.6, g = 0.6, b = 0.6, a = 1 }
 local COLOR_EMBROIDERED = { r = 0.72, g = 0.84, b = 0.95, a = 1 }
+local COLOR_SCORED = { r = 0.86, g = 0.68, b = 0.55, a = 1 }
 
 local vanillaRender = ISToolTipInv.render
 
@@ -61,7 +62,8 @@ function ISToolTipInv:render()
     local band = RPIM.BACKDROP
     for i, line in ipairs(lines) do
         local c = line.color or (line.style == "scratched" and COLOR_SCRATCHED)
-            or (line.style == "embroidered" and COLOR_EMBROIDERED) or COLOR_ETCHED
+            or (line.style == "embroidered" and COLOR_EMBROIDERED) or (line.style == "scored" and COLOR_SCORED)
+            or COLOR_ETCHED
         local lineY = y + PAD_Y + (i - 1) * lineH
         if line.backdrop then
             -- Grey band the width of the box, inside its border, so dark paint stays readable.
