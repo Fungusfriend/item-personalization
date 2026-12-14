@@ -201,6 +201,12 @@ ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another i
 table.insert(ItemPersonalization.SCORING_TOOL_TAGS, "SAW")   -- another ItemTag constant name as a scoring-only tool
 ```
 
+## Versions
+
+The Workshop item changes only when a version is released. Each release is tagged `vX.Y.Z` and listed under
+[Releases](https://github.com/Fungusfriend/item-personalization/releases), with its notes in
+[CHANGELOG.md](CHANGELOG.md). `main` can have changes that aren't released yet.
+
 ## Testing
 
 See [TESTING.md](TESTING.md). Offline tests: `.\tests\run-tests.ps1` (needs LuaJIT).
