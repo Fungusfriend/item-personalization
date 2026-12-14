@@ -218,7 +218,7 @@ Custom names stay (they're vanilla data). Markings stay in the item's mod data b
 ## Contributing
 
 Bug reports, fixes and translations are welcome: see the shared
-[contributing guide](https://github.com/Fungusfriend/pz-tools/blob/main/CONTRIBUTING.md) in pz-tools.
+[contributing guide](https://github.com/Fungusfriend/.github/blob/main/CONTRIBUTING.md).
 
 ## License
 
