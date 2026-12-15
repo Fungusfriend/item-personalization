@@ -23,7 +23,7 @@ Right-click an item → **Personalize**:
 
 | Option | What it does |
 |---|---|
-| Rename... | Any item. Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
+| Rename... | Any item but placeable ones (`isRenamable`), which come back from the world with their default name. Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Etch Image... | Hard goods. Player describes the design; tooltip shows `Etched with <description>.` (a period is added if missing). |
 | Etch Text... | Tooltip shows `Etching: <text>`. |
@@ -50,7 +50,7 @@ Which items take what (`Core.lua`):
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips) and items with a
   `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
-  patching), bags, sacks, packed sleeping bags, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
+  patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
   soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
   no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty and sterilized), so `SOFT_TYPES`
@@ -59,13 +59,15 @@ Which items take what (`Core.lua`):
   then share the item's slots.
 - **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
-- **Nothing** (`isUnmarkable`): adhesive bandages and traps (`UNMARKABLE_TYPES`); placeable items (`isPlaceable`: the
-  `Moveable` class, `Radio` included, with a world sprite: furniture, appliances, curtains, TVs, radios,
-  walkie-talkies, placed tents, unpacked sleeping bags, hide rugs); and bundles, a clump of separate items
-  (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack` or `Stacks` and a number, such as strip, rag and twig bundles,
-  rope and wire stacks, log stacks, firewood and money). This beats every other rule, `SCORING_TYPES` included.
-  Placing and picking up a placeable item or a trap would lose or hide its markings, and nothing shows them on a
-  placed object.
+- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); placeable items (`isPlaceable`: the
+  `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances, curtains, TVs, radios,
+  walkie-talkies, placed tents, unpacked sleeping bags and hide rugs; items with a script world sprite, such as
+  generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or moved (`isCraftUsed`:
+  a double-click recipe, such as candles, lanterns, boxes, cartons and seed packets, or a `CRAFT_USE_PATTERNS` type,
+  packed tents and sleeping bags); and bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in
+  `Bundle`, `Stack` or `Stacks` and a number, such as strip, rag and twig bundles, rope and wire stacks, log stacks,
+  firewood and money). This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or
+  crafting with it, would lose or hide its markings, and nothing shows them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
 Not paintable, then: food (dough included), ammo, animals, animal parts and corpses. (Wounds, zombie damage, worn

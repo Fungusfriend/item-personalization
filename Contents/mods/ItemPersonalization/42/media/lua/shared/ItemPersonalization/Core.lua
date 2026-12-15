@@ -387,10 +387,6 @@ IPers.SOFT_TYPES = {
     ["Base.LeatherStripsDirty"] = true,
     ["Base.Bandage"] = true, ["Base.BandageDirty"] = true, ["Base.AlcoholBandage"] = true,
 }
--- Lua patterns on the full type, for families of items: packed sleeping bags (unpacked ones are
--- placeable, so never marked).
-IPers.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_" }
-
 local function isClothing(item)
     return instanceof(item, "Clothing")
 end
@@ -409,27 +405,56 @@ function IPers.isBundle(item)
 end
 
 -- Other items that are never markable: adhesive bandages (thin, temporary, and a marking would make a
--- weak bandage weaker), and traps, which turn into a trap object when placed and come back as a fresh
--- item (TrapBO:create, ISRemoveTrapAction:complete).
-IPers.UNMARKABLE_TYPES = {
-    ["Base.Bandaid"] = true,
+-- weak bandage weaker).
+IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
+
+-- Items placed through their own systems rather than as moveables: traps turn into a trap object and
+-- come back as a fresh item (TrapBO:create, ISRemoveTrapAction:complete).
+IPers.PLACED_TYPES = {
     ["Base.TrapBox"] = true, ["Base.TrapCage"] = true, ["Base.TrapCrate"] = true, ["Base.TrapMouse"] = true,
     ["Base.TrapSnare"] = true, ["Base.TrapStick"] = true,
 }
 
--- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
--- (the Moveable class, Radio included, with a world sprite). Placing and picking one up loses or hides
--- markings (ISMoveableSpriteProps), and nothing shows them on a placed object.
-function IPers.isPlaceable(item)
-    if not instanceof(item, "Moveable") then return false end
-    local sprite = item:getWorldSprite()
-    return sprite ~= nil and sprite ~= ""
+local function nonEmpty(s)
+    return s ~= nil and s ~= ""
 end
 
--- Bundles, placeable items and UNMARKABLE_TYPES: no etching, scoring, embroidery or painting, whatever
--- else matches.
+-- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
+-- (the Moveable class, Radio included, with a world sprite), generators (a script world sprite) and
+-- PLACED_TYPES. Placing one and picking it up loses or hides its markings and name
+-- (ISMoveableSpriteProps, ISTakeGenerator), and nothing shows them on a placed object.
+function IPers.isPlaceable(item)
+    if IPers.PLACED_TYPES[item:getFullType()] then return true end
+    if nonEmpty(item:getWorldObjectSprite()) then return true end
+    return instanceof(item, "Moveable") and nonEmpty(item:getWorldSprite())
+end
+
+-- Lua patterns on the full type for items that a craft unpacks before use: packed tents and sleeping bags.
+IPers.CRAFT_USE_PATTERNS = { "_Packed$" }
+
+-- Items that have to go through crafting to be used or moved: a double-click recipe (lighting or putting
+-- out a candle or lantern, opening a box, carton, pack or seed packet, unstacking a bundle) or
+-- CRAFT_USE_PATTERNS. Crafting makes a new item and copies no mod data, so markings would be lost.
+function IPers.isCraftUsed(item)
+    if nonEmpty(item:getDoubleClickRecipe()) then return true end
+    local fullType = item:getFullType()
+    for _, pattern in ipairs(IPers.CRAFT_USE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
+-- Bundles, placeable items, craft-used items and UNMARKABLE_TYPES: no etching, scoring, embroidery or
+-- painting, whatever else matches.
 function IPers.isUnmarkable(item)
     return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item) or IPers.isPlaceable(item)
+        or IPers.isCraftUsed(item)
+end
+
+-- Rename: any item but placeable ones, which come back from the world as a fresh item with its
+-- default name.
+function IPers.isRenamable(item)
+    return not IPers.isPlaceable(item)
 end
 
 local function isPseudoClothing(item)
@@ -442,11 +467,7 @@ local function isSoftGood(item)
     if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return true end
     if IPers.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
     local fullType = item:getFullType()
-    if IPers.SOFT_TYPES[fullType] then return true end
-    for _, pattern in ipairs(IPers.SOFT_TYPE_PATTERNS) do
-        if fullType:match(pattern) then return true end
-    end
-    return false
+    return IPers.SOFT_TYPES[fullType] == true
 end
 
 function IPers.isEmbroiderable(item)

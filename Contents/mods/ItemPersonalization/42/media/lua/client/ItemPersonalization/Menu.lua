@@ -5,7 +5,8 @@
     Item Personalization: inventory right-click menu.
 
     Adds a "Personalize" submenu (OnFillInventoryObjectContextMenu) with:
-      Rename...               any item; same mechanism as vanilla's Rename (client side + syncItemFields)
+      Rename...               any item but placeable ones (isRenamable); same mechanism as vanilla's Rename
+                              (client side + syncItemFields)
       Restore Original Name   when the item has a custom name and its script has a display name
     Both are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
       Etch Image...           "Etched with <description>."  (hard goods, needs an etching tool)
@@ -468,13 +469,14 @@ function Menu.fill(playerNum, context, items)
     local scorable = scoreOn and cut == IPers.METHOD_SCORE
     local embroiderable = embroiderOn and IPers.isEmbroiderable(item)
     local paintable = paintOn and IPers.isPaintable(item)
-    if not renameOn and not etchable and not scorable and not embroiderable and not paintable then return end
+    local renamable = renameOn and IPers.isRenamable(item)
+    if not renamable and not etchable and not scorable and not embroiderable and not paintable then return end
 
     local parent = context:addOption(getText("ContextMenu_IPers_Personalize"))
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(parent, sub)
 
-    if renameOn then
+    if renamable then
         local opts = { sub:addOption(getText("ContextMenu_IPers_Rename"), item, Menu.onRename, playerNum) }
         if item:isCustomName() and IPers.originalName(item) then
             opts[2] = sub:addOption(getText("ContextMenu_IPers_RestoreName"), item, Menu.onRestoreName, playerNum)

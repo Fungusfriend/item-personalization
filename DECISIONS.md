@@ -501,3 +501,24 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Carrying markings through placing and picking up (wrapping moveable pickup, trap placement and removal,
   and tent packing); carrying them for furniture and TVs only and leaving traps and packed tents unmarkable.
 - **By:** Fungusfriend, answering Claude's question
+
+### Items used or moved through crafting are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Items that have to go through crafting to be used or moved can't be etched, scored, embroidered or
+  painted (`isCraftUsed`): items with a double-click recipe (candles and lanterns, which are lit and put out by
+  crafting; boxes, cartons, packs and seed packets, which are opened by crafting) and packed tents and sleeping bags,
+  which are unpacked by crafting (`CRAFT_USE_PATTERNS`). Generators join the placeable items.
+- **Reason:** For a release, unexpected behavior should be limited as much as possible. Crafting makes a new item and
+  copies no mod data, so these items would frequently lose their markings. Carrying markings through crafting, and
+  merging them from items crafted together (such as a handle and a tool head), may come in a future update.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Placeable items can't be renamed
+
+- **Date:** 2026-12-15
+- **Decision:** Rename and Restore Original Name aren't offered on placeable items (`isRenamable`).
+- **Reason:** Placing one and picking it up gives a fresh item with its default name, so the name would be lost.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend

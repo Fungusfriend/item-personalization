@@ -22,10 +22,13 @@
 - Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
   scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper or leather (`PAINTABLE_SCORING`).
-  Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite) and adhesive bandages
-  and traps (`UNMARKABLE_TYPES`) take nothing, whatever else matches (`isUnmarkable`). Placing and picking up would
-  lose or hide markings (`ISMoveableSpriteProps`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world. All markings share
-  `PersonalizationSlots`.
+  Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
+  such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
+  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags) and adhesive bandages (`UNMARKABLE_TYPES`) take nothing,
+  whatever else matches (`isUnmarkable`). Placing and picking up, or crafting, would lose or hide markings
+  (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world.
+  Placeable items can't be renamed either (`isRenamable`): they come back with their default name. All markings
+  share `PersonalizationSlots`.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - Kiln firing makes a new item and crafting copies no mod data. `Firing.lua` wraps `ISHandcraftAction:performRecipe`

@@ -67,7 +67,8 @@ local function mkItem(opts)
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
-                 dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite }
+                 dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
+                 wos = opts.wos, dcr = opts.dcr }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -98,6 +99,8 @@ local function mkItem(opts)
     function it:getItemWhenDry() return self.dry end
     function it:getItemAfterCleaning() return self.clean end
     function it:getWorldSprite() return self.sprite end
+    function it:getWorldObjectSprite() return self.wos end
+    function it:getDoubleClickRecipe() return self.dcr end
     function it:getModule() return "Base" end
     return it
 end
@@ -263,8 +266,6 @@ local cases = {
     { "dish cloth", mkItem({ category = "Household", fullType = "Base.DishCloth" }), false, true },
     { "sandbag", mkItem({ category = "Material", fullType = "Base.Sandbag" }), false, true },
     { "empty sack", mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.EmptySandbag" }),
-      false, true },
-    { "sleeping bag (pattern)", mkItem({ category = "Camping", fullType = "Base.SleepingBag_Spiffo_Packed" }),
       false, true },
     { "empty FabricType ignored", mkItem({ fabric = "" }), true, false },
     { "bunny ears (Ears category, hat, no fabric): soft only",
@@ -1140,13 +1141,34 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     for _, t in ipairs({ "TrapBox", "TrapCage", "TrapCrate", "TrapMouse", "TrapSnare", "TrapStick" }) do
         none[#none + 1] = { "trap " .. t, mkItem({ fullType = "Base." .. t, category = "Trapping" }) }
     end
+    -- Generators: a script world sprite, not Moveable.
+    none[#none + 1] = { "generator", mkItem({ fullType = "Base.Generator", category = "Electronics",
+                                              wos = "appliances_misc_01_0" }) }
+    -- Craft-used: packed tents and sleeping bags (unpacking is a craft), double-click recipes.
+    none[#none + 1] = { "packed tent", mkItem({ fullType = "Base.TentBlue_Packed", category = "Camping" }) }
+    none[#none + 1] = { "packed sleeping bag", mkItem({ fullType = "Base.SleepingBag_Spiffo_Packed",
+                                                        category = "Camping", wos = "camping_02_64" }) }
+    none[#none + 1] = { "packed improvised tent", mkItem({ fullType = "Base.ImprovisedTentKit_Packed",
+                                                           category = "Camping" }) }
+    none[#none + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
+                                                      dcr = "LightHurricaneLantern" }) }
+    none[#none + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
+                                               dcr = "ExtinguishCandle" }) }
+    none[#none + 1] = { "box of nails", mkItem({ fullType = "Base.NailsBox", category = "Material",
+                                                 dcr = "OpenBox100" }) }
+    none[#none + 1] = { "seed packet", mkItem({ fullType = "Base.CarrotBagSeed2", category = "Gardening",
+                                                dcr = "OpenPacketOfSeeds" }) }
     for _, n in ipairs(none) do cases[#cases + 1] = { n[1], n[2], nil, false, false, false } end
     cases[#cases + 1] = { "CD player: no world sprite",
                           placeable("Base.CDplayer", "Radio", "Electronics", nil), nil, true, false, true }
     cases[#cases + 1] = { "moveable with an empty sprite", placeable("Base.Odd", "Moveable", "Furniture", ""),
                           nil, true, false, true }
-    cases[#cases + 1] = { "packed sleeping bag", placeable("Base.SleepingBag_Spiffo_Packed", "InventoryItem", "Camping"),
-                          nil, false, true, true }
+    cases[#cases + 1] = { "empty double-click recipe", mkItem({ fullType = "Base.Odd", dcr = "" }),
+                          nil, true, false, true }
+    cases[#cases + 1] = { "empty world object sprite", mkItem({ fullType = "Base.Odd", wos = "" }),
+                          nil, true, false, true }
+    cases[#cases + 1] = { "packed in the middle isn't packed", mkItem({ fullType = "Base.Packed_Lunchbox" }),
+                          nil, true, false, true }
     for _, c in ipairs(cases) do
         eq("material: " .. c[1], IPers.scoringMaterial(c[2]), c[3])
         eq("etchable: " .. c[1], IPers.isEtchable(c[2]), c[4])
@@ -1160,6 +1182,20 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     eq("rag isn't unmarkable", IPers.isUnmarkable(strip("RippedSheets")), false)
     eq("TV is placeable", IPers.isPlaceable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), true)
     eq("plain item isn't placeable", IPers.isPlaceable(strip("RippedSheets")), false)
+    eq("trap is placeable", IPers.isPlaceable(mkItem({ fullType = "Base.TrapBox" })), true)
+    eq("generator is placeable", IPers.isPlaceable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), true)
+    eq("lantern is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.Lantern_Hurricane", dcr = "L" })), true)
+    eq("packed tent is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
+    eq("rag isn't craft-used", IPers.isCraftUsed(strip("RippedSheets")), false)
+    -- Rename: everything but placeables.
+    eq("rename: chair", IPers.isRenamable(placeable("Moveables.chair_0", "Moveable", "Furniture", "chair_0")), false)
+    eq("rename: TV", IPers.isRenamable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), false)
+    eq("rename: trap", IPers.isRenamable(mkItem({ fullType = "Base.TrapSnare" })), false)
+    eq("rename: generator", IPers.isRenamable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), false)
+    eq("rename: CD player", IPers.isRenamable(placeable("Base.CDplayer", "Radio", "Electronics", nil)), true)
+    eq("rename: packed tent", IPers.isRenamable(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
+    eq("rename: bundle", IPers.isRenamable(strip("LeatherStripsBundle")), true)
+    eq("rename: rag", IPers.isRenamable(strip("RippedSheets")), true)
     IPers.SCORING_TYPES["Base.Bandaid"] = "paper"
     eq("adhesive bandage never scored, even listed", IPers.scoringMaterial(strip("Bandaid")), nil)
     IPers.SCORING_TYPES["Base.Bandaid"] = nil
