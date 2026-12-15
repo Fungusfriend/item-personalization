@@ -67,7 +67,7 @@ local function mkItem(opts)
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
-                 dry = opts.dry, clean = opts.clean, container = opts.container }
+                 dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -97,11 +97,13 @@ local function mkItem(opts)
     function it:getWorldItem() return self.world end
     function it:getItemWhenDry() return self.dry end
     function it:getItemAfterCleaning() return self.clean end
+    function it:getWorldSprite() return self.sprite end
     function it:getModule() return "Base" end
     return it
 end
 instanceof = function(o, cls)
     if cls == "InventoryItem" then return true end
+    if cls == "Moveable" and o.class == "Radio" then return true end -- Radio extends Moveable
     return o.class == cls
 end
 
@@ -264,8 +266,6 @@ local cases = {
       false, true },
     { "sleeping bag (pattern)", mkItem({ category = "Camping", fullType = "Base.SleepingBag_Spiffo_Packed" }),
       false, true },
-    { "curtain (pattern)", mkItem({ category = "Furniture", fullType = "Base.Mov_LongWhiteCurtain" }), false, true },
-    { "dispenser not a curtain", mkItem({ category = "Furniture", fullType = "Base.Mov_TowelDispenser" }), true, false },
     { "empty FabricType ignored", mkItem({ fabric = "" }), true, false },
     { "bunny ears (Ears category, hat, no fabric): soft only",
       mkItem({ class = "Clothing", category = "Ears", loc = "base:hat", fullType = "Base.Hat_BunnyEarsBlack" }),
@@ -1121,6 +1121,32 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
                           mkItem({ fullType = "MyMod.HideBundle", tags = { LeatherCrudeTannedSmall = true } }),
                           nil, false, false, false }
     cases[#cases + 1] = { "stackable isn't a stack", strip("Stackable"), nil, true, false, true }
+    -- Placeable items (Moveable with a world sprite, Radio included) and traps: nothing.
+    local function placeable(fullType, class, category, sprite, tags)
+        return mkItem({ fullType = fullType, class = class, category = category, sprite = sprite, tags = tags })
+    end
+    local none = {
+        { "picked-up chair", placeable("Moveables.furniture_seating_indoor_01_0", "Moveable", "Furniture",
+                                       "furniture_seating_indoor_01_0") },
+        { "scripted curtain", placeable("Base.Mov_LongWhiteCurtain", "Moveable", "Furniture", "fixtures_windows_curtains_01_16") },
+        { "potted plant", placeable("Base.Mov_Fern", "Moveable", "Gardening", "furniture_plants_01_0") },
+        { "placed tent", placeable("Base.TentBlue", "Moveable", "Camping", "camping_04_0") },
+        { "unpacked sleeping bag", placeable("Base.SleepingBag_Spiffo", "Moveable", "Camping", "camping_02_0") },
+        { "hide rug", placeable("Base.DeerLeather_Fur_Tan", "Moveable", "Material", "floors_rugs_01_0",
+                                { LeatherCrudeTannedSmall = true }) },
+        { "TV", placeable("Base.TvBlack", "Radio", "Communications", "appliances_television_01_4") },
+        { "walkie-talkie", placeable("Base.WalkieTalkie1", "Radio", "Communications", "appliances_com_01_16") },
+    }
+    for _, t in ipairs({ "TrapBox", "TrapCage", "TrapCrate", "TrapMouse", "TrapSnare", "TrapStick" }) do
+        none[#none + 1] = { "trap " .. t, mkItem({ fullType = "Base." .. t, category = "Trapping" }) }
+    end
+    for _, n in ipairs(none) do cases[#cases + 1] = { n[1], n[2], nil, false, false, false } end
+    cases[#cases + 1] = { "CD player: no world sprite",
+                          placeable("Base.CDplayer", "Radio", "Electronics", nil), nil, true, false, true }
+    cases[#cases + 1] = { "moveable with an empty sprite", placeable("Base.Odd", "Moveable", "Furniture", ""),
+                          nil, true, false, true }
+    cases[#cases + 1] = { "packed sleeping bag", placeable("Base.SleepingBag_Spiffo_Packed", "InventoryItem", "Camping"),
+                          nil, false, true, true }
     for _, c in ipairs(cases) do
         eq("material: " .. c[1], IPers.scoringMaterial(c[2]), c[3])
         eq("etchable: " .. c[1], IPers.isEtchable(c[2]), c[4])
@@ -1132,6 +1158,8 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     eq("bundle is unmarkable", IPers.isUnmarkable(bundle), true)
     eq("adhesive bandage is unmarkable", IPers.isUnmarkable(strip("Bandaid")), true)
     eq("rag isn't unmarkable", IPers.isUnmarkable(strip("RippedSheets")), false)
+    eq("TV is placeable", IPers.isPlaceable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), true)
+    eq("plain item isn't placeable", IPers.isPlaceable(strip("RippedSheets")), false)
     IPers.SCORING_TYPES["Base.Bandaid"] = "paper"
     eq("adhesive bandage never scored, even listed", IPers.scoringMaterial(strip("Bandaid")), nil)
     IPers.SCORING_TYPES["Base.Bandaid"] = nil

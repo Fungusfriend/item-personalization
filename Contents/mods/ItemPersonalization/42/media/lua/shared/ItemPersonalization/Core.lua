@@ -387,8 +387,9 @@ IPers.SOFT_TYPES = {
     ["Base.LeatherStripsDirty"] = true,
     ["Base.Bandage"] = true, ["Base.BandageDirty"] = true, ["Base.AlcoholBandage"] = true,
 }
--- Lua patterns on the full type, for families of items: sleeping bags (packed and unpacked) and curtains.
-IPers.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }
+-- Lua patterns on the full type, for families of items: packed sleeping bags (unpacked ones are
+-- placeable, so never marked).
+IPers.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_" }
 
 local function isClothing(item)
     return instanceof(item, "Clothing")
@@ -408,12 +409,27 @@ function IPers.isBundle(item)
 end
 
 -- Other items that are never markable: adhesive bandages (thin, temporary, and a marking would make a
--- weak bandage weaker).
-IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
+-- weak bandage weaker), and traps, which turn into a trap object when placed and come back as a fresh
+-- item (TrapBO:create, ISRemoveTrapAction:complete).
+IPers.UNMARKABLE_TYPES = {
+    ["Base.Bandaid"] = true,
+    ["Base.TrapBox"] = true, ["Base.TrapCage"] = true, ["Base.TrapCrate"] = true, ["Base.TrapMouse"] = true,
+    ["Base.TrapSnare"] = true, ["Base.TrapStick"] = true,
+}
 
--- Bundles and UNMARKABLE_TYPES: no etching, scoring, embroidery or painting, whatever else matches.
+-- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
+-- (the Moveable class, Radio included, with a world sprite). Placing and picking one up loses or hides
+-- markings (ISMoveableSpriteProps), and nothing shows them on a placed object.
+function IPers.isPlaceable(item)
+    if not instanceof(item, "Moveable") then return false end
+    local sprite = item:getWorldSprite()
+    return sprite ~= nil and sprite ~= ""
+end
+
+-- Bundles, placeable items and UNMARKABLE_TYPES: no etching, scoring, embroidery or painting, whatever
+-- else matches.
 function IPers.isUnmarkable(item)
-    return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item)
+    return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item) or IPers.isPlaceable(item)
 end
 
 local function isPseudoClothing(item)

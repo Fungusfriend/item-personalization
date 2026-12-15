@@ -50,7 +50,7 @@ Which items take what (`Core.lua`):
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips) and items with a
   `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
-  patching), bags, sacks, sleeping bags, curtains, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
+  patching), bags, sacks, packed sleeping bags, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
   soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
   no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty and sterilized), so `SOFT_TYPES`
@@ -59,9 +59,13 @@ Which items take what (`Core.lua`):
   then share the item's slots.
 - **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
-- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`), and bundles, a clump of separate items
+- **Nothing** (`isUnmarkable`): adhesive bandages and traps (`UNMARKABLE_TYPES`); placeable items (`isPlaceable`: the
+  `Moveable` class, `Radio` included, with a world sprite: furniture, appliances, curtains, TVs, radios,
+  walkie-talkies, placed tents, unpacked sleeping bags, hide rugs); and bundles, a clump of separate items
   (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack` or `Stacks` and a number, such as strip, rag and twig bundles,
   rope and wire stacks, log stacks, firewood and money). This beats every other rule, `SCORING_TYPES` included.
+  Placing and picking up a placeable item or a trap would lose or hide its markings, and nothing shows them on a
+  placed object.
 - Worn clothing must be taken off first, for every marking.
 
 Not paintable, then: food (dough included), ammo, animals, animal parts and corpses. (Wounds, zombie damage, worn
@@ -69,8 +73,9 @@ bandages, stubble and makeup are excluded too, but they are character visuals th
 
 Etching rules:
 
-- **Tools:** tags `SharpKnife`, `Awl`, and the four chisels count as sharp; `DullKnife` and `Screwdriver` as dull. The best
-  tool in the inventory is picked (sharp first, then condition), never the item being etched. Broken tools don't count.
+- **Tools:** tags `SharpKnife`, `Awl`, and the four chisels count as sharp; `DullKnife` and `Screwdriver` as dull. The
+  best tool in the inventory is picked (sharp first, then condition), never the item being etched. Broken tools don't
+  count.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 5% per

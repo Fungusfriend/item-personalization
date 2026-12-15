@@ -135,6 +135,7 @@ in-game cases are for.
 | 67 | MP | **Drying away from players syncs.** A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate: B sees the line without a relog. A drops a wet towel embroidered `Floor` and it dries; B picks it up: B sees the line within a game minute. Restart the server while a marked wet towel is in a crate, then wait until it dries: it shows the line. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. | |
 | 68 | SP | **Strips and rags.** Leather strips and dirty leather strips: Score, Embroider and Paint options, no Etch; with only a clay tool, Score greyed out (`Needs a knife, awl, screwdriver or chisel.`). Score one: Tailoring XP. Denim strips, dirty denim strips, rags, dirty rags, sterilized rags, bandages, dirty bandages and sterilized bandages: Embroider and Paint options, no Etch or Score. An adhesive bandage: Rename... only. | |
 | 69 | SP | **Bundles.** Leather strip bundle, rag bundle, twigs bundle, rope stack, wire stack, two-log stack, firewood bundle and money bundle: Personalize has Rename... and nothing else. | |
+| 73 | SP | **Placeables and traps.** Pick up a chair, a bookshelf and a curtain from the world, and spawn `Base.TvBlack`, `Base.WalkieTalkie1`, `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`, `Base.TrapBox` and `Base.TrapSnare`: Personalize has Rename... and nothing else. `Base.CDplayer` and `Base.SleepingBag_Spiffo_Packed` still have their marking options (Etch; Embroider). | |
 | 70 | SP | **Hand washing.** Score `Belt` on dirty leather strips, embroider `Ma` on dirty rags, `Jo` on dirty denim strips and `Gauze` on a dirty bandage. Wash each at a sink (right-click the sink → Wash): the clean strips, rags and bandage show their lines straight away. Wash an unmarked dirty rag next to a clean marked rag: only the marked one's lines exist afterwards. | |
 | 71 | SP | **Washing machine.** Powered washing machine with water. Put dirty rags embroidered `Machine` and an unmarked dirty rag in it and turn it on. After the cycle (and up to a game minute more), one clean rag shows `Machine`, the other none. Save and reload during the cycle: same result. | |
 | 72 | MP | **Washing syncs.** A washes dirty rags embroidered `Sink` by hand: A sees the line on the clean rag without a relog; A drops it and B sees it. A puts dirty strips embroidered `Washer` in a washing machine; after the cycle B opens it: B sees the line on the clean strips without a relog. | |
@@ -167,7 +168,7 @@ in-game cases are for.
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the
   category to `EXCLUDED_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
   embroidery instead.
-- Embroidery covers clothing, `FabricType` items, bags, sleeping bags, curtains and the `SOFT_TYPES` list. A soft item
+- Embroidery covers clothing, `FabricType` items, bags, packed sleeping bags and the `SOFT_TYPES` list. A soft item
   outside those (from another mod, say) counts as a hard good and gets the etching options instead.
 - Clothing without a `FabricType` takes both etching and embroidery unless its body location is in
   `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses). A

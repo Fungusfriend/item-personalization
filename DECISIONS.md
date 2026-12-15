@@ -487,3 +487,17 @@ text, so an emoji or added word would break links to the entry.
   And they're a temporary item.
 - **Rejected:** Etching (they were hard goods before); embroidery.
 - **By:** Fungusfriend
+
+### Placeable items and traps are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Placeable items (the `Moveable` class, `Radio` included, with a world sprite: furniture, appliances,
+  curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, hide rugs) and animal traps can't be
+  etched, scored, embroidered or painted (`isPlaceable`, `UNMARKABLE_TYPES`).
+- **Reason:** Placing and picking these up loses their markings (traps, TVs and other non-thumpable objects) or hides
+  them in nested mod data (solid furniture), and nothing shows markings on a placed object. Doing furniture right
+  needs a way to show markings on placed items; it may come in a future update, with crafting that merges markings
+  from the items crafted together.
+- **Rejected:** Carrying markings through placing and picking up (wrapping moveable pickup, trap placement and removal,
+  and tent packing); carrying them for furniture and TVs only and leaving traps and packed tents unmarkable.
+- **By:** Fungusfriend, answering Claude's question
