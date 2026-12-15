@@ -45,16 +45,21 @@ Which items take what (`Core.lua`):
   clothing with no soft part. Wood stays here: B42 has no material field to tell wooden items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
-  `Literature` and `MapItem` classes. Leather: clothing with `FabricType` Leather (which keeps embroidery too) and items
-  with a `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
+  `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
+  which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips) and items with a
+  `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sleeping bags, curtains, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
-  soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`).
+  soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
+  no `FabricType`, unlike the clean ones, so `SOFT_TYPES` lists them.
 - **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, belts, armor. Etchings and embroidery
   then share the item's slots.
 - **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
+- **Nothing:** bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack` or `Stacks`
+  and a number, such as strip, rag and twig bundles, rope and wire stacks, log stacks, firewood and money). This beats
+  every other rule, `SCORING_TYPES` included.
 - Worn clothing must be taken off first, for every marking.
 
 Not paintable, then: food (dough included), ammo, animals, animal parts and corpses. (Wounds, zombie damage, worn
@@ -160,17 +165,23 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     `ItemUser.UseItem`, including when crafting uses a drainable up). Vanilla reads only its own
     `condition:<item type>` keys, which hold numbers. Every vanilla case is the same object in a new state; food
     would be too (a can of chili and its empty can), but food can't be marked.
-  - **Drying:** a wet towel or dish cloth turns dry in Java (`InventoryItem.update`, clothes dryers) as a fresh item
-    with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player and
-    server), remembers marked wet items, and when one is gone copies its markings to the new item of its
-    `ItemWhenDry` type in the same container (`carryScan`). A marked wet item put down, in a container, a dryer or a
-    vehicle goes on a list in global mod data (`ItemPersonalization_Drying`), with its item ID, the square it's on
-    and the dry-type items already there (`awayUpdate`). The scan follows the item while it can, and after a reload
-    or an unload finds it again by ID on that square. On the floor the dry item keeps the wet one's ID
+  - **Drying and machine washing:** a wet towel or dish cloth turns dry in Java (`InventoryItem.update`, clothes
+    dryers), and a washing machine turns a dirty strip or rag into a clean one (`ClothingWasherLogic.update`), as a
+    fresh item with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player
+    and server), remembers marked items that turn into another (`replaceType`: `ItemWhenDry`, else
+    `ItemAfterCleaning`), and when one is gone copies its markings to the new item of that type in the same container
+    (`carryScan`). A marked wet or dirty item put down, in a container, a dryer, a washer or a vehicle goes on a
+    list in global mod data (`ItemPersonalization_Drying`), with its item ID, the square it's on and the items of
+    its new type already there (`awayUpdate`). The scan follows the item while it can, and after a reload or an
+    unload finds it again by ID on that square. On the floor the dry item keeps the wet one's ID
     (`IsoWorldInventoryObject.swapItem`); in a container it's a new item in the same container, and the one that
-    wasn't there a minute ago gets the markings. Drying runs only while the area is loaded, with no catch-up, so
-    the wet item is always seen first. In multiplayer, a restored item in a container is resent whole with
+    wasn't there a minute ago gets the markings. Drying and washing run only while the area is loaded, with no
+    catch-up, so the wet or dirty item is always seen first. In multiplayer, a restored item in a container is resent whole with
     `sendReplaceItemInContainer`; `syncItemFields` on the server only reaches items in a player's inventory.
+  - **Hand washing:** washing a dirty strip or rag at a water source (`ISWashClothing:complete`) removes it and adds a
+    new clean one. `Wash.lua` wraps `complete` to note the washed item, and `sendAddItemToContainer` to copy its
+    markings onto the new item before vanilla sends it (`carryWashMarks`): only into the washer's inventory, only an
+    item of the clean type, and only after vanilla took the dirty one out.
   - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
     same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
   - **Crafting** loses markings, except kiln firing (`Firing.lua`). Clothing variants (`ISClothingExtraAction`: hood
@@ -182,7 +193,8 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 |---|---|
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint and item rules, marking data, text cleanup, time and wear formulas. |
 | `shared/ItemPersonalization/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
-| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels, carried or not, multiplayer sync of replaced items. |
+| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, multiplayer sync of replaced items. |
+| `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
 | `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or water, dirties hands. |
@@ -200,6 +212,8 @@ table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag c
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
 ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
 table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another ItemTag constant name as a scoring-only tool for one material
+ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leather type that has no FabricType
+table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$") -- a Lua pattern on the full type: never markable
 ```
 
 ## Versions

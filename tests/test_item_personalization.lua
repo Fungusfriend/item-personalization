@@ -67,7 +67,7 @@ local function mkItem(opts)
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
-                 dry = opts.dry, container = opts.container }
+                 dry = opts.dry, clean = opts.clean, container = opts.container }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -96,6 +96,7 @@ local function mkItem(opts)
     function it:getContainer() return self.container end
     function it:getWorldItem() return self.world end
     function it:getItemWhenDry() return self.dry end
+    function it:getItemAfterCleaning() return self.clean end
     function it:getModule() return "Base" end
     return it
 end
@@ -1087,5 +1088,135 @@ for k in pairs(entries) do obs3[k] = { present = false, items = { fDry, cDry } }
 IPers.awayUpdate(entries, obs3, 1)
 eq("floor towel to its own entry", (IPers.getMarks(fDry)[1] or {}).text, "FloorOne")
 eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
+-- Strips, rags and bundles -----------------------------------------------------------------------
+-- In functions, not do blocks: the main chunk is near Lua's 200-local limit.
+;(function()
+    local function strip(t, opts)
+        opts = opts or {}
+        return mkItem({ fullType = "Base." .. t, category = opts.category or "Material", fabric = opts.fabric })
+    end
+    local cases = {
+        -- name, item, material, etch, embroider, paint
+        { "leather strips", strip("LeatherStrips", { fabric = "Leather" }), "leather", false, true, true },
+        { "dirty leather strips", strip("LeatherStripsDirty"), "leather", false, true, true },
+        { "denim strips", strip("DenimStrips", { fabric = "Denim" }), nil, false, true, true },
+        { "dirty denim strips", strip("DenimStripsDirty"), nil, false, true, true },
+        { "rags", strip("RippedSheets", { fabric = "Cotton", category = "Household" }), nil, false, true, true },
+        { "dirty rags", strip("RippedSheetsDirty", { category = "Household" }), nil, false, true, true },
+        { "sterilized rags", strip("AlcoholRippedSheets", { category = "FirstAid" }), nil, false, true, true },
+    }
+    for _, b in ipairs({ "LeatherStripsBundle", "LeatherStripsDirtyBundle", "DenimStripsBundle",
+                         "DenimStripsDirtyBundle", "RippedSheetsBundle", "RippedSheetsDirtyBundle",
+                         "RippedSheetsSterilizedBundle", "TwigsBundle", "SheetRopeBundle", "FirewoodBundle",
+                         "MoneyBundle", "RopeStack", "WireStack", "BarbedWireStack", "LogStacks2", "LogStacks4" }) do
+        cases[#cases + 1] = { "bundle " .. b, strip(b), nil, false, false, false }
+    end
+    cases[#cases + 1] = { "leather fabric bundle", strip("LeatherStripsBundle", { fabric = "Leather" }),
+                          nil, false, false, false }
+    cases[#cases + 1] = { "tagged hide bundle",
+                          mkItem({ fullType = "MyMod.HideBundle", tags = { LeatherCrudeTannedSmall = true } }),
+                          nil, false, false, false }
+    cases[#cases + 1] = { "stackable isn't a stack", strip("Stackable"), nil, true, false, true }
+    for _, c in ipairs(cases) do
+        eq("material: " .. c[1], IPers.scoringMaterial(c[2]), c[3])
+        eq("etchable: " .. c[1], IPers.isEtchable(c[2]), c[4])
+        eq("embroiderable: " .. c[1], IPers.isEmbroiderable(c[2]), c[5])
+        eq("paintable: " .. c[1], IPers.isPaintable(c[2]), c[6])
+    end
+    local bundle = strip("LeatherStripsBundle")
+    eq("bundle: no cut method", IPers.cutMethod(bundle), nil)
+    IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = "leather"
+    eq("bundle never scored, even listed", IPers.scoringMaterial(bundle), nil)
+    IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = nil
+    eq("dirty leather strips: clay tool can't score",
+        IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", strip("LeatherStripsDirty")), nil)
+    eq("dirty leather strips train Tailoring", IPers.scoringPerk(strip("LeatherStripsDirty")), "Tailoring")
+end)()
+
+-- Washing --------------------------------------------------------------------------------------
+;(function()
+    eq("clean type", IPers.cleanType(mkItem({ clean = "Base.LeatherStrips" })), "Base.LeatherStrips")
+    eq("clean type gets module", IPers.cleanType(mkItem({ clean = "RippedSheets" })), "Base.RippedSheets")
+    eq("no clean type", IPers.cleanType(mkItem()), nil)
+    eq("replace type: drying", IPers.replaceType(mkItem({ dry = "Base.BathTowel" })), "Base.BathTowel")
+    eq("replace type: washing", IPers.replaceType(mkItem({ clean = "Base.DenimStrips" })), "Base.DenimStrips")
+    eq("replace type: none", IPers.replaceType(mkItem()), nil)
+
+    local function dirty(t, clean, container)
+        return mkItem({ fullType = "Base." .. t, clean = "Base." .. clean, container = container })
+    end
+    local src = dirty("LeatherStripsDirty", "LeatherStrips")
+    IPers.addScoring(src, "text", "Belt")
+    local out = mkItem({ fullType = "Base.LeatherStrips" })
+    eq("wash: wrong type no carry", IPers.carryWashMarks(src, mkItem({ fullType = "Base.DenimStrips" })), false)
+    eq("wash: unmarked source no carry",
+        IPers.carryWashMarks(dirty("LeatherStripsDirty", "LeatherStrips"), out), false)
+    eq("wash: carry", IPers.carryWashMarks(src, out), true)
+    eq("wash: marking copied", (IPers.getMarks(out)[1] or {}).text, "Belt")
+    eq("wash: method kept", (IPers.getMarks(out)[1] or {}).method, "score")
+    eq("wash: marked output untouched", IPers.carryWashMarks(src, out), false)
+    eq("wash: no nil", IPers.carryWashMarks(nil, out), false)
+
+    -- Machine washing: the carry scan treats a dirty strip like a wet towel.
+    local bin = {}
+    local rag = dirty("RippedSheetsDirty", "RippedSheets", bin)
+    IPers.addEmbroidery(rag, "text", "Ma")
+    local cs = IPers.newCarryState()
+    IPers.carryScan(cs, { rag })
+    rag.container = nil
+    local cleanRag = mkItem({ fullType = "Base.RippedSheets", container = bin })
+    local synced = IPers.carryScan(cs, { cleanRag })
+    eq("washed rag gets markings", (IPers.getMarks(cleanRag)[1] or {}).text, "Ma")
+    eq("washed rag synced", #synced == 1 and synced[1] == cleanRag, true)
+    local denim = dirty("DenimStripsDirty", "DenimStrips", bin)
+    IPers.addEmbroidery(denim, "text", "Jo")
+    IPers.carryScan(cs, { denim })
+    denim.container = {}
+    local _, left = IPers.carryScan(cs, {})
+    eq("dirty strips into a washer handed over with clean type",
+        #left == 1 and left[1].item == denim and left[1].dryType == "Base.DenimStrips", true)
+
+    -- Hand washing: Wash.lua wraps ISWashClothing:complete and sendAddItemToContainer.
+    local sent = {}
+    sendAddItemToContainer = function(container, item) sent[#sent + 1] = { container, item, #IPers.getMarks(item) } end
+    local throwNext = false
+    ISWashClothing = {}
+    function ISWashClothing:complete()
+        local inv = self.character:getInventory()
+        local new = mkItem({ fullType = IPers.cleanType(self.item), container = inv })
+        if throwNext then error("vanilla failed") end
+        self.item.container = nil -- inventory:Remove(item)
+        sendAddItemToContainer(inv, new)
+        return true
+    end
+    package.preload["TimedActions/ISWashClothing"] = function() end
+    require "ItemPersonalization/Wash"
+
+    local inv = mkInventory({})
+    local washer = mkChar(inv)
+    local function wash(item)
+        item.container = inv
+        return ISWashClothing.complete({ character = washer, item = item })
+    end
+    local marked = dirty("DenimStripsDirty", "DenimStrips")
+    IPers.addEmbroidery(marked, "image", "a star")
+    eq("hand wash: vanilla result returned", wash(marked), true)
+    eq("hand wash: sent with markings", sent[#sent][3], 1)
+    eq("hand wash: marking text", (IPers.getMarks(sent[#sent][2])[1] or {}).text, "a star")
+    wash(dirty("DenimStripsDirty", "DenimStrips"))
+    eq("hand wash: unmarked stays unmarked", sent[#sent][3], 0)
+    local other = mkItem({ fullType = "Base.DenimStrips" })
+    sendAddItemToContainer(inv, other)
+    eq("send outside washing untouched", sent[#sent][3], 0)
+    -- Vanilla throws before taking the item out: the note can't mark a later item.
+    local stuck = dirty("RippedSheetsDirty", "RippedSheets")
+    IPers.addEmbroidery(stuck, "text", "Stuck")
+    throwNext = true
+    eq("hand wash: vanilla error passes through", pcall(wash, stuck), false)
+    throwNext = false
+    sendAddItemToContainer(inv, mkItem({ fullType = "Base.RippedSheets" }))
+    eq("stale note: no markings", sent[#sent][3], 0)
+end)()
+
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

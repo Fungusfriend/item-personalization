@@ -25,6 +25,11 @@ and dry towels already there recorded, a container's new dry towel marked and th
 ID even next to another drying towel, waiting through an unloaded area and a reload, copies of saved markings,
 expiry, picked up again, destroyed, a marked or other-type towel never taken, two towels drying in one spot). Item
 types: costume ears and tails, plushes, bug items, dish cloths and sacks.
+Strips, rags and bundles: leather strips (clean and dirty) scored and embroidered, dirty and sterilized strips and rags
+embroidered and never etched, bundles and stacks never marked (not even when listed in `SCORING_TYPES`). Washing: the
+clean type, markings copied to the new clean item and synced, a dirty item put down handed over with its clean type,
+and the hand-washing hook (markings on the sent item, unmarked items and other sends untouched, a vanilla error
+leaving no note that marks a later item).
 Names: the write lock (own, someone else's, a written ID card, admins) and when an item has an original name to
 restore. All with the game API stubbed out. They don't prove the game calls behave as expected: that's what the
 in-game cases are for.
@@ -48,7 +53,11 @@ in-game cases are for.
   `Base.BreadDough`, `Base.Notebook`, `Base.Leather_Crude_Small_Tan`, `Base.Gloves_LeatherGloves`, and a small kiln
   with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`. For
   replaced items: `Base.Sandbag`, `Base.BathTowel`, `Base.DishCloth`. For item types: `Base.Hat_BunnyEarsBlack`,
-  `Base.BunnyTail`, `Base.Plushabug`, `Base.EyeOfCthulhu`, `Base.KeyRing_Bug`, `Base.Specimen_Beetles`.
+  `Base.BunnyTail`, `Base.Plushabug`, `Base.EyeOfCthulhu`, `Base.KeyRing_Bug`, `Base.Specimen_Beetles`. For strips and
+  bundles: `Base.LeatherStrips`, `Base.LeatherStripsDirty`, `Base.DenimStrips`, `Base.DenimStripsDirty`,
+  `Base.RippedSheetsDirty`, `Base.AlcoholRippedSheets`, `Base.LeatherStripsBundle`, `Base.RippedSheetsBundle`,
+  `Base.TwigsBundle`, `Base.RopeStack`, `Base.WireStack`, `Base.LogStacks2`, `Base.FirewoodBundle`,
+  `Base.MoneyBundle`, and a washing machine with water and power.
 - Debug logging: with `-debug`, `[ItemPersonalization] ...` lines appear in `console.txt` when a marking changes nothing
   or wear is rolled.
 
@@ -123,6 +132,11 @@ in-game cases are for.
 | 65 | SP | **Save, reload and unload.** Put a wet towel embroidered `Saved` in a crate. Save and quit before it dries, load, wait until it dries: it shows `Saved`. Again with a new towel, but walk or teleport far enough away for the area to unload (well over 100 squares), come back and wait: it shows the line. | |
 | 66 | SP | **Vehicle.** Put a wet towel embroidered `Trunk` in a car's trunk and stay nearby until it dries: it shows `Trunk`. Take a wet marked towel out of the trunk before it dries: it keeps the line in your inventory. | |
 | 67 | MP | **Drying away from players syncs.** A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate: B sees the line without a relog. A drops a wet towel embroidered `Floor` and it dries; B picks it up: B sees the line within a game minute. Restart the server while a marked wet towel is in a crate, then wait until it dries: it shows the line. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. | |
+| 68 | SP | **Strips and rags.** Leather strips and dirty leather strips: Score, Embroider and Paint options, no Etch; with only a clay tool, Score greyed out (`Needs a knife, awl, screwdriver or chisel.`). Score one: Tailoring XP. Denim strips, dirty denim strips, rags, dirty rags and sterilized rags: Embroider and Paint options, no Etch or Score. | |
+| 69 | SP | **Bundles.** Leather strip bundle, rag bundle, twigs bundle, rope stack, wire stack, two-log stack, firewood bundle and money bundle: Personalize has Rename... and nothing else. | |
+| 70 | SP | **Hand washing.** Score `Belt` on dirty leather strips, embroider `Ma` on dirty rags and `Jo` on dirty denim strips. Wash each at a sink (right-click the sink → Wash): the clean strips and rags show their lines straight away. Wash an unmarked dirty rag next to a clean marked rag: only the marked one's lines exist afterwards. | |
+| 71 | SP | **Washing machine.** Powered washing machine with water. Put dirty rags embroidered `Machine` and an unmarked dirty rag in it and turn it on. After the cycle (and up to a game minute more), one clean rag shows `Machine`, the other none. Save and reload during the cycle: same result. | |
+| 72 | MP | **Washing syncs.** A washes dirty rags embroidered `Sink` by hand: A sees the line on the clean rag without a relog; A drops it and B sees it. A puts dirty strips embroidered `Washer` in a washing machine; after the cycle B opens it: B sees the line on the clean strips without a relog. | |
 
 ## Results
 

@@ -379,12 +379,29 @@ IPers.SOFT_TYPES = {
     ["Base.EyeOfCthulhu"] = true,
     -- Costume ears: clothing without a FabricType in the hat location, but all soft.
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
+    -- Dirty and sterilized strips and rags have no FabricType, unlike the clean ones they turn into or
+    -- come from (ReplaceOnUse, ItemAfterCleaning), so they're listed to take what those take.
+    ["Base.RippedSheetsDirty"] = true, ["Base.AlcoholRippedSheets"] = true, ["Base.DenimStripsDirty"] = true,
+    ["Base.LeatherStripsDirty"] = true,
 }
 -- Lua patterns on the full type, for families of items: sleeping bags (packed and unpacked) and curtains.
 IPers.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }
 
 local function isClothing(item)
     return instanceof(item, "Clothing")
+end
+
+-- Bundles: a clump of separate items tied or stacked together (strip and rag bundles, twigs, rope and
+-- wire stacks, log stacks, firewood, money). Never markable: unbundling makes new items anyway. Lua
+-- patterns on the full type.
+IPers.BUNDLE_PATTERNS = { "Bundle$", "Stacks?%d*$" }
+
+function IPers.isBundle(item)
+    local fullType = item:getFullType()
+    for _, pattern in ipairs(IPers.BUNDLE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
 end
 
 local function isPseudoClothing(item)
@@ -405,7 +422,7 @@ local function isSoftGood(item)
 end
 
 function IPers.isEmbroiderable(item)
-    if not item then return false end
+    if not item or IPers.isBundle(item) then return false end
     if isClothing(item) then
         if isPseudoClothing(item) then return false end
         return hasFabric(item) or not IPers.HARD_ONLY_LOCATIONS[bodyLocation(item)]
@@ -420,12 +437,15 @@ end
 --   paper              literature (books, notebooks, cards, papers, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
 --   dough              food whose type ends in "Dough" (bread, pie and cookie dough; not doughnuts)
---   leather            hides and leather (the LEATHER_* tags)
--- Items that can be scored are never etched. Wood stays with etching.
+--   leather            other items with FabricType Leather (leather strips, which keep embroidery
+--                      too), LEATHER_TYPES (leather without a FabricType), and hides and leather (the
+--                      LEATHER_* tags)
+-- Bundles are never scored. Items that can be scored are never etched. Wood stays with etching.
 IPers.SCORING_TYPES = {}
 IPers.CLAY_TYPES = { ["Base.Clay"] = true }
 IPers.UNFIRED_PATTERN = "Unfired$"
 IPers.DOUGH_PATTERN = "Dough$"
+IPers.LEATHER_TYPES = { ["Base.LeatherStripsDirty"] = true }
 IPers.LEATHER_TAGS = {
     "LEATHER_CRUDE_LARGE", "LEATHER_CRUDE_MEDIUM", "LEATHER_CRUDE_SMALL",
     "LEATHER_CRUDE_TANNED_LARGE", "LEATHER_CRUDE_TANNED_MEDIUM", "LEATHER_CRUDE_TANNED_SMALL",
@@ -445,7 +465,7 @@ function IPers.isUnfired(item)
 end
 
 function IPers.scoringMaterial(item)
-    if not item then return nil end
+    if not item or IPers.isBundle(item) then return nil end
     local fullType = item:getFullType()
     if IPers.SCORING_TYPES[fullType] then return IPers.SCORING_TYPES[fullType] end
     if isClothing(item) then
@@ -457,6 +477,7 @@ function IPers.scoringMaterial(item)
     if (instanceof(item, "Food") or item:getDisplayCategory() == "Food") and fullType:match(IPers.DOUGH_PATTERN) then
         return "dough"
     end
+    if item:getFabricType() == "Leather" or IPers.LEATHER_TYPES[fullType] then return "leather" end
     if hasAnyTag(item, IPers.LEATHER_TAGS) then return "leather" end
     return nil
 end
@@ -481,7 +502,7 @@ IPers.EXCLUDED_CATEGORIES = {
 }
 
 function IPers.isEtchable(item)
-    if not item then return false end
+    if not item or IPers.isBundle(item) then return false end
     if isClothing(item) then
         if isPseudoClothing(item) or hasFabric(item) or IPers.SOFT_TYPES[item:getFullType()] then
             return false
@@ -899,22 +920,50 @@ end
 -- DATA_KEY starts with "condition:" so markings ride along; nothing here is needed for that.
 -- Vanilla only reads its own "condition:<item type>" keys, which hold numbers.
 --
--- Two gaps are left, and Carry.lua fills them with a scan every game minute (single player and
--- server):
--- * Drying: a wet towel or dish cloth turns back into a dry one in Java (InventoryItem.update,
---   ClothingDryerLogic.update) as a fresh item with no mod data, and no Lua hook names it. The scan
---   remembers marked wet items and, when one is gone, copies its markings onto the new dry item of
---   its ItemWhenDry type in the same place. Carried items: carryScan. Items put down, in a container,
---   a dryer or a vehicle: awayUpdate, with a list kept in global mod data.
+-- Three gaps are left:
+-- * Drying and machine washing: a wet towel or dish cloth turns back into a dry one in Java
+--   (InventoryItem.update, ClothingDryerLogic.update), and a washing machine turns a dirty strip or
+--   rag into a clean one (ClothingWasherLogic.update), as a fresh item with no mod data, and no Lua
+--   hook names it. Carry.lua's scan (every game minute, single player and server) remembers marked
+--   items that will turn into another (replaceType) and, when one is gone, copies its markings onto
+--   the new item of that type in the same place. Carried items: carryScan. Items put down, in a
+--   container, a dryer, a washer or a vehicle: awayUpdate, with a list kept in global mod data.
+-- * Hand washing: ISWashClothing:complete() swaps a dirty strip or rag for a new clean one. Wash.lua
+--   copies the markings there (carryWashMarks) before vanilla sends the new item.
 -- * Multiplayer: the server sends the new item to the client before copying the "condition:" keys,
 --   so the owner wouldn't see the markings. The scan syncs each marked item once.
 
+local function qualifiedType(item, t)
+    if t == nil or t == "" then return nil end
+    if not t:find(".", 1, true) then t = item:getModule() .. "." .. t end
+    return t
+end
+
 -- The full type a wet item turns into when it dries, or nil.
 function IPers.dryType(item)
-    local dry = item.getItemWhenDry and item:getItemWhenDry()
-    if dry == nil or dry == "" then return nil end
-    if not dry:find(".", 1, true) then dry = item:getModule() .. "." .. dry end
-    return dry
+    return qualifiedType(item, item.getItemWhenDry and item:getItemWhenDry())
+end
+
+-- The full type a dirty item turns into when it's washed (dirty strips, rags, bandages), or nil.
+function IPers.cleanType(item)
+    return qualifiedType(item, item.getItemAfterCleaning and item:getItemAfterCleaning())
+end
+
+-- The full type the game swaps an item for by itself, drying or in a washer, or nil.
+function IPers.replaceType(item)
+    return IPers.dryType(item) or IPers.cleanType(item)
+end
+
+-- Hand washing: copies source's markings onto output, the new item washing source made. Only when
+-- output is of source's clean type and has no markings yet. Returns true if markings were copied.
+function IPers.carryWashMarks(source, output)
+    if not source or not output then return false end
+    local clean = IPers.cleanType(source)
+    if not clean or output:getFullType() ~= clean then return false end
+    local marks = IPers.getMarks(source)
+    if #marks == 0 or #IPers.getMarks(output) > 0 then return false end
+    storeMarks(output, copyMarkList(marks))
+    return true
 end
 
 function IPers.newCarryState()
@@ -925,6 +974,8 @@ end
 -- items to send with syncItemFields (in multiplayer): marked items not seen before, and dry items
 -- that just got their markings back; and the marked wet items that left the scanned inventories but
 -- still exist (put down, put in a container), as { item, dryType, marks }, for awayUpdate.
+-- "Wet" and "dry" here and in awayUpdate stand for any item with a replaceType and the item it turns
+-- into: dirty strips and rags count as wet, their clean versions as dry.
 function IPers.carryScan(state, items)
     local present, toSync, left = {}, {}, {}
     for _, it in ipairs(items) do present[it] = true end
@@ -955,7 +1006,7 @@ function IPers.carryScan(state, items)
         local marks = IPers.getMarks(it)
         if #marks > 0 then
             if not state.seen[it] and not claimed[it] then toSync[#toSync + 1] = it end
-            local dry = IPers.dryType(it)
+            local dry = IPers.replaceType(it)
             if dry then wet[it] = { container = it:getContainer(), dryType = dry, marks = marks } end
         end
         seen[it] = true
@@ -972,8 +1023,9 @@ end
 -- * on the floor, IsoWorldInventoryObject.swapItem puts it in the same world object and gives it
 --   the wet item's ID;
 -- * in a container (crate, bag, vehicle, dryer), it's a new item with a new ID in the same container.
--- Drying runs only while the area is loaded and doesn't catch up on load, so the wet item is always
--- seen on its square first. Each scan records which dry-type items are at its spot ("known"), so
+--   A washer does the same with a dirty item (ClothingWasherLogic.update, build 27379912).
+-- Drying and washing run only while the area is loaded and don't catch up on load, so the wet item
+-- is always seen on its square first. Each scan records which dry-type items are at its spot ("known"), so
 -- the dry item it becomes is the one that wasn't there a minute ago.
 --
 -- An entry: { id, dryType, marks, seen (world age in hours), known = { [awayKey(id)] = true },

@@ -424,3 +424,45 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Screwdrivers are dull by design.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
+
+### Leather strips are scored
+
+- **Date:** 2026-12-15
+- **Decision:** Any item that isn't clothing and has `FabricType` Leather is leather, like leather clothing: it's
+  scored and keeps embroidery (in vanilla, leather strips). `LEATHER_TYPES` lists leather without a `FabricType`,
+  starting with `Base.LeatherStripsDirty`.
+- **Reason:** The fabric check covers other mods' leather items that have a fabric type without naming them, and
+  `LEATHER_TYPES` keeps vanilla types out of `SCORING_TYPES`, the table for other mods.
+- **Rejected:** A `^Base%.LeatherStrips` pattern (it also catches the bundles); adding the types to `SCORING_TYPES`.
+- **By:** Fungusfriend, accepting Claude's recommendation
+
+### Dirty and sterilized strips and rags take what clean ones take
+
+- **Date:** 2026-12-15
+- **Decision:** Dirty leather and denim strips, dirty rags and sterilized rags have no `FabricType`, so they were
+  etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery like the clean ones; dirty leather strips
+  are scored too (`LEATHER_TYPES`).
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend; listing dirty leather strips in `SOFT_TYPES` too, so they keep embroidery like clean ones, by
+  Claude
+
+### Bundles are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Bundles of items can't be etched, scored, embroidered or painted, whatever other rule matches, even
+  `SCORING_TYPES`. A bundle is a type ending in `Bundle`, `Stack` or `Stacks` and a number (`BUNDLE_PATTERNS`): strip,
+  rag, twig and sheet rope bundles, rope and wire stacks, log stacks, firewood and money.
+- **Reason:** Marking a whole clump of items at a time doesn't make sense.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend; the type patterns by Claude
+
+### Markings survive washing
+
+- **Date:** 2026-12-15
+- **Decision:** Markings on a dirty strip or rag move to the clean one it turns into when it's washed, by hand
+  (`Wash.lua` wraps `ISWashClothing:complete` and `sendAddItemToContainer`) or in a washing machine (the drying scan,
+  which now follows `ItemAfterCleaning` as well as `ItemWhenDry`).
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
