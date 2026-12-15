@@ -472,7 +472,18 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-15
 - **Decision:** Gauze bandages (`Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`) have no `FabricType`, so
   they were etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery, like rags, and their markings
-  survive washing. Adhesive bandages (`Base.Bandaid`) stay hard goods.
+  survive washing.
 - **Reason:** Not recorded.
 - **Rejected:** None recorded.
-- **By:** Fungusfriend, answering Claude's question; leaving out adhesive bandages by Claude
+- **By:** Fungusfriend, answering Claude's question
+
+### Adhesive bandages are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Adhesive bandages (`Base.Bandaid`) can't be etched, scored, embroidered or painted, whatever other rule
+  matches (`UNMARKABLE_TYPES`, checked with bundles by `isUnmarkable`).
+- **Reason:** They aren't hard, so etching doesn't make sense. Embroidery could technically work, since the material
+  is thin enough to poke a needle through, but it might compromise the bandage's effectiveness, which is already low.
+  And they're a temporary item.
+- **Rejected:** Etching (they were hard goods before); embroidery.
+- **By:** Fungusfriend

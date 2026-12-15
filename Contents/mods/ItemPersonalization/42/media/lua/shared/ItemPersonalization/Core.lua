@@ -381,7 +381,8 @@ IPers.SOFT_TYPES = {
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
     -- Dirty and sterilized strips and rags have no FabricType, unlike the clean ones they turn into or
     -- come from (ReplaceOnUse, ItemAfterCleaning), so they're listed to take what those take. Gauze
-    -- bandages (clean, dirty, sterilized) have none either and are cloth like rags. Not adhesive bandages.
+    -- bandages (clean, dirty, sterilized) have none either and are cloth like rags. Adhesive bandages
+    -- are never marked (UNMARKABLE_TYPES).
     ["Base.RippedSheetsDirty"] = true, ["Base.AlcoholRippedSheets"] = true, ["Base.DenimStripsDirty"] = true,
     ["Base.LeatherStripsDirty"] = true,
     ["Base.Bandage"] = true, ["Base.BandageDirty"] = true, ["Base.AlcoholBandage"] = true,
@@ -406,6 +407,15 @@ function IPers.isBundle(item)
     return false
 end
 
+-- Other items that are never markable: adhesive bandages (thin, temporary, and a marking would make a
+-- weak bandage weaker).
+IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
+
+-- Bundles and UNMARKABLE_TYPES: no etching, scoring, embroidery or painting, whatever else matches.
+function IPers.isUnmarkable(item)
+    return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item)
+end
+
 local function isPseudoClothing(item)
     return IPers.PSEUDO_CLOTHING_CATEGORIES[item:getDisplayCategory() or ""] == true
 end
@@ -424,7 +434,7 @@ local function isSoftGood(item)
 end
 
 function IPers.isEmbroiderable(item)
-    if not item or IPers.isBundle(item) then return false end
+    if not item or IPers.isUnmarkable(item) then return false end
     if isClothing(item) then
         if isPseudoClothing(item) then return false end
         return hasFabric(item) or not IPers.HARD_ONLY_LOCATIONS[bodyLocation(item)]
@@ -467,7 +477,7 @@ function IPers.isUnfired(item)
 end
 
 function IPers.scoringMaterial(item)
-    if not item or IPers.isBundle(item) then return nil end
+    if not item or IPers.isUnmarkable(item) then return nil end
     local fullType = item:getFullType()
     if IPers.SCORING_TYPES[fullType] then return IPers.SCORING_TYPES[fullType] end
     if isClothing(item) then
@@ -504,7 +514,7 @@ IPers.EXCLUDED_CATEGORIES = {
 }
 
 function IPers.isEtchable(item)
-    if not item or IPers.isBundle(item) then return false end
+    if not item or IPers.isUnmarkable(item) then return false end
     if isClothing(item) then
         if isPseudoClothing(item) or hasFabric(item) or IPers.SOFT_TYPES[item:getFullType()] then
             return false

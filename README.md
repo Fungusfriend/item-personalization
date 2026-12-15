@@ -54,14 +54,14 @@ Which items take what (`Core.lua`):
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
   soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
   no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty and sterilized), so `SOFT_TYPES`
-  lists them. Adhesive bandages stay hard goods.
+  lists them.
 - **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, belts, armor. Etchings and embroidery
   then share the item's slots.
 - **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
-- **Nothing:** bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack` or `Stacks`
-  and a number, such as strip, rag and twig bundles, rope and wire stacks, log stacks, firewood and money). This beats
-  every other rule, `SCORING_TYPES` included.
+- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`), and bundles, a clump of separate items
+  (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack` or `Stacks` and a number, such as strip, rag and twig bundles,
+  rope and wire stacks, log stacks, firewood and money). This beats every other rule, `SCORING_TYPES` included.
 - Worn clothing must be taken off first, for every marking.
 
 Not paintable, then: food (dough included), ammo, animals, animal parts and corpses. (Wounds, zombie damage, worn
@@ -216,6 +216,7 @@ ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another i
 table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another ItemTag constant name as a scoring-only tool for one material
 ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leather type that has no FabricType
 table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$") -- a Lua pattern on the full type: never markable
+ItemPersonalization.UNMARKABLE_TYPES["MyMod.Sticker"] = true -- never mark another item type
 ```
 
 ## Versions

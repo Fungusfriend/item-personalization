@@ -1107,7 +1107,7 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         { "bandage", strip("Bandage", { category = "FirstAid" }), nil, false, true, true },
         { "dirty bandage", strip("BandageDirty", { category = "FirstAid" }), nil, false, true, true },
         { "sterilized bandage", strip("AlcoholBandage", { category = "FirstAid" }), nil, false, true, true },
-        { "adhesive bandage stays hard", strip("Bandaid", { category = "FirstAid" }), nil, true, false, true },
+        { "adhesive bandage: nothing", strip("Bandaid", { category = "FirstAid" }), nil, false, false, false },
     }
     for _, b in ipairs({ "LeatherStripsBundle", "LeatherStripsDirtyBundle", "DenimStripsBundle",
                          "DenimStripsDirtyBundle", "RippedSheetsBundle", "RippedSheetsDirtyBundle",
@@ -1129,6 +1129,15 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     end
     local bundle = strip("LeatherStripsBundle")
     eq("bundle: no cut method", IPers.cutMethod(bundle), nil)
+    eq("bundle is unmarkable", IPers.isUnmarkable(bundle), true)
+    eq("adhesive bandage is unmarkable", IPers.isUnmarkable(strip("Bandaid")), true)
+    eq("rag isn't unmarkable", IPers.isUnmarkable(strip("RippedSheets")), false)
+    IPers.SCORING_TYPES["Base.Bandaid"] = "paper"
+    eq("adhesive bandage never scored, even listed", IPers.scoringMaterial(strip("Bandaid")), nil)
+    IPers.SCORING_TYPES["Base.Bandaid"] = nil
+    IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = true
+    eq("other mod's unmarkable type", IPers.isEtchable(mkItem({ fullType = "MyMod.Sticker" })), false)
+    IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = nil
     IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = "leather"
     eq("bundle never scored, even listed", IPers.scoringMaterial(bundle), nil)
     IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = nil
