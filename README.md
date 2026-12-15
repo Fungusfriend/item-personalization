@@ -62,16 +62,17 @@ bandages, stubble and makeup are excluded too, but they are character visuals th
 
 Etching rules:
 
-- **Tools:** tags `SharpKnife`, `Awl`, `Screwdriver`, and the four chisels count as sharp; `DullKnife` as dull. The best
+- **Tools:** tags `SharpKnife`, `Awl`, and the four chisels count as sharp; `DullKnife` and `Screwdriver` as dull. The best
   tool in the inventory is picked (sharp first, then condition), never the item being etched. Broken tools don't count.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 5% per
-  Carving + Maintenance level), ×2 with a dull knife. Carving 10 + Maintenance 10 = no loss.
+  Carving + Maintenance level), ×2 with a dull tool. Carving 10 + Maintenance 10 = no loss.
 
 Scoring rules (same action as etching, `method = "score"`):
 
-- **Tools:** the etching tools, plus the clay tool (tag `ClayTool`, `SCORING_TOOL_TAGS`) as sharp.
+- **Tools:** the etching tools, plus per material the tools in `SCORING_TOOL_TAGS` as sharp: the clay tool (tag
+  `ClayTool`) for clay and dough, nothing extra for paper or leather.
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for paper, Tailoring for leather. It takes
   Carving's place in the etching time and wear formulas.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
@@ -198,7 +199,7 @@ ItemPersonalization.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another i
 table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
 ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
-table.insert(ItemPersonalization.SCORING_TOOL_TAGS, "SAW")   -- another ItemTag constant name as a scoring-only tool
+table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another ItemTag constant name as a scoring-only tool for one material
 ```
 
 ## Versions

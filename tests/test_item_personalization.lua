@@ -196,6 +196,12 @@ local brokenAwl = mkItem({ tags = { Awl = true }, cond = 0 })
 local masons = mkItem({ tags = { MasonsChisel = true } })
 eq("sharp grade", IPers.toolGrade(knife), "sharp")
 eq("dull grade", IPers.toolGrade(butter), "dull")
+do
+    local screwdriver = mkItem({ tags = { Screwdriver = true }, cond = 10 })
+    eq("screwdriver is dull", IPers.toolGrade(screwdriver), "dull")
+    eq("screwdriver scores dull", IPers.toolGrade(screwdriver, "score", mkItem({ fullType = "Base.Clay" })), "dull")
+    eq("findTool prefers a worn knife over a screwdriver", IPers.findTool(mkInventory({ screwdriver, knife })), knife)
+end
 eq("broken -> nil", IPers.toolGrade(brokenAwl), nil)
 eq("missing ItemTag constant skipped", IPers.toolGrade(masons), nil)
 eq("findTool prefers sharp, then condition",
@@ -744,10 +750,37 @@ IPers.SCORING_TYPES["MyMod.WaxTablet"] = nil
 -- Scoring: tools, data, action ------------------------------------------------------------------------
 local clayTool = mkItem({ tags = { ClayTool = true }, name = "Clay Tool" })
 eq("clay tool can't etch", IPers.toolGrade(clayTool), nil)
-eq("clay tool scores", IPers.toolGrade(clayTool, "score"), "sharp")
+eq("clay tool scores unfired clay", IPers.toolGrade(clayTool, "score", unfiredPot), "sharp")
+eq("clay tool scores raw clay", IPers.toolGrade(clayTool, "score", rawClay), "sharp")
+eq("clay tool scores dough", IPers.toolGrade(clayTool, "score", bread), "sharp")
+eq("clay tool scores pie dough", IPers.toolGrade(clayTool, "score", pieDough), "sharp")
+eq("clay tool: no target, no scoring", IPers.toolGrade(clayTool, "score"), nil)
+for _, c in ipairs({ { "paper", notebook }, { "map", map }, { "leather clothing", jacket },
+                     { "hide", hide }, { "fired pot", firedPot } }) do
+    eq("clay tool doesn't score " .. c[1], IPers.toolGrade(clayTool, "score", c[2]), nil)
+end
+IPers.SCORING_TYPES["MyMod.WaxTablet"] = "clay"
+eq("clay tool scores other mod's clay type",
+    IPers.toolGrade(clayTool, "score", mkItem({ fullType = "MyMod.WaxTablet" })), "sharp")
+IPers.SCORING_TYPES["MyMod.WaxTablet"] = nil
+table.insert(IPers.SCORING_TOOL_TAGS.leather, "CLAY_TOOL")
+eq("other mod's leather scoring tool", IPers.toolGrade(clayTool, "score", hide), "sharp")
+table.remove(IPers.SCORING_TOOL_TAGS.leather)
 eq("knife scores", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score"), "sharp")
+eq("knife scores dough", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score", bread), "sharp")
+eq("butter knife scores dull", IPers.toolGrade(mkItem({ tags = { DullKnife = true } }), "score", bread), "dull")
 eq("find scoring tool", IPers.findTool(mkInventory({ clayTool }), unfiredPot, "score"), clayTool)
 eq("no etching tool", IPers.findTool(mkInventory({ clayTool }), firedPot), nil)
+eq("find scoring tool for dough", IPers.findTool(mkInventory({ clayTool }), bread, "score"), clayTool)
+eq("no scoring tool for paper", IPers.findTool(mkInventory({ clayTool }), notebook, "score"), nil)
+eq("no scoring tool for leather", IPers.findTool(mkInventory({ clayTool }), hide, "score"), nil)
+do
+    local hideKnife = mkItem({ tags = { DullKnife = true } })
+    eq("dull knife over clay tool for leather",
+        IPers.findTool(mkInventory({ clayTool, hideKnife }), hide, "score"), hideKnife)
+    eq("clay tool (sharp) over dull knife for dough",
+        IPers.findTool(mkInventory({ hideKnife, clayTool }), bread, "score"), clayTool)
+end
 
 eq("score image", IPers.addScoring(notebook, "image", "a spiral"), true)
 eq("score stored with method", IPers.getMarks(notebook)[1].method, "score")
@@ -791,6 +824,23 @@ eq("scratch scoring complete", sx:complete(), true)
 eq("scratched scoring", IPers.getMarks(unfiredPot)[1].kind, "scratched")
 eq("scratched keeps score method", IPers.getMarks(unfiredPot)[1].method, "score")
 eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "text", "x", 0).method, "etch")
+
+do -- the clay tool scores clay and dough only
+    local baker = mkChar(mkInventory({ bread, clayTool }), 0, 0, 0)
+    eq("score dough with clay tool valid", A:new(baker, bread, clayTool, "text", "x", 0, "score"):isValid(), true)
+    local tanner = mkChar(mkInventory({ hide, clayTool }), 0, 0, 0)
+    local hideMarks = #IPers.getMarks(hide)
+    local ta = A:new(tanner, hide, clayTool, "text", "x", 0, "score")
+    eq("score leather with clay tool invalid", ta:isValid(), false)
+    eq("score leather with clay tool: complete refuses", ta:complete(), false)
+    eq("leather not scored by clay tool", #IPers.getMarks(hide), hideMarks)
+    local clerkKnife = mkItem({ tags = { SharpKnife = true } })
+    local clerk = mkChar(mkInventory({ notebook, clayTool, clerkKnife }), 0, 0, 0)
+    eq("scratch paper scoring with clay tool invalid",
+        A:new(clerk, notebook, clayTool, "scratch", key(notebook, 1), 1, "score"):isValid(), false)
+    eq("scratch paper scoring with knife valid",
+        A:new(clerk, notebook, clerkKnife, "scratch", key(notebook, 1), 1, "score"):isValid(), true)
+end
 
 -- Firing carries markings --------------------------------------------------------------------------
 local function list(...)

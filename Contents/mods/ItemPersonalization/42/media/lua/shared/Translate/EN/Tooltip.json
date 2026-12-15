@@ -4,7 +4,7 @@
     "Tooltip_IPers_ScratchedOut": "A scratched-out etching.",
     "Tooltip_IPers_NeedTool": "Needs a knife, awl, screwdriver or chisel.",
     "Tooltip_IPers_UsingTool": "Using: %1",
-    "Tooltip_IPers_DullTool": "A dull blade is slower and wears things down faster.",
+    "Tooltip_IPers_DullTool": "A dull tool is slower and wears things down faster when etching.",
     "Tooltip_IPers_NoRoom": "No room for more (%1 at most).",
     "Tooltip_IPers_EmbroideredWith": "Embroidered with %1",
     "Tooltip_IPers_Embroidery": "Embroidery: %1",
@@ -27,5 +27,5 @@
     "Tooltip_IPers_ScoredWith": "Scored with %1",
     "Tooltip_IPers_Scoring": "Scoring: %1",
     "Tooltip_IPers_ScratchedOutScoring": "A scratched-out scoring.",
-    "Tooltip_IPers_NeedScoringTool": "Needs a knife, awl, screwdriver, chisel or clay tool."
+    "Tooltip_IPers_NeedClayTool": "Needs a knife, awl, screwdriver, chisel or clay tool."
 }

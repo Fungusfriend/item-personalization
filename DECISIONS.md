@@ -405,3 +405,22 @@ text, so an emoji or added word would break links to the entry.
   each other aside from their markings. If another mod makes towels distinguishable, this won't be true.
 - **Rejected:** Skipping the restore when the match is ambiguous.
 - **By:** Fungusfriend, answering Claude's question
+
+### Clay tool scores clay and dough only
+
+- **Date:** 2026-12-15
+- **Decision:** The clay tool scores, and scratches out scorings on, clay (`Base.Clay`, unfired pottery and other mods'
+  types scored as clay) and dough, not paper or leather. Those take only the etching tools. Scoring tools beyond the
+  etching tools are listed per material (`SCORING_TOOL_TAGS`).
+- **Reason:** Clay tools are dull and wouldn't work well on paper or leather.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Screwdrivers are dull tools
+
+- **Date:** 2026-12-15
+- **Decision:** Screwdrivers still etch and score, but count as dull (like a dull knife) instead of sharp: half again
+  as long, double the etching wear chance, and a sharp tool is picked over one.
+- **Reason:** Screwdrivers are dull by design.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend

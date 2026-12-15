@@ -107,19 +107,22 @@ local function notBroken(i) return not i:isBroken() end
 
 -- Etching tools ---------------------------------------------------------------------------------------
 IPers.SHARP_TOOL_TAGS = {
-    "SHARP_KNIFE", "AWL", "SCREWDRIVER",
+    "SHARP_KNIFE", "AWL",
     "CARPENTRY_CHISEL", "CRUDE_CHISEL", "MASONS_CHISEL", "METALWORKING_CHISEL",
 }
-IPers.DULL_TOOL_TAGS = { "DULL_KNIFE" }
--- Scoring takes the etching tools and these too.
-IPers.SCORING_TOOL_TAGS = { "CLAY_TOOL" }
+IPers.DULL_TOOL_TAGS = { "DULL_KNIFE", "SCREWDRIVER" }
+-- Scoring takes the etching tools, and for each material (see scoringMaterial) these too, as sharp.
+IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, paper = {}, leather = {} }
 
--- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score (not a tool, or
--- broken).
-function IPers.toolGrade(item, method)
+-- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score target (not a
+-- tool, a scoring tool for another material, or broken). Without a target only the etching tools count.
+function IPers.toolGrade(item, method, target)
     if not item or item:isBroken() then return nil end
     if hasAnyTag(item, IPers.SHARP_TOOL_TAGS) then return "sharp" end
-    if method == IPers.METHOD_SCORE and hasAnyTag(item, IPers.SCORING_TOOL_TAGS) then return "sharp" end
+    if method == IPers.METHOD_SCORE and target then
+        local tags = IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(target) or ""]
+        if tags and hasAnyTag(item, tags) then return "sharp" end
+    end
     if hasAnyTag(item, IPers.DULL_TOOL_TAGS) then return "dull" end
     return nil
 end
@@ -135,12 +138,12 @@ end
 function IPers.findTool(inventory, etchedItem, method)
     local skipId = etchedItem and etchedItem:getID()
     local found = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.toolGrade(i, method) ~= nil
+        return i:getID() ~= skipId and IPers.toolGrade(i, method, etchedItem) ~= nil
     end, ArrayList.new())
     local best, bestScore
     for i = 0, found:size() - 1 do
         local t = found:get(i)
-        local score = (IPers.toolGrade(t, method) == "sharp" and 10 or 0) + conditionRatio(t)
+        local score = (IPers.toolGrade(t, method, etchedItem) == "sharp" and 10 or 0) + conditionRatio(t)
         if not best or score > bestScore then best, bestScore = t, score end
     end
     return best
