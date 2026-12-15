@@ -1104,6 +1104,10 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         { "rags", strip("RippedSheets", { fabric = "Cotton", category = "Household" }), nil, false, true, true },
         { "dirty rags", strip("RippedSheetsDirty", { category = "Household" }), nil, false, true, true },
         { "sterilized rags", strip("AlcoholRippedSheets", { category = "FirstAid" }), nil, false, true, true },
+        { "bandage", strip("Bandage", { category = "FirstAid" }), nil, false, true, true },
+        { "dirty bandage", strip("BandageDirty", { category = "FirstAid" }), nil, false, true, true },
+        { "sterilized bandage", strip("AlcoholBandage", { category = "FirstAid" }), nil, false, true, true },
+        { "adhesive bandage stays hard", strip("Bandaid", { category = "FirstAid" }), nil, true, false, true },
     }
     for _, b in ipairs({ "LeatherStripsBundle", "LeatherStripsDirtyBundle", "DenimStripsBundle",
                          "DenimStripsDirtyBundle", "RippedSheetsBundle", "RippedSheetsDirtyBundle",

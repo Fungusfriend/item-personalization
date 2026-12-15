@@ -380,9 +380,11 @@ IPers.SOFT_TYPES = {
     -- Costume ears: clothing without a FabricType in the hat location, but all soft.
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
     -- Dirty and sterilized strips and rags have no FabricType, unlike the clean ones they turn into or
-    -- come from (ReplaceOnUse, ItemAfterCleaning), so they're listed to take what those take.
+    -- come from (ReplaceOnUse, ItemAfterCleaning), so they're listed to take what those take. Gauze
+    -- bandages (clean, dirty, sterilized) have none either and are cloth like rags. Not adhesive bandages.
     ["Base.RippedSheetsDirty"] = true, ["Base.AlcoholRippedSheets"] = true, ["Base.DenimStripsDirty"] = true,
     ["Base.LeatherStripsDirty"] = true,
+    ["Base.Bandage"] = true, ["Base.BandageDirty"] = true, ["Base.AlcoholBandage"] = true,
 }
 -- Lua patterns on the full type, for families of items: sleeping bags (packed and unpacked) and curtains.
 IPers.SOFT_TYPE_PATTERNS = { "^Base%.SleepingBag_", "^Base%.Mov_.*Curtain$" }

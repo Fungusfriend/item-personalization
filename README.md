@@ -40,8 +40,8 @@ Right-click an item → **Personalize**:
 
 Which items take what (`Core.lua`):
 
-- **Etching only:** hard goods. Not food, books/paper/maps, bandages, ammo, animals or body parts (`EXCLUDED_CLASSES`,
-  `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches and glasses (`HARD_ONLY_LOCATIONS`) are
+- **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, ammo, animals or body parts
+  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches and glasses (`HARD_ONLY_LOCATIONS`) are
   clothing with no soft part. Wood stays here: B42 has no material field to tell wooden items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
@@ -52,7 +52,8 @@ Which items take what (`Core.lua`):
   patching), bags, sacks, sleeping bags, curtains, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
   soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
-  no `FabricType`, unlike the clean ones, so `SOFT_TYPES` lists them.
+  no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty and sterilized), so `SOFT_TYPES`
+  lists them. Adhesive bandages stay hard goods.
 - **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, belts, armor. Etchings and embroidery
   then share the item's slots.
 - **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not

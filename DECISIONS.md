@@ -466,3 +466,13 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Not recorded.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
+
+### Bandages are treated like rags
+
+- **Date:** 2026-12-15
+- **Decision:** Gauze bandages (`Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`) have no `FabricType`, so
+  they were etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery, like rags, and their markings
+  survive washing. Adhesive bandages (`Base.Bandaid`) stay hard goods.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend, answering Claude's question; leaving out adhesive bandages by Claude
