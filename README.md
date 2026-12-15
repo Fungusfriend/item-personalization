@@ -193,8 +193,8 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     item of the clean type, and only after vanilla took the dirty one out.
   - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
     same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
-  - **Crafting** loses markings, except kiln firing (`Firing.lua`). Clothing variants (`ISClothingExtraAction`: hood
-    up/down) and `InventoryItemFactory.CreateItem(item, type)` copy all mod data themselves.
+  - **Crafting** loses custom names, and markings except in kiln firing (`Firing.lua`). Clothing variants
+    (`ISClothingExtraAction`: hood up/down) and `InventoryItemFactory.CreateItem(item, type)` copy all mod data themselves.
 
 ## Layout
 

@@ -522,3 +522,14 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Placing one and picking it up gives a fresh item with its default name, so the name would be lost.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend
+
+### Craft-used items can still be renamed
+
+- **Date:** 2026-12-15
+- **Decision:** Items that have to go through crafting to be used or moved (`isCraftUsed`) still offer Rename, though
+  lighting, opening, packing or unpacking them makes a new item with its default name.
+- **Reason:** Renaming is free, so the loss is small, and excluding craft-used items would exclude a lot of common
+  items.
+- **Rejected:** Hiding Rename on craft-used items; vanilla's `InheritName` recipe flag (it copies the input's name even
+  when it isn't custom, so outputs would lose their own default names, and Lua can't add it to recipes).
+- **By:** Fungusfriend, answering Claude's question

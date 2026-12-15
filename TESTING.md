@@ -155,7 +155,7 @@ in-game cases are for.
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
 - Rename isn't offered on placeable items (`isRenamable`): picking one up gives a fresh item with its default name.
-- Crafting loses markings, except kiln firing. Used-up items keep them. A towel or dish cloth keeps them through drying
+- Crafting loses custom names, and markings except in kiln firing. Used-up items keep markings. A towel or dish cloth keeps them through drying
   carried, on the floor, in a container or a dryer, also across reloads. Gaps:
   - In a vehicle, on a character or on a corpse, nothing records a square, so the towel must dry before its area
     unloads or the game reloads. Otherwise it loses them, unless someone carries it again first.
