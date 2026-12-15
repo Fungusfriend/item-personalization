@@ -41,8 +41,9 @@ Right-click an item → **Personalize**:
 Which items take what (`Core.lua`):
 
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, ammo, animals or body parts
-  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches and glasses (`HARD_ONLY_LOCATIONS`) are
-  clothing with no soft part. Wood stays here: B42 has no material field to tell wooden items apart.
+  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches and glasses
+  (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell wooden
+  items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
   `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
