@@ -22,17 +22,24 @@
 - Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
   scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper or leather (`PAINTABLE_SCORING`).
-  All markings share `PersonalizationSlots`.
+  Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
+  such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
+  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags) and adhesive bandages (`UNMARKABLE_TYPES`) take nothing,
+  whatever else matches (`isUnmarkable`). Placing and picking up, or crafting, would lose or hide markings
+  (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world.
+  Placeable items can't be renamed either (`isRenamable`): they come back with their default name. All markings
+  share `PersonalizationSlots`.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - Kiln firing makes a new item and crafting copies no mod data. `Firing.lua` wraps `ISHandcraftAction:performRecipe`
   and `Actions.addOrDropItem` to copy markings onto the fired piece before vanilla adds and sends it
-  (`carryFiringMarks`). Other crafts lose markings.
+  (`carryFiringMarks`). Other crafts lose markings. Hand washing a dirty strip or rag makes a new clean one too:
+  `Wash.lua` wraps `ISWashClothing:complete` and `sendAddItemToContainer` the same way (`carryWashMarks`).
 - `DATA_KEY` starts with `condition:` so vanilla copies it when an item is used up and replaced
   (`copyConditionModData`). Never edit a stored list or entry in place: the old and new item share it until reload.
-  `Carry.lua` scans carried items every game minute (SP and server): dried towels get their markings back, and each
-  marked item is synced once in MP, because the server sends the replacement before the copy. Marked wet items put
-  down go on a list in global mod data (`ItemPersonalization_Drying`; `awayUpdate`), found again by item ID on their
+  `Carry.lua` scans carried items every game minute (SP and server): dried towels and machine-washed strips and rags
+  (`replaceType`) get their markings back, and each marked item is synced once in MP, because the server sends the
+  replacement before the copy. Marked wet or dirty items put down go on a list in global mod data (`ItemPersonalization_Drying`; `awayUpdate`), found again by item ID on their
   square after a reload. Keep Java calls in `Carry.lua` and the decisions in `Core.lua`. On the server,
   `syncItemFields` only reaches items in a player's inventory: restored items in containers go out with
   `sendReplaceItemInContainer(c, item, item)`.
@@ -46,9 +53,12 @@
   `getAllConsumedItems`; for replaced items `InventoryItem.copyConditionModData` (still copies the `condition:`
   prefix?), `ItemUser.UseItem` (still calls `copyConditionStatesFrom`?), `InventoryItem.getItemWhenDry`, and
   `InventoryItem.update` (drying still makes a fresh item?), `IsoWorldInventoryObject.swapItem` (still keeps the item
-ID?), `ClothingDryerLogic.update` (dry item still in the dryer's container?), `ItemContainer.addItem` (still adds to
-the processed items?), item IDs still saved in `InventoryItem.save`/`load`, `ReplaceInventoryItemInContainerPacket`
-(client still removes by old ID, then adds the whole item?). In vanilla Lua: `ISHandcraftAction:performRecipe` still
+  ID?), `ClothingDryerLogic.update` (dry item still in the dryer's container?), `ItemContainer.addItem` (still adds to
+  the processed items?), `ClothingWasherLogic.update` (clean item still new in the washer's container?),
+  `ItemContainer.Remove` (still clears the item's container?), item IDs still saved in `InventoryItem.save`/`load`,
+  `ReplaceInventoryItemInContainerPacket` (client still removes by old ID, then adds the whole item?). In vanilla Lua:
+  `ISWashClothing:complete` still removes an `ItemAfterCleaning` item, then adds the clean one and calls
+  `sendAddItemToContainer`; bundle types still end in `Bundle` or `Stack(s)`; `ISHandcraftAction:performRecipe` still
   calls `Actions.addOrDropItem` for each output, and the kiln recipes still turn one `*Unfired` item into one fired
   item.
 

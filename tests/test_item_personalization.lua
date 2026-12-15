@@ -67,7 +67,8 @@ local function mkItem(opts)
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
-                 dry = opts.dry, container = opts.container }
+                 dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
+                 wos = opts.wos, dcr = opts.dcr }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -96,11 +97,16 @@ local function mkItem(opts)
     function it:getContainer() return self.container end
     function it:getWorldItem() return self.world end
     function it:getItemWhenDry() return self.dry end
+    function it:getItemAfterCleaning() return self.clean end
+    function it:getWorldSprite() return self.sprite end
+    function it:getWorldObjectSprite() return self.wos end
+    function it:getDoubleClickRecipe() return self.dcr end
     function it:getModule() return "Base" end
     return it
 end
 instanceof = function(o, cls)
     if cls == "InventoryItem" then return true end
+    if cls == "Moveable" and o.class == "Radio" then return true end -- Radio extends Moveable
     return o.class == cls
 end
 
@@ -196,6 +202,12 @@ local brokenAwl = mkItem({ tags = { Awl = true }, cond = 0 })
 local masons = mkItem({ tags = { MasonsChisel = true } })
 eq("sharp grade", IPers.toolGrade(knife), "sharp")
 eq("dull grade", IPers.toolGrade(butter), "dull")
+do
+    local screwdriver = mkItem({ tags = { Screwdriver = true }, cond = 10 })
+    eq("screwdriver is dull", IPers.toolGrade(screwdriver), "dull")
+    eq("screwdriver scores dull", IPers.toolGrade(screwdriver, "score", mkItem({ fullType = "Base.Clay" })), "dull")
+    eq("findTool prefers a worn knife over a screwdriver", IPers.findTool(mkInventory({ screwdriver, knife })), knife)
+end
 eq("broken -> nil", IPers.toolGrade(brokenAwl), nil)
 eq("missing ItemTag constant skipped", IPers.toolGrade(masons), nil)
 eq("findTool prefers sharp, then condition",
@@ -255,10 +267,6 @@ local cases = {
     { "sandbag", mkItem({ category = "Material", fullType = "Base.Sandbag" }), false, true },
     { "empty sack", mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.EmptySandbag" }),
       false, true },
-    { "sleeping bag (pattern)", mkItem({ category = "Camping", fullType = "Base.SleepingBag_Spiffo_Packed" }),
-      false, true },
-    { "curtain (pattern)", mkItem({ category = "Furniture", fullType = "Base.Mov_LongWhiteCurtain" }), false, true },
-    { "dispenser not a curtain", mkItem({ category = "Furniture", fullType = "Base.Mov_TowelDispenser" }), true, false },
     { "empty FabricType ignored", mkItem({ fabric = "" }), true, false },
     { "bunny ears (Ears category, hat, no fabric): soft only",
       mkItem({ class = "Clothing", category = "Ears", loc = "base:hat", fullType = "Base.Hat_BunnyEarsBlack" }),
@@ -744,10 +752,37 @@ IPers.SCORING_TYPES["MyMod.WaxTablet"] = nil
 -- Scoring: tools, data, action ------------------------------------------------------------------------
 local clayTool = mkItem({ tags = { ClayTool = true }, name = "Clay Tool" })
 eq("clay tool can't etch", IPers.toolGrade(clayTool), nil)
-eq("clay tool scores", IPers.toolGrade(clayTool, "score"), "sharp")
+eq("clay tool scores unfired clay", IPers.toolGrade(clayTool, "score", unfiredPot), "sharp")
+eq("clay tool scores raw clay", IPers.toolGrade(clayTool, "score", rawClay), "sharp")
+eq("clay tool scores dough", IPers.toolGrade(clayTool, "score", bread), "sharp")
+eq("clay tool scores pie dough", IPers.toolGrade(clayTool, "score", pieDough), "sharp")
+eq("clay tool: no target, no scoring", IPers.toolGrade(clayTool, "score"), nil)
+for _, c in ipairs({ { "paper", notebook }, { "map", map }, { "leather clothing", jacket },
+                     { "hide", hide }, { "fired pot", firedPot } }) do
+    eq("clay tool doesn't score " .. c[1], IPers.toolGrade(clayTool, "score", c[2]), nil)
+end
+IPers.SCORING_TYPES["MyMod.WaxTablet"] = "clay"
+eq("clay tool scores other mod's clay type",
+    IPers.toolGrade(clayTool, "score", mkItem({ fullType = "MyMod.WaxTablet" })), "sharp")
+IPers.SCORING_TYPES["MyMod.WaxTablet"] = nil
+table.insert(IPers.SCORING_TOOL_TAGS.leather, "CLAY_TOOL")
+eq("other mod's leather scoring tool", IPers.toolGrade(clayTool, "score", hide), "sharp")
+table.remove(IPers.SCORING_TOOL_TAGS.leather)
 eq("knife scores", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score"), "sharp")
+eq("knife scores dough", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score", bread), "sharp")
+eq("butter knife scores dull", IPers.toolGrade(mkItem({ tags = { DullKnife = true } }), "score", bread), "dull")
 eq("find scoring tool", IPers.findTool(mkInventory({ clayTool }), unfiredPot, "score"), clayTool)
 eq("no etching tool", IPers.findTool(mkInventory({ clayTool }), firedPot), nil)
+eq("find scoring tool for dough", IPers.findTool(mkInventory({ clayTool }), bread, "score"), clayTool)
+eq("no scoring tool for paper", IPers.findTool(mkInventory({ clayTool }), notebook, "score"), nil)
+eq("no scoring tool for leather", IPers.findTool(mkInventory({ clayTool }), hide, "score"), nil)
+do
+    local hideKnife = mkItem({ tags = { DullKnife = true } })
+    eq("dull knife over clay tool for leather",
+        IPers.findTool(mkInventory({ clayTool, hideKnife }), hide, "score"), hideKnife)
+    eq("clay tool (sharp) over dull knife for dough",
+        IPers.findTool(mkInventory({ hideKnife, clayTool }), bread, "score"), clayTool)
+end
 
 eq("score image", IPers.addScoring(notebook, "image", "a spiral"), true)
 eq("score stored with method", IPers.getMarks(notebook)[1].method, "score")
@@ -791,6 +826,23 @@ eq("scratch scoring complete", sx:complete(), true)
 eq("scratched scoring", IPers.getMarks(unfiredPot)[1].kind, "scratched")
 eq("scratched keeps score method", IPers.getMarks(unfiredPot)[1].method, "score")
 eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "text", "x", 0).method, "etch")
+
+do -- the clay tool scores clay and dough only
+    local baker = mkChar(mkInventory({ bread, clayTool }), 0, 0, 0)
+    eq("score dough with clay tool valid", A:new(baker, bread, clayTool, "text", "x", 0, "score"):isValid(), true)
+    local tanner = mkChar(mkInventory({ hide, clayTool }), 0, 0, 0)
+    local hideMarks = #IPers.getMarks(hide)
+    local ta = A:new(tanner, hide, clayTool, "text", "x", 0, "score")
+    eq("score leather with clay tool invalid", ta:isValid(), false)
+    eq("score leather with clay tool: complete refuses", ta:complete(), false)
+    eq("leather not scored by clay tool", #IPers.getMarks(hide), hideMarks)
+    local clerkKnife = mkItem({ tags = { SharpKnife = true } })
+    local clerk = mkChar(mkInventory({ notebook, clayTool, clerkKnife }), 0, 0, 0)
+    eq("scratch paper scoring with clay tool invalid",
+        A:new(clerk, notebook, clayTool, "scratch", key(notebook, 1), 1, "score"):isValid(), false)
+    eq("scratch paper scoring with knife valid",
+        A:new(clerk, notebook, clerkKnife, "scratch", key(notebook, 1), 1, "score"):isValid(), true)
+end
 
 -- Firing carries markings --------------------------------------------------------------------------
 local function list(...)
@@ -1037,5 +1089,211 @@ for k in pairs(entries) do obs3[k] = { present = false, items = { fDry, cDry } }
 IPers.awayUpdate(entries, obs3, 1)
 eq("floor towel to its own entry", (IPers.getMarks(fDry)[1] or {}).text, "FloorOne")
 eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
+-- Strips, rags and bundles -----------------------------------------------------------------------
+-- In functions, not do blocks: the main chunk is near Lua's 200-local limit.
+;(function()
+    local function strip(t, opts)
+        opts = opts or {}
+        return mkItem({ fullType = "Base." .. t, category = opts.category or "Material", fabric = opts.fabric })
+    end
+    local cases = {
+        -- name, item, material, etch, embroider, paint
+        { "leather strips", strip("LeatherStrips", { fabric = "Leather" }), "leather", false, true, true },
+        { "dirty leather strips", strip("LeatherStripsDirty"), "leather", false, true, true },
+        { "denim strips", strip("DenimStrips", { fabric = "Denim" }), nil, false, true, true },
+        { "dirty denim strips", strip("DenimStripsDirty"), nil, false, true, true },
+        { "rags", strip("RippedSheets", { fabric = "Cotton", category = "Household" }), nil, false, true, true },
+        { "dirty rags", strip("RippedSheetsDirty", { category = "Household" }), nil, false, true, true },
+        { "sterilized rags", strip("AlcoholRippedSheets", { category = "FirstAid" }), nil, false, true, true },
+        { "bandage", strip("Bandage", { category = "FirstAid" }), nil, false, true, true },
+        { "dirty bandage", strip("BandageDirty", { category = "FirstAid" }), nil, false, true, true },
+        { "sterilized bandage", strip("AlcoholBandage", { category = "FirstAid" }), nil, false, true, true },
+        { "adhesive bandage: nothing", strip("Bandaid", { category = "FirstAid" }), nil, false, false, false },
+    }
+    for _, b in ipairs({ "LeatherStripsBundle", "LeatherStripsDirtyBundle", "DenimStripsBundle",
+                         "DenimStripsDirtyBundle", "RippedSheetsBundle", "RippedSheetsDirtyBundle",
+                         "RippedSheetsSterilizedBundle", "TwigsBundle", "SheetRopeBundle", "FirewoodBundle",
+                         "MoneyBundle", "RopeStack", "WireStack", "BarbedWireStack", "LogStacks2", "LogStacks4" }) do
+        cases[#cases + 1] = { "bundle " .. b, strip(b), nil, false, false, false }
+    end
+    cases[#cases + 1] = { "leather fabric bundle", strip("LeatherStripsBundle", { fabric = "Leather" }),
+                          nil, false, false, false }
+    cases[#cases + 1] = { "tagged hide bundle",
+                          mkItem({ fullType = "MyMod.HideBundle", tags = { LeatherCrudeTannedSmall = true } }),
+                          nil, false, false, false }
+    cases[#cases + 1] = { "stackable isn't a stack", strip("Stackable"), nil, true, false, true }
+    -- Placeable items (Moveable with a world sprite, Radio included) and traps: nothing.
+    local function placeable(fullType, class, category, sprite, tags)
+        return mkItem({ fullType = fullType, class = class, category = category, sprite = sprite, tags = tags })
+    end
+    local none = {
+        { "picked-up chair", placeable("Moveables.furniture_seating_indoor_01_0", "Moveable", "Furniture",
+                                       "furniture_seating_indoor_01_0") },
+        { "scripted curtain", placeable("Base.Mov_LongWhiteCurtain", "Moveable", "Furniture", "fixtures_windows_curtains_01_16") },
+        { "potted plant", placeable("Base.Mov_Fern", "Moveable", "Gardening", "furniture_plants_01_0") },
+        { "placed tent", placeable("Base.TentBlue", "Moveable", "Camping", "camping_04_0") },
+        { "unpacked sleeping bag", placeable("Base.SleepingBag_Spiffo", "Moveable", "Camping", "camping_02_0") },
+        { "hide rug", placeable("Base.DeerLeather_Fur_Tan", "Moveable", "Material", "floors_rugs_01_0",
+                                { LeatherCrudeTannedSmall = true }) },
+        { "TV", placeable("Base.TvBlack", "Radio", "Communications", "appliances_television_01_4") },
+        { "walkie-talkie", placeable("Base.WalkieTalkie1", "Radio", "Communications", "appliances_com_01_16") },
+    }
+    for _, t in ipairs({ "TrapBox", "TrapCage", "TrapCrate", "TrapMouse", "TrapSnare", "TrapStick" }) do
+        none[#none + 1] = { "trap " .. t, mkItem({ fullType = "Base." .. t, category = "Trapping" }) }
+    end
+    -- Generators: a script world sprite, not Moveable.
+    none[#none + 1] = { "generator", mkItem({ fullType = "Base.Generator", category = "Electronics",
+                                              wos = "appliances_misc_01_0" }) }
+    -- Craft-used: packed tents and sleeping bags (unpacking is a craft), double-click recipes.
+    none[#none + 1] = { "packed tent", mkItem({ fullType = "Base.TentBlue_Packed", category = "Camping" }) }
+    none[#none + 1] = { "packed sleeping bag", mkItem({ fullType = "Base.SleepingBag_Spiffo_Packed",
+                                                        category = "Camping", wos = "camping_02_64" }) }
+    none[#none + 1] = { "packed improvised tent", mkItem({ fullType = "Base.ImprovisedTentKit_Packed",
+                                                           category = "Camping" }) }
+    none[#none + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
+                                                      dcr = "LightHurricaneLantern" }) }
+    none[#none + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
+                                               dcr = "ExtinguishCandle" }) }
+    none[#none + 1] = { "box of nails", mkItem({ fullType = "Base.NailsBox", category = "Material",
+                                                 dcr = "OpenBox100" }) }
+    none[#none + 1] = { "seed packet", mkItem({ fullType = "Base.CarrotBagSeed2", category = "Gardening",
+                                                dcr = "OpenPacketOfSeeds" }) }
+    for _, n in ipairs(none) do cases[#cases + 1] = { n[1], n[2], nil, false, false, false } end
+    cases[#cases + 1] = { "CD player: no world sprite",
+                          placeable("Base.CDplayer", "Radio", "Electronics", nil), nil, true, false, true }
+    cases[#cases + 1] = { "moveable with an empty sprite", placeable("Base.Odd", "Moveable", "Furniture", ""),
+                          nil, true, false, true }
+    cases[#cases + 1] = { "empty double-click recipe", mkItem({ fullType = "Base.Odd", dcr = "" }),
+                          nil, true, false, true }
+    cases[#cases + 1] = { "empty world object sprite", mkItem({ fullType = "Base.Odd", wos = "" }),
+                          nil, true, false, true }
+    cases[#cases + 1] = { "packed in the middle isn't packed", mkItem({ fullType = "Base.Packed_Lunchbox" }),
+                          nil, true, false, true }
+    for _, c in ipairs(cases) do
+        eq("material: " .. c[1], IPers.scoringMaterial(c[2]), c[3])
+        eq("etchable: " .. c[1], IPers.isEtchable(c[2]), c[4])
+        eq("embroiderable: " .. c[1], IPers.isEmbroiderable(c[2]), c[5])
+        eq("paintable: " .. c[1], IPers.isPaintable(c[2]), c[6])
+    end
+    local bundle = strip("LeatherStripsBundle")
+    eq("bundle: no cut method", IPers.cutMethod(bundle), nil)
+    eq("bundle is unmarkable", IPers.isUnmarkable(bundle), true)
+    eq("adhesive bandage is unmarkable", IPers.isUnmarkable(strip("Bandaid")), true)
+    eq("rag isn't unmarkable", IPers.isUnmarkable(strip("RippedSheets")), false)
+    eq("TV is placeable", IPers.isPlaceable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), true)
+    eq("plain item isn't placeable", IPers.isPlaceable(strip("RippedSheets")), false)
+    eq("trap is placeable", IPers.isPlaceable(mkItem({ fullType = "Base.TrapBox" })), true)
+    eq("generator is placeable", IPers.isPlaceable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), true)
+    eq("lantern is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.Lantern_Hurricane", dcr = "L" })), true)
+    eq("packed tent is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
+    eq("rag isn't craft-used", IPers.isCraftUsed(strip("RippedSheets")), false)
+    -- Rename: everything but placeables.
+    eq("rename: chair", IPers.isRenamable(placeable("Moveables.chair_0", "Moveable", "Furniture", "chair_0")), false)
+    eq("rename: TV", IPers.isRenamable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), false)
+    eq("rename: trap", IPers.isRenamable(mkItem({ fullType = "Base.TrapSnare" })), false)
+    eq("rename: generator", IPers.isRenamable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), false)
+    eq("rename: CD player", IPers.isRenamable(placeable("Base.CDplayer", "Radio", "Electronics", nil)), true)
+    eq("rename: packed tent", IPers.isRenamable(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
+    eq("rename: bundle", IPers.isRenamable(strip("LeatherStripsBundle")), true)
+    eq("rename: rag", IPers.isRenamable(strip("RippedSheets")), true)
+    IPers.SCORING_TYPES["Base.Bandaid"] = "paper"
+    eq("adhesive bandage never scored, even listed", IPers.scoringMaterial(strip("Bandaid")), nil)
+    IPers.SCORING_TYPES["Base.Bandaid"] = nil
+    IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = true
+    eq("other mod's unmarkable type", IPers.isEtchable(mkItem({ fullType = "MyMod.Sticker" })), false)
+    IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = nil
+    IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = "leather"
+    eq("bundle never scored, even listed", IPers.scoringMaterial(bundle), nil)
+    IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = nil
+    eq("dirty leather strips: clay tool can't score",
+        IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", strip("LeatherStripsDirty")), nil)
+    eq("dirty leather strips train Tailoring", IPers.scoringPerk(strip("LeatherStripsDirty")), "Tailoring")
+end)()
+
+-- Washing --------------------------------------------------------------------------------------
+;(function()
+    eq("clean type", IPers.cleanType(mkItem({ clean = "Base.LeatherStrips" })), "Base.LeatherStrips")
+    eq("clean type gets module", IPers.cleanType(mkItem({ clean = "RippedSheets" })), "Base.RippedSheets")
+    eq("no clean type", IPers.cleanType(mkItem()), nil)
+    eq("replace type: drying", IPers.replaceType(mkItem({ dry = "Base.BathTowel" })), "Base.BathTowel")
+    eq("replace type: washing", IPers.replaceType(mkItem({ clean = "Base.DenimStrips" })), "Base.DenimStrips")
+    eq("replace type: none", IPers.replaceType(mkItem()), nil)
+
+    local function dirty(t, clean, container)
+        return mkItem({ fullType = "Base." .. t, clean = "Base." .. clean, container = container })
+    end
+    local src = dirty("LeatherStripsDirty", "LeatherStrips")
+    IPers.addScoring(src, "text", "Belt")
+    local out = mkItem({ fullType = "Base.LeatherStrips" })
+    eq("wash: wrong type no carry", IPers.carryWashMarks(src, mkItem({ fullType = "Base.DenimStrips" })), false)
+    eq("wash: unmarked source no carry",
+        IPers.carryWashMarks(dirty("LeatherStripsDirty", "LeatherStrips"), out), false)
+    eq("wash: carry", IPers.carryWashMarks(src, out), true)
+    eq("wash: marking copied", (IPers.getMarks(out)[1] or {}).text, "Belt")
+    eq("wash: method kept", (IPers.getMarks(out)[1] or {}).method, "score")
+    eq("wash: marked output untouched", IPers.carryWashMarks(src, out), false)
+    eq("wash: no nil", IPers.carryWashMarks(nil, out), false)
+
+    -- Machine washing: the carry scan treats a dirty strip like a wet towel.
+    local bin = {}
+    local rag = dirty("RippedSheetsDirty", "RippedSheets", bin)
+    IPers.addEmbroidery(rag, "text", "Ma")
+    local cs = IPers.newCarryState()
+    IPers.carryScan(cs, { rag })
+    rag.container = nil
+    local cleanRag = mkItem({ fullType = "Base.RippedSheets", container = bin })
+    local synced = IPers.carryScan(cs, { cleanRag })
+    eq("washed rag gets markings", (IPers.getMarks(cleanRag)[1] or {}).text, "Ma")
+    eq("washed rag synced", #synced == 1 and synced[1] == cleanRag, true)
+    local denim = dirty("DenimStripsDirty", "DenimStrips", bin)
+    IPers.addEmbroidery(denim, "text", "Jo")
+    IPers.carryScan(cs, { denim })
+    denim.container = {}
+    local _, left = IPers.carryScan(cs, {})
+    eq("dirty strips into a washer handed over with clean type",
+        #left == 1 and left[1].item == denim and left[1].dryType == "Base.DenimStrips", true)
+
+    -- Hand washing: Wash.lua wraps ISWashClothing:complete and sendAddItemToContainer.
+    local sent = {}
+    sendAddItemToContainer = function(container, item) sent[#sent + 1] = { container, item, #IPers.getMarks(item) } end
+    local throwNext = false
+    ISWashClothing = {}
+    function ISWashClothing:complete()
+        local inv = self.character:getInventory()
+        local new = mkItem({ fullType = IPers.cleanType(self.item), container = inv })
+        if throwNext then error("vanilla failed") end
+        self.item.container = nil -- inventory:Remove(item)
+        sendAddItemToContainer(inv, new)
+        return true
+    end
+    package.preload["TimedActions/ISWashClothing"] = function() end
+    require "ItemPersonalization/Wash"
+
+    local inv = mkInventory({})
+    local washer = mkChar(inv)
+    local function wash(item)
+        item.container = inv
+        return ISWashClothing.complete({ character = washer, item = item })
+    end
+    local marked = dirty("DenimStripsDirty", "DenimStrips")
+    IPers.addEmbroidery(marked, "image", "a star")
+    eq("hand wash: vanilla result returned", wash(marked), true)
+    eq("hand wash: sent with markings", sent[#sent][3], 1)
+    eq("hand wash: marking text", (IPers.getMarks(sent[#sent][2])[1] or {}).text, "a star")
+    wash(dirty("DenimStripsDirty", "DenimStrips"))
+    eq("hand wash: unmarked stays unmarked", sent[#sent][3], 0)
+    local other = mkItem({ fullType = "Base.DenimStrips" })
+    sendAddItemToContainer(inv, other)
+    eq("send outside washing untouched", sent[#sent][3], 0)
+    -- Vanilla throws before taking the item out: the note can't mark a later item.
+    local stuck = dirty("RippedSheetsDirty", "RippedSheets")
+    IPers.addEmbroidery(stuck, "text", "Stuck")
+    throwNext = true
+    eq("hand wash: vanilla error passes through", pcall(wash, stuck), false)
+    throwNext = false
+    sendAddItemToContainer(inv, mkItem({ fullType = "Base.RippedSheets" }))
+    eq("stale note: no markings", sent[#sent][3], 0)
+end)()
+
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

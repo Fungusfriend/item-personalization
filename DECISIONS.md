@@ -405,3 +405,131 @@ text, so an emoji or added word would break links to the entry.
   each other aside from their markings. If another mod makes towels distinguishable, this won't be true.
 - **Rejected:** Skipping the restore when the match is ambiguous.
 - **By:** Fungusfriend, answering Claude's question
+
+### Clay tool scores clay and dough only
+
+- **Date:** 2026-12-15
+- **Decision:** The clay tool scores, and scratches out scorings on, clay (`Base.Clay`, unfired pottery and other mods'
+  types scored as clay) and dough, not paper or leather. Those take only the etching tools. Scoring tools beyond the
+  etching tools are listed per material (`SCORING_TOOL_TAGS`).
+- **Reason:** Clay tools are dull and wouldn't work well on paper or leather.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Screwdrivers are dull tools
+
+- **Date:** 2026-12-15
+- **Decision:** Screwdrivers still etch and score, but count as dull (like a dull knife) instead of sharp: half again
+  as long, double the etching wear chance, and a sharp tool is picked over one.
+- **Reason:** Screwdrivers are dull by design.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Leather strips are scored
+
+- **Date:** 2026-12-15
+- **Decision:** Any item that isn't clothing and has `FabricType` Leather is leather, like leather clothing: it's
+  scored and keeps embroidery (in vanilla, leather strips). `LEATHER_TYPES` lists leather without a `FabricType`,
+  starting with `Base.LeatherStripsDirty`.
+- **Reason:** The fabric check covers other mods' leather items that have a fabric type without naming them, and
+  `LEATHER_TYPES` keeps vanilla types out of `SCORING_TYPES`, the table for other mods.
+- **Rejected:** A `^Base%.LeatherStrips` pattern (it also catches the bundles); adding the types to `SCORING_TYPES`.
+- **By:** Fungusfriend, accepting Claude's recommendation
+
+### Dirty and sterilized strips and rags take what clean ones take
+
+- **Date:** 2026-12-15
+- **Decision:** Dirty leather and denim strips, dirty rags and sterilized rags have no `FabricType`, so they were
+  etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery like the clean ones; dirty leather strips
+  are scored too (`LEATHER_TYPES`).
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend; listing dirty leather strips in `SOFT_TYPES` too, so they keep embroidery like clean ones, by
+  Claude
+
+### Bundles are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Bundles of items can't be etched, scored, embroidered or painted, whatever other rule matches, even
+  `SCORING_TYPES`. A bundle is a type ending in `Bundle`, `Stack` or `Stacks` and a number (`BUNDLE_PATTERNS`): strip,
+  rag, twig and sheet rope bundles, rope and wire stacks, log stacks, firewood and money.
+- **Reason:** Marking a whole clump of items at a time doesn't make sense.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend; the type patterns by Claude
+
+### Markings survive washing
+
+- **Date:** 2026-12-15
+- **Decision:** Markings on a dirty strip or rag move to the clean one it turns into when it's washed, by hand
+  (`Wash.lua` wraps `ISWashClothing:complete` and `sendAddItemToContainer`) or in a washing machine (the drying scan,
+  which now follows `ItemAfterCleaning` as well as `ItemWhenDry`).
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### Bandages are treated like rags
+
+- **Date:** 2026-12-15
+- **Decision:** Gauze bandages (`Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`) have no `FabricType`, so
+  they were etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery, like rags, and their markings
+  survive washing.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend, answering Claude's question
+
+### Adhesive bandages are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Adhesive bandages (`Base.Bandaid`) can't be etched, scored, embroidered or painted, whatever other rule
+  matches (`UNMARKABLE_TYPES`, checked with bundles by `isUnmarkable`).
+- **Reason:** They aren't hard, so etching doesn't make sense. Embroidery could technically work, since the material
+  is thin enough to poke a needle through, but it might compromise the bandage's effectiveness, which is already low.
+  And they're a temporary item.
+- **Rejected:** Etching (they were hard goods before); embroidery.
+- **By:** Fungusfriend
+
+### Placeable items and traps are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Placeable items (the `Moveable` class, `Radio` included, with a world sprite: furniture, appliances,
+  curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, hide rugs) and animal traps can't be
+  etched, scored, embroidered or painted (`isPlaceable`, `UNMARKABLE_TYPES`).
+- **Reason:** Placing and picking these up loses their markings (traps, TVs and other non-thumpable objects) or hides
+  them in nested mod data (solid furniture), and nothing shows markings on a placed object. Doing furniture right
+  needs a way to show markings on placed items; it may come in a future update, with crafting that merges markings
+  from the items crafted together.
+- **Rejected:** Carrying markings through placing and picking up (wrapping moveable pickup, trap placement and removal,
+  and tent packing); carrying them for furniture and TVs only and leaving traps and packed tents unmarkable.
+- **By:** Fungusfriend, answering Claude's question
+
+### Items used or moved through crafting are never markable
+
+- **Date:** 2026-12-15
+- **Decision:** Items that have to go through crafting to be used or moved can't be etched, scored, embroidered or
+  painted (`isCraftUsed`): items with a double-click recipe (candles and lanterns, which are lit and put out by
+  crafting; boxes, cartons, packs and seed packets, which are opened by crafting) and packed tents and sleeping bags,
+  which are unpacked by crafting (`CRAFT_USE_PATTERNS`). Generators join the placeable items.
+- **Reason:** For a release, unexpected behavior should be limited as much as possible. Crafting makes a new item and
+  copies no mod data, so these items would frequently lose their markings. Carrying markings through crafting, and
+  merging them from items crafted together (such as a handle and a tool head), may come in a future update.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Placeable items can't be renamed
+
+- **Date:** 2026-12-15
+- **Decision:** Rename and Restore Original Name aren't offered on placeable items (`isRenamable`).
+- **Reason:** Placing one and picking it up gives a fresh item with its default name, so the name would be lost.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Craft-used items can still be renamed
+
+- **Date:** 2026-12-15
+- **Decision:** Items that have to go through crafting to be used or moved (`isCraftUsed`) still offer Rename, though
+  lighting, opening, packing or unpacking them makes a new item with its default name.
+- **Reason:** Renaming is free, so the loss is small, and excluding craft-used items would exclude a lot of common
+  items.
+- **Rejected:** Hiding Rename on craft-used items; vanilla's `InheritName` recipe flag (it copies the input's name even
+  when it isn't custom, so outputs would lose their own default names, and Lua can't add it to recipes).
+- **By:** Fungusfriend, answering Claude's question

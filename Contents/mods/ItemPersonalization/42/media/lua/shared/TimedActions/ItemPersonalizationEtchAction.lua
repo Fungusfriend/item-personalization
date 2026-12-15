@@ -45,7 +45,7 @@ function ItemPersonalizationEtchAction:isScoring()
 end
 
 function ItemPersonalizationEtchAction:isDull()
-    return IPers.toolGrade(self.tool, self.method) == "dull"
+    return IPers.toolGrade(self.tool, self.method, self.item) == "dull"
 end
 
 -- The skill that speeds this up and gets the XP: Carving for etching, the material's for scoring.
@@ -63,7 +63,7 @@ function ItemPersonalizationEtchAction:isValid()
     if not inInventory(self.character, self.item) or not inInventory(self.character, self.tool) then
         return false
     end
-    if not IPers.toolGrade(self.tool, self.method) then return false end
+    if not IPers.toolGrade(self.tool, self.method, self.item) then return false end
     if IPers.isWorn(self.character, self.item) then return false end
     if self:isScratch() then
         return IPers.canRemove(self.item, IPers.ACTION_SCRATCH, self.index, self.text) ~= nil
@@ -119,7 +119,7 @@ end
 
 function ItemPersonalizationEtchAction:complete()
     local item, tool, chr = self.item, self.tool, self.character
-    if not IPers.toolGrade(tool, self.method) or IPers.isWorn(chr, item) then return false end
+    if not IPers.toolGrade(tool, self.method, item) or IPers.isWorn(chr, item) then return false end
 
     local changed
     if self:isScratch() then

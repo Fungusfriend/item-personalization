@@ -5,12 +5,13 @@
     Item Personalization: inventory right-click menu.
 
     Adds a "Personalize" submenu (OnFillInventoryObjectContextMenu) with:
-      Rename...               any item; same mechanism as vanilla's Rename (client side + syncItemFields)
+      Rename...               any item but placeable ones (isRenamable); same mechanism as vanilla's Rename
+                              (client side + syncItemFields)
       Restore Original Name   when the item has a custom name and its script has a display name
     Both are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
       Etch Image...           "Etched with <description>."  (hard goods, needs an etching tool)
       Etch Text...            "Etching: <text>"
-      Score Image...          "Scored with <description>."  (clay, dough, paper, leather; same tools + clay tool)
+      Score Image...          "Scored with <description>."  (clay, dough, paper, leather; same tools, + clay tool on clay and dough)
       Score Text...           "Scoring: <text>"
       Scratch Out >           one entry per etching, scoring or painting still readable (items that can be
                               etched or scored)
@@ -169,14 +170,25 @@ local CUT_TEXT = {
     [IPers.METHOD_ETCH] = {
         image = "ContextMenu_IPers_EtchImage", text = "ContextMenu_IPers_EtchText",
         imageTitle = "IGUI_IPers_EtchImageTitle", textTitle = "IGUI_IPers_EtchTextTitle",
-        noTool = "IGUI_IPers_NoTool", needTool = "Tooltip_IPers_NeedTool",
+        noTool = "IGUI_IPers_NoTool",
     },
     [IPers.METHOD_SCORE] = {
         image = "ContextMenu_IPers_ScoreImage", text = "ContextMenu_IPers_ScoreText",
         imageTitle = "IGUI_IPers_ScoreImageTitle", textTitle = "IGUI_IPers_ScoreTextTitle",
-        noTool = "IGUI_IPers_NoScoringTool", needTool = "Tooltip_IPers_NeedScoringTool",
+        noTool = "IGUI_IPers_NoScoringTool",
     },
 }
+
+-- Which tools marking item needs: the etching tools, and the clay tool too when the item's scoring
+-- material takes it (SCORING_TOOL_TAGS).
+local function needToolText(item, method)
+    if method == IPers.METHOD_SCORE then
+        for _, tag in ipairs(IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(item) or ""] or {}) do
+            if tag == "CLAY_TOOL" then return getText("Tooltip_IPers_NeedClayTool") end
+        end
+    end
+    return getText("Tooltip_IPers_NeedTool")
+end
 
 local function queueCut(playerObj, item, kind, text, index, method)
     local tool = IPers.findTool(playerObj:getInventory(), item, method)
@@ -210,9 +222,9 @@ end
 
 local function toolTooltip(playerObj, item, method)
     local tool = IPers.findTool(playerObj:getInventory(), item, method)
-    if not tool then return getText(CUT_TEXT[method].needTool) end
+    if not tool then return needToolText(item, method) end
     local text = getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
-    if IPers.toolGrade(tool, method) == "dull" then
+    if IPers.toolGrade(tool, method, item) == "dull" then
         text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool")
     end
     return text
@@ -222,7 +234,7 @@ local function addCutOptions(sub, playerObj, playerNum, item, worn, method)
     local haveTool = IPers.findTool(playerObj:getInventory(), item, method) ~= nil
     local blocker = worn
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
-    if not blocker and not haveTool then blocker = getText(CUT_TEXT[method].needTool) end
+    if not blocker and not haveTool then blocker = needToolText(item, method) end
     local hint = blocker or toolTooltip(playerObj, item, method)
     for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
         local label = kind == IPers.KIND_IMAGE and CUT_TEXT[method].image or CUT_TEXT[method].text
@@ -240,7 +252,7 @@ local function addScratchOptions(sub, playerObj, playerNum, item, worn, method)
     local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
     local blocker = worn
     if not blocker and not IPers.findTool(playerObj:getInventory(), item, method) then
-        blocker = getText(CUT_TEXT[method].needTool)
+        blocker = needToolText(item, method)
     end
     addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method))
 end
@@ -457,13 +469,14 @@ function Menu.fill(playerNum, context, items)
     local scorable = scoreOn and cut == IPers.METHOD_SCORE
     local embroiderable = embroiderOn and IPers.isEmbroiderable(item)
     local paintable = paintOn and IPers.isPaintable(item)
-    if not renameOn and not etchable and not scorable and not embroiderable and not paintable then return end
+    local renamable = renameOn and IPers.isRenamable(item)
+    if not renamable and not etchable and not scorable and not embroiderable and not paintable then return end
 
     local parent = context:addOption(getText("ContextMenu_IPers_Personalize"))
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(parent, sub)
 
-    if renameOn then
+    if renamable then
         local opts = { sub:addOption(getText("ContextMenu_IPers_Rename"), item, Menu.onRename, playerNum) }
         if item:isCustomName() and IPers.originalName(item) then
             opts[2] = sub:addOption(getText("ContextMenu_IPers_RestoreName"), item, Menu.onRestoreName, playerNum)
