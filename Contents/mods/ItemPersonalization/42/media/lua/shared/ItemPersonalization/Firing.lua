@@ -63,6 +63,7 @@ if ISHandcraftAction and ISHandcraftAction.performRecipe and Actions and Actions
     end
 
     local vanillaPerformRecipe = ISHandcraftAction.performRecipe
+    ---@diagnostic disable-next-line: duplicate-set-field
     function ISHandcraftAction:performRecipe(...)
         running = self.logic
         local result = vanillaPerformRecipe(self, ...)

@@ -27,6 +27,7 @@ local COLOR_SCORED = { r = 0.86, g = 0.68, b = 0.55, a = 1 }
 
 local vanillaRender = ISToolTipInv.render
 
+---@diagnostic disable-next-line: duplicate-set-field
 function ISToolTipInv:render()
     vanillaRender(self)
 
