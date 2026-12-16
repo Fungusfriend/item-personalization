@@ -44,6 +44,7 @@ if ISWashClothing and ISWashClothing.complete and sendAddItemToContainer then
     end
 
     local vanillaComplete = ISWashClothing.complete
+    ---@diagnostic disable-next-line: duplicate-set-field
     function ISWashClothing:complete(...)
         washing = nil
         local item = self.item

@@ -37,7 +37,7 @@ Metabolics = { LightDomestic = 1 }
 Fluid = { Water = "Water", TaintedWater = "TaintedWater", Petrol = "Petrol" }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local rolls = {}
-ZombRandFloat = function() return table.remove(rolls, 1) or 99.9 end
+ZombRandFloat = function(min, max) return table.remove(rolls, 1) or 99.9 end
 local xpGiven = {}
 addXp = function(chr, perk, n) xpGiven[#xpGiven + 1] = { perk, n } end
 local statsSent = {}
@@ -140,6 +140,7 @@ end
 
 ISBaseTimedAction = {}
 ISBaseTimedAction.__index = ISBaseTimedAction
+---@return table
 function ISBaseTimedAction:derive(name)
     local cls = setmetatable({ Type = name }, { __index = self })
     cls.__index = cls
