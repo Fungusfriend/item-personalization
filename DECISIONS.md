@@ -90,11 +90,11 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
-### ~~Embroidery on all clothing, fabric and soft goods~~
+### ~~Embroidery on all clothing, fabric, and soft goods~~
 
 - **Status:** ❌ Superseded 2026-12-10 by [Items with hard and soft parts take etching and embroidery](#items-with-hard-and-soft-parts-take-etching-and-embroidery).
 - **Date:** 2026-12-10
-- **Decision:** Every clothing item, fabric items and soft goods can be embroidered.
+- **Decision:** Every clothing item, fabric items, and soft goods can be embroidered.
 - **Reason:** Most clothing items, including hard hats, have at least some soft parts (such as the strap), so they can
   realistically be embroidered.
 - **Rejected:** Only items with a vanilla FabricType (excludes shoes and hard hats); FabricType items plus a list of
@@ -130,10 +130,10 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** The same with a small chance of condition loss, lowered by Tailoring.
 - **By:** Fungusfriend, answering Claude's question
 
-### Unpicking with knives, scissors and the like
+### Unpicking with knives, scissors, and the like
 
 - **Date:** 2026-12-10
-- **Decision:** Besides a sewing needle, scissors, razors, sharp knives and awls can unpick embroidery. Embroidering
+- **Decision:** Besides a sewing needle, scissors, razors, sharp knives, and awls can unpick embroidery. Embroidering
   still needs a needle.
 - **Reason:** Makes the actions accessible and realistic.
 - **Rejected:** None recorded.
@@ -174,9 +174,9 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-10
 - **Decision:** An item can be both etched and embroidered when it fits both: clothing without a vanilla FabricType
-  (shoes, hard hats, helmets, belts). Jewelry, watches and glasses have no soft part and take etching only.
+  (shoes, hard hats, helmets, belts). Jewelry, watches, and glasses have no soft part and take etching only.
 - **Reason:** Realism and accessibility. Players may want to do one, the other, or both where appropriate.
-- **Rejected:** The same rule with jewelry, watches and glasses taking both; only hats and shoes taking both.
+- **Rejected:** The same rule with jewelry, watches, and glasses taking both; only hats and shoes taking both.
 - **By:** Fungusfriend, answering Claude's question
 
 ### Painting
@@ -189,16 +189,16 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
-### Paint cans, spray paint and markers
+### Paint cans, spray paint, and markers
 
 - **Date:** 2026-12-10
-- **Decision:** Paint cans, spray paint and the colored markers all count as paint.
+- **Decision:** Paint cans, spray paint, and the colored markers all count as paint.
 - **Reason:** Maximum accessibility and usability. Spray paint is iffy because it has no color in vanilla, but it's
   fun, so we roll with it.
 - **Rejected:** Paint cans only; paint cans and spray paint.
 - **By:** Fungusfriend, answering Claude's question
 
-### Paint Over, Scrub Off and Scratch Out for paintings
+### Paint Over, Scrub Off, and Scratch Out for paintings
 
 - **Date:** 2026-12-10
 - **Decision:** Paint Over keeps the slot, costs 1 paint, and the line becomes "A painted-over marking." Scrub Off
@@ -248,8 +248,8 @@ text, so an emoji or added word would break links to the entry.
 ### Scoring materials
 
 - **Date:** 2026-12-10
-- **Decision:** Unfired clay (clay and unfired pottery), dough, paper (literature and maps) and leather (leather clothing,
-  hides and tanned leather) take scoring. Unfired clay switches from etching to scoring.
+- **Decision:** Unfired clay (clay and unfired pottery), dough, paper (literature and maps), and leather (leather clothing,
+  hides, and tanned leather) take scoring. Unfired clay switches from etching to scoring.
 - **Reason:** Realism.
 - **Rejected:** None recorded (all four offered materials were chosen).
 - **By:** Fungusfriend, answering Claude's question
@@ -292,7 +292,7 @@ text, so an emoji or added word would break links to the entry.
 ### Paper can be painted
 
 - **Date:** 2026-12-10
-- **Decision:** Books, papers and maps take painting (and markers) as well as scoring. Dough still can't be painted.
+- **Decision:** Books, papers, and maps take painting (and markers) as well as scoring. Dough still can't be painted.
 - **Reason:** Players may want to customize journals, notebooks, etc or paint on pieces of paper. They were left out
   earlier because painting followed etching and embroidery, and paper takes neither.
 - **Rejected:** None recorded.
@@ -333,7 +333,7 @@ text, so an emoji or added word would break links to the entry.
   them to the new item. That covers every used-up item, not only the list in the entry above.
 - **Reason:** Vanilla runs this copy on every use-up swap, also when crafting uses up a drainable, and needs no hook.
   Every vanilla swap of a markable item is the same object in a new state, so the wider coverage only adds right
-  cases (gardening sprays, rags, leather and denim strips). Vanilla reads only its own `condition:<item type>` keys.
+  cases (gardening sprays, rags, leather, and denim strips). Vanilla reads only its own `condition:<item type>` keys.
 - **Rejected:** Wrapping each action that uses these items up (many paths, some in Java, and still misses some).
 - **By:** Claude
 
@@ -345,26 +345,26 @@ text, so an emoji or added word would break links to the entry.
   dish cloth that dried into a new item has its markings copied over, and each marked item is synced once in
   multiplayer.
 - **Reason:** Drying makes a fresh item in Java with no Lua hook. The scan covers the usual case, a towel drying in the
-  player's inventory; towels drying in a dryer, on the floor or in a container still lose their markings.
+  player's inventory; towels drying in a dryer, on the floor, or in a container still lose their markings.
 - **Rejected:** Accepting the loss and documenting it.
 - **By:** Fungusfriend, answering Claude's question
 
 ### Sacks and dish cloths take embroidery
 
 - **Date:** 2026-12-10
-- **Decision:** Sacks (sandbags, gravel, dirt, clay, feed, compost and grass bags, and the empty sack) and dish cloths
+- **Decision:** Sacks (sandbags, gravel, dirt, clay, feed, compost, and grass bags, and the empty sack) and dish cloths
   are soft goods: embroidery and painting, no etching.
 - **Reason:** They counted as hard goods because their display categories (Material, Container, Gardening, Household)
   don't mark them as soft.
 - **Rejected:** None recorded.
 - **By:** Claude
 
-### Costume ears, tails, plush toys and bug items are markable
+### Costume ears, tails, plush toys, and bug items are markable
 
 - **Date:** 2026-12-10
-- **Decision:** The `Ears`, `Tail`, `Eye` and `Bug` display categories are no longer excluded. Bunny and furry ears,
-  tails, the Plumpabug and Eye of Cthulhu plushes take embroidery; the bug keyring and insect specimen cases take
-  etching. Wounds, zombie damage, worn bandages, stubble and makeup stay excluded.
+- **Decision:** The `Ears`, `Tail`, `Eye`, and `Bug` display categories are no longer excluded. Bunny and furry ears,
+  tails, the Plumpabug, and Eye of Cthulhu plushes take embroidery; the bug keyring and insect specimen cases take
+  etching. Wounds, zombie damage, worn bandages, stubble, and makeup stay excluded.
 - **Reason:** Those four categories hold real loot, not body parts, and were excluded by mistake.
 - **Rejected:** None recorded.
 - **By:** Claude
@@ -386,9 +386,9 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-11
 - **Decision:** A marked wet towel or dish cloth that leaves the carried inventories keeps its markings when it dries on
-  the floor, in a container, a dryer or a vehicle. The minute scan follows the item while it's loaded, and a list in
+  the floor, in a container, a dryer, or a vehicle. The minute scan follows the item while it's loaded, and a list in
   global mod data (item ID, square, the dry towels already there) finds it again after a save and reload, a server
-  restart or an unloaded area.
+  restart, or an unloaded area.
 - **Reason:** Towels left to dry on the floor or in a dryer often sit through a save and quit or a server restart, so
   following the item only while it's loaded isn't enough.
 - **Rejected:** Following the item only while it's loaded, with no saved list; scanning containers near players every
@@ -439,7 +439,7 @@ text, so an emoji or added word would break links to the entry.
 ### Dirty and sterilized strips and rags take what clean ones take
 
 - **Date:** 2026-12-15
-- **Decision:** Dirty leather and denim strips, dirty rags and sterilized rags have no `FabricType`, so they were
+- **Decision:** Dirty leather and denim strips, dirty rags, and sterilized rags have no `FabricType`, so they were
   etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery like the clean ones; dirty leather strips
   are scored too (`LEATHER_TYPES`).
 - **Reason:** Not recorded.
@@ -450,9 +450,9 @@ text, so an emoji or added word would break links to the entry.
 ### Bundles are never markable
 
 - **Date:** 2026-12-15
-- **Decision:** Bundles of items can't be etched, scored, embroidered or painted, whatever other rule matches, even
-  `SCORING_TYPES`. A bundle is a type ending in `Bundle`, `Stack` or `Stacks` and a number (`BUNDLE_PATTERNS`): strip,
-  rag, twig and sheet rope bundles, rope and wire stacks, log stacks, firewood and money.
+- **Decision:** Bundles of items can't be etched, scored, embroidered, or painted, whatever other rule matches, even
+  `SCORING_TYPES`. A bundle is a type ending in `Bundle`, `Stack`, or `Stacks` and a number (`BUNDLE_PATTERNS`): strip,
+  rag, twig, and sheet rope bundles, rope and wire stacks, log stacks, firewood, and money.
 - **Reason:** Marking a whole clump of items at a time doesn't make sense.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend; the type patterns by Claude
@@ -480,7 +480,7 @@ text, so an emoji or added word would break links to the entry.
 ### Adhesive bandages are never markable
 
 - **Date:** 2026-12-15
-- **Decision:** Adhesive bandages (`Base.Bandaid`) can't be etched, scored, embroidered or painted, whatever other rule
+- **Decision:** Adhesive bandages (`Base.Bandaid`) can't be etched, scored, embroidered, or painted, whatever other rule
   matches (`UNMARKABLE_TYPES`, checked with bundles by `isUnmarkable`).
 - **Reason:** They aren't hard, so etching doesn't make sense. Embroidery could technically work, since the material
   is thin enough to poke a needle through, but it might compromise the bandage's effectiveness, which is already low.
@@ -493,8 +493,8 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-15
 - **Decision:** Placeable items (the `Moveable` class, `Radio` included, with a world sprite: furniture, appliances,
   curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, hide rugs) and animal traps can't be
-  etched, scored, embroidered or painted (`isPlaceable`, `UNMARKABLE_TYPES`).
-- **Reason:** Placing and picking these up loses their markings (traps, TVs and other non-thumpable objects) or hides
+  etched, scored, embroidered, or painted (`isPlaceable`, `UNMARKABLE_TYPES`).
+- **Reason:** Placing and picking these up loses their markings (traps, TVs, and other non-thumpable objects) or hides
   them in nested mod data (solid furniture), and nothing shows markings on a placed object. Doing furniture right
   needs a way to show markings on placed items; it may come in a future update, with crafting that merges markings
   from the items crafted together.
@@ -505,9 +505,9 @@ text, so an emoji or added word would break links to the entry.
 ### Items used or moved through crafting are never markable
 
 - **Date:** 2026-12-15
-- **Decision:** Items that have to go through crafting to be used or moved can't be etched, scored, embroidered or
+- **Decision:** Items that have to go through crafting to be used or moved can't be etched, scored, embroidered, or
   painted (`isCraftUsed`): items with a double-click recipe (candles and lanterns, which are lit and put out by
-  crafting; boxes, cartons, packs and seed packets, which are opened by crafting) and packed tents and sleeping bags,
+  crafting; boxes, cartons, packs, and seed packets, which are opened by crafting) and packed tents and sleeping bags,
   which are unpacked by crafting (`CRAFT_USE_PATTERNS`). Generators join the placeable items.
 - **Reason:** For a release, unexpected behavior should be limited as much as possible. Crafting makes a new item and
   copies no mod data, so these items would frequently lose their markings. Carrying markings through crafting, and
@@ -527,7 +527,7 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-15
 - **Decision:** Items that have to go through crafting to be used or moved (`isCraftUsed`) still offer Rename, though
-  lighting, opening, packing or unpacking them makes a new item with its default name.
+  lighting, opening, packing, or unpacking them makes a new item with its default name.
 - **Reason:** Renaming is free, so the loss is small, and excluding craft-used items would exclude a lot of common
   items.
 - **Rejected:** Hiding Rename on craft-used items; vanilla's `InheritName` recipe flag (it copies the input's name even

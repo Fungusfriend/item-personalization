@@ -9,7 +9,7 @@
     per game minute, in single player and on the server (never on a multiplayer client):
       * a marked wet towel or dish cloth that dried into a new dry item, or a dirty strip or rag a
         washing machine turned into a clean one, gets its markings copied over: carried ones by
-        IPers.carryScan, ones put down, in a container, a dryer, a washer or a vehicle by
+        IPers.carryScan, ones put down, in a container, a dryer, a washer, or a vehicle by
         IPers.awayUpdate (see Core.lua, "Drying away from players"). Hand washing: Wash.lua;
       * in multiplayer, each marked item is synced once, so the owner sees markings vanilla copied
         after it had already sent the new item.

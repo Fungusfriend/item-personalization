@@ -3,7 +3,7 @@
 
 --[[
     Item Personalization: etch or score an image or text onto an item, or scratch out an etching,
-    scoring or painting.
+    scoring, or painting.
 
     Shared, so a multiplayer server rebuilds the same action: Build 42 sends the action's Type and
     the values of its fields named like the parameters of new() (NetTimedAction.set), then calls
@@ -13,7 +13,7 @@
 
     method is IPers.METHOD_ETCH or IPers.METHOD_SCORE: which marking is added, and for a scratch which
     tools count. Etching trains vanilla's Carving skill; scoring trains the material's skill
-    (IPers.scoringPerk: Pottery, Cooking, Carving or Tailoring).
+    (IPers.scoringPerk: Pottery, Cooking, Carving, or Tailoring).
 
     complete() runs on the server in multiplayer and on the client in single player. It re-checks
     the rules, changes the item, grants XP, rolls condition loss, and syncs.
@@ -169,7 +169,7 @@ function ItemPersonalizationEtchAction:getDuration()
     return IPers.duration(self.kind, len, self:perkLevel(), self:isDull())
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT or IPers.ACTION_SCRATCH.
+-- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, or IPers.ACTION_SCRATCH.
 -- text: the marking, or for a scratch the marking's IPers.markKey. index: the marking to scratch out
 -- (0 otherwise). method: IPers.METHOD_ETCH (default) or IPers.METHOD_SCORE.
 function ItemPersonalizationEtchAction:new(character, item, tool, kind, text, index, method)
