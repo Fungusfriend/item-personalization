@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 -- Offline tests for ItemPersonalization: LuaJIT with stubs for the game API. Run tests/run-tests.ps1.
--- They check the rules, data and action logic only; in-game behaviour still needs TESTING.md.
+-- They check the rules, data, and action logic only; in-game behaviour still needs TESTING.md.
 local root = arg[1]
 package.path = root .. "/shared/?.lua;" .. root .. "/client/?.lua;" .. package.path
 
@@ -1090,7 +1090,7 @@ for k in pairs(entries) do obs3[k] = { present = false, items = { fDry, cDry } }
 IPers.awayUpdate(entries, obs3, 1)
 eq("floor towel to its own entry", (IPers.getMarks(fDry)[1] or {}).text, "FloorOne")
 eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
--- Strips, rags and bundles -----------------------------------------------------------------------
+-- Strips, rags, and bundles -----------------------------------------------------------------------
 -- In functions, not do blocks: the main chunk is near Lua's 200-local limit.
 ;(function()
     local function strip(t, opts)

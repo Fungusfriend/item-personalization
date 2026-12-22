@@ -10,7 +10,7 @@
     (PZNetKahluaTableImpl type 27), so thread can be nil for an unpick.
 
     Embroidering needs a sewing needle; unpicking works with a needle, scissors, a razor, a sharp
-    knife or an awl. Embroidering uses one use of thread (as a vanilla patch does) and gives Tailoring XP. It never
+    knife, or an awl. Embroidering uses one use of thread (as a vanilla patch does) and gives Tailoring XP. It never
     costs condition. The item can't be worn: take it off first (vanilla's own patch action skips its
     sync for worn clothing, so worn items aren't a path this mod relies on).
 
@@ -38,7 +38,7 @@ function ItemPersonalizationEmbroiderAction:isUnpick()
     return self.kind == IPers.ACTION_UNPICK
 end
 
--- Embroidering needs a needle; unpicking takes a needle, scissors, a razor, a knife or an awl.
+-- Embroidering needs a needle; unpicking takes a needle, scissors, a razor, a knife, or an awl.
 function ItemPersonalizationEmbroiderAction:toolFits()
     if self:isUnpick() then return IPers.isUnpickTool(self.tool) end
     return IPers.isNeedle(self.tool)
@@ -128,7 +128,7 @@ function ItemPersonalizationEmbroiderAction:getDuration()
     return IPers.embroideryDuration(self.kind, len, self.character:getPerkLevel(Perks.Tailoring))
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT or IPers.ACTION_UNPICK.
+-- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, or IPers.ACTION_UNPICK.
 -- text: the embroidery to sew, or for an unpick the IPers.markKey of the one to remove.
 -- index: the embroidery to unpick (0 otherwise). tool: a needle to embroider, any unpick tool
 -- (IPers.UNPICK_TOOL_TAGS) to unpick. thread: nil only for an unpick.

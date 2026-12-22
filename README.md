@@ -4,7 +4,7 @@
 > Work in progress: this mod has not been fully tested yet. Expect bugs.
 
 Project Zomboid (Build 42) mod for roleplay. Players can rename any item and personalize it with etchings, scorings,
-embroidery and paintings: images or text that show in the item tooltip for every player.
+embroidery, and paintings: images or text that show in the item tooltip for every player.
 
 ```
 Etched with a stylized image of an orchid.
@@ -27,51 +27,51 @@ Right-click an item → **Personalize**:
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Etch Image... | Hard goods. Player describes the design; tooltip shows `Etched with <description>.` (a period is added if missing). |
 | Etch Text... | Tooltip shows `Etching: <text>`. |
-| Score Image... | Unfired clay, dough, paper and leather. Tooltip shows `Scored with <description>.` |
+| Score Image... | Unfired clay, dough, paper, and leather. Tooltip shows `Scored with <description>.` |
 | Score Text... | Tooltip shows `Scoring: <text>`. |
-| Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
+| Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Embroider Image... | Soft goods. Tooltip shows `Embroidered with <description>.` |
 | Embroider Text... | Tooltip shows `Embroidery: <text>`. |
 | Unpick ▸ | Lists embroideries. The chosen one is pulled out: the line is gone and its slot freed. |
-| Paint Image ▸ | Anything that takes etching or embroidery, and clay, paper and leather. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
+| Paint Image ▸ | Anything that takes etching or embroidery, and clay, paper, and leather. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Text ▸ | Pick a paint; tooltip shows `Painted: <text>` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. |
 
 Which items take what (`Core.lua`):
 
-- **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, ammo, animals or body parts
-  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches and glasses
+- **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, ammo, animals, or body parts
+  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches, and glasses
   (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell wooden
   items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
   `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
-  which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips) and items with a
+  which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a
   `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
-  patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys and costume
+  patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
-  soft, such as underwear, trousers and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
-  no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty and sterilized), so `SOFT_TYPES`
+  soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
+  no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty, and sterilized), so `SOFT_TYPES`
   lists them.
 - **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, belts, armor. Etchings and embroidery
   then share the item's slots.
-- **Painting:** anything that takes etching or embroidery, plus clay, paper and leather (`PAINTABLE_SCORING`). Not
+- **Painting:** anything that takes etching or embroidery, plus clay, paper, and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
 - **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); placeable items (`isPlaceable`: the
   `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances, curtains, TVs, radios,
-  walkie-talkies, placed tents, unpacked sleeping bags and hide rugs; items with a script world sprite, such as
+  walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as
   generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or moved (`isCraftUsed`:
-  a double-click recipe, such as candles, lanterns, boxes, cartons and seed packets, or a `CRAFT_USE_PATTERNS` type,
+  a double-click recipe, such as candles, lanterns, boxes, cartons, and seed packets, or a `CRAFT_USE_PATTERNS` type,
   packed tents and sleeping bags); and bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in
-  `Bundle`, `Stack` or `Stacks` and a number, such as strip, rag and twig bundles, rope and wire stacks, log stacks,
-  firewood and money). This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or
+  `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig bundles, rope and wire stacks, log stacks,
+  firewood, and money). This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or
   crafting with it, would lose or hide its markings, and nothing shows them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
-Not paintable, then: food (dough included), ammo, animals, animal parts and corpses. (Wounds, zombie damage, worn
-bandages, stubble and makeup are excluded too, but they are character visuals that never show in an inventory.)
+Not paintable, then: food (dough included), ammo, animals, animal parts, and corpses. (Wounds, zombie damage, worn
+bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an inventory.)
 
 Etching rules:
 
@@ -99,7 +99,7 @@ Scoring rules (same action as etching, `method = "score"`):
 Embroidery rules:
 
 - **Needs:** a sewing needle (tag `SewingNeedle`) and thread (tag `Thread`) with a use left. Unpicking needs no thread,
-  only something to pick or cut stitches: tags `SewingNeedle`, `Scissors`, `Razor`, `SharpKnife` or `Awl`, first found
+  only something to pick or cut stitches: tags `SewingNeedle`, `Scissors`, `Razor`, `SharpKnife`, or `Awl`, first found
   in that order (`UNPICK_TOOL_TAGS`), never the embroidered item itself. Broken tools don't count.
 - **Cost:** one use of thread per embroidery, like a vanilla patch. No condition loss.
 - **Time:** 150 ticks + 5 per character; unpicking 80. Each Tailoring level is 4% faster.
@@ -108,7 +108,7 @@ Embroidery rules:
 Painting rules:
 
 - **Paint (`PAINTS`):** the 15 paint cans (vanilla's wall-paint colors), spray paint (its own color if the item has
-  one set, else black; vanilla sets none in this build) and the four markers. Other mods' items tagged `Paint` count as
+  one set, else black; vanilla sets none in this build), and the four markers. Other mods' items tagged `Paint` count as
   cans, in their own color or grey. The Paint ▸ submenus list one entry per paint type and color.
 - **Cost:** one use of a can or spray paint per painting or paint-over. Markers never run out, and can't paint over.
 - **Applying:** a can needs a paintbrush (tag `Paintbrush`); without one the player paints with their fingers, which
@@ -146,15 +146,15 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
   viewer's language. Mod data is saved with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
   - Rename runs on the client and calls `item:syncItemFields()`, exactly like vanilla's Rename (that packet carries
-    name, custom-name flag, condition and mod data).
-  - Etching and scoring, embroidery and painting are shared timed actions (`ItemPersonalizationEtchAction`,
+    name, custom-name flag, condition, and mod data).
+  - Etching and scoring, embroidery, and painting are shared timed actions (`ItemPersonalizationEtchAction`,
     `...EmbroiderAction`, `...PaintAction`). Their `complete()` runs on the server in MP (on the client in SP), re-checks every rule with the
     server's sandbox values, then calls `item:syncItemFields()`. Thread and paint are used with `UseAndSync()`; water
     is taken with `adjustAmount` + `sendItemStats`, as vanilla's graffiti cleaning does.
   - Finger-paint dirt goes on in `perform()`, on the acting client: `addDirt` on the server sends nothing to clients.
   - B42 rebuilds the action on the server by calling `new()` with the fields named like its parameters, so each
     parameter is stored under its own name. A nil field is sent as a null marker and arrives as nil.
-  - Removals queued from a menu carry the marking's key (`markKey`: method, kind and text) as well as its index.
+  - Removals queued from a menu carry the marking's key (`markKey`: method, kind, and text) as well as its index.
     Unpicking or scrubbing shifts later lines up, so a removal queued from an older menu finds its line by key.
 - **Tooltip:** the item tooltip is drawn in Java with no Lua hook. Vanilla's one free-text slot (mod data `Tooltip`)
   replaces the item's own script tooltip and holds a single line, so it's not used. `Tooltip.lua` wraps
@@ -179,8 +179,8 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     fresh item with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player
     and server), remembers marked items that turn into another (`replaceType`: `ItemWhenDry`, else
     `ItemAfterCleaning`), and when one is gone copies its markings to the new item of that type in the same container
-    (`carryScan`). A marked wet or dirty item put down, in a container, a dryer, a washer or a vehicle goes on a
-    list in global mod data (`ItemPersonalization_Drying`), with its item ID, the square it's on and the items of
+    (`carryScan`). A marked wet or dirty item put down, in a container, a dryer, a washer, or a vehicle goes on a
+    list in global mod data (`ItemPersonalization_Drying`), with its item ID, the square it's on, and the items of
     its new type already there (`awayUpdate`). The scan follows the item while it can, and after a reload or an
     unload finds it again by ID on that square. On the floor the dry item keeps the wet one's ID
     (`IsoWorldInventoryObject.swapItem`); in a container it's a new item in the same container, and the one that
@@ -200,7 +200,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 
 | File | What it does |
 |---|---|
-| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint and item rules, marking data, text cleanup, time and wear formulas. |
+| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint, and item rules, marking data, text cleanup, time, and wear formulas. |
 | `shared/ItemPersonalization/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
@@ -242,7 +242,7 @@ Custom names stay (they're vanilla data). Markings stay in the item's mod data b
 
 ## Contributing
 
-Bug reports, fixes and translations are welcome: see the shared
+Bug reports, fixes, and translations are welcome: see the shared
 [contributing guide](https://github.com/Fungusfriend/.github/blob/main/CONTRIBUTING.md).
 
 ## License

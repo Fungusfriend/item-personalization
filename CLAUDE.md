@@ -1,8 +1,8 @@
 # Item Personalization
 
 ## Scope
-- Roleplay item personalization: rename any item; etch, score, embroider or paint image descriptions or text onto
-  items; scratch out, unpick, paint over or scrub off markings. Markings live in item mod data
+- Roleplay item personalization: rename any item; etch, score, embroider, or paint image descriptions or text onto
+  items; scratch out, unpick, paint over, or scrub off markings. Markings live in item mod data
   (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
 - Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
@@ -12,7 +12,7 @@
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
-  (vanilla Rename does this; it carries name, custom-name flag, condition and mod data).
+  (vanilla Rename does this; it carries name, custom-name flag, condition, and mod data).
 - Markings change in the `complete()` of `ItemPersonalizationEtchAction`, `...EmbroiderAction` and `...PaintAction`
   (server in MP). B42 rebuilds the action on the server by calling `new()` with fields named like its parameters
   (`NetTimedAction.set`): keep parameter and field names equal. A nil field is sent as a null marker and arrives as nil,
@@ -21,10 +21,10 @@
 - Removals pass the marking's `markKey` with its index, because unpicking and scrubbing shift later lines up.
 - Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
-  scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper or leather (`PAINTABLE_SCORING`).
+  scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper, or leather (`PAINTABLE_SCORING`).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
-  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags) and adhesive bandages (`UNMARKABLE_TYPES`) take nothing,
+  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing,
   whatever else matches (`isUnmarkable`). Placing and picking up, or crafting, would lose or hide markings
   (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world.
   Placeable items can't be renamed either (`isRenamable`): they come back with their default name. All markings
@@ -47,7 +47,7 @@
   display name that isn't the full type (`originalName`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`, the
-  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`) and body locations in `Core.lua`, the paint item types in
+  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Core.lua`, the paint item types in
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for firing
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems` and `CraftRecipeData.getAllInputItems` /
   `getAllConsumedItems`; for replaced items `InventoryItem.copyConditionModData` (still copies the `condition:`

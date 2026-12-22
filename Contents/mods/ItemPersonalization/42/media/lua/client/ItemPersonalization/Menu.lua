@@ -13,11 +13,11 @@
       Etch Text...            "Etching: <text>"
       Score Image...          "Scored with <description>."  (clay, dough, paper, leather; same tools, + clay tool on clay and dough)
       Score Text...           "Scoring: <text>"
-      Scratch Out >           one entry per etching, scoring or painting still readable (items that can be
+      Scratch Out >           one entry per etching, scoring, or painting still readable (items that can be
                               etched or scored)
       Embroider Image...      "Embroidered with <description>."  (clothing and soft goods, needle + thread)
       Embroider Text...       "Embroidery: <text>"
-      Unpick >                one entry per embroidery; removes it (needle, scissors, razor, knife or awl)
+      Unpick >                one entry per embroidery; removes it (needle, scissors, razor, knife, or awl)
       Paint Image >           one entry per paint: "Painted with <description>." in the paint's color
       Paint Text >            one entry per paint: "Painted: <text>"
       Paint Over >            one entry per painting, then per paint: "A painted-over marking."

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    Item Personalization: etchings, embroidery and paintings in the item tooltip.
+    Item Personalization: etchings, embroidery, and paintings in the item tooltip.
 
     The item tooltip is drawn in Java (InventoryItem.DoTooltipEmbedded) and has no Lua hook. Its one
     free-text slot is mod data "Tooltip" (InventoryItem.setTooltip), but that replaces the item's own

@@ -5,10 +5,10 @@
     Item Personalization: shared rules and data.
 
     Loaded on clients and the server. Everything that decides whether a rename or a marking is
-    allowed, how long it takes and what it costs lives here, so the server checks the same rules the
+    allowed, how long it takes, and what it costs lives here, so the server checks the same rules the
     client used to build the menu.
 
-    Markings: etchings, embroideries and paintings share one list in the item's mod data, under
+    Markings: etchings, embroideries, and paintings share one list in the item's mod data, under
     DATA_KEY, and one limit (PersonalizationSlots):
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
           { method = "etch",      kind = "scratched" },
@@ -23,7 +23,7 @@
 
     Sync (Build 42 multiplayer): syncItemModData() only sends from the server, and a client's
     item:syncItemFields() is how vanilla's own Rename reaches the server (it carries name, custom name
-    flag, condition and mod data). So:
+    flag, condition, and mod data). So:
       * Rename runs on the client and calls item:syncItemFields(), as vanilla's Rename does.
       * Markings change in the complete() of ItemPersonalizationEtchAction, ...EmbroiderAction and
         ...PaintAction. The server runs those in multiplayer (the client in single player), then calls
@@ -181,7 +181,7 @@ function IPers.findThread(inventory)
 end
 
 -- Paint -------------------------------------------------------------------------------------------------
--- style: "can" (needs a brush, or fingers), "spray" or "marker" (apply themselves).
+-- style: "can" (needs a brush, or fingers), "spray", or "marker" (apply themselves).
 -- Colors of the cans are vanilla's wall-paint colors (ISPaintCursor). Spray paint takes the item's
 -- own color when it has one set (vanilla sets none in this build), else black. Markers never run out.
 IPers.PAINTS = {
@@ -321,7 +321,7 @@ end
 -- Which items take which marking ------------------------------------------------------------------
 -- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
 -- Clothing without a vanilla FabricType has hard parts (shoes, hard hats, helmets, belts, armor), so
--- it takes etching as well as embroidery, except garments listed as soft only. Jewelry, watches and
+-- it takes etching as well as embroidery, except garments listed as soft only. Jewelry, watches, and
 -- glasses have no soft part: etching only.
 IPers.HARD_ONLY_LOCATIONS = {
     ["base:necklace"] = true, ["base:necklace_long"] = true, ["base:ears"] = true, ["base:eartop"] = true,
@@ -420,7 +420,7 @@ local function nonEmpty(s)
 end
 
 -- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
--- (the Moveable class, Radio included, with a world sprite), generators (a script world sprite) and
+-- (the Moveable class, Radio included, with a world sprite), generators (a script world sprite), and
 -- PLACED_TYPES. Placing one and picking it up loses or hides its markings and name
 -- (ISMoveableSpriteProps, ISTakeGenerator), and nothing shows them on a placed object.
 function IPers.isPlaceable(item)
@@ -433,7 +433,7 @@ end
 IPers.CRAFT_USE_PATTERNS = { "_Packed$" }
 
 -- Items that have to go through crafting to be used or moved: a double-click recipe (lighting or putting
--- out a candle or lantern, opening a box, carton, pack or seed packet, unstacking a bundle) or
+-- out a candle or lantern, opening a box, carton, pack, or seed packet, unstacking a bundle) or
 -- CRAFT_USE_PATTERNS. Crafting makes a new item and copies no mod data, so markings would be lost.
 function IPers.isCraftUsed(item)
     if nonEmpty(item:getDoubleClickRecipe()) then return true end
@@ -444,7 +444,7 @@ function IPers.isCraftUsed(item)
     return false
 end
 
--- Bundles, placeable items, craft-used items and UNMARKABLE_TYPES: no etching, scoring, embroidery or
+-- Bundles, placeable items, craft-used items, and UNMARKABLE_TYPES: no etching, scoring, embroidery, or
 -- painting, whatever else matches.
 function IPers.isUnmarkable(item)
     return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item) or IPers.isPlaceable(item)
@@ -485,7 +485,7 @@ end
 --   clothing           FabricType Leather (it keeps embroidery too)
 --   paper              literature (books, notebooks, cards, papers, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
---   dough              food whose type ends in "Dough" (bread, pie and cookie dough; not doughnuts)
+--   dough              food whose type ends in "Dough" (bread, pie, and cookie dough; not doughnuts)
 --   leather            other items with FabricType Leather (leather strips, which keep embroidery
 --                      too), LEATHER_TYPES (leather without a FabricType), and hides and leather (the
 --                      LEATHER_* tags)
@@ -541,7 +541,7 @@ function IPers.scoringPerk(item)
     return name and Perks and Perks[name] or nil
 end
 
--- "Hard goods": not food, soft goods, paper, animals or body parts.
+-- "Hard goods": not food, soft goods, paper, animals, or body parts.
 IPers.EXCLUDED_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
 IPers.EXCLUDED_CATEGORIES = {
     Food = true, Clothing = true, Literature = true, SkillBook = true, Cartography = true,
@@ -563,7 +563,7 @@ function IPers.isEtchable(item)
         if instanceof(item, cls) then return false end
     end
     if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] then return false end
-    -- Soft goods take embroidery instead. Toolboxes, crates and cases aren't wearable, so they stay.
+    -- Soft goods take embroidery instead. Toolboxes, crates, and cases aren't wearable, so they stay.
     return not isSoftGood(item)
 end
 
@@ -729,7 +729,7 @@ function IPers.formatMark(c)
     return getText("Tooltip_IPers_ScratchedOut")
 end
 
--- Paint too dark to read on the dark tooltip (black paint, spray paint and marker) gets a grey band
+-- Paint too dark to read on the dark tooltip (black paint, spray paint, and marker) gets a grey band
 -- behind its line. Brightness is the strongest channel, so saturated dark red still counts as readable.
 IPers.DARK_PAINT_LIMIT = 0.35
 IPers.BACKDROP = { r = 0.6, g = 0.6, b = 0.6, a = 0.9 }
@@ -886,7 +886,7 @@ function IPers.addPainting(item, kind, text, color)
     return addMark(item, IPers.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b })
 end
 
--- Replaces an etching, scoring or painting with a scratched-out mark. It still takes a slot.
+-- Replaces an etching, scoring, or painting with a scratched-out mark. It still takes a slot.
 function IPers.scratchOut(item, index, expectKey)
     index = IPers.canRemove(item, IPers.ACTION_SCRATCH, index, expectKey)
     if not index then return false end
@@ -976,7 +976,7 @@ end
 --   hook names it. Carry.lua's scan (every game minute, single player and server) remembers marked
 --   items that will turn into another (replaceType) and, when one is gone, copies its markings onto
 --   the new item of that type in the same place. Carried items: carryScan. Items put down, in a
---   container, a dryer, a washer or a vehicle: awayUpdate, with a list kept in global mod data.
+--   container, a dryer, a washer, or a vehicle: awayUpdate, with a list kept in global mod data.
 -- * Hand washing: ISWashClothing:complete() swaps a dirty strip or rag for a new clean one. Wash.lua
 --   copies the markings there (carryWashMarks) before vanilla sends the new item.
 -- * Multiplayer: the server sends the new item to the client before copying the "condition:" keys,

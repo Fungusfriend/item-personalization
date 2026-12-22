@@ -44,7 +44,7 @@ function ItemPersonalizationPaintAction:isPaintOver()
     return self.kind == IPers.ACTION_PAINT_OVER
 end
 
--- "brush", "fingers" or "self" for painting and painting over; nil for scrubbing.
+-- "brush", "fingers", or "self" for painting and painting over; nil for scrubbing.
 function ItemPersonalizationPaintAction:method()
     if self:isScrub() then return nil end
     return IPers.paintMethod(self.supply, self.tool)
@@ -176,7 +176,7 @@ function ItemPersonalizationPaintAction:getDuration()
     return IPers.paintDuration(self.kind, len, self:method(), IPers.paintStyle(self.supply))
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, IPers.ACTION_PAINT_OVER or IPers.ACTION_SCRUB.
+-- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, IPers.ACTION_PAINT_OVER, or IPers.ACTION_SCRUB.
 -- text: the painting, or for a paint-over or scrub the marking's IPers.markKey. index: the marking to
 -- paint over or scrub (0 otherwise). supply and tool: see the header.
 function ItemPersonalizationPaintAction:new(character, item, kind, text, index, supply, tool)
