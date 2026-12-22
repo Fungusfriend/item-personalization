@@ -264,6 +264,7 @@ function IPers.findPaints(inventory, skip)
     for i = 0, all:size() - 1 do
         local p = all:get(i)
         local c = IPers.paintColor(p)
+        ---@diagnostic disable-next-line: need-check-nil -- all holds only paint, so it has a color
         local key = p:getFullType() .. ":" .. c.r .. "," .. c.g .. "," .. c.b
         if not seen[key] then
             seen[key] = true

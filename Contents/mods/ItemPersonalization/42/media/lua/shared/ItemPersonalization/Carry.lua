@@ -121,7 +121,7 @@ end
 
 local function observeLive(key, it)
     local sq, moving = locate(it)
-    if not isLoaded(sq) then return nil end
+    if not sq or not isLoaded(sq) then return nil end
     if moving then
         spot[key] = it:getContainer()
         return { present = true, items = containerItems(spot[key]) }
