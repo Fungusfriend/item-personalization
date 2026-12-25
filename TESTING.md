@@ -6,33 +6,81 @@
 .\tests\run-tests.ps1
 ```
 
-They cover text cleanup, tooltip line formatting, tool grading and picking (sharp over dull, condition, broken, the
-etched item never its own tool, a missing `ItemTag` constant), which items take etching, embroidery, both, or painting
-(jewelry, soft-only garments, pseudo-clothing), the markings list (shared limit, scratch-out keeps its slot, sandbox
-overrides, server-side truncation), the time and wear formulas, and each action's `isValid` / `complete`. Etching: XP,
-condition rolls, syncs. Embroidery: needle and thread picking, unpick tools, unpicking (slot freed, a stale index found
-again by its key), thread used and synced, Tailoring XP, worn items refused. Painting: paint styles and colors (cans,
-spray with and without its own color, markers, other mods' paint), brush/fingers/self, finger dirt on both hands,
-paint used (markers never), Paint Over (no markers), Scrub Off (scrubber, water amount, tainted water, not petrol), and
-which removals apply to which markings. Scoring: which items take it (clay, unfired pottery, dough but not doughnuts,
-paper, maps, leather clothing, and hides, a missing tag constant, other mods' types) and that they're never etched, the
-clay tool (clay and dough only, also for scratching out), screwdrivers as dull tools, the material's skill for time and XP, no wear, scratching scorings out under its own sandbox option,
-and carrying markings from unfired to fired pottery (one output only, not back to clay, not with two marked inputs).
-Replaced items: the data key vanilla copies on use-up, a write after the copy leaving the old item alone, the dry
-type, and the drying scan (dried towel marked and synced once, a towel already there or a moved or dropped wet one left
-alone, two towels drying at once), and drying away from players (a put-down wet towel handed over once, the square
-and dry towels already there recorded, a container's new dry towel marked and the old one not, the floor towel by its
-ID even next to another drying towel, waiting through an unloaded area and a reload, copies of saved markings,
-expiry, picked up again, destroyed, a marked or other-type towel never taken, two towels drying in one spot). Item
-types: costume ears and tails, plushes, bug items, dish cloths, and sacks.
-Strips, rags, and bundles: leather strips (clean and dirty) scored and embroidered, dirty and sterilized strips and rags
-embroidered and never etched, gauze bandages like rags, adhesive bandages, bundles, and stacks never marked (not even
-when listed in `SCORING_TYPES`). Washing: the clean type, markings copied to the new clean item and synced, a dirty
-item put down handed over with its clean type, and the hand-washing hook (markings on the sent item, unmarked items and other sends untouched, a vanilla error
-leaving no note that marks a later item).
-Names: the write lock (own, someone else's, a written ID card, admins) and when an item has an original name to
-restore. All with the game API stubbed out. They don't prove the game calls behave as expected: that's what the
-in-game cases are for.
+They run with the game API stubbed out, so they don't prove the game calls behave as expected: that's what the
+[in-game cases](#in-game-cases) are for. They cover the following.
+
+### General rules
+
+- Text cleanup and tooltip line formatting.
+- Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
+  constant.
+- Which items take etching, embroidery, both, or painting:
+  - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
+  - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
+- The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
+- The time and wear formulas.
+- Each action's `isValid` / `complete`.
+
+### Names
+
+- The write lock: own, someone else's, a written ID card, admins.
+- When an item has an original name to restore.
+
+### Etching
+
+- XP, condition rolls, and syncs.
+
+### Scoring
+
+- Which items take it, and that they're never etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
+  leather clothing, and hides, a missing tag constant, other mods' types.
+- Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
+- The material's skill for time and XP, and no wear.
+- Scratching scorings out under scoring's own sandbox option.
+- Carrying markings from unfired to fired pottery: one output only, not back to clay, not with two marked inputs.
+
+### Embroidery
+
+- Needle and thread picking, and unpick tools.
+- Unpicking: slot freed, a stale index found again by its key.
+- Thread used and synced, and Tailoring XP.
+- Worn items refused.
+
+### Painting
+
+- Paint styles and colors: cans, spray with and without its own color, markers, other mods' paint.
+- Brush, fingers, or the paint itself (spray and markers), and finger dirt on both hands.
+- Paint used (markers never).
+- Paint Over: no markers.
+- Scrub Off: scrubber, water amount, tainted water, not petrol.
+- Which removals apply to which markings.
+
+### Strips, rags, and bundles
+
+- Leather strips (clean and dirty) scored and embroidered.
+- Dirty and sterilized strips and rags embroidered and never etched, and gauze bandages like rags.
+- Adhesive bandages, bundles, and stacks never marked, not even when listed in `SCORING_TYPES`.
+
+### Replaced items
+
+- **Used up:** the data key vanilla copies on use-up, and a write after the copy leaving the old item alone.
+- **Drying while carried:** the dry type, and the drying scan:
+  - A dried towel is marked and synced once.
+  - A towel already there, or a moved or dropped wet one, is left alone.
+  - Two towels can dry at once.
+- **Drying away from players:**
+  - A put-down wet towel is handed over once, and the square and the dry towels already there are recorded.
+  - In a container, the new dry towel is marked and the old one isn't.
+  - A floor towel is found by its ID, even next to another drying towel.
+  - It waits through an unloaded area and a reload, and saved markings are copies.
+  - Expiry, picked up again, and destroyed.
+  - A marked or other-type towel is never taken.
+  - Two towels can dry in one spot.
+- **Washing:**
+  - The clean type, and markings copied to the new clean item and synced.
+  - A dirty item put down is handed over with its clean type.
+  - The hand-washing hook: markings on the sent item, unmarked items and other sends untouched, and a vanilla error
+    leaving no note that marks a later item.
 
 ## Setup
 
@@ -43,109 +91,714 @@ in-game cases are for.
   Deploy with `-NoSteam`, server `servertest.ini`: `Mods=ItemPersonalization`. **A** etches, **B** looks.
 - Sandbox values: restart the game after changing them (see
   [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
-- Spawn test items with the debug item list: `Base.BaseballBat`, `Base.KitchenKnife`, `Base.ButterKnife`,
-  `Base.Screwdriver`, `Base.Toolbox`, `Base.Bag_Schoolbag`, an apple, a T-shirt, a book. For embroidery: `Base.Needle`,
-  `Base.Thread`, `Base.Hat_HardHat`, `Base.RippedSheets`, `Base.Spiffo`, `Base.KeyRing_BlueFox`. For items that are
-  both hard and soft: `Base.Shoes_ArmyBoots`, `Base.Belt2`, and for etch-only clothing `Base.Ring_Left_RingFinger_Gold`,
-  `Base.WristWatch_Left_DigitalBlack`, `Base.Glasses_Normal`. For painting: `Base.PaintRed`, `Base.PaintWhite`,
-  `Base.PaintBlack`, `Base.SprayPaint`, `Base.MarkerBlue`, `Base.Paintbrush`, `Base.Sponge`, `Base.WaterBottle`
-  (filled), `Base.Gloves_LeatherGloves`. For scoring: `Base.Clay`, `Base.ClayBowlUnfired`, `Base.ClayTool`,
-  `Base.BreadDough`, `Base.Notebook`, `Base.Leather_Crude_Small_Tan`, `Base.Gloves_LeatherGloves`, and a small kiln
-  with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`. For
-  replaced items: `Base.Sandbag`, `Base.BathTowel`, `Base.DishCloth`. For item types: `Base.Hat_BunnyEarsBlack`,
-  `Base.BunnyTail`, `Base.Plushabug`, `Base.EyeOfCthulhu`, `Base.KeyRing_Bug`, `Base.Specimen_Beetles`. For strips and
-  bundles: `Base.LeatherStrips`, `Base.LeatherStripsDirty`, `Base.DenimStrips`, `Base.DenimStripsDirty`,
-  `Base.RippedSheetsDirty`, `Base.AlcoholRippedSheets`, `Base.LeatherStripsBundle`, `Base.RippedSheetsBundle`,
-  `Base.TwigsBundle`, `Base.RopeStack`, `Base.WireStack`, `Base.LogStacks2`, `Base.FirewoodBundle`,
-  `Base.MoneyBundle`, `Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`, `Base.Bandaid`, and a washing
-  machine with water and power.
+- Test items: as an admin with `-debug` (in multiplayer, client A), turn on Unlimited Carry, since the items are heavy.
+  Then paste this into the Lua console and press Enter. It adds the items the cases need to your inventory. Run it again
+  for more copies.
+
+  ```lua
+  local player = getPlayer()
+  for _, names in pairs({
+      general = "BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
+      tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool",
+      embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
+      hardAndSoft = "Shoes_ArmyBoots Belt2",
+      etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
+      paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint MarkerBlue MarkerBlack Paintbrush",
+      scrub = "Sponge WaterBottle PetrolCan Gloves_LeatherGloves",
+      scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
+      leather = "Leather_Crude_Small_Tan",
+      firing = "Log Log Lighter",
+      names = "IDcard_Blank IDcard_Blank Pencil",
+      replaced = "Sandbag EmptySandbag BathTowel BathTowel DishCloth",
+      itemTypes = "Hat_BunnyEarsBlack BunnyTail Plushabug EyeOfCthulhu KeyRing_Bug Specimen_Beetles",
+      strips = "LeatherStrips LeatherStripsDirty DenimStrips DenimStripsDirty",
+      rags = "RippedSheetsDirty RippedSheetsDirty AlcoholRippedSheets",
+      bandages = "Bandage BandageDirty AlcoholBandage Bandaid",
+      bundles = "LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2",
+      moreBundles = "FirewoodBundle MoneyBundle",
+      placeable = "TvBlack WalkieTalkie1 TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
+      traps = "TrapBox TrapSnare CDplayer",
+      packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed",
+      craftUsed = "Lantern_Hurricane Candle NailsBox BandageBox BarleyBagSeed",
+  }) do
+      for name in string.gmatch(names, "%S+") do
+          if isClient() then
+              SendCommandToServer('/additem "' .. player:getUsername() .. '" "Base.' .. name .. '"')
+          else
+              player:getInventory():AddItem("Base." .. name)
+          end
+      end
+  end
+  ```
+
+  Not in the command:
+  - A small kiln: build it with the debug build cheat.
+  - A sink, a clothes dryer, and a washing machine, with water and power.
+  - A chair, a bookshelf, and a curtain to pick up, a crate, and a car with a trunk.
+
+  The water bottle can come with carbonated water: if so, empty it and fill it with water.
 - Debug logging: with `-debug`, `[ItemPersonalization] ...` lines appear in `console.txt` when a marking changes nothing
   or wear is rolled.
 
 ## In-game cases
 
-| # | Mode | Case | Last run |
-|---|---|---|---|
-| 1 | SP | **Menu.** Right-click a bat → Personalize: Rename..., Etch Image..., Etch Text..., Paint Image ▸, Paint Text ▸. No Scratch Out yet. On an apple: Rename... only. On a book: Rename..., Score Image..., Score Text..., Paint Image ▸, Paint Text ▸. On a T-shirt or school bag: Rename..., the Embroider options, and the Paint options, no Etch options. | |
-| 2 | SP | **Rename.** Rename the bat `Old Faithful`: inventory row and tooltip title change. Restore Original Name appears; it puts `Baseball Bat` back. Text box refuses empty text and text over 32 characters. | |
-| 3 | SP | **Rename from a container.** Bat on the floor or in a crate: Rename walks/transfers it to the inventory first, then opens the box. | |
-| 4 | SP | **No tool.** No knife etc. in inventory: Etch options greyed out, tooltip `Needs a knife, awl, screwdriver, or chisel.` | |
-| 5 | SP | **Etch image.** With a kitchen knife: Etch Image... → `a stylized image of an orchid`. Action plays (etching animation, sound, progress bar on the bat), then tooltip shows `Etched with a stylized image of an orchid.` in a joined box under the tooltip. Option tooltip said `Using: Kitchen Knife`. | |
-| 6 | SP | **Etch text.** Etch Text... → `Bitch Stick`: line `Etching: Bitch Stick`, no period added. | |
-| 7 | SP | **Limit.** Third etching works; then Etch options greyed out with `No room for more (3 at most).` | |
-| 8 | SP | **Scratch out.** Scratch Out lists the readable etchings (long ones cut with `...`). Pick one: line becomes grey `A scratched-out etching.`; it's gone from the Scratch Out list; etching is still full. | |
-| 9 | SP | **XP and wear.** Carving XP goes up by the sandbox amount per etching (check skills panel / debug). Set Etching condition loss chance to 100, restart: each etching takes 1 condition from the bat and the knife. Set to 0: never. | |
-| 10 | SP | **Dull knife.** Only a butter knife: options available, tooltip `A dull tool is slower and wears things down faster.`; action visibly ~1.5× longer. Same with only a screwdriver. With a screwdriver and a kitchen knife: tooltip says `Using: Kitchen Knife`. | |
-| 11 | SP | **Tool in a bag.** Knife inside a backpack: etching moves knife (and bat, if elsewhere) to the main inventory first, then etches. | |
-| 12 | SP | **Interrupt.** Esc during the action: no etching added, sound stops, progress bar clears. | |
-| 13 | SP | **Save/load.** Quit and reload: names and etchings still shown. | |
-| 14 | SP | **Tooltip placement.** Hover a etched item at the bottom edge of the screen: box goes above the tooltip, not off-screen. Near the right edge with a long etching: box shifts left. Open a context menu: no extra box drawn. | |
-| 15 | SP | **Sandbox off.** Allow etching off (restart): no Etch/Scratch options; existing etchings still show. Allow renaming off too: no Personalize menu at all. | |
-| 16 | MP | **Etch syncs.** A etches the bat. A's tooltip shows it after the action (from the server's sync). A drops the bat; B hovers it on the floor: same line. B picks it up: still there. | |
-| 17 | MP | **Rename syncs.** A renames the bat, drops it. B sees the new name. Server restart: name and etching still there. | |
-| 18 | MP | **Wear syncs.** Chance 100: after a etching, A's bat and knife show 1 less condition; values survive relog. | |
-| 19 | MP | **Trade.** A trades the etched bat to B: B's tooltip shows the etchings. | |
-| 20 | MP | **Server rules win.** Server sandbox Personalization slots = 1, client has a stale menu: second etching's action completes but adds nothing (`complete: nothing changed` in server log with `-debug`). | |
-| 21 | both | **No errors.** Search `console.txt` (client and server) for `ItemPersonalization`, `ERROR`, and `tried to call nil`. | |
-| 22 | SP | **Embroidery menu.** On a T-shirt, rags, school bag, and Spiffo plush: Embroider Image... and Embroider Text..., no Etch options. On the blue fox keyring and toolbox: Etch options, no Embroider options. | |
-| 23 | SP | **No needle or thread.** No needle: Embroider options greyed out, `Needs a sewing needle.` Needle but no thread (or an empty spool): `Needs thread.` | |
-| 24 | SP | **Worn.** Wear the T-shirt: Embroider options greyed out, `Take it off first.` Take it off: available. | |
-| 25 | SP | **Embroider image.** Needle + thread: Embroider Image... → `a red rose`. Sewing animation and sound, progress bar on the shirt; tooltip shows `Embroidered with a red rose.` in light blue (etchings are tan). Thread has one use less. Tailoring XP up by 3. Shirt condition unchanged. | |
-| 26 | SP | **Embroider text.** Embroider Text... → `Property of Bob`: `Embroidery: Property of Bob`, no period added. | |
-| 27 | SP | **Limit and unpick.** Third embroidery works, then options greyed out (`No room for more (3 at most).`). Unpick ▸ lists all three; pick the first: its line disappears, the others move up, options are available again. Unpick needs no thread (empty the spool first). No XP for unpicking. | |
-| 28 | SP | **Queued unpicks.** Open Unpick, pick line 1; before it finishes, open Unpick again and pick (old) line 2. Both lines you picked are gone; the third stays. | |
-| 29 | SP | **Sandbox off.** Allow embroidery off (restart): no Embroider/Unpick options; existing embroidery still shows. All four Allow options off: no Personalize menu. | |
-| 30 | MP | **Embroidery syncs.** A embroiders a shirt: A sees the line after the action, A's thread shows one use less (after relog too). A drops the shirt; B hovers it: same line. B picks it up and wears it: still there. | |
-| 31 | MP | **Unpick syncs.** A unpicks a line: gone for A, and for B after A drops it. Server log has no `nothing to unpick`. | |
-| 32 | SP | **Unpick tools.** Remove the needle. With only scissors, then only a razor, then only a kitchen knife, then only an awl: Unpick works, and its tooltip says `Using: <tool>`. With only a butter knife (dull) or nothing: Unpick entries greyed out, `Needs a needle, scissors, a razor, a knife, or an awl.` Embroider options still need the needle. | |
-| 33 | SP | **Sandbox labels.** Sandbox page shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching, embroidery, and painting. Allow etching (not carving), Allow scoring, Allow painting, `Carving XP per etching`, `XP per scoring`, and `Etching condition loss chance (%)` are there. | |
-| 34 | SP | **Hard and soft.** Hard hat, army boots, and belt: both the Etch and Embroider options. Etch `Unit 7` and embroider `Bob` on the hard hat: both lines show (tan and light blue) and share the 3 slots. Scratch Out lists only the etching; Unpick only the embroidery. Wear the hard hat: every option greyed out with `Take it off first.` | |
-| 35 | SP | **Etch-only clothing.** Gold ring, wristwatch, and glasses: Etch options (and Paint), no Embroider options. | |
-| 36 | SP | **Paint menu.** With red paint, white paint, black paint, spray paint, and a blue marker: Paint Image ▸ and Paint Text ▸ list each once (two cans of red show once). No paint at all: both greyed out, `Needs paint, spray paint, or a marker.` | |
-| 37 | SP | **Paint with a brush.** Paintbrush + red paint: Paint Text ▸ Paint - Red → `KEEP OUT`. Tooltip said `Using: Paintbrush` and `Uses 1 paint.` Painting sound and progress bar; line `Painted: KEEP OUT` in dark red. Can has one use less. Hands stay clean. No XP, no condition loss. | |
-| 38 | SP | **Finger paint.** Drop the brush. Paint Image ▸ Paint - Red: tooltip says painting with fingers takes twice as long and dirties hands. Action takes about twice as long. Afterwards both hands show dirt (Health panel / character model). Wearing leather gloves: the gloves get dirty instead. Wash to clean. | |
-| 39 | SP | **Spray and marker.** Spray paint: no brush needed, a bit quicker, uses 1 spray. Line is black (vanilla spray paint has no color). Blue marker: line in blue, marker never runs out, hands clean. | |
-| 40 | SP | **Colors.** One line each in red, white, black, and blue: each in its color. The black line (and a black marker or spray paint line) sits on a grey band across the box and is easy to read; the others have no band. Paint over the black line in white: the band goes away. | |
-| 41 | SP | **Paint over.** Paint Over ▸ lists paintings only (not etchings or embroidery); each opens a paint list without the marker. Pick white: line becomes `A painted-over marking.` in white, keeps its slot, uses 1 paint. Only markers: entries greyed out, `Needs paint or spray paint (a marker can't cover it).` | |
-| 42 | SP | **Scrub off.** Scrub Off ▸ lists paintings and painted-over lines. Sponge + water bottle: scrubbing animation and sound; line gone, slot freed, bottle 0.1 L lower. No sponge: `Needs something to scrub with, such as a sponge.` No water (or petrol only): `Needs water in a bottle or other container.` | |
-| 43 | SP | **Scratch paintings.** On a painted crate (etchable): Scratch Out lists the painting; result `A scratched-out painting.` in grey; it's gone from Scrub Off. On a painted plush (not etchable): no Scratch Out. | |
-| 44 | SP | **Paint sandbox off.** Allow painting off (restart): no Paint, Paint Over, or Scrub Off; existing paintings still show in color. | |
-| 45 | MP | **Painting syncs.** A paints a crate red: A and B see the red line; A's can shows one use less after relog. A paints over it and scrubs it off: B sees each change after A drops the crate. | |
-| 46 | MP | **Finger dirt syncs.** A finger-paints: B sees dirt on A's hands. | |
-| 47 | MP | **Water syncs.** After a scrub, A's water bottle shows 0.1 L less, also after relog. | |
-| 48 | SP | **Locked ID card.** Without Project Writing (its window doesn't lock). Rename a blank ID card `Fake ID` with Personalize, then write on it with a pencil and press OK: vanilla locks it. Personalize: Rename... and Restore Original Name are greyed out with `Locked.`. A fresh blank ID card: both available. (If a debug game counts you as admin, both stay available: note it.) | |
-| 49 | MP | **Journal lock.** Without Project Writing, A and B not admins, B without `-debug`. A renames a notebook `A's Diary`, writes in it, presses the lock button, closes it, and drops it. B picks it up: Rename... and Restore Original Name greyed out with `Locked.`, vanilla offers only Read. B hands it back: A has both. An admin client has both. A unlocks it: B can rename it. | |
-| 50 | SP | **Restore needs a name.** With Project Writing: make an annotated map, then Personalize → Rename it. Restore Original Name isn't offered (the item has no display name). A renamed bat still offers it (case 2). | |
-| 51 | SP | **Scoring menu.** Score Image... and Score Text..., no Etch options, on: clay, unfired clay bowl, bread dough, notebook, tanned leather, leather gloves (these also have Embroider). Paint options on the clay, bowl, notebook, leather, and gloves; none on the dough. A fired clay bowl has Etch, not Score. No tool: Score greyed out, `Needs a knife, awl, screwdriver, chisel, or clay tool.` on the clay, bowl, and dough, `Needs a knife, awl, screwdriver, or chisel.` on the notebook, leather, and gloves. Only a clay tool: Score available with `Using: Clay Tool` on the clay, bowl, and dough; greyed out on the notebook, leather, and gloves; on a bat the Etch options stay greyed out. | |
-| 52 | SP | **Score and XP.** Score Text... on the unfired bowl → `Grandma's Bowl`: action plays, line `Scoring: Grandma's Bowl` in terracotta. Pottery XP up 5. Score the dough: Cooking XP; the notebook: Carving XP; the leather: Tailoring XP. Set Etching condition loss chance to 100 (restart): neither the tool nor the scored item loses condition. | |
-| 53 | SP | **Scratch out scorings.** Scratch Out on the bowl lists the scoring; result `A scratched-out scoring.` in grey, slot kept. Allow etching off (restart): Score and Scratch Out still work on the bowl. Allow scoring off: no Score or Scratch Out on the bowl; the bat still has its Etch options once etching is back on. | |
-| 54 | SP | **Kiln firing.** Score and paint an unfired clay bowl, fire it in a small kiln: the fired Clay Bowl shows both lines, the painting in its color. Fire an unmarked unfired bowl: no lines. Fire two marked pieces one after another: each keeps its own lines. | |
-| 55 | SP | **Baking.** Score `Happy Birthday` on bread dough and bake it: the bread still shows the line. | |
-| 56 | MP | **Firing syncs.** A scores an unfired bowl and fires it: A sees the lines on the fired bowl straight away, without a relog. A drops it: B sees them. Relog: still there. Search the server's `console.txt` for `ItemPersonalization` errors. | |
-| 57 | SP | **Clothing variants keep markings.** Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`, put it on, and switch the hood up and down: the line stays. | |
-| 58 | SP | **Used up keeps markings.** Embroider `Flood` on a sandbag and empty it (vanilla's empty option): the empty sack shows the line. Etch `Shed` on a red paint can and paint with it until it's empty: the empty paint bucket shows the line. | |
-| 59 | SP | **Towel drying.** Embroider `Bob` on a bath towel. Get wet, then Dry Yourself with it until it turns wet: the wet towel shows the line. Carry it until it dries: the dry towel shows the line (within a game minute of drying). Drying away from you: cases 62 to 67. | |
-| 60 | MP | **Replaced items sync.** A dries off with an embroidered towel: A sees the line on the wet towel within a few seconds, without a relog. A drops it: B sees the line. Search the server's `console.txt` for `carry scan failed`. | |
-| 61 | SP | **Item types.** Bunny ears, bunny tail, Plumpabug, Eye of Cthulhu, dish cloth, sandbag, and empty sack: Embroider options, no Etch. Bug keyring and insect specimen case: Etch options. | |
-| 62 | SP | **Floor drying.** Drop an unmarked dry bath towel, then a wet towel embroidered `Floor` (case 59) on the same square. Wait until it dries without picking it up: the dry towel from it shows `Floor`; the other towel shows nothing. | |
-| 63 | SP | **Container drying.** Put an unmarked dry bath towel and a wet towel embroidered `Crate` in a crate. Put a wet dish cloth embroidered `Bag` in a school bag and drop the bag. Wait until both dry: the new towel in the crate shows `Crate`, the old one nothing; the dish cloth in the bag shows `Bag`. | |
-| 64 | SP | **Clothes dryer.** Powered dryer (generator or debug power). Put a wet towel embroidered `Dryer` in it and turn it on: the dry towel shows `Dryer` within a game minute of drying. | |
-| 65 | SP | **Save, reload, and unload.** Put a wet towel embroidered `Saved` in a crate. Save and quit before it dries, load, wait until it dries: it shows `Saved`. Again with a new towel, but walk or teleport far enough away for the area to unload (well over 100 squares), come back, and wait: it shows the line. | |
-| 66 | SP | **Vehicle.** Put a wet towel embroidered `Trunk` in a car's trunk and stay nearby until it dries: it shows `Trunk`. Take a wet marked towel out of the trunk before it dries: it keeps the line in your inventory. | |
-| 67 | MP | **Drying away from players syncs.** A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate: B sees the line without a relog. A drops a wet towel embroidered `Floor` and it dries; B picks it up: B sees the line within a game minute. Restart the server while a marked wet towel is in a crate, then wait until it dries: it shows the line. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. | |
-| 68 | SP | **Strips and rags.** Leather strips and dirty leather strips: Score, Embroider, and Paint options, no Etch; with only a clay tool, Score greyed out (`Needs a knife, awl, screwdriver, or chisel.`). Score one: Tailoring XP. Denim strips, dirty denim strips, rags, dirty rags, sterilized rags, bandages, dirty bandages, and sterilized bandages: Embroider and Paint options, no Etch or Score. An adhesive bandage: Rename... only. | |
-| 69 | SP | **Bundles.** Leather strip bundle, rag bundle, twigs bundle, rope stack, wire stack, two-log stack, firewood bundle, and money bundle: Personalize has Rename... and nothing else. | |
-| 70 | SP | **Hand washing.** Score `Belt` on dirty leather strips, embroider `Ma` on dirty rags, `Jo` on dirty denim strips, and `Gauze` on a dirty bandage. Wash each at a sink (right-click the sink → Wash): the clean strips, rags, and bandage show their lines straight away. Wash an unmarked dirty rag next to a clean marked rag: only the marked one's lines exist afterwards. | |
-| 71 | SP | **Washing machine.** Powered washing machine with water. Put dirty rags embroidered `Machine` and an unmarked dirty rag in it and turn it on. After the cycle (and up to a game minute more), one clean rag shows `Machine`, the other none. Save and reload during the cycle: same result. | |
-| 72 | MP | **Washing syncs.** A washes dirty rags embroidered `Sink` by hand: A sees the line on the clean rag without a relog; A drops it and B sees it. A puts dirty strips embroidered `Washer` in a washing machine; after the cycle B opens it: B sees the line on the clean strips without a relog. | |
-| 73 | SP | **Placeables and traps.** Pick up a chair, a bookshelf, and a curtain from the world, and spawn `Base.TvBlack`, `Base.WalkieTalkie1`, `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`, `Base.Generator`, `Base.TrapBox`, and `Base.TrapSnare`: no Personalize option at all (no Rename either). `Base.CDplayer` still has Rename... and the Etch and Paint options. | |
-| 74 | SP | **Craft-used items.** Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`, `Base.Lantern_Hurricane`, `Base.Candle`, `Base.NailsBox`, `Base.BandageBox`, and a seed packet: Personalize has Rename... and nothing else. | |
+Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
+
+| # | Mode | Case | Last run | Last result |
+|---|---|---|---|---|
+| 1 | SP | [Menu](#case-1-menu) | | |
+| 2 | SP | [Rename](#case-2-rename) | | |
+| 3 | SP | [Rename from a container](#case-3-rename-from-a-container) | | |
+| 4 | SP | [No tool](#case-4-no-tool) | | |
+| 5 | SP | [Etch image](#case-5-etch-image) | | |
+| 6 | SP | [Etch text](#case-6-etch-text) | | |
+| 7 | SP | [Limit](#case-7-limit) | | |
+| 8 | SP | [Scratch out](#case-8-scratch-out) | | |
+| 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
+| 10 | SP | [Dull knife](#case-10-dull-knife) | | |
+| 11 | SP | [Tool in a bag](#case-11-tool-in-a-bag) | | |
+| 12 | SP | [Interrupt](#case-12-interrupt) | | |
+| 13 | SP | [Save/load](#case-13-saveload) | | |
+| 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | | |
+| 15 | SP | [Sandbox off](#case-15-sandbox-off) | | |
+| 16 | MP | [Etch syncs](#case-16-etch-syncs) | | |
+| 17 | MP | [Rename syncs](#case-17-rename-syncs) | | |
+| 18 | MP | [Wear syncs](#case-18-wear-syncs) | | |
+| 19 | MP | [Trade](#case-19-trade) | | |
+| 20 | MP | [Server rules win](#case-20-server-rules-win) | | |
+| 21 | both | [No errors](#case-21-no-errors) | | |
+| 22 | SP | [Embroidery menu](#case-22-embroidery-menu) | | |
+| 23 | SP | [No needle or thread](#case-23-no-needle-or-thread) | | |
+| 24 | SP | [Worn](#case-24-worn) | | |
+| 25 | SP | [Embroider image](#case-25-embroider-image) | | |
+| 26 | SP | [Embroider text](#case-26-embroider-text) | | |
+| 27 | SP | [Limit and unpick](#case-27-limit-and-unpick) | | |
+| 28 | SP | [Queued unpicks](#case-28-queued-unpicks) | | |
+| 29 | SP | [Sandbox off](#case-29-sandbox-off) | | |
+| 30 | MP | [Embroidery syncs](#case-30-embroidery-syncs) | | |
+| 31 | MP | [Unpick syncs](#case-31-unpick-syncs) | | |
+| 32 | SP | [Unpick tools](#case-32-unpick-tools) | | |
+| 33 | SP | [Sandbox labels](#case-33-sandbox-labels) | | |
+| 34 | SP | [Hard and soft](#case-34-hard-and-soft) | | |
+| 35 | SP | [Etch-only clothing](#case-35-etch-only-clothing) | | |
+| 36 | SP | [Paint menu](#case-36-paint-menu) | | |
+| 37 | SP | [Paint with a brush](#case-37-paint-with-a-brush) | | |
+| 38 | SP | [Finger paint](#case-38-finger-paint) | | |
+| 39 | SP | [Spray and marker](#case-39-spray-and-marker) | | |
+| 40 | SP | [Colors](#case-40-colors) | | |
+| 41 | SP | [Paint over](#case-41-paint-over) | | |
+| 42 | SP | [Scrub off](#case-42-scrub-off) | | |
+| 43 | SP | [Scratch paintings](#case-43-scratch-paintings) | | |
+| 44 | SP | [Paint sandbox off](#case-44-paint-sandbox-off) | | |
+| 45 | MP | [Painting syncs](#case-45-painting-syncs) | | |
+| 46 | MP | [Finger dirt syncs](#case-46-finger-dirt-syncs) | | |
+| 47 | MP | [Water syncs](#case-47-water-syncs) | | |
+| 48 | SP | [Locked ID card](#case-48-locked-id-card) | | |
+| 49 | MP | [Journal lock](#case-49-journal-lock) | | |
+| 50 | SP | [Restore needs a name](#case-50-restore-needs-a-name) | | |
+| 51 | SP | [Scoring menu](#case-51-scoring-menu) | | |
+| 52 | SP | [Score and XP](#case-52-score-and-xp) | | |
+| 53 | SP | [Scratch out scorings](#case-53-scratch-out-scorings) | | |
+| 54 | SP | [Kiln firing](#case-54-kiln-firing) | | |
+| 55 | SP | [Baking](#case-55-baking) | | |
+| 56 | MP | [Firing syncs](#case-56-firing-syncs) | | |
+| 57 | SP | [Clothing variants keep markings](#case-57-clothing-variants-keep-markings) | | |
+| 58 | SP | [Used up keeps markings](#case-58-used-up-keeps-markings) | | |
+| 59 | SP | [Towel drying](#case-59-towel-drying) | | |
+| 60 | MP | [Replaced items sync](#case-60-replaced-items-sync) | | |
+| 61 | SP | [Item types](#case-61-item-types) | | |
+| 62 | SP | [Floor drying](#case-62-floor-drying) | | |
+| 63 | SP | [Container drying](#case-63-container-drying) | | |
+| 64 | SP | [Clothes dryer](#case-64-clothes-dryer) | | |
+| 65 | SP | [Save, reload, and unload](#case-65-save-reload-and-unload) | | |
+| 66 | SP | [Vehicle](#case-66-vehicle) | | |
+| 67 | MP | [Drying away from players syncs](#case-67-drying-away-from-players-syncs) | | |
+| 68 | SP | [Strips and rags](#case-68-strips-and-rags) | | |
+| 69 | SP | [Bundles](#case-69-bundles) | | |
+| 70 | SP | [Hand washing](#case-70-hand-washing) | | |
+| 71 | SP | [Washing machine](#case-71-washing-machine) | | |
+| 72 | MP | [Washing syncs](#case-72-washing-syncs) | | |
+| 73 | SP | [Placeables and traps](#case-73-placeables-and-traps) | | |
+| 74 | SP | [Craft-used items](#case-74-craft-used-items) | | |
+
+### Case 1: Menu
+
+1. Right-click a bat → Personalize. It has Rename..., Etch Image..., Etch Text..., Paint Image ▸, and Paint Text ▸. No
+   Scratch Out yet.
+2. Do the same on an apple: Rename... only.
+3. On a book: Rename..., Score Image..., Score Text..., Paint Image ▸, and Paint Text ▸.
+4. On a T-shirt and a school bag: Rename..., the Embroider options, and the Paint options, no Etch options.
+
+### Case 2: Rename
+
+1. Rename the bat `Old Faithful`. The inventory row and the tooltip title change.
+2. Open Personalize again. Restore Original Name appears.
+3. Pick it. It puts `Baseball Bat` back.
+4. Try empty text, then text over 32 characters, in the text box. It refuses both.
+
+### Case 3: Rename from a container
+
+**Setup:** the bat is on the floor or in a crate.
+
+1. Pick Rename... on the bat.
+
+**Pass:** the bat is walked to and transferred to the inventory first, then the box opens.
+
+### Case 4: No tool
+
+**Setup:** no knife or other etching tool in the inventory.
+
+1. Open Personalize on the bat.
+
+**Pass:** the Etch options are greyed out, with the tooltip `Needs a knife, awl, screwdriver, or chisel.`
+
+### Case 5: Etch image
+
+**Setup:** a kitchen knife in the inventory.
+
+1. Hover Etch Image... on the bat. The option's tooltip says `Using: Kitchen Knife`.
+2. Pick it and enter `a stylized image of an orchid`. The action plays (etching animation, sound, progress bar on the
+   bat).
+3. Hover the bat.
+
+**Pass:** the tooltip shows `Etched with a stylized image of an orchid.` in a joined box under the tooltip.
+
+### Case 6: Etch text
+
+1. Pick Etch Text... on the bat and enter `Bitch Stick`.
+
+**Pass:** the line is `Etching: Bitch Stick`, with no period added.
+
+### Case 7: Limit
+
+**Setup:** the bat has two etchings (cases 5 and 6).
+
+1. Add a third etching. It works.
+2. Open Personalize again.
+
+**Pass:** the Etch options are greyed out with `No room for more (3 at most).`
+
+### Case 8: Scratch out
+
+**Setup:** the bat is full (case 7).
+
+1. Open Scratch Out. It lists the readable etchings (long ones cut with `...`).
+2. Pick one. Its line becomes grey: `A scratched-out etching.`
+3. Open Personalize again.
+
+**Pass:** the scratched-out etching is gone from the Scratch Out list, and etching is still full.
+
+### Case 9: XP and wear
+
+1. Etch an item. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
+2. Set Etching condition loss chance to 100 and restart.
+3. Etch again. Each etching takes 1 condition from the bat and the knife.
+4. Set the chance to 0 and restart.
+5. Etch again. Neither ever loses condition.
+
+### Case 10: Dull knife
+
+1. With only a butter knife, open Personalize on the bat. The Etch options are available, with the tooltip `A dull tool
+   is slower and wears things down faster.`
+2. Etch. The action is visibly about 1.5× longer.
+3. Do steps 1 and 2 with only a screwdriver: same result.
+4. Have a screwdriver and a kitchen knife. The tooltip says `Using: Kitchen Knife`.
+
+### Case 11: Tool in a bag
+
+**Setup:** the knife is inside a backpack.
+
+1. Etch the bat.
+
+**Pass:** the knife (and the bat, if elsewhere) moves to the main inventory first, then the etching starts.
+
+### Case 12: Interrupt
+
+1. Start an etching and press Esc during the action.
+
+**Pass:** no etching is added, the sound stops, and the progress bar clears.
+
+### Case 13: Save/load
+
+**Setup:** items with custom names and etchings.
+
+1. Quit and reload.
+
+**Pass:** names and etchings still show.
+
+### Case 14: Tooltip placement
+
+1. Hover an etched item at the bottom edge of the screen. The box goes above the tooltip, not off-screen.
+2. Hover an item with a long etching near the right edge. The box shifts left.
+3. Open a context menu. No extra box is drawn.
+
+### Case 15: Sandbox off
+
+1. Turn Allow etching off and restart. There are no Etch or Scratch options; existing etchings still show.
+2. Turn Allow renaming off too and restart. There's no Personalize menu at all.
+
+### Case 16: Etch syncs
+
+1. A etches the bat. A's tooltip shows it after the action (from the server's sync).
+2. A drops the bat, and B hovers it on the floor. B sees the same line.
+3. B picks it up. The line is still there.
+
+### Case 17: Rename syncs
+
+**Setup:** the bat is etched.
+
+1. A renames the bat and drops it. B sees the new name.
+2. Restart the server.
+
+**Pass:** the name and etching are still there.
+
+### Case 18: Wear syncs
+
+**Setup:** Etching condition loss chance is 100.
+
+1. A etches the bat. A's bat and knife show 1 less condition.
+2. A relogs.
+
+**Pass:** the values survive the relog.
+
+### Case 19: Trade
+
+1. A trades the etched bat to B.
+
+**Pass:** B's tooltip shows the etchings.
+
+### Case 20: Server rules win
+
+**Setup:** the server's sandbox has Personalization slots = 1, and the client has a stale menu.
+
+1. Make a second etching from the stale menu.
+
+**Pass:** the action completes but adds nothing (`complete: nothing changed` in the server log with `-debug`).
+
+### Case 21: No errors
+
+1. After the other cases, search `console.txt` (client and server) for `ItemPersonalization`, `ERROR`, and
+   `tried to call nil`.
+
+**Pass:** no errors from the mod.
+
+### Case 22: Embroidery menu
+
+1. Open Personalize on a T-shirt, rags, a school bag, and a Spiffo plush. Each has Embroider Image... and Embroider
+   Text..., and no Etch options.
+2. Open it on the blue fox keyring and the toolbox. Each has the Etch options and no Embroider options.
+
+### Case 23: No needle or thread
+
+1. With no needle, open Personalize on the T-shirt. The Embroider options are greyed out: `Needs a sewing needle.`
+2. Have a needle but no thread (or an empty spool). They're greyed out: `Needs thread.`
+
+### Case 24: Worn
+
+1. Wear the T-shirt and open Personalize on it. The Embroider options are greyed out: `Take it off first.`
+2. Take it off. They're available.
+
+### Case 25: Embroider image
+
+**Setup:** needle and thread in the inventory.
+
+1. Pick Embroider Image... on the T-shirt and enter `a red rose`. The sewing animation and sound play, with a progress
+   bar on the shirt.
+
+**Pass:**
+
+- The tooltip shows `Embroidered with a red rose.` in light blue (etchings are tan).
+- The thread has one use less.
+- Tailoring XP is up by 3.
+- The shirt's condition is unchanged.
+
+### Case 26: Embroider text
+
+1. Pick Embroider Text... on the T-shirt and enter `Property of Bob`.
+
+**Pass:** the line is `Embroidery: Property of Bob`, with no period added.
+
+### Case 27: Limit and unpick
+
+**Setup:** the T-shirt has two embroideries (cases 25 and 26).
+
+1. Add a third embroidery. It works, then the options are greyed out (`No room for more (3 at most).`).
+2. Empty the spool: unpicking needs no thread.
+3. Open Unpick ▸. It lists all three.
+4. Pick the first. Its line disappears and the others move up.
+
+**Pass:** there's room for the Embroider options again (they need thread), and unpicking gave no XP.
+
+### Case 28: Queued unpicks
+
+**Setup:** an item with three embroideries.
+
+1. Open Unpick and pick line 1.
+2. Before it finishes, open Unpick again and pick (old) line 2.
+
+**Pass:** both lines you picked are gone; the third stays.
+
+### Case 29: Sandbox off
+
+1. Turn Allow embroidery off and restart. There are no Embroider or Unpick options; existing embroidery still shows.
+2. Turn all four Allow options off and restart. There's no Personalize menu.
+
+### Case 30: Embroidery syncs
+
+1. A embroiders a shirt. A sees the line after the action, and A's thread shows one use less.
+2. A relogs. The thread still shows one use less.
+3. A drops the shirt, and B hovers it. B sees the same line.
+4. B picks it up and wears it. The line is still there.
+
+### Case 31: Unpick syncs
+
+1. A unpicks a line. It's gone for A.
+2. A drops the item. The line is gone for B too.
+
+**Pass:** also, the server log has no `nothing to unpick`.
+
+### Case 32: Unpick tools
+
+**Setup:** an embroidered item, and no needle in the inventory.
+
+1. Unpick with only scissors, then only a razor, then only a kitchen knife, then only an awl. It works each time, and
+   its tooltip says `Using: <tool>`.
+2. Have only a butter knife (dull), then nothing. The Unpick entries are greyed out: `Needs a needle, scissors, a razor,
+   a knife, or an awl.`
+
+**Pass:** also, the Embroider options still need the needle.
+
+### Case 33: Sandbox labels
+
+1. Open the mod's sandbox page.
+
+**Pass:**
+
+- It shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching,
+  embroidery, and painting.
+- Allow etching (not carving), Allow scoring, Allow painting, `Carving XP per etching`, `XP per scoring`, and `Etching
+  condition loss chance (%)` are there.
+
+### Case 34: Hard and soft
+
+1. Open Personalize on a hard hat, army boots, and a belt. Each has both the Etch and Embroider options.
+2. Etch `Unit 7` and embroider `Bob` on the hard hat. Both lines show (tan and light blue) and share the 3 slots.
+3. Open Scratch Out and Unpick. Scratch Out lists only the etching, Unpick only the embroidery.
+4. Wear the hard hat. Every option is greyed out with `Take it off first.`
+
+### Case 35: Etch-only clothing
+
+1. Open Personalize on a gold ring, a wristwatch, and glasses.
+
+**Pass:** each has the Etch options (and Paint), and no Embroider options.
+
+### Case 36: Paint menu
+
+1. Have red paint, white paint, black paint, spray paint, and a blue marker. Paint Image ▸ and Paint Text ▸ list each
+   once (two cans of red show once).
+2. Have no paint at all. Both are greyed out: `Needs paint, spray paint, or a marker.`
+
+### Case 37: Paint with a brush
+
+**Setup:** a paintbrush and red paint in the inventory.
+
+1. Hover Paint Text ▸ Paint - Red. The tooltip says `Using: Paintbrush` and `Uses 1 paint.`
+2. Pick it and enter `KEEP OUT`. The painting sound and progress bar play.
+
+**Pass:**
+
+- The line is `Painted: KEEP OUT` in dark red.
+- The can has one use less.
+- Hands stay clean.
+- No XP and no condition loss.
+
+### Case 38: Finger paint
+
+**Setup:** red paint, and no brush: drop it.
+
+1. Hover Paint Image ▸ Paint - Red. The tooltip says painting with fingers takes twice as long and dirties hands.
+2. Paint. The action takes about twice as long. Afterwards both hands show dirt (Health panel or character model).
+3. Wash. The dirt goes away.
+4. Paint again wearing leather gloves. The gloves get dirty instead.
+
+### Case 39: Spray and marker
+
+1. Paint with spray paint. It needs no brush, is a bit quicker, and uses 1 spray. The line is black (vanilla spray paint
+   has no color).
+2. Paint with the blue marker. The line is blue, the marker never runs out, and hands stay clean.
+
+### Case 40: Colors
+
+1. Paint one line each in red, white, black, and blue. Each shows in its color.
+2. Look at the black line (and a black marker or spray paint line). It sits on a grey band across the box and is easy to
+   read; the others have no band.
+3. Paint over the black line in white. The band goes away.
+
+### Case 41: Paint over
+
+**Setup:** an item with paintings and other markings.
+
+1. Open Paint Over ▸. It lists paintings only (not etchings or embroidery), and each opens a paint list without the
+   marker.
+2. Pick white. The line becomes `A painted-over marking.` in white, keeps its slot, and uses 1 paint.
+3. Have only markers. The entries are greyed out: `Needs paint or spray paint (a marker can't cover it).`
+
+### Case 42: Scrub off
+
+**Setup:** an item with a painting and a painted-over line.
+
+1. Open Scrub Off ▸. It lists paintings and painted-over lines.
+2. With a sponge and a water bottle, pick one. The scrubbing animation and sound play; the line is gone, the slot is
+   freed, and the bottle is 0.1 L lower.
+3. Have no sponge: `Needs something to scrub with, such as a sponge.`
+4. Have no water (or petrol only): `Needs water in a bottle or other container.`
+
+### Case 43: Scratch paintings
+
+1. Open Scratch Out on a painted crate (etchable). It lists the painting.
+2. Pick it. The result is `A scratched-out painting.` in grey, and it's gone from Scrub Off.
+3. Open Personalize on a painted plush (not etchable). There's no Scratch Out.
+
+### Case 44: Paint sandbox off
+
+**Setup:** an item with paintings.
+
+1. Turn Allow painting off and restart.
+
+**Pass:** there's no Paint, Paint Over, or Scrub Off; existing paintings still show in color.
+
+### Case 45: Painting syncs
+
+1. A paints a crate red. A and B see the red line.
+2. A relogs. A's can shows one use less.
+3. A paints over it and drops the crate. B sees the change.
+4. A scrubs it off and drops the crate. B sees the change.
+
+### Case 46: Finger dirt syncs
+
+1. A finger-paints.
+
+**Pass:** B sees dirt on A's hands.
+
+### Case 47: Water syncs
+
+1. A scrubs a painting off. A's water bottle shows 0.1 L less.
+2. A relogs. It still does.
+
+### Case 48: Locked ID card
+
+**Setup:** without Project Writing (its window doesn't lock).
+
+1. Rename a blank ID card `Fake ID` with Personalize.
+2. Write on it with a pencil and press OK. Vanilla locks it.
+3. Open Personalize on it. Rename... and Restore Original Name are greyed out with `Locked.`
+4. Do step 1 on a fresh blank ID card. Both are available.
+
+If a debug game counts you as admin, both stay available on the locked card too: note it.
+
+### Case 49: Journal lock
+
+**Setup:** without Project Writing, A and B not admins, B without `-debug`.
+
+1. A renames a notebook `A's Diary`, writes in it, presses the lock button, closes it, and drops it.
+2. B picks it up. Rename... and Restore Original Name are greyed out with `Locked.`, and vanilla offers only Read.
+3. B hands it back. A has both options.
+4. Check it on an admin client. It has both.
+5. A unlocks it. B can rename it.
+
+### Case 50: Restore needs a name
+
+**Setup:** with Project Writing.
+
+1. Make an annotated map, then rename it with Personalize → Rename... Restore Original Name isn't offered (the item has
+   no display name).
+2. Rename a bat. It still offers Restore Original Name ([case 2](#case-2-rename)).
+
+### Case 51: Scoring menu
+
+1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, and leather gloves. Each has
+   Score Image... and Score Text..., and no Etch options. The gloves also have Embroider.
+2. Check the Paint options. They're on the clay, bowl, notebook, leather, and gloves; there are none on the dough.
+3. Open it on a fired clay bowl. It has Etch, not Score.
+4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, or clay tool.` on the clay, bowl, and
+   dough, `Needs a knife, awl, screwdriver, or chisel.` on the notebook, leather, and gloves.
+5. Have only a clay tool. Score is available with `Using: Clay Tool` on the clay, bowl, and dough, and greyed out on the
+   notebook, leather, and gloves. On a bat the Etch options stay greyed out.
+
+### Case 52: Score and XP
+
+1. Pick Score Text... on the unfired bowl and enter `Grandma's Bowl`. The action plays, the line is `Scoring: Grandma's
+   Bowl` in terracotta, and Pottery XP goes up 5.
+2. Score the dough: Cooking XP. The notebook: Carving XP. The leather: Tailoring XP.
+3. Set Etching condition loss chance to 100, restart, and score again. Neither the tool nor the scored item loses
+   condition.
+
+### Case 53: Scratch out scorings
+
+**Setup:** a scored unfired bowl.
+
+1. Open Scratch Out on the bowl. It lists the scoring.
+2. Pick it. The result is `A scratched-out scoring.` in grey, and the slot is kept.
+3. Turn Allow etching off and restart. Score and Scratch Out still work on the bowl.
+4. Turn Allow scoring off, turn etching back on, and restart. There's no Score or Scratch Out on the bowl; the bat still
+   has its Etch options.
+
+### Case 54: Kiln firing
+
+1. Score and paint an unfired clay bowl, and fire it in a small kiln. The fired Clay Bowl shows both lines, the painting
+   in its color.
+2. Fire an unmarked unfired bowl. It has no lines.
+3. Fire two marked pieces one after another. Each keeps its own lines.
+
+### Case 55: Baking
+
+1. Score `Happy Birthday` on bread dough and bake it.
+
+**Pass:** the bread still shows the line.
+
+### Case 56: Firing syncs
+
+1. A scores an unfired bowl and fires it. A sees the lines on the fired bowl straight away, without a relog.
+2. A drops it. B sees them.
+3. Relog. They're still there.
+4. Search the server's `console.txt` for `ItemPersonalization` errors. There are none.
+
+### Case 57: Clothing variants keep markings
+
+1. Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`.
+2. Put it on, and switch the hood up and down.
+
+**Pass:** the line stays.
+
+### Case 58: Used up keeps markings
+
+1. Embroider `Flood` on a sandbag and empty it (vanilla's empty option). The empty sack shows the line.
+2. Etch `Shed` on a red paint can and paint with it until it's empty. The empty paint bucket shows the line.
+
+### Case 59: Towel drying
+
+Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-drying-away-from-players-syncs).
+
+1. Embroider `Bob` on a bath towel.
+2. Get wet, then Dry Yourself with it until it turns wet. The wet towel shows the line.
+3. Carry it until it dries. The dry towel shows the line (within a game minute of drying).
+
+### Case 60: Replaced items sync
+
+1. A dries off with an embroidered towel. A sees the line on the wet towel within a few seconds, without a relog.
+2. A drops it. B sees the line.
+3. Search the server's `console.txt` for `carry scan failed`. It isn't there.
+
+### Case 61: Item types
+
+1. Open Personalize on bunny ears, a bunny tail, a Plumpabug, an Eye of Cthulhu, a dish cloth, a sandbag, and an empty
+   sack. Each has the Embroider options, no Etch.
+2. Open it on a bug keyring and an insect specimen case. Each has the Etch options.
+
+### Case 62: Floor drying
+
+1. Drop an unmarked dry bath towel, then a wet towel embroidered `Floor` ([case 59](#case-59-towel-drying)) on the same
+   square.
+2. Wait until it dries without picking it up.
+
+**Pass:** the dry towel from it shows `Floor`; the other towel shows nothing.
+
+### Case 63: Container drying
+
+1. Put an unmarked dry bath towel and a wet towel embroidered `Crate` in a crate.
+2. Put a wet dish cloth embroidered `Bag` in a school bag and drop the bag.
+3. Wait until both dry.
+
+**Pass:** the new towel in the crate shows `Crate`, the old one nothing; the dish cloth in the bag shows `Bag`.
+
+### Case 64: Clothes dryer
+
+**Setup:** a powered dryer (generator or debug power).
+
+1. Put a wet towel embroidered `Dryer` in it and turn it on.
+
+**Pass:** the dry towel shows `Dryer` within a game minute of drying.
+
+### Case 65: Save, reload, and unload
+
+1. Put a wet towel embroidered `Saved` in a crate.
+2. Save and quit before it dries, load, and wait until it dries. It shows `Saved`.
+3. Put a new wet embroidered towel in the crate.
+4. Walk or teleport far enough away for the area to unload (well over 100 squares), come back, and wait. It shows the
+   line.
+
+### Case 66: Vehicle
+
+1. Put a wet towel embroidered `Trunk` in a car's trunk and stay nearby until it dries. It shows `Trunk`.
+2. Put a wet marked towel in the trunk and take it out before it dries. It keeps the line in your inventory.
+
+### Case 67: Drying away from players syncs
+
+1. A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate. B sees the line without a relog.
+2. A drops a wet towel embroidered `Floor`. When it has dried, B picks it up. B sees the line within a game minute.
+3. Restart the server while a marked wet towel is in a crate, then wait until it dries. It shows the line.
+4. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. Neither is there.
+
+### Case 68: Strips and rags
+
+1. Open Personalize on leather strips and dirty leather strips. Each has the Score, Embroider, and Paint options, no
+   Etch.
+2. Have only a clay tool. Score is greyed out (`Needs a knife, awl, screwdriver, or chisel.`).
+3. Score one with a fitting tool: Tailoring XP.
+4. Open Personalize on denim strips, dirty denim strips, rags, dirty rags, sterilized rags, bandages, dirty bandages,
+   and sterilized bandages. Each has the Embroider and Paint options, no Etch or Score.
+5. Open it on an adhesive bandage: Rename... only.
+
+### Case 69: Bundles
+
+1. Open Personalize on a leather strip bundle, a rag bundle, a twigs bundle, a rope stack, a wire stack, a two-log
+   stack, a firewood bundle, and a money bundle.
+
+**Pass:** each has Rename... and nothing else.
+
+### Case 70: Hand washing
+
+1. Score `Belt` on dirty leather strips, and embroider `Ma` on dirty rags, `Jo` on dirty denim strips, and `Gauze` on a
+   dirty bandage.
+2. Wash each at a sink (right-click the sink → Wash). The clean strips, rags, and bandage show their lines straight
+   away.
+3. Wash an unmarked dirty rag next to a clean marked rag. Only the marked one's lines exist afterwards.
+
+### Case 71: Washing machine
+
+**Setup:** a powered washing machine with water.
+
+1. Put dirty rags embroidered `Machine` and an unmarked dirty rag in it and turn it on.
+2. Wait for the cycle to end (and up to a game minute more). One clean rag shows `Machine`, the other none.
+3. Do it again, but save and reload during the cycle: same result.
+
+### Case 72: Washing syncs
+
+1. A washes dirty rags embroidered `Sink` by hand. A sees the line on the clean rag without a relog.
+2. A drops it. B sees the line.
+3. A puts dirty strips embroidered `Washer` in a washing machine. After the cycle, B opens it. B sees the line on the
+   clean strips without a relog.
+
+### Case 73: Placeables and traps
+
+1. Pick up a chair, a bookshelf, and a curtain from the world.
+2. Spawn `Base.TvBlack`, `Base.WalkieTalkie1`, `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`,
+   `Base.Generator`, `Base.TrapBox`, and `Base.TrapSnare`.
+3. Right-click each. There's no Personalize option at all (no Rename either).
+4. Open Personalize on `Base.CDplayer`. It still has Rename... and the Etch and Paint options.
+
+### Case 74: Craft-used items
+
+1. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`,
+   `Base.Lantern_Hurricane`, `Base.Candle`, `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
+2. Open Personalize on each.
+
+**Pass:** each has Rename... and nothing else.
 
 ## Results
 
-| Build | Date | Pass / fail | Notes |
+| Build | Date | Case | Result |
 |---|---|---|---|
-| | | | |
 
 ## Known limits
 
