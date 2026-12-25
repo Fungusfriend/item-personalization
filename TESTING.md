@@ -6,33 +6,80 @@
 .\tests\run-tests.ps1
 ```
 
-They cover text cleanup, tooltip line formatting, tool grading and picking (sharp over dull, condition, broken, the
-etched item never its own tool, a missing `ItemTag` constant), which items take etching, embroidery, both, or painting
-(jewelry, soft-only garments, pseudo-clothing), the markings list (shared limit, scratch-out keeps its slot, sandbox
-overrides, server-side truncation), the time and wear formulas, and each action's `isValid` / `complete`. Etching: XP,
-condition rolls, syncs. Embroidery: needle and thread picking, unpick tools, unpicking (slot freed, a stale index found
-again by its key), thread used and synced, Tailoring XP, worn items refused. Painting: paint styles and colors (cans,
-spray with and without its own color, markers, other mods' paint), brush/fingers/self, finger dirt on both hands,
-paint used (markers never), Paint Over (no markers), Scrub Off (scrubber, water amount, tainted water, not petrol), and
-which removals apply to which markings. Scoring: which items take it (clay, unfired pottery, dough but not doughnuts,
-paper, maps, leather clothing, and hides, a missing tag constant, other mods' types) and that they're never etched, the
-clay tool (clay and dough only, also for scratching out), screwdrivers as dull tools, the material's skill for time and XP, no wear, scratching scorings out under its own sandbox option,
-and carrying markings from unfired to fired pottery (one output only, not back to clay, not with two marked inputs).
-Replaced items: the data key vanilla copies on use-up, a write after the copy leaving the old item alone, the dry
-type, and the drying scan (dried towel marked and synced once, a towel already there or a moved or dropped wet one left
-alone, two towels drying at once), and drying away from players (a put-down wet towel handed over once, the square
-and dry towels already there recorded, a container's new dry towel marked and the old one not, the floor towel by its
-ID even next to another drying towel, waiting through an unloaded area and a reload, copies of saved markings,
-expiry, picked up again, destroyed, a marked or other-type towel never taken, two towels drying in one spot). Item
-types: costume ears and tails, plushes, bug items, dish cloths, and sacks.
-Strips, rags, and bundles: leather strips (clean and dirty) scored and embroidered, dirty and sterilized strips and rags
-embroidered and never etched, gauze bandages like rags, adhesive bandages, bundles, and stacks never marked (not even
-when listed in `SCORING_TYPES`). Washing: the clean type, markings copied to the new clean item and synced, a dirty
-item put down handed over with its clean type, and the hand-washing hook (markings on the sent item, unmarked items and other sends untouched, a vanilla error
-leaving no note that marks a later item).
-Names: the write lock (own, someone else's, a written ID card, admins) and when an item has an original name to
-restore. All with the game API stubbed out. They don't prove the game calls behave as expected: that's what the
-in-game cases are for.
+They run with the game API stubbed out, so they don't prove the game calls behave as expected: that's what the
+[in-game cases](#in-game-cases) are for. They cover the following.
+
+### General rules
+
+- Text cleanup and tooltip line formatting.
+- Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
+  constant.
+- Which items take etching, embroidery, both, or painting: jewelry, soft-only garments, pseudo-clothing.
+- Item types: costume ears and tails, plushes, bug items, dish cloths, and sacks.
+- The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
+- The time and wear formulas.
+- Each action's `isValid` / `complete`.
+
+### Names
+
+- The write lock: own, someone else's, a written ID card, admins.
+- When an item has an original name to restore.
+
+### Etching
+
+- XP, condition rolls, and syncs.
+
+### Scoring
+
+- Which items take it, and that they're never etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
+  leather clothing, and hides, a missing tag constant, other mods' types.
+- Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
+- The material's skill for time and XP, and no wear.
+- Scratching scorings out under scoring's own sandbox option.
+- Carrying markings from unfired to fired pottery: one output only, not back to clay, not with two marked inputs.
+
+### Embroidery
+
+- Needle and thread picking, and unpick tools.
+- Unpicking: slot freed, a stale index found again by its key.
+- Thread used and synced, and Tailoring XP.
+- Worn items refused.
+
+### Painting
+
+- Paint styles and colors: cans, spray with and without its own color, markers, other mods' paint.
+- Brush, fingers, or the paint itself (spray and markers), and finger dirt on both hands.
+- Paint used (markers never).
+- Paint Over: no markers.
+- Scrub Off: scrubber, water amount, tainted water, not petrol.
+- Which removals apply to which markings.
+
+### Strips, rags, and bundles
+
+- Leather strips (clean and dirty) scored and embroidered.
+- Dirty and sterilized strips and rags embroidered and never etched, and gauze bandages like rags.
+- Adhesive bandages, bundles, and stacks never marked, not even when listed in `SCORING_TYPES`.
+
+### Replaced items
+
+- **Used up:** the data key vanilla copies on use-up, and a write after the copy leaving the old item alone.
+- **Drying while carried:** the dry type, and the drying scan:
+  - A dried towel is marked and synced once.
+  - A towel already there, or a moved or dropped wet one, is left alone.
+  - Two towels can dry at once.
+- **Drying away from players:**
+  - A put-down wet towel is handed over once, and the square and the dry towels already there are recorded.
+  - In a container, the new dry towel is marked and the old one isn't.
+  - A floor towel is found by its ID, even next to another drying towel.
+  - It waits through an unloaded area and a reload, and saved markings are copies.
+  - Expiry, picked up again, and destroyed.
+  - A marked or other-type towel is never taken.
+  - Two towels can dry in one spot.
+- **Washing:**
+  - The clean type, and markings copied to the new clean item and synced.
+  - A dirty item put down is handed over with its clean type.
+  - The hand-washing hook: markings on the sent item, unmarked items and other sends untouched, and a vanilla error
+    leaving no note that marks a later item.
 
 ## Setup
 
