@@ -581,3 +581,49 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Bleach or cleaning liquid, which vanilla uses for blood and grime, not paint. Vanilla's 1.25 L for
   graffiti wasn't used: 0.25 L was settled on while the fluid was still bleach, and Claude kept it.
 - **By:** Fungusfriend
+
+### Crafting carries names and markings
+
+- **Date:** 2026-12-25
+- **Decision:** Crafting passes on names and markings, instead of losing them outside kiln firing (as
+  [Markings survive items being used up](#markings-survive-items-being-used-up) had it):
+  - Items a recipe keeps, and fuel, pass nothing on. Items that only lose uses count as fuel.
+  - Markings of used-up items merge onto the product. Heavier items go first, and chance decides ties.
+  - An item loses both if it becomes many smaller ones, or one of 60% of its encumbrance or less (configurable).
+  - A product that's one of the inputs with a different number of uses, or filled or emptied, keeps that input's.
+- **Reason:** It's an important factor for the mod to be considered complete, and a big update would mean testing again,
+  so it comes before testing.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Details of the crafting rules
+
+- **Date:** 2026-12-25
+- **Decision:** Where the rules left room:
+  - The size limit compares the product with each used-up item, not with all of them together.
+  - With several products, the markings go to the heaviest one, or one to one if the counts match.
+  - A name passes on only from one item to one item. Merged items don't name the product.
+  - Products that can't be marked, such as bundles, get no markings from merging either.
+- **Reason:** Per item, a small part can still mark a product that a large part is too big for. Bundles lose markings
+  when they're taken apart anyway.
+- **Rejected:** Not recorded.
+- **By:** Claude
+
+### Sacks and pots keep their markings, filled and emptied
+
+- **Date:** 2026-12-25
+- **Decision:** Sacks keep their markings when filled and emptied, and a renamed one shows its contents: "Black Hole of
+  Dirt". The items evolved recipes start with keep and show their markings through the whole recipe and after.
+- **Reason:** Same as for [Crafting carries names and markings](#crafting-carries-names-and-markings).
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude added that crucibles show their contents like sacks, and that a dish keeps vanilla's name
+  while the pot's own waits until it's empty.
+
+### Thin items are never markable
+
+- **Date:** 2026-12-25
+- **Decision:** Thread, twine, and fishing line can't be marked. Claude added string, yarn, sinew, and wire (barbed and
+  electrical too).
+- **Reason:** They're too thin.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend

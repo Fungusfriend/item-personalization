@@ -27,7 +27,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - When an item has an original name to restore.
 - Which items can be renamed: not placeable items, or packed tents and sleeping bags.
 - **Light sources:** the name goes to the lit, unlit, or refilled item before it's sent, for crafts, putting out,
-  dropping, and moving. Default names, other items, and other crafts are left alone.
+  dropping, and moving. Default names and other items are left alone.
+- **Filled sacks and crucibles:** the added part ("of Dirt"), not doubled when typed, hidden in the Rename box, gone
+  when emptied, changed when refilled, and nothing back after Restore Original Name.
+- **Pots and mugs:** vanilla's name on the dish, the container's own name back once it's empty, also after the dish was
+  renamed or cooked further, and never the dish's name on the container.
 - **"(Lit)":** added while lit, removed when put out (also in another language), hidden in the Rename box, not doubled
   when typed, and cleared by Restore Original Name.
 
@@ -42,7 +46,6 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - Scratching scorings out under scoring's own sandbox option.
-- Carrying markings from unfired to fired pottery: one output only, not back to clay, not with two marked inputs.
 
 ### Embroidery
 
@@ -65,6 +68,20 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Leather strips (clean and dirty) scored and embroidered.
 - Dirty and sterilized strips and rags embroidered and never etched, and gauze bandages like rags.
 - Adhesive bandages, bundles, and stacks never marked, not even when listed in `SCORING_TYPES`.
+
+### Crafting, sacks, and cooking
+
+- **What passes nothing on:** kept items, fuel, items that only lose uses, and fluid containers.
+- **Merging:** heavier items first, chance between equally heavy ones, and the slot limit.
+- **Size limit:** at 60%, just over it, and turned off. One item into several, scraps next to a main product, one to
+  one, and products that can't be marked.
+- **The same item again:** crucibles filled, topped up, and emptied, a new saw blade, coffee, bowls of soup, cake
+  batter.
+- **Firing:** one to one, not back to clay, and copies, never shared lists.
+- **Names:** one item into one only.
+- **Filling a sack:** marked before it's sent, other items untouched, and a vanilla error leaving no note.
+- **Evolved recipes:** the dish marked and synced once, with or without a container.
+- **Thin items:** by tag and by type, still renamable.
 
 ### Replaced items
 
@@ -125,6 +142,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       traps = "TrapBox TrapSnare CDplayer",
       fluids = "Milk",
       packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed",
+      sacks = "EmptySandbag EmptySandbag Shovel",
+      cooking = "Pot Mugl MugWhite Bowl Bowl Bowl Bowl Carrots Cabbage Potato Coffee2 BaguetteDough",
+      crafting = "Sheet HuntingKnifeBlade SmallHandle Hammer Log Saw OldAxeHead LongHandle",
+      smelting = "CeramicCrucible Tongs IronBar IronBar Charcoal ClayBarMold",
+      thin = "FishingLine Twine Wire ElectricWire Yarn",
       craftUsed = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle NailsBox BandageBox BarleyBagSeed",
   }) do
       for name in string.gmatch(names, "%S+") do
@@ -138,12 +160,14 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   ```
 
   Not in the command:
-  - A small kiln: build it with the debug build cheat.
+  - A small kiln and a furnace: build them with the debug build cheat.
+  - A stove and a coffee machine, with power, and a composter with compost.
   - A sink, a clothes dryer, and a washing machine, with water and power.
   - A chair, a bookshelf, and a curtain to pick up, a crate, and a car with a trunk.
 - Debug logging: `[ItemPersonalization] ...` lines appear in `console.txt` only in debug mode (`-debug` on a client,
-  `-Ddebug` on a server). They're logged when a marking changes nothing, an item or tool loses condition, firing or
-  washing moves markings, a light source's name moves, or one of the mod's scans fails.
+  `-Ddebug` on a server). They're logged when a marking changes nothing, an item or tool loses condition, washing,
+  crafting, cooking, or filling a sack moves markings or a name, a light source's name moves, or one of the mod's scans
+  fails.
 
 ## In-game cases
 
@@ -228,6 +252,15 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 75 | SP | [Rename a fluid container](#case-75-rename-a-fluid-container) | | |
 | 76 | SP | [Light sources keep their name](#case-76-light-sources-keep-their-name) | | |
 | 77 | MP | [Light source names sync](#case-77-light-source-names-sync) | | |
+| 78 | SP | [Fill and empty a sack](#case-78-fill-and-empty-a-sack) | | |
+| 79 | SP | [Cook in a marked pot](#case-79-cook-in-a-marked-pot) | | |
+| 80 | SP | [Hot drinks](#case-80-hot-drinks) | | |
+| 81 | SP | [Share soup into bowls](#case-81-share-soup-into-bowls) | | |
+| 82 | SP | [Merge markings](#case-82-merge-markings) | | |
+| 83 | SP | [Crafting size limit](#case-83-crafting-size-limit) | | |
+| 84 | SP | [Crucible](#case-84-crucible) | | |
+| 85 | SP | [Thin items](#case-85-thin-items) | | |
+| 86 | MP | [Crafting, sacks, and cooking sync](#case-86-crafting-sacks-and-cooking-sync) | | |
 
 ### Case 1: Menu
 
@@ -499,8 +532,8 @@ condition.
   embroidery, and painting, and `Item name length (characters)`.
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow embroidery`, and `Allow painting` are
   there.
-- `Carving XP per etching`, `XP per scoring`, `Tailoring XP per embroidery`, and `Etching condition loss chance (%)` are
-  there.
+- `Carving XP per etching`, `XP per scoring`, `Tailoring XP per embroidery`, `Etching condition loss chance (%)`, and
+  `Crafting size limit (%)` are there.
 
 ### Case 34: Hard and soft
 
@@ -684,8 +717,8 @@ condition.
 1. A scores an unfired bowl and fires it. A sees the lines on the fired bowl straight away, without a relog.
 2. A drops it. B sees them.
 3. Relog. They're still there.
-4. Search the server's `console.txt` for `ItemPersonalization` errors. There are none. A `firing: markings moved to ...`
-   line isn't an error.
+4. Search the server's `console.txt` for `ItemPersonalization` errors. There are none. A
+   `crafting: markings or name moved to ...` line isn't an error.
 
 ### Case 57: Clothing variants keep markings
 
@@ -871,6 +904,84 @@ a second lantern, also without the mod.
 
 **Pass:** also, the server log has no `ItemPersonalization` or `LightSources.lua` errors.
 
+### Case 78: Fill and empty a sack
+
+**Setup:** two empty sacks (`Base.EmptySandbag`), a shovel, ground to dig, and a composter with compost.
+
+1. Embroider `Void` on an empty sack and rename it `Black Hole`.
+2. Fill it with dirt. It's `Black Hole of Dirt` and shows the line. Add more dirt. Nothing changes.
+3. Pick Rename.... The box shows `Black Hole`. Enter `John's Bag`. It's `John's Bag of Dirt`.
+4. Empty it. Within a game minute, it's `John's Bag`, with the line.
+5. Fill it with sand, gravel, clay, and compost in turn, emptying it in between, also by crafting where the menu has a
+   recipe for it. The name follows: `John's Bag of Sand`, and so on.
+6. Fill it once more, save, and reload. The name and the line are still there. Empty it. It's `John's Bag`.
+7. Put fruit in the empty sack. It's still `John's Bag`: the sack is a bag here, not another item.
+8. Fill the other sack, which has no name or marking. It's `Sack of Dirt`. Empty it. It has its default name.
+
+### Case 79: Cook in a marked pot
+
+1. Etch `Ma` on a cooking pot and rename it `Ma's Pot`. Fill it with water.
+2. Add an ingredient for soup. The dish shows the line, with vanilla's name. Add two more. The line stays.
+3. Cook it. The line stays.
+4. Eat it all. Within a game minute, the empty pot shows the line. Its custom name is back, though the game may not show
+   it while the pot holds a fluid ([case 75](#case-75-rename-a-fluid-container)).
+5. Make another soup and pour it out (vanilla's empty option). The pot keeps the line again.
+6. Do steps 1 to 4 with a frying pan or a roasting pan.
+7. Score a line on baguette dough, bake it, and make a sandwich of the baguette. The sandwich shows the line.
+
+### Case 80: Hot drinks
+
+1. Paint a line on a mug. Make a hot drink in it by adding coffee to hot water. The drink shows the line. Drink it. The
+   mug still has it.
+2. Do the same with another mug in a coffee machine.
+
+### Case 81: Share soup into bowls
+
+1. Mark a pot and two of four bowls, each with its own text. Make soup in the pot and cook it.
+2. Craft 4 bowls of soup from it.
+
+**Pass:** two bowls of soup show their own lines, the other two show none, and the empty pot shows its own.
+
+### Case 82: Merge markings
+
+1. Etch `Blade 1`, `Blade 2`, and `Blade 3` on a hunting knife blade (`Base.HuntingKnifeBlade`), and `Handle` on a small
+   handle. Etch `Mine` on a hammer. Craft the knife.
+   - The knife shows the three blade lines: the blade is heavier, and there are 3 slots.
+   - The hammer still shows `Mine`, and the knife doesn't.
+2. Do it again with one line on each part. The knife shows both.
+3. Etch two lines each on an axe head (`Base.OldAxeHead`) and a large handle (`Base.LongHandle`), which weigh the same.
+   Craft the axe a few times. Three of the four lines stay, not always the same three.
+4. Embroider a sheet and rename it `Escape`. Craft a sheet rope. It's named `Escape` and shows the line.
+
+### Case 83: Crafting size limit
+
+1. Etch a log and rename it. Saw it into planks. The planks have no line and their default name.
+2. Set Crafting size limit to 80, restart, and craft a sheet rope from an embroidered sheet. The line is gone: the rope
+   weighs 80% of the sheet.
+
+### Case 84: Crucible
+
+1. Etch `Hot` on a ceramic crucible and rename it `Hot Stuff`. Etch `Bar` on an iron bar.
+2. Melt the iron bar in the crucible. It's `Hot Stuff with Iron`, with `Hot` and without `Bar`.
+3. Melt another iron bar in it. Nothing changes.
+4. Cast bars until it's empty. Within a game minute, it's `Hot Stuff`, with its line. The bars have none.
+
+### Case 85: Thin items
+
+1. Open Personalize on thread, fishing line, twine, wire, electrical wire, and yarn.
+
+**Pass:** each has Rename... and nothing else.
+
+### Case 86: Crafting, sacks, and cooking sync
+
+1. A does steps 1 to 4 of [case 78](#case-78-fill-and-empty-a-sack), step 1 of [case 82](#case-82-merge-markings), and
+   steps 1 to 4 of [case 79](#case-79-cook-in-a-marked-pot). A sees each line and name as it says there, without a
+   relog.
+2. A drops the filled sack, the knife, and the soup, one of each. B sees the same lines and names.
+3. Both relog. They're still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -885,8 +996,12 @@ a second lantern, also without the mod.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
 - Rename isn't offered on placeable items (`isRenamable`): picking one up gives a fresh item with its default name. Nor
   is it on packed tents and sleeping bags, which unpack into placeable ones.
-- Crafting loses custom names, except on candles and hurricane lanterns, and markings, except in kiln firing. Used-up items keep markings. A towel or dish cloth keeps them through drying
-  carried, on the floor, in a container, or a dryer, also across reloads. Gaps:
+- Drying racks lose names and markings: they make their items in Java, with no Lua hook.
+- Crafting onto something that can't be marked (a bundle, a placeable item, wire) loses the markings.
+- The name of an emptied sack, pot, or crucible comes back at the next scan, within a game minute, once a player carries
+  it.
+- A towel or dish cloth keeps its markings through drying carried, on the floor, in a container, or a dryer, also across
+  reloads. Gaps:
   - In a vehicle, on a character, or on a corpse, nothing records a square, so the towel must dry before its area
     unloads or the game reloads. Otherwise it loses them, unless someone carries it again first.
   - A towel that is put down and dries in the same game minute loses them.

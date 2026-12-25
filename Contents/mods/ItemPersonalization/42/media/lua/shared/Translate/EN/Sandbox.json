@@ -23,5 +23,7 @@
     "Sandbox_ItemPersonalization_EmbroideryXp": "Tailoring XP per embroidery",
     "Sandbox_ItemPersonalization_EmbroideryXp_tooltip": "Tailoring skill XP for each finished embroidery. Unpicking gives none. 0 turns it off.",
     "Sandbox_ItemPersonalization_ConditionLossChance": "Etching condition loss chance (%)",
-    "Sandbox_ItemPersonalization_ConditionLossChance_tooltip": "Chance that the etched item, and separately the tool, loses 1 condition per etching. Each Carving and Maintenance level takes 5% of this off (both at 10: no loss). A dull knife or a screwdriver doubles it. Scoring never costs condition. Embroidery and painting never cost condition."
+    "Sandbox_ItemPersonalization_ConditionLossChance_tooltip": "Chance that the etched item, and separately the tool, loses 1 condition per etching. Each Carving and Maintenance level takes 5% of this off (both at 10: no loss). A dull knife or a screwdriver doubles it. Scoring never costs condition. Embroidery and painting never cost condition.",
+    "Sandbox_ItemPersonalization_CraftSizeThreshold": "Crafting size limit (%)",
+    "Sandbox_ItemPersonalization_CraftSizeThreshold_tooltip": "When crafting uses up an item, its name and markings are lost if the product weighs this much of it or less. At 60, a product of 6 encumbrance made from an item of 10 gets nothing, and one of 7 does. 0 means that size never matters. Filling, emptying, lighting, and firing an item keep its markings at any size."
 }

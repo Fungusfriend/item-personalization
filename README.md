@@ -59,7 +59,8 @@ Which items take what (`Core.lua`):
   the item's slots. (The vanilla leather belt has a `FabricType`, so it's scored and embroidered.)
 - **Painting:** anything that takes etching or embroidery, plus clay, paper, and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
-- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); placeable items (`isPlaceable`: the
+- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn, and
+  wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); placeable items (`isPlaceable`: the
   `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances, curtains, TVs, radios,
   walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as
   generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or moved (`isCraftUsed`:
@@ -67,7 +68,7 @@ Which items take what (`Core.lua`):
   packed tents and sleeping bags); and bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in
   `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig bundles, rope and wire stacks, log stacks,
   firewood, and money). This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or
-  crafting with it, would lose or hide its markings, and nothing shows them on a placed object.
+  taking it apart, would lose or hide its markings, and nothing shows them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
 Not paintable, then: food (dough included), ammo, animals, animal parts, and corpses. (Wounds, zombie damage, worn
@@ -91,10 +92,8 @@ Scoring rules (same action as etching, `method = "score"`):
   Carving's place in the etching time and wear formulas.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
-- **Firing:** kilns are craft benches, and a craft makes a new item without copying mod data. `Crafting.lua` wraps
-  `ISHandcraftAction:performRecipe` and `Actions.addOrDropItem`: when a craft makes exactly one item that isn't unfired
-  or raw clay, and exactly one unfired input carries markings, the markings are copied onto the new item before vanilla
-  adds and sends it (`carryFiringMarks`). Dough bakes in place (same item), so its scorings stay anyway.
+- **Firing:** a fired piece keeps the unfired one's name and markings (see [Crafting](#crafting)). Working a piece back
+  into clay wipes it. Dough bakes in place (same item), so its scorings stay anyway.
 
 Embroidery rules:
 
@@ -121,6 +120,27 @@ Painting rules:
 All markings share the personalization slots (3). Scratched-out and painted-over markings keep their slot, so a defaced
 item can't be wiped clean for free; unpicking and scrubbing off free it.
 
+## Crafting
+
+Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
+
+- **Kept items** (tools, molds) keep their own name and markings and pass nothing on.
+- **Fuel** passes nothing on: whatever goes in a slot that takes charcoal or coke (a log in a kiln too), and anything
+  the recipe only takes uses from, such as thread, tape, wire, twine, or a sack of sand.
+- **The same item again** keeps its name and markings, and gets none from the other ingredients: a crucible filled,
+  topped up, or emptied, a mug filled by a coffee machine, a pot shared out into bowls (the bowls keep theirs too), a
+  lit candle, a fired bowl, a saw with a new blade.
+- **Used-up items** pass their markings to the product, or to the heaviest one if there are several. If they don't all
+  fit in the Personalization slots, those of heavier items go first, and chance decides between equally heavy ones.
+  With as many products of one type as items of one type (4 limestone into 4 quicklime), it's one to one.
+- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs 60% of it or less
+  (Crafting size limit). They're also lost when it's cut into several equal pieces.
+- **Names** go to the product only when one item turns into one other. Several merged items don't name the product.
+
+A filled sack shows its name with what's in it: a sack named `Black Hole` becomes `Black Hole of Dirt`. Crucibles do the
+same: `Hot Stuff with Iron`. A pot or mug used for cooking keeps showing its markings, but the dish has vanilla's name.
+The pot's own name comes back when it's empty.
+
 ## Sandbox options
 
 | Option | Default | Range |
@@ -137,6 +157,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 | XP per scoring (the material's skill) | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
 | Etching condition loss chance (%) | 20 | 0–100 |
+| Crafting size limit (%) | 60 | 0–100 (0: size never matters) |
 
 ## How it works
 
@@ -169,8 +190,13 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
   `ISTransferAction:transferItem`. Light sources from other mods work too if the lit item has `ReplaceOnExtinguish`;
   refilling also needs vanilla's lantern tags. Lit and unlit lanterns share an icon, so a lit light source shows
   `<name> (Lit)`, like vanilla's default names (`setCustomName`, text `IGUI_IPers_LitName`). Its mod data keeps the name
-  without it (`LIT_NAME_KEY`), for the Rename box and for putting it out. In multiplayer, the suffix is in the language
+  without it (`NAME_KEY`), for the Rename box and for putting it out. In multiplayer, the suffix is in the language
   of whoever added it: the server when it's lit, the player when it's renamed while lit.
+- **Names on containers:** a filled sack or crucible works like a lit light source: `CONTENTS_NAMES` lists the text for
+  each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Food and other filled containers (a bucket of
+  concrete) keep vanilla's name, and `NAME_KEY` holds the container's own (`carryName`). The key starts with
+  `condition:`, so vanilla copies it to the empty container, and `Carry.lua`'s scan turns it back into a name within a
+  game minute (`restoreName`).
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
   greyed out unless the player locked it or is an admin, as in vanilla's journal and Project Writing. A written blank
   ID card is locked to a random value, so only admins can rename it. Restore is offered only when the script has a
@@ -181,8 +207,8 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     into an empty sack, a crucible is poured): markings carry over. `DATA_KEY` starts with `condition:`, and vanilla
     copies mod data keys with that prefix to the new item (`InventoryItem.copyConditionModData`, called from
     `ItemUser.UseItem`, including when crafting uses a drainable up). Vanilla reads only its own
-    `condition:<item type>` keys, which hold numbers. Every vanilla case is the same object in a new state; food
-    would be too (a can of chili and its empty can), but food can't be marked.
+    `condition:<item type>` keys, which hold numbers. Every vanilla case is the same object in a new state, food
+    included: a pot of soup that's eaten leaves the pot with its markings.
   - **Drying and machine washing:** a wet towel or dish cloth turns dry in Java (`InventoryItem.update`, clothes
     dryers), and a washing machine turns a dirty strip or rag into a clean one (`ClothingWasherLogic.update`), as a
     fresh item with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player
@@ -202,17 +228,32 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     item of the clean type, and only after vanilla took the dirty one out.
   - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
     same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
-  - **Crafting** loses custom names, except on light sources, and markings, except in kiln firing (`Crafting.lua`). Clothing variants
-    (`ISClothingExtraAction`: hood up/down) and `InventoryItemFactory.CreateItem(item, type)` copy all mod data themselves.
+  - **Crafting** (kilns, furnaces, and coffee machines too): `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
+    `Actions.addOrDropItem`. For a craft's first product it works out what was used up, input by input
+    (`CraftRecipeData.getDataForInputScript`), plans what each product gets (`planCraft`), and copies that onto each
+    product before vanilla adds and sends it (`applyCraft`). `relationOf` tells the same item again by its types:
+    `ReplaceOnUse`, `ReplaceOnDeplete`, `ReplaceOnExtinguish`, and `Unfired`.
+  - **Filling a sack:** `Sacks.lua` wraps `ISShovelGround:complete` and `ISGetCompost:complete`, and
+    `sendAddItemToContainer`, like `Wash.lua`. Topping one up keeps the item.
+  - **Evolved recipes:** the first ingredient swaps the pot, mug, or bread for the dish in Java
+    (`EvolvedRecipe.addItem`). `EvolvedRecipes.lua` wraps `ISAddItemInRecipe:complete`, copies the markings to the dish,
+    and syncs it.
+  - **Clothing variants** (`ISClothingExtraAction`: hood up/down) and `InventoryItemFactory.CreateItem(item, type)` copy
+    all mod data themselves.
+  - **Drying racks** (`DryingCraftLogic`: hides, herbs) make their items in Java with no Lua hook, so names and markings
+    are lost there.
 
 ## Layout
 
 | File | What it does |
 |---|---|
-| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint, and item rules, marking data, text cleanup, time, and wear formulas. |
-| `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: carries markings from unfired pottery to the fired piece, and names on light sources. |
+| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint, and item rules, marking and name data, text cleanup, time, and wear formulas. |
+| `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
+| `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: finds what a craft uses up and applies `CraftRules.lua`. |
+| `shared/ItemPersonalization/Sacks.lua` | Carries the name and markings of a sack that's filled. |
+| `shared/ItemPersonalization/EvolvedRecipes.lua` | Carries the markings of a pot, mug, or bread to the dish made with it. |
 | `shared/ItemPersonalization/LightSources.lua` | Carries the name of a candle or lantern that's put out, dropped, or moved. |
-| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, multiplayer sync of replaced items. |
+| `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, names back onto emptied containers, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |

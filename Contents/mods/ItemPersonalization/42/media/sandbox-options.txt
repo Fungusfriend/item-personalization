@@ -97,3 +97,12 @@ option ItemPersonalization.ConditionLossChance = {
 	page = ItemPersonalization,
 	translation = ItemPersonalization_ConditionLossChance,
 }
+
+option ItemPersonalization.CraftSizeThreshold = {
+	type = integer,
+	default = 60,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_CraftSizeThreshold,
+}
