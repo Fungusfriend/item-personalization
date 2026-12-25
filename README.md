@@ -55,8 +55,8 @@ Which items take what (`Core.lua`):
   soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
   no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty, and sterilized), so `SOFT_TYPES`
   lists them.
-- **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, belts, armor. Etchings and embroidery
-  then share the item's slots.
+- **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, armor. Etchings and embroidery then share
+  the item's slots. (The vanilla leather belt has a `FabricType`, so it's scored and embroidered.)
 - **Painting:** anything that takes etching or embroidery, plus clay, paper, and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
 - **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); placeable items (`isPlaceable`: the

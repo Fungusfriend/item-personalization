@@ -1195,6 +1195,8 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     eq("rename: generator", IPers.isRenamable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), false)
     eq("rename: CD player", IPers.isRenamable(placeable("Base.CDplayer", "Radio", "Electronics", nil)), true)
     eq("rename: packed tent", IPers.isRenamable(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
+    eq("rename: packed sleeping bag with a world sprite", IPers.isRenamable(
+        mkItem({ fullType = "Base.SleepingBag_Spiffo_Packed", wos = "camping_02_64" })), false)
     eq("rename: bundle", IPers.isRenamable(strip("LeatherStripsBundle")), true)
     eq("rename: rag", IPers.isRenamable(strip("RippedSheets")), true)
     IPers.SCORING_TYPES["Base.Bandaid"] = "paper"

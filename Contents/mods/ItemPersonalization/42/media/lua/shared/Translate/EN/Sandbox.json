@@ -1,7 +1,7 @@
 {
     "Sandbox_ItemPersonalization": "Item Personalization",
     "Sandbox_ItemPersonalization_EnableRename": "Allow renaming items",
-    "Sandbox_ItemPersonalization_EnableRename_tooltip": "Adds Rename to the Personalize menu for every item.",
+    "Sandbox_ItemPersonalization_EnableRename_tooltip": "Adds Rename to the Personalize menu for every item except things you place in the world, which would lose the name.",
     "Sandbox_ItemPersonalization_EnableEtching": "Allow etching",
     "Sandbox_ItemPersonalization_EnableEtching_tooltip": "Lets players etch images or text onto hard goods with a knife, awl, screwdriver, or chisel, and scratch etchings and paintings out.",
     "Sandbox_ItemPersonalization_EnableScoring": "Allow scoring",

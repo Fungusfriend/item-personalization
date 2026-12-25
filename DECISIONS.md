@@ -533,3 +533,15 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Hiding Rename on craft-used items; vanilla's `InheritName` recipe flag (it copies the input's name even
   when it isn't custom, so outputs would lose their own default names, and Lua can't add it to recipes).
 - **By:** Fungusfriend, answering Claude's question
+
+### Placeable items stay unrenamable
+
+- **Date:** 2026-12-25
+- **Decision:** [Placeable items can't be renamed](#placeable-items-cant-be-renamed) stands, after trying the opposite on
+  a branch. Most packed sleeping bags have a world sprite, so they count as placeable and can't be renamed either.
+- **Reason:** Players should be able to trust that their personalizations stay. Names that are lost as soon as an item is
+  placed detract from that, even though renaming costs little.
+- **Rejected:** Renaming everything, since renaming is free and allows creative and unorthodox uses of items. It also
+  needed a wrapper around vanilla's `ISMoveableSpriteProps:findInInventoryMultiSprite`, which finds sleeping bags, cots,
+  and hide rugs to place by their default name, and the game never shows a custom name on ordinary furniture.
+- **By:** Fungusfriend
