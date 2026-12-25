@@ -91,7 +91,7 @@ Scoring rules (same action as etching, `method = "score"`):
   Carving's place in the etching time and wear formulas.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
-- **Firing:** kilns are craft benches, and a craft makes a new item without copying mod data. `Firing.lua` wraps
+- **Firing:** kilns are craft benches, and a craft makes a new item without copying mod data. `Crafting.lua` wraps
   `ISHandcraftAction:performRecipe` and `Actions.addOrDropItem`: when a craft makes exactly one item that isn't unfired
   or raw clay, and exactly one unfired input carries markings, the markings are copied onto the new item before vanilla
   adds and sends it (`carryFiringMarks`). Dough bakes in place (same item), so its scorings stay anyway.
@@ -164,7 +164,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
   (`BACKDROP`) behind its line.
 - **Names on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
   (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name is copied
-  to it before vanilla sends it (`carryLightName`): crafts through `Firing.lua`'s hook, the rest in `LightSources.lua`,
+  to it before vanilla sends it (`carryLightName`): crafts through `Crafting.lua`'s hook, the rest in `LightSources.lua`,
   which wraps `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` with `sendAddItemToContainer`, and
   `ISTransferAction:transferItem`. Light sources from other mods work too if the lit item has `ReplaceOnExtinguish`;
   refilling also needs vanilla's lantern tags. Lit and unlit lanterns share an icon, so a lit light source shows
@@ -202,7 +202,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     item of the clean type, and only after vanilla took the dirty one out.
   - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
     same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
-  - **Crafting** loses custom names, except on light sources, and markings, except in kiln firing (`Firing.lua`). Clothing variants
+  - **Crafting** loses custom names, except on light sources, and markings, except in kiln firing (`Crafting.lua`). Clothing variants
     (`ISClothingExtraAction`: hood up/down) and `InventoryItemFactory.CreateItem(item, type)` copy all mod data themselves.
 
 ## Layout
@@ -210,7 +210,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 | File | What it does |
 |---|---|
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint, and item rules, marking data, text cleanup, time, and wear formulas. |
-| `shared/ItemPersonalization/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts, and names on light sources in crafts. |
+| `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: carries markings from unfired pottery to the fired piece, and names on light sources. |
 | `shared/ItemPersonalization/LightSources.lua` | Carries the name of a candle or lantern that's put out, dropped, or moved. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |

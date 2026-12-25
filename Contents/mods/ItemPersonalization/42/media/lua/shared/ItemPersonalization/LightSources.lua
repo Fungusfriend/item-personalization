@@ -6,7 +6,7 @@
 
     A lit light source and its unlit version are two item types, so lighting one or putting it out makes a
     new item with its default name. Lighting, putting out, and refilling by crafting are covered by
-    Firing.lua's hook. This file covers the timed actions (the server runs their complete() in multiplayer):
+    Crafting.lua's hook. This file covers the timed actions (the server runs their complete() in multiplayer):
       * Putting it out (ISLitCandleExtinguish, ISHurricaneLanternExtinguish, also run when a lit one is
         unequipped): sendReplaceItemInContainer gets both items, so it's wrapped to name the new one before
         vanilla sends it.

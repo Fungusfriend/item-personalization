@@ -944,7 +944,7 @@ end
 -- Light sources ---------------------------------------------------------------------------------------
 -- A lit candle or hurricane lantern and its unlit version are two item types: lighting one, putting it
 -- out, or refilling it makes a new item with its default name. The name is copied to the new item, so it
--- stays (LightSources.lua, and Firing.lua for crafts).
+-- stays (LightSources.lua, and Crafting.lua for crafts).
 
 -- The type a lit light source turns into when it's put out (ReplaceOnExtinguish). nil for other items.
 function IPers.unlitType(item)
@@ -1038,7 +1038,7 @@ end
 
 -- Firing ----------------------------------------------------------------------------------------------
 -- Firing unfired pottery in a kiln is a craft recipe: it makes a new item, and crafting copies no mod
--- data. Firing.lua calls this for each item a craft hands out, so markings on the unfired piece move
+-- data. Crafting.lua calls this for each item a craft hands out, so markings on the unfired piece move
 -- to the fired one.
 --   inputs: the craft's input items (Java list); outputCount: how many items the craft made.
 -- Moves only when the craft made exactly one item, that item isn't itself unfired or raw clay

@@ -1387,7 +1387,7 @@ end)()
     eq("unlit: name as typed", nameOf(unlit), "Old Glow")
     eq("unlit: no stored name", unlit:getModData()[IPers.LIT_NAME_KEY], nil)
 
-    -- Crafting: Firing.lua's hook.
+    -- Crafting: Crafting.lua's hook.
     local lighter = mkItem({ fullType = "Base.Lighter", name = "Sparky", customName = true })
     eq("craft: two outputs", IPers.carryCraftLightName(list(candle("Wick")), litCandle(), 2), false)
     eq("craft: two such inputs", IPers.carryCraftLightName(list(candle("Wick"), candle()), litCandle(), 1), false)
@@ -1399,8 +1399,8 @@ end)()
     end
     package.preload["Entity/TimedActions/ISHandcraftAction"] = function() end
     package.preload["ActionManager"] = function() end
-    package.loaded["ItemPersonalization/Firing"] = nil
-    require "ItemPersonalization/Firing"
+    package.loaded["ItemPersonalization/Crafting"] = nil
+    require "ItemPersonalization/Crafting"
     local function craft(output, ...)
         local inputs = list(...)
         local data = { getAllInputItems = function() return inputs end, getAllConsumedItems = function() return inputs end }

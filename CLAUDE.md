@@ -31,12 +31,12 @@
   tents and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share `PersonalizationSlots`.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
-- Kiln firing makes a new item and crafting copies no mod data. `Firing.lua` wraps `ISHandcraftAction:performRecipe`
+- Kiln firing makes a new item and crafting copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe`
   and `Actions.addOrDropItem` to copy markings onto the fired piece before vanilla adds and sends it
   (`carryFiringMarks`). Other crafts lose markings. Hand washing a dirty strip or rag makes a new clean one too:
   `Wash.lua` wraps `ISWashClothing:complete` and `sendAddItemToContainer` the same way (`carryWashMarks`).
 - Lighting, putting out, or refilling a candle or hurricane lantern makes a new item too. Its name is copied
-  (`carryLightName`): crafts in `Firing.lua`, putting out, dropping, and moving in `LightSources.lua`. Markings aren't.
+  (`carryLightName`): crafts in `Crafting.lua`, putting out, dropping, and moving in `LightSources.lua`. Markings aren't.
   While lit, the name shows "(Lit)". Set names with `setCustomName`, never `item:setName` alone, so that stays right.
 - `DATA_KEY` starts with `condition:` so vanilla copies it when an item is used up and replaced
   (`copyConditionModData`). Never edit a stored list or entry in place: the old and new item share it until reload.
