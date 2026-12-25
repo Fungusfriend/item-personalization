@@ -68,7 +68,8 @@ local function mkItem(opts)
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
-                 wos = opts.wos, dcr = opts.dcr }
+                 wos = opts.wos, dcr = opts.dcr,
+                 unlit = opts.unlit, customName = opts.customName or false }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -101,6 +102,10 @@ local function mkItem(opts)
     function it:getWorldSprite() return self.sprite end
     function it:getWorldObjectSprite() return self.wos end
     function it:getDoubleClickRecipe() return self.dcr end
+    function it:getReplaceOnExtinguish() return self.unlit end
+    function it:isCustomName() return self.customName end
+    function it:setCustomName(customName) self.customName = customName end
+    function it:setName(name) self.name = name end
     function it:getModule() return "Base" end
     return it
 end
@@ -1194,7 +1199,12 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     eq("rename: trap", IPers.isRenamable(mkItem({ fullType = "Base.TrapSnare" })), false)
     eq("rename: generator", IPers.isRenamable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), false)
     eq("rename: CD player", IPers.isRenamable(placeable("Base.CDplayer", "Radio", "Electronics", nil)), true)
-    eq("rename: packed tent", IPers.isRenamable(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
+    eq("rename: packed tent", IPers.isRenamable(mkItem({ fullType = "Base.TentBlue_Packed" })), false)
+    eq("rename: packed sleeping bag without a world sprite", IPers.isRenamable(
+        mkItem({ fullType = "Base.SleepingBag_Hide_Packed" })), false)
+    eq("rename: lantern", IPers.isRenamable(
+        mkItem({ fullType = "Base.Lantern_Hurricane", dcr = "LightHurricaneLantern" })), true)
+    eq("rename: box of nails", IPers.isRenamable(mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100" })), true)
     eq("rename: packed sleeping bag with a world sprite", IPers.isRenamable(
         mkItem({ fullType = "Base.SleepingBag_Spiffo_Packed", wos = "camping_02_64" })), false)
     eq("rename: bundle", IPers.isRenamable(strip("LeatherStripsBundle")), true)
@@ -1296,6 +1306,171 @@ end)()
     throwNext = false
     sendAddItemToContainer(inv, mkItem({ fullType = "Base.RippedSheets" }))
     eq("stale note: no markings", sent[#sent][3], 0)
+end)()
+
+-- Light sources keep their name ----------------------------------------------------------------
+;(function()
+    local oldLit, oldUnlit = ItemTag.LIT_LANTERN, ItemTag.UNLIT_LANTERN
+    ItemTag.LIT_LANTERN, ItemTag.UNLIT_LANTERN = "LitLantern", "UnlitLantern"
+    local oldGetText, oldScripts = getText, getScriptManager
+    local litText = "%1 (Lit)"
+    getText = function(key, ...)
+        if key ~= "IGUI_IPers_LitName" then return oldGetText(key, ...) end
+        local name = ...
+        return (litText:gsub("%%1", function() return name end))
+    end
+    local function candle(name) return mkItem({ fullType = "Base.Candle", name = name, customName = name ~= nil }) end
+    local function litCandle(name)
+        return mkItem({ fullType = "Base.CandleLit", unlit = "Base.Candle", name = name, customName = name ~= nil })
+    end
+    local function lantern(kind, name)
+        return mkItem({ fullType = "Base.Lantern_Hurricane" .. kind, tags = { UnlitLantern = true }, name = name,
+                        customName = name ~= nil })
+    end
+    local function litLantern(kind, name)
+        return mkItem({ fullType = "Base.Lantern_Hurricane" .. kind .. "Lit", unlit = "Base.Lantern_Hurricane" .. kind,
+                        tags = { LitLantern = true }, name = name, customName = name ~= nil })
+    end
+    local function nameOf(item) return item.customName and item.name or nil end
+
+    eq("unlit type", IPers.unlitType(litCandle()), "Base.Candle")
+    eq("unlit type gets module", IPers.unlitType(mkItem({ unlit = "Candle" })), "Base.Candle")
+    eq("unlit item has none", IPers.unlitType(candle()), nil)
+
+    for _, kind in ipairs({ "", "_Copper", "_Forged", "_Gold", "_Silver" }) do
+        local out = litLantern(kind)
+        eq("light lantern" .. kind, IPers.carryLightName(lantern(kind, "Old Glow"), out) and nameOf(out),
+            "Old Glow (Lit)")
+        local lit = out
+        out = lantern(kind)
+        eq("light and put out lantern" .. kind, IPers.carryLightName(lit, out) and nameOf(out), "Old Glow")
+        out = lantern(kind)
+        eq("put out lantern" .. kind, IPers.carryLightName(litLantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
+        out = lantern(kind)
+        eq("refill lantern" .. kind, IPers.carryLightName(lantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
+    end
+    eq("another lantern", IPers.carryLightName(lantern("_Gold", "Old Glow"), litLantern("_Copper")), false)
+    eq("no custom name", IPers.carryLightName(candle(), litCandle()), false)
+    eq("new item already named", IPers.carryLightName(candle("A"), litCandle("B")), false)
+    eq("not a light source", IPers.carryLightName(
+        mkItem({ fullType = "Base.Bowl", name = "Mine", customName = true }), mkItem({ fullType = "Base.Bowl" })), false)
+    eq("no source", IPers.carryLightName(nil, candle()), false)
+
+    -- "(Lit)" in the name.
+    local glow = litLantern("")
+    IPers.setCustomName(glow, "Old Glow")
+    eq("rename while lit", nameOf(glow), "Old Glow (Lit)")
+    eq("rename box hides (Lit)", IPers.nameToEdit(glow), "Old Glow")
+    IPers.setCustomName(glow, "New Glow (Lit)")
+    eq("typed (Lit) isn't doubled", nameOf(glow), "New Glow (Lit)")
+    eq("typed (Lit) hidden too", IPers.nameToEdit(glow), "New Glow")
+    litText = "%1 (an)"
+    local out = lantern("")
+    IPers.carryLightName(glow, out)
+    eq("put out in another language", nameOf(out), "New Glow")
+    litText = "%1 (Lit)"
+    glow:setName("Someone else's name")
+    eq("renamed by something else", IPers.customName(glow), "Someone else's name")
+    IPers.clearCustomName(glow, "Hurricane Lantern (Lit)")
+    eq("restore: no custom name", nameOf(glow), nil)
+    eq("restore: name", glow.name, "Hurricane Lantern (Lit)")
+    eq("restore: stored name gone", glow:getModData()[IPers.LIT_NAME_KEY], nil)
+    getScriptManager = function()
+        return { getItem = function(_, fullType)
+            return { getDisplayName = function() return fullType == "Base.Lantern_Hurricane" and "Hurricane Lantern" end }
+        end }
+    end
+    eq("rename box: unnamed lit lantern", IPers.nameToEdit(glow), "Hurricane Lantern")
+    getScriptManager = oldScripts
+    local unlit = lantern("")
+    IPers.setCustomName(unlit, "Old Glow")
+    eq("unlit: name as typed", nameOf(unlit), "Old Glow")
+    eq("unlit: no stored name", unlit:getModData()[IPers.LIT_NAME_KEY], nil)
+
+    -- Crafting: Crafting.lua's hook.
+    local lighter = mkItem({ fullType = "Base.Lighter", name = "Sparky", customName = true })
+    eq("craft: two outputs", IPers.carryCraftLightName(list(candle("Wick")), litCandle(), 2), false)
+    eq("craft: two such inputs", IPers.carryCraftLightName(list(candle("Wick"), candle()), litCandle(), 1), false)
+    local handedOut = {}
+    Actions = { addOrDropItem = function(_, item) handedOut[#handedOut + 1] = { item, nameOf(item) } end }
+    ISHandcraftAction = {}
+    function ISHandcraftAction:performRecipe()
+        Actions.addOrDropItem(nil, self.output)
+    end
+    package.preload["Entity/TimedActions/ISHandcraftAction"] = function() end
+    package.preload["ActionManager"] = function() end
+    package.loaded["ItemPersonalization/Crafting"] = nil
+    require "ItemPersonalization/Crafting"
+    local function craft(output, ...)
+        local inputs = list(...)
+        local data = { getAllInputItems = function() return inputs end, getAllConsumedItems = function() return inputs end }
+        local logic = { getRecipeData = function() return data end,
+                        getCreatedOutputItems = function(_, items) items:add(output) end }
+        ISHandcraftAction.performRecipe({ logic = logic, output = output })
+        return handedOut[#handedOut][2]
+    end
+    eq("craft: light a candle, named before it's sent", craft(litCandle(), candle("Wick"), lighter), "Wick (Lit)")
+    eq("craft: put out a candle", craft(candle(), litCandle("Wick")), "Wick")
+    eq("craft: refill a lantern", craft(lantern("_Gold"), lantern("_Gold", "Goldie"),
+        mkItem({ fullType = "Base.PetrolCan", name = "Gas", customName = true })), "Goldie")
+    eq("craft: unnamed candle", craft(litCandle(), candle(), lighter), nil)
+    eq("craft: something else", craft(mkItem({ fullType = "Base.Nails" }),
+        mkItem({ fullType = "Base.NailsBox", name = "Box", customName = true })), nil)
+
+    -- Timed actions: LightSources.lua.
+    local inv, sent = mkInventory({}), {}
+    local character = mkChar(inv)
+    sendAddItemToContainer = function(_, item) sent[#sent + 1] = nameOf(item) or "default" end
+    sendReplaceItemInContainer = function(_, _, item) sent[#sent + 1] = nameOf(item) or "default" end
+    ISDropWorldItemAction, ISTransferAction = {}, {}
+    local dropFails = false
+    function ISDropWorldItemAction:complete()
+        if dropFails then error("vanilla failed") end
+        if self.item.fullType == "Base.CandleLit" then
+            local new = candle()
+            sendAddItemToContainer(inv, new)
+            self.item = new
+        end
+        return true
+    end
+    function ISTransferAction:transferItem(_, item, _, _, _)
+        if item.fullType == "Base.CandleLit" then return candle() end
+        return item
+    end
+    package.preload["TimedActions/ISDropWorldItemAction"] = function() end
+    package.preload["TimedActions/ISTransferAction"] = function() end
+    require "ItemPersonalization/LightSources"
+
+    sendReplaceItemInContainer(inv, litLantern("", "Old Glow"), lantern(""))
+    eq("put out: named before it's sent", sent[#sent], "Old Glow")
+    sendReplaceItemInContainer(inv, litLantern(""), lantern(""))
+    eq("put out: default name", sent[#sent], "default")
+    sendReplaceItemInContainer(inv, mkItem({ name = "Mine", customName = true }), mkItem({ fullType = "Base.Other" }))
+    eq("other replaced item untouched", sent[#sent], "default")
+
+    local drop = { character = character, item = litCandle("Wick") }
+    eq("drop: vanilla result returned", ISDropWorldItemAction.complete(drop), true)
+    eq("drop: named before it's sent", sent[#sent], "Wick")
+    eq("drop: item on the floor", nameOf(drop.item), "Wick")
+    ISDropWorldItemAction.complete({ character = character, item = litCandle() })
+    eq("drop: default name", sent[#sent], "default")
+    sendAddItemToContainer(inv, candle())
+    eq("send after a drop untouched", sent[#sent], "default")
+    dropFails = true
+    eq("drop: vanilla error passes through",
+        pcall(ISDropWorldItemAction.complete, { character = character, item = litCandle("Wick") }), false)
+    dropFails = false
+    sendAddItemToContainer({}, candle())
+    eq("stale note: other container untouched", sent[#sent], "default")
+    ISDropWorldItemAction.complete({ character = character, item = mkItem() })
+    sendAddItemToContainer(inv, candle())
+    eq("stale note: cleared by the next drop", sent[#sent], "default")
+
+    eq("move: unlit item named", nameOf(ISTransferAction:transferItem(character, litCandle("Wick"), {}, {}, nil)), "Wick")
+    local bowlItem = mkItem({ fullType = "Base.Bowl" })
+    eq("move: other item returned as is", ISTransferAction:transferItem(character, bowlItem, {}, {}, nil), bowlItem)
+    ItemTag.LIT_LANTERN, ItemTag.UNLIT_LANTERN = oldLit, oldUnlit
+    getText = oldGetText
 end)()
 
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))

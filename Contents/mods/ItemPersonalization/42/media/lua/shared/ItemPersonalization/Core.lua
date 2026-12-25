@@ -433,16 +433,19 @@ end
 -- Lua patterns on the full type for items that a craft unpacks before use: packed tents and sleeping bags.
 IPers.CRAFT_USE_PATTERNS = { "_Packed$" }
 
--- Items that have to go through crafting to be used or moved: a double-click recipe (lighting or putting
--- out a candle or lantern, opening a box, carton, pack, or seed packet, unstacking a bundle) or
--- CRAFT_USE_PATTERNS. Crafting makes a new item and copies no mod data, so markings would be lost.
-function IPers.isCraftUsed(item)
-    if nonEmpty(item:getDoubleClickRecipe()) then return true end
+function IPers.isPacked(item)
     local fullType = item:getFullType()
     for _, pattern in ipairs(IPers.CRAFT_USE_PATTERNS) do
         if fullType:match(pattern) then return true end
     end
     return false
+end
+
+-- Items that have to go through crafting to be used or moved: a double-click recipe (lighting or putting
+-- out a candle or lantern, opening a box, carton, pack, or seed packet, unstacking a bundle) or
+-- CRAFT_USE_PATTERNS. Crafting makes a new item and copies no mod data, so markings would be lost.
+function IPers.isCraftUsed(item)
+    return nonEmpty(item:getDoubleClickRecipe()) or IPers.isPacked(item)
 end
 
 -- Bundles, placeable items, craft-used items, and UNMARKABLE_TYPES: no etching, scoring, embroidery, or
@@ -453,9 +456,9 @@ function IPers.isUnmarkable(item)
 end
 
 -- Rename: any item but placeable ones, which come back from the world as a fresh item with its
--- default name.
+-- default name, and packed ones, which unpack into a placeable item.
 function IPers.isRenamable(item)
-    return not IPers.isPlaceable(item)
+    return not IPers.isPlaceable(item) and not IPers.isPacked(item)
 end
 
 local function isPseudoClothing(item)
@@ -938,9 +941,104 @@ function IPers.wear(item)
     return false
 end
 
+-- Light sources ---------------------------------------------------------------------------------------
+-- A lit candle or hurricane lantern and its unlit version are two item types: lighting one, putting it
+-- out, or refilling it makes a new item with its default name. The name is copied to the new item, so it
+-- stays (LightSources.lua, and Crafting.lua for crafts).
+
+-- The type a lit light source turns into when it's put out (ReplaceOnExtinguish). nil for other items.
+function IPers.unlitType(item)
+    local t = item and item:getReplaceOnExtinguish()
+    if not nonEmpty(t) then return nil end
+    if not t:find(".", 1, true) then t = item:getModule() .. "." .. t end
+    return t
+end
+
+-- Is output the same light source as source: lit, put out, or (a lantern) refilled?
+local function isSameLight(source, output)
+    local from, to = source:getFullType(), output:getFullType()
+    if from == to then return hasAnyTag(source, { "UNLIT_LANTERN", "LIT_LANTERN" }) end
+    return IPers.unlitType(source) == to or IPers.unlitType(output) == from
+end
+
+-- Lanterns have the same icon lit and unlit: "(Lit)" in vanilla's default name is what tells them apart. So
+-- a renamed lit light source shows "<name> (Lit)", and mod data keeps the name without it, for Rename and
+-- for putting it out. That way, the text never has to be cut off a name another language added it to.
+IPers.LIT_NAME_KEY = "ItemPersonalization_LitName"
+
+-- Takes a typed "(Lit)" off the end, so it isn't added twice.
+local function withoutLit(name)
+    local suffix = getText("IGUI_IPers_LitName", "")
+    if #suffix > 0 and #name > #suffix and name:sub(-#suffix) == suffix then return name:sub(1, -#suffix - 1) end
+    return name
+end
+
+-- Gives an item a custom name. A lit light source shows it with "(Lit)".
+function IPers.setCustomName(item, name)
+    if IPers.unlitType(item) then
+        local base = withoutLit(name)
+        name = getText("IGUI_IPers_LitName", base)
+        item:getModData()[IPers.LIT_NAME_KEY] = { base = base, shown = name }
+    end
+    item:setName(name)
+    item:setCustomName(true)
+end
+
+-- Puts a default name back.
+function IPers.clearCustomName(item, name)
+    if IPers.unlitType(item) then item:getModData()[IPers.LIT_NAME_KEY] = nil end
+    item:setName(name)
+    item:setCustomName(false)
+end
+
+-- An item's custom name without "(Lit)". The stored name counts only while the item still shows the name
+-- made from it: something else may have renamed it. getDisplayName is the name as given: getName can add
+-- to it.
+function IPers.customName(item)
+    local name = item:getDisplayName()
+    if not IPers.unlitType(item) then return name end
+    local stored = item:getModData()[IPers.LIT_NAME_KEY]
+    if stored and stored.shown == name then return stored.base end
+    return withoutLit(name)
+end
+
+-- The name the Rename box starts with. A lit light source starts without "(Lit)": its custom name, or
+-- its unlit type's default name.
+function IPers.nameToEdit(item)
+    local unlit = IPers.unlitType(item)
+    if not unlit then return item:getName() end
+    if item:isCustomName() then return IPers.customName(item) end
+    local script = getScriptManager():getItem(unlit)
+    return script and script:getDisplayName() or item:getName()
+end
+
+-- Copies a custom name from a light source to the item that replaces it, with "(Lit)" if that one is lit.
+-- Returns true if the name was copied.
+function IPers.carryLightName(source, output)
+    if not source or not output or source == output then return false end
+    if not source:isCustomName() or output:isCustomName() or not isSameLight(source, output) then return false end
+    IPers.setCustomName(output, IPers.customName(source))
+    return true
+end
+
+-- The same for a craft, from its input items (Java list). Only when the craft made exactly one item, and
+-- exactly one input is that light source.
+function IPers.carryCraftLightName(inputs, output, outputCount)
+    if outputCount ~= 1 or not output or not inputs then return false end
+    local source
+    for i = 0, inputs:size() - 1 do
+        local it = inputs:get(i)
+        if it ~= output and isSameLight(it, output) then
+            if source and source ~= it then return false end
+            source = it
+        end
+    end
+    return IPers.carryLightName(source, output)
+end
+
 -- Firing ----------------------------------------------------------------------------------------------
 -- Firing unfired pottery in a kiln is a craft recipe: it makes a new item, and crafting copies no mod
--- data. Firing.lua calls this for each item a craft hands out, so markings on the unfired piece move
+-- data. Crafting.lua calls this for each item a craft hands out, so markings on the unfired piece move
 -- to the fired one.
 --   inputs: the craft's input items (Java list); outputCount: how many items the craft made.
 -- Moves only when the craft made exactly one item, that item isn't itself unfired or raw clay

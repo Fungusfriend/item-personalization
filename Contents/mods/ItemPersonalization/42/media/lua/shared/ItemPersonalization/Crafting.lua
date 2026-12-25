@@ -2,16 +2,20 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    Item Personalization: markings on unfired pottery survive the kiln.
+    Item Personalization: the hook into crafting. It carries over what a craft would lose:
+      * markings on unfired pottery that's fired in a kiln (IPers.carryFiringMarks);
+      * names on candles and lanterns that are lit, put out, or refilled (IPers.carryCraftLightName).
+        LightSources.lua covers the ways to put one out that aren't crafts.
 
-    Kilns are craft benches: firing runs ISHandcraftAction:performRecipe() (the server's complete()
-    in multiplayer, perform() in single player). It makes the fired piece as a new item, hands it to
-    Actions.addOrDropItem (which sends it to the client), and copies no mod data. So:
+    A craft, kilns included, runs ISHandcraftAction:performRecipe() (the server's complete() in
+    multiplayer, perform() in single player). It makes a new item, hands it to Actions.addOrDropItem
+    (which sends it to the client), and copies no name or mod data. So:
       * performRecipe is wrapped to note which craft is running;
-      * Actions.addOrDropItem is wrapped to copy the markings onto each item that craft made before
-        vanilla adds and sends it, so the client gets the item with its markings.
+      * Actions.addOrDropItem is wrapped to copy the markings or name onto each item that craft made
+        before vanilla adds and sends it, so the client gets the item with them.
     The copy only happens for an item among the running craft's created outputs, so a stale note
-    (vanilla's performRecipe throwing) can't touch other items. IPers.carryFiringMarks decides.
+    (vanilla's performRecipe throwing) can't touch other items. The two functions above
+    decide whether anything is copied.
 ]]
 
 require "Entity/TimedActions/ISHandcraftAction"
@@ -50,6 +54,9 @@ local function carry(logic, item)
     if IPers.carryFiringMarks(inputs, item, outputs:size()) then
         IPers.log("firing: markings moved to " .. tostring(item:getFullType()))
     end
+    if IPers.carryCraftLightName(inputs, item, outputs:size()) then
+        IPers.log("light source: name moved to " .. tostring(item:getFullType()))
+    end
 end
 
 if ISHandcraftAction and ISHandcraftAction.performRecipe and Actions and Actions.addOrDropItem then
@@ -57,7 +64,7 @@ if ISHandcraftAction and ISHandcraftAction.performRecipe and Actions and Actions
     function Actions.addOrDropItem(character, item, ...)
         if running and item then
             local ok, err = pcall(carry, running, item)
-            if not ok then IPers.log("firing: " .. tostring(err)) end
+            if not ok then IPers.log("crafting: " .. tostring(err)) end
         end
         return vanillaAddOrDrop(character, item, ...)
     end

@@ -5,7 +5,7 @@
     Item Personalization: inventory right-click menu.
 
     Adds a "Personalize" submenu (OnFillInventoryObjectContextMenu) with:
-      Rename...               any item but placeable ones (isRenamable); same mechanism as vanilla's Rename
+      Rename...               any item but placeable and packed ones (isRenamable); same mechanism as vanilla's Rename
                               (client side + syncItemFields)
       Restore Original Name   when the item has a custom name and its script has a display name
     Both are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
@@ -133,8 +133,7 @@ function Menu.onRenameClick(_, button, playerObj, item)
     if button.internal == "OK" and not IPers.isLockedFor(item, playerObj) then
         local name = IPers.cleanText(button.parent.entry:getText(), IPers.option("MaxNameLength"))
         if name then
-            item:setName(name)
-            item:setCustomName(true)
+            IPers.setCustomName(item, name)
             item:syncItemFields()
             refreshInventories(playerNum)
         end
@@ -143,7 +142,7 @@ function Menu.onRenameClick(_, button, playerObj, item)
 end
 
 function Menu.openRename(item, playerNum)
-    openTextBox(playerNum, getText("IGUI_IPers_RenameTitle"), item:getName(), IPers.option("MaxNameLength"),
+    openTextBox(playerNum, getText("IGUI_IPers_RenameTitle"), IPers.nameToEdit(item), IPers.option("MaxNameLength"),
         Menu.onRenameClick, item)
 end
 
@@ -154,8 +153,7 @@ end
 function Menu.restoreName(item, playerNum)
     local name = IPers.originalName(item)
     if not name or IPers.isLockedFor(item, getSpecificPlayer(playerNum)) then return end
-    item:setName(name)
-    item:setCustomName(false)
+    IPers.clearCustomName(item, name)
     item:syncItemFields()
     refreshInventories(playerNum)
 end

@@ -23,7 +23,7 @@ Right-click an item → **Personalize**:
 
 | Option | What it does |
 |---|---|
-| Rename... | Any item but placeable ones (`isRenamable`), which come back from the world with their default name. Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
+| Rename... | Any item but placeable ones, which come back from the world with their default name, and packed tents and sleeping bags, which unpack into placeable ones (`isRenamable`). Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Etch Image... | Hard goods. Player describes the design; tooltip shows `Etched with <description>.` (a period is added if missing). |
 | Etch Text... | Tooltip shows `Etching: <text>`. |
@@ -91,7 +91,7 @@ Scoring rules (same action as etching, `method = "score"`):
   Carving's place in the etching time and wear formulas.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
-- **Firing:** kilns are craft benches, and a craft makes a new item without copying mod data. `Firing.lua` wraps
+- **Firing:** kilns are craft benches, and a craft makes a new item without copying mod data. `Crafting.lua` wraps
   `ISHandcraftAction:performRecipe` and `Actions.addOrDropItem`: when a craft makes exactly one item that isn't unfired
   or raw clay, and exactly one unfired input carries markings, the markings are copied onto the new item before vanilla
   adds and sends it (`carryFiringMarks`). Dough bakes in place (same item), so its scorings stay anyway.
@@ -162,6 +162,15 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
   are tan, scorings terracotta, embroidery light blue, paintings in their paint's color, scratched-out lines grey. Paint too dark to read
   (brightest channel under `DARK_PAINT_LIMIT`, 0.35: black paint, black marker, plain spray paint) gets a grey band
   (`BACKDROP`) behind its line.
+- **Names on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
+  (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name is copied
+  to it before vanilla sends it (`carryLightName`): crafts through `Crafting.lua`'s hook, the rest in `LightSources.lua`,
+  which wraps `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` with `sendAddItemToContainer`, and
+  `ISTransferAction:transferItem`. Light sources from other mods work too if the lit item has `ReplaceOnExtinguish`;
+  refilling also needs vanilla's lantern tags. Lit and unlit lanterns share an icon, so a lit light source shows
+  `<name> (Lit)`, like vanilla's default names (`setCustomName`, text `IGUI_IPers_LitName`). Its mod data keeps the name
+  without it (`LIT_NAME_KEY`), for the Rename box and for putting it out. In multiplayer, the suffix is in the language
+  of whoever added it: the server when it's lit, the player when it's renamed while lit.
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
   greyed out unless the player locked it or is an admin, as in vanilla's journal and Project Writing. A written blank
   ID card is locked to a random value, so only admins can rename it. Restore is offered only when the script has a
@@ -193,7 +202,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     item of the clean type, and only after vanilla took the dirty one out.
   - **Multiplayer:** the server sends the new item to the client before vanilla copies the `condition:` keys, so the
     same scan syncs each marked carried item once (`carryScan`); the owner sees the markings within a game minute.
-  - **Crafting** loses custom names, and markings except in kiln firing (`Firing.lua`). Clothing variants
+  - **Crafting** loses custom names, except on light sources, and markings, except in kiln firing (`Crafting.lua`). Clothing variants
     (`ISClothingExtraAction`: hood up/down) and `InventoryItemFactory.CreateItem(item, type)` copy all mod data themselves.
 
 ## Layout
@@ -201,7 +210,8 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 | File | What it does |
 |---|---|
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint, and item rules, marking data, text cleanup, time, and wear formulas. |
-| `shared/ItemPersonalization/Firing.lua` | Carries markings from unfired pottery to the fired piece in kiln crafts. |
+| `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: carries markings from unfired pottery to the fired piece, and names on light sources. |
+| `shared/ItemPersonalization/LightSources.lua` | Carries the name of a candle or lantern that's put out, dropped, or moved. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
