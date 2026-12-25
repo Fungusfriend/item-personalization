@@ -22,7 +22,7 @@
     "Tooltip_IPers_FingerPaint": "No paintbrush: painting with your fingers takes twice as long and dirties your hands.",
     "Tooltip_IPers_UsesPaint": "Uses 1 paint.",
     "Tooltip_IPers_NeedScrubber": "Needs something to scrub with, such as a sponge.",
-    "Tooltip_IPers_NeedWater": "Needs water in a bottle or other container.",
+    "Tooltip_IPers_NeedCleaningFluid": "Needs bleach or cleaning liquid.",
     "Tooltip_IPers_Locked": "Locked.",
     "Tooltip_IPers_ScoredWith": "Scored with %1",
     "Tooltip_IPers_Scoring": "Scoring: %1",

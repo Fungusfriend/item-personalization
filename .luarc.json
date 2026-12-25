@@ -48,6 +48,7 @@
         "sendReplaceItemInContainer",
         "setJoypadFocus",
         "UIFont",
+        "ZomboidGlobals",
         "ZombRandFloat"
     ]
 }
