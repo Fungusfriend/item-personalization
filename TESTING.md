@@ -91,22 +91,52 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   Deploy with `-NoSteam`, server `servertest.ini`: `Mods=ItemPersonalization`. **A** etches, **B** looks.
 - Sandbox values: restart the game after changing them (see
   [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
-- Spawn test items with the debug item list: `Base.BaseballBat`, `Base.KitchenKnife`, `Base.ButterKnife`,
-  `Base.Screwdriver`, `Base.Toolbox`, `Base.Bag_Schoolbag`, an apple, a T-shirt, a book. For embroidery: `Base.Needle`,
-  `Base.Thread`, `Base.Hat_HardHat`, `Base.RippedSheets`, `Base.Spiffo`, `Base.KeyRing_BlueFox`. For items that are
-  both hard and soft: `Base.Shoes_ArmyBoots`, `Base.Belt2`, and for etch-only clothing `Base.Ring_Left_RingFinger_Gold`,
-  `Base.WristWatch_Left_DigitalBlack`, `Base.Glasses_Normal`. For painting: `Base.PaintRed`, `Base.PaintWhite`,
-  `Base.PaintBlack`, `Base.SprayPaint`, `Base.MarkerBlue`, `Base.Paintbrush`, `Base.Sponge`, `Base.WaterBottle`
-  (filled), `Base.Gloves_LeatherGloves`. For scoring: `Base.Clay`, `Base.ClayBowlUnfired`, `Base.ClayTool`,
-  `Base.BreadDough`, `Base.Notebook`, `Base.Leather_Crude_Small_Tan`, `Base.Gloves_LeatherGloves`, and a small kiln
-  with `Base.Log` and a lighter (build it with the debug build cheat). For names: `Base.IDcard_Blank`, `Base.Pencil`. For
-  replaced items: `Base.Sandbag`, `Base.BathTowel`, `Base.DishCloth`. For item types: `Base.Hat_BunnyEarsBlack`,
-  `Base.BunnyTail`, `Base.Plushabug`, `Base.EyeOfCthulhu`, `Base.KeyRing_Bug`, `Base.Specimen_Beetles`. For strips and
-  bundles: `Base.LeatherStrips`, `Base.LeatherStripsDirty`, `Base.DenimStrips`, `Base.DenimStripsDirty`,
-  `Base.RippedSheetsDirty`, `Base.AlcoholRippedSheets`, `Base.LeatherStripsBundle`, `Base.RippedSheetsBundle`,
-  `Base.TwigsBundle`, `Base.RopeStack`, `Base.WireStack`, `Base.LogStacks2`, `Base.FirewoodBundle`,
-  `Base.MoneyBundle`, `Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`, `Base.Bandaid`, and a washing
-  machine with water and power.
+- Test items: as an admin with `-debug` (in multiplayer, client A), turn on Unlimited Carry, since the items are heavy.
+  Then paste this into the Lua console and press Enter. It adds the items the cases need to your inventory. Run it again
+  for more copies.
+
+  ```lua
+  local player = getPlayer()
+  for _, names in pairs({
+      general = "BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
+      tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool",
+      embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
+      hardAndSoft = "Shoes_ArmyBoots Belt2",
+      etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
+      paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint MarkerBlue MarkerBlack Paintbrush",
+      scrub = "Sponge WaterBottle PetrolCan Gloves_LeatherGloves",
+      scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
+      leather = "Leather_Crude_Small_Tan",
+      firing = "Log Log Lighter",
+      names = "IDcard_Blank IDcard_Blank Pencil",
+      replaced = "Sandbag EmptySandbag BathTowel BathTowel DishCloth",
+      itemTypes = "Hat_BunnyEarsBlack BunnyTail Plushabug EyeOfCthulhu KeyRing_Bug Specimen_Beetles",
+      strips = "LeatherStrips LeatherStripsDirty DenimStrips DenimStripsDirty",
+      rags = "RippedSheetsDirty RippedSheetsDirty AlcoholRippedSheets",
+      bandages = "Bandage BandageDirty AlcoholBandage Bandaid",
+      bundles = "LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2",
+      moreBundles = "FirewoodBundle MoneyBundle",
+      placeable = "TvBlack WalkieTalkie1 TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
+      traps = "TrapBox TrapSnare CDplayer",
+      packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed",
+      craftUsed = "Lantern_Hurricane Candle NailsBox BandageBox BarleyBagSeed",
+  }) do
+      for name in string.gmatch(names, "%S+") do
+          if isClient() then
+              SendCommandToServer('/additem "' .. player:getUsername() .. '" "Base.' .. name .. '"')
+          else
+              player:getInventory():AddItem("Base." .. name)
+          end
+      end
+  end
+  ```
+
+  Not in the command:
+  - A small kiln: build it with the debug build cheat.
+  - A sink, a clothes dryer, and a washing machine, with water and power.
+  - A chair, a bookshelf, and a curtain to pick up, a crate, and a car with a trunk.
+
+  The water bottle can come with carbonated water: if so, empty it and fill it with water.
 - Debug logging: with `-debug`, `[ItemPersonalization] ...` lines appear in `console.txt` when a marking changes nothing
   or wear is rolled.
 
