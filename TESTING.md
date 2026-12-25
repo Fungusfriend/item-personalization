@@ -57,7 +57,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Brush, fingers, or the paint itself (spray and markers), and finger dirt on both hands.
 - Paint used (markers never).
 - Paint Over: no markers.
-- Scrub Off: scrubber, bleach, cleaning liquid, a mixture, amount needed and used, not water or petrol.
+- Scrub Off: scrubber, gasoline, amount needed and used, not water or bleach.
 - Which removals apply to which markings.
 
 ### Strips, rags, and bundles
@@ -109,7 +109,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       hardAndSoft = "Shoes_ArmyBoots",
       etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
       paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint MarkerBlue MarkerBlack Paintbrush",
-      scrub = "Sponge Bleach CleaningLiquid2 WaterBottle PetrolCan Gloves_LeatherGloves",
+      scrub = "Sponge Bleach WaterBottle PetrolCan Gloves_LeatherGloves",
       scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
       leather = "Leather_Crude_Small_Tan Belt2",
       firing = "Log Log Lighter",
@@ -197,7 +197,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 44 | SP | [Paint sandbox off](#case-44-paint-sandbox-off) | | |
 | 45 | MP | [Painting syncs](#case-45-painting-syncs) | | |
 | 46 | MP | [Finger dirt syncs](#case-46-finger-dirt-syncs) | | |
-| 47 | MP | [Cleaning fluid syncs](#case-47-cleaning-fluid-syncs) | | |
+| 47 | MP | [Gasoline syncs](#case-47-gasoline-syncs) | | |
 | 48 | SP | [Locked ID card](#case-48-locked-id-card) | | |
 | 49 | MP | [Journal lock](#case-49-journal-lock) | | |
 | 50 | SP | [Restore needs a name](#case-50-restore-needs-a-name) | | |
@@ -568,18 +568,14 @@ condition.
 
 ### Case 42: Scrub off
 
-**Setup:** an item with two paintings and a painted-over line, a sponge, a full bleach bottle (1 L), and a full bottle
-of cleaning liquid (0.5 L).
+**Setup:** an item with a painting and a painted-over line, a sponge, and a gas can with gas.
 
 1. Open Scrub Off ▸. It lists paintings and painted-over lines.
-2. With the sponge and the bleach, pick one. The scrubbing animation and sound play; the line is gone, the slot is
-   freed, and the bottle is 0.25 L lower.
-3. Put the bleach down, and scrub another line off with the cleaning liquid. That bottle is 0.25 L lower.
-4. Have no sponge or other scrubber (bath towels, dish cloths, brooms, mops, and grill and toilet brushes count too):
+2. With the sponge and the gas can, pick one. The scrubbing animation and sound play; the line is gone, the slot is
+   freed, and the can is 0.25 L lower.
+3. Have no sponge or other scrubber (bath towels, dish cloths, brooms, mops, and grill and toilet brushes count too):
    `Needs something to scrub with, such as a sponge.`
-5. Have only water or petrol: `Needs bleach or cleaning liquid.` The same with less than 0.25 L of bleach.
-6. Pour a little bleach into a half-full bottle of water, and have no other cleaner. It works, as it does for cleaning
-   blood in vanilla, and the bottle is 0.25 L lower.
+4. Have only water and bleach: `Needs gasoline.` The same with less than 0.25 L of gasoline.
 
 ### Case 43: Scratch paintings
 
@@ -608,9 +604,9 @@ of cleaning liquid (0.5 L).
 
 **Pass:** B sees dirt on A's hands.
 
-### Case 47: Cleaning fluid syncs
+### Case 47: Gasoline syncs
 
-1. A scrubs a painting off with bleach. A's bleach bottle shows 0.25 L less.
+1. A scrubs a painting off. A's gas can shows 0.25 L less.
 2. A relogs. It still does.
 
 ### Case 48: Locked ID card

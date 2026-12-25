@@ -292,10 +292,9 @@ end
 
 -- Scrubbing paint off ------------------------------------------------------------------------------------
 IPers.SCRUBBER_TAGS = { "CLEAN_STAINS" }
--- Liters per scrub: what vanilla's blood and grime cleaning takes (ISCleanBlood).
-function IPers.scrubAmount()
-    return ZomboidGlobals.CleanBloodBleachAmount
-end
+-- Liters of gasoline per scrub: 0.25, a hair under so that rounding can't leave a container just short, as
+-- vanilla does. Vanilla's graffiti removal takes 1.25 for a whole wall.
+IPers.SCRUB_GASOLINE = 0.24999
 
 function IPers.isScrubber(item)
     return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.SCRUBBER_TAGS)
@@ -305,19 +304,19 @@ function IPers.findScrubber(inventory, skip)
     return findFirstByTags(inventory, IPers.SCRUBBER_TAGS, skip, notBroken)
 end
 
--- A fluid container with bleach or cleaning liquid in it, and enough fluid to scrub with. Same rule as
--- vanilla's blood and grime cleaning: a mixture counts, however little of it is bleach.
-function IPers.isCleaningFluid(item)
+-- A fluid container with gasoline (Fluid.Petrol) in it, and enough fluid to scrub with. Same check as
+-- vanilla's graffiti removal (ISCleanGraffiti): a mixture with another fuel counts.
+function IPers.isGasoline(item)
     if not item or not Fluid then return false end
     local fc = item:getFluidContainer()
-    if not fc or fc:getAmount() < IPers.scrubAmount() then return false end
-    return fc:contains(Fluid.Bleach) or fc:contains(Fluid.CleaningLiquid)
+    if not fc or fc:getAmount() < IPers.SCRUB_GASOLINE then return false end
+    return fc:contains(Fluid.Petrol)
 end
 
-function IPers.findCleaningFluid(inventory, skip)
+function IPers.findGasoline(inventory, skip)
     local skipId = skip and skip:getID()
     local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.isCleaningFluid(i)
+        return i:getID() ~= skipId and IPers.isGasoline(i)
     end, ArrayList.new())
     if all:size() == 0 then return nil end
     return all:get(0)

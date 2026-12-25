@@ -200,7 +200,7 @@ text, so an emoji or added word would break links to the entry.
 
 ### Paint Over, Scrub Off, and Scratch Out for paintings
 
-- **Status:** Partly superseded 2026-12-25 by [Scrub Off needs bleach or cleaning liquid](#scrub-off-needs-bleach-or-cleaning-liquid): no longer water. The rest stands.
+- **Status:** Partly superseded 2026-12-25 by [Scrub Off needs gasoline](#scrub-off-needs-gasoline): no longer water. The rest stands.
 - **Date:** 2026-12-10
 - **Decision:** Paint Over keeps the slot, costs 1 paint, and the line becomes "A painted-over marking." Scrub Off
   frees the slot and needs a scrubbing item and water. Paintings can also be scratched out if the item can be etched.
@@ -572,16 +572,12 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** A "Lit" line in the tooltip, which only shows on hover; leaving it as it was.
 - **By:** Fungusfriend, choosing from Claude's options
 
-### Scrub Off needs bleach or cleaning liquid
+### Scrub Off needs gasoline
 
 - **Date:** 2026-12-25
-- **Decision:** Scrub Off needs the fluid vanilla uses to clean blood and grime off floors and walls, bleach or cleaning
-  liquid, instead of water. The amount (0.25 L) and what counts are vanilla's too: a mixture works, however
-  little bleach is in it.
-- **Reason:** Closer to how the base game treats cleaning. The game has no paint remover, so soap or bleach is fine. An
-  item is smaller than a floor tile, but paint is harder to remove than blood and grime, so the same amount is fair.
-  Removal should have a real cost, so that markings have permanence. Diluting avoids most of it, but players still need
-  to have bleach or cleaning liquid.
-- **Rejected:** Less fluid because an item is smaller than a tile; needing 0.25 L of actual bleach or
-  cleaning liquid in a mixture, which would mostly cause confusion and frustration.
+- **Decision:** Scrub Off needs 0.25 L of gasoline instead of water.
+- **Reason:** Closer to how the base game treats cleaning: gasoline is its built-in way to remove graffiti. Removal
+  should have a real cost, so that markings have permanence.
+- **Rejected:** Bleach or cleaning liquid, which vanilla uses for blood and grime, not paint. Vanilla's 1.25 L for
+  graffiti wasn't used: 0.25 L was settled on while the fluid was still bleach, and Claude kept it.
 - **By:** Fungusfriend

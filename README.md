@@ -114,9 +114,8 @@ Painting rules:
 - **Applying:** a can needs a paintbrush (tag `Paintbrush`); without one the player paints with their fingers, which
   takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers apply themselves.
 - **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill or XP.
-- **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of bleach or cleaning liquid,
-  the same as vanilla's blood and grime cleaning (`ISCleanBlood`, `ZomboidGlobals.CleanBloodBleachAmount`). As there, a
-  mixture with either in it counts (`isCleaningFluid`). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
+- **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of gasoline (`isGasoline`),
+  which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
 - No condition loss.
 
 All markings share the personalization slots (3). Scratched-out and painted-over markings keep their slot, so a defaced
@@ -150,8 +149,8 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
     name, custom-name flag, condition, and mod data).
   - Etching and scoring, embroidery, and painting are shared timed actions (`ItemPersonalizationEtchAction`,
     `...EmbroiderAction`, `...PaintAction`). Their `complete()` runs on the server in MP (on the client in SP), re-checks every rule with the
-    server's sandbox values, then calls `item:syncItemFields()`. Thread and paint are used with `UseAndSync()`; cleaning
-    fluid is taken with `adjustAmount` + `sendItemStats`, as vanilla's graffiti cleaning does.
+    server's sandbox values, then calls `item:syncItemFields()`. Thread and paint are used with `UseAndSync()`; gasoline
+    is taken with `adjustAmount` + `sendItemStats`, as vanilla's graffiti cleaning does.
   - Finger-paint dirt goes on in `perform()`, on the acting client: `addDirt` on the server sends nothing to clients.
   - B42 rebuilds the action on the server by calling `new()` with the fields named like its parameters, so each
     parameter is stored under its own name. A nil field is sent as a null marker and arrives as nil.
@@ -217,7 +216,7 @@ item can't be wiped clean for free; unpicking and scrubbing off free it.
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
-| `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or cleaning fluid, dirties hands. |
+| `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or gasoline, dirties hands. |
 | `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, rename. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 

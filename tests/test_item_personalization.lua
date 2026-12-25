@@ -34,8 +34,7 @@ ItemTag = { SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver"
 Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring", Pottery = "Pottery",
           Cooking = "Cooking" }
 Metabolics = { LightDomestic = 1 }
-Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach", CleaningLiquid = "CleaningLiquid" }
-ZomboidGlobals = { CleanBloodBleachAmount = 0.24999 }
+Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local rolls = {}
 ZombRandFloat = function(min, max) return table.remove(rolls, 1) or 99.9 end
@@ -561,23 +560,19 @@ eq("scrub duration", IPers.paintDuration("scrub", 0, nil, nil), 150)
 
 local sponge = mkItem({ tags = { CleanStains = true } })
 local bleach = mkItem({ fluid = mkFluid({ Bleach = 1 }) })
-local cleaningLiquid = mkItem({ fluid = mkFluid({ CleaningLiquid = 0.5 }) })
-local lowBleach = mkItem({ fluid = mkFluid({ Bleach = 0.2 }) })
+local lowPetrol = mkItem({ fluid = mkFluid({ Petrol = 0.2 }) })
 local water = mkItem({ fluid = mkFluid({ Water = 1 }) })
 local petrol = mkItem({ fluid = mkFluid({ Petrol = 1 }) })
-eq("bleach cleans", IPers.isCleaningFluid(bleach), true)
-eq("cleaning liquid cleans", IPers.isCleaningFluid(cleaningLiquid), true)
-eq("a quarter liter is enough", IPers.isCleaningFluid(mkItem({ fluid = mkFluid({ Bleach = 0.25 }) })), true)
-eq("a drop of bleach in water cleans, as in vanilla",
-    IPers.isCleaningFluid(mkItem({ fluid = mkFluid({ Water = 0.99, Bleach = 0.01 }) })), true)
-eq("too little of a mixture",
-    IPers.isCleaningFluid(mkItem({ fluid = mkFluid({ Water = 0.1, Bleach = 0.1 }) })), false)
-eq("too little bleach", IPers.isCleaningFluid(lowBleach), false)
-eq("water doesn't clean", IPers.isCleaningFluid(water), false)
-eq("petrol doesn't clean", IPers.isCleaningFluid(petrol), false)
-eq("no container", IPers.isCleaningFluid(knife), false)
-eq("findCleaningFluid", IPers.findCleaningFluid(mkInventory({ petrol, water, lowBleach, bleach })), bleach)
-eq("findCleaningFluid: none", IPers.findCleaningFluid(mkInventory({ petrol, water, lowBleach })), nil)
+eq("gasoline scrubs", IPers.isGasoline(petrol), true)
+eq("a quarter liter is enough", IPers.isGasoline(mkItem({ fluid = mkFluid({ Petrol = 0.25 }) })), true)
+eq("gasoline mixed with another fuel scrubs, as in vanilla",
+    IPers.isGasoline(mkItem({ fluid = mkFluid({ OtherFuel = 0.9, Petrol = 0.1 }) })), true)
+eq("too little gasoline", IPers.isGasoline(lowPetrol), false)
+eq("water doesn't scrub", IPers.isGasoline(water), false)
+eq("bleach doesn't scrub", IPers.isGasoline(bleach), false)
+eq("no container", IPers.isGasoline(knife), false)
+eq("findGasoline", IPers.findGasoline(mkInventory({ bleach, water, lowPetrol, petrol })), petrol)
+eq("findGasoline: none", IPers.findGasoline(mkInventory({ bleach, water, lowPetrol })), nil)
 eq("findScrubber", IPers.findScrubber(mkInventory({ knife, sponge })), sponge)
 
 -- Painting data -----------------------------------------------------------------------
@@ -641,7 +636,7 @@ SandboxVars.ItemPersonalization.EnablePainting = nil
 -- Paint action --------------------------------------------------------------------------
 local P = ItemPersonalizationPaintAction
 local sign = mkItem({ category = "Junk" })
-local painter = mkChar(mkInventory({ sign, red, brush, marker, spray, sponge, bleach }))
+local painter = mkChar(mkInventory({ sign, red, brush, marker, spray, sponge, petrol }))
 local pa = P:new(painter, sign, "text", "KEEP OUT", 0, red, brush)
 eq("brush paint maxTime", pa.maxTime, 132)
 eq("brush paint valid", pa:isValid(), true)
@@ -673,19 +668,19 @@ eq("spray paint over valid", po:isValid(), true)
 eq("spray paint over complete", po:complete(), true)
 eq("spray used", spray.uses, 2)
 eq("marker can't paint over", P:new(painter, sign, "paintover", key(sign, 2), 2, marker, nil):isValid(), false)
-local sc = P:new(painter, sign, "scrub", key(sign, 2), 2, bleach, sponge)
+local sc = P:new(painter, sign, "scrub", key(sign, 2), 2, petrol, sponge)
 eq("scrub valid", sc:isValid(), true)
 sc:perform()
 eq("scrub: hands clean", #painter.dirt, 2)
 eq("scrub complete", sc:complete(), true)
 eq("scrub frees slot", #IPers.getMarks(sign), 2)
-eq("bleach used", math.abs(bleach.fluid:getAmount() - 0.75001) < 1e-9, true)
-eq("bleach stats sent", statsSent[#statsSent], bleach)
-eq("scrub without scrubber invalid", P:new(painter, sign, "scrub", key(sign, 1), 1, bleach, brush):isValid(), false)
+eq("gasoline used", math.abs(petrol.fluid:getAmount() - 0.75001) < 1e-9, true)
+eq("gasoline stats sent", statsSent[#statsSent], petrol)
+eq("scrub without scrubber invalid", P:new(painter, sign, "scrub", key(sign, 1), 1, petrol, brush):isValid(), false)
 eq("scrub with water invalid", P:new(mkChar(mkInventory({ sign, sponge, water })), sign, "scrub", key(sign, 1), 1,
     water, sponge):isValid(), false)
-eq("scrub with petrol invalid", P:new(mkChar(mkInventory({ sign, sponge, petrol })), sign, "scrub", key(sign, 1), 1,
-    petrol, sponge):isValid(), false)
+eq("scrub with bleach invalid", P:new(mkChar(mkInventory({ sign, sponge, bleach })), sign, "scrub", key(sign, 1), 1,
+    bleach, sponge):isValid(), false)
 painter.worn[sign] = true
 eq("worn item can't be painted", P:new(painter, sign, "text", "x", 0, marker, nil):isValid(), false)
 painter.worn[sign] = nil

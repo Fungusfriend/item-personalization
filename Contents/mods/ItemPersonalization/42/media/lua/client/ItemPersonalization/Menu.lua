@@ -21,7 +21,7 @@
       Paint Image >           one entry per paint: "Painted with <description>." in the paint's color
       Paint Text >            one entry per paint: "Painted: <text>"
       Paint Over >            one entry per painting, then per paint: "A painted-over marking."
-      Scrub Off >             one entry per painting; removes it (scrubber + bleach or cleaning liquid)
+      Scrub Off >             one entry per painting; removes it (scrubber + gasoline)
     Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
 
     The item (and tools) are moved to the main inventory first, as vanilla does for its actions:
@@ -357,14 +357,13 @@ end
 function Menu.onScrub(item, playerNum, index, key)
     local playerObj = getSpecificPlayer(playerNum)
     local inv = playerObj:getInventory()
-    local scrubber, fluid = IPers.findScrubber(inv, item), IPers.findCleaningFluid(inv, item)
-    if not scrubber or not fluid then
-        HaloTextHelper.addBadText(playerObj,
-            getText(scrubber and "IGUI_IPers_NoCleaningFluid" or "IGUI_IPers_NoScrubber"))
+    local scrubber, gasoline = IPers.findScrubber(inv, item), IPers.findGasoline(inv, item)
+    if not scrubber or not gasoline then
+        HaloTextHelper.addBadText(playerObj, getText(scrubber and "IGUI_IPers_NoGasoline" or "IGUI_IPers_NoScrubber"))
         return
     end
-    transfer(playerObj, item, scrubber, fluid)
-    ISTimedActionQueue.add(ItemPersonalizationPaintAction:new(playerObj, item, IPers.ACTION_SCRUB, key, index, fluid,
+    transfer(playerObj, item, scrubber, gasoline)
+    ISTimedActionQueue.add(ItemPersonalizationPaintAction:new(playerObj, item, IPers.ACTION_SCRUB, key, index, gasoline,
         scrubber))
 end
 
@@ -442,12 +441,10 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
     local scrubIndexes = IPers.targets(item, IPers.ACTION_SCRUB)
     if #scrubIndexes > 0 then
         local menu = subMenu(sub, getText("ContextMenu_IPers_ScrubOff"))
-        local scrubber, fluid = IPers.findScrubber(inv, item), IPers.findCleaningFluid(inv, item)
+        local scrubber, gasoline = IPers.findScrubber(inv, item), IPers.findGasoline(inv, item)
         local scrubBlocker = worn
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
-        if not scrubBlocker and not fluid then
-            scrubBlocker = getText("Tooltip_IPers_NeedCleaningFluid")
-        end
+        if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end
         local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName())
         addMarkList(menu, item, playerNum, scrubIndexes, Menu.onScrub, scrubBlocker, hint)
     end

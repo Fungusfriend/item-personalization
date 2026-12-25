@@ -10,12 +10,12 @@
 
       paint (KIND_IMAGE / KIND_TEXT)  supply = paint, tool = brush or nil
       ACTION_PAINT_OVER               supply = paint (not a marker), tool = brush or nil
-      ACTION_SCRUB                    supply = container with bleach or cleaning liquid, tool = scrubber
+      ACTION_SCRUB                    supply = container with gasoline, tool = scrubber
 
     A paint can without a brush is applied with the fingers: twice as slow, and both hands (or the
     gloves) get dirty. Spray paint and markers apply themselves and ignore the brush. Cans and spray
     paint use 1 use per painting or paint-over; markers never run out. Scrubbing uses
-    scrubAmount() liters of the cleaning fluid. The painting's text takes the paint's color.
+    SCRUB_GASOLINE liters of gasoline. The painting's text takes the paint's color.
 
     complete() runs on the server in multiplayer and on the client in single player. The dirt goes on
     in perform(), which runs on the acting client: addDirt on the server sends nothing to clients.
@@ -52,7 +52,7 @@ end
 
 function ItemPersonalizationPaintAction:suppliesFit()
     if self:isScrub() then
-        return IPers.isScrubber(self.tool) and IPers.isCleaningFluid(self.supply)
+        return IPers.isScrubber(self.tool) and IPers.isGasoline(self.supply)
     end
     if self.tool and not IPers.isBrush(self.tool) then return false end
     if self:isPaintOver() then return IPers.canCoverWith(self.supply) end
@@ -148,7 +148,7 @@ function ItemPersonalizationPaintAction:complete()
         changed = IPers.scrubOff(item, self.index, self.text)
         if changed then
             local fc = supply:getFluidContainer()
-            fc:adjustAmount(fc:getAmount() - IPers.scrubAmount())
+            fc:adjustAmount(fc:getAmount() - IPers.SCRUB_GASOLINE)
             sendItemStats(supply)
         end
     else
