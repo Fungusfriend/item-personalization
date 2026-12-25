@@ -14,8 +14,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Text cleanup and tooltip line formatting.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant.
-- Which items take etching, embroidery, both, or painting: jewelry, soft-only garments, pseudo-clothing.
-- Item types: costume ears and tails, plushes, bug items, dish cloths, and sacks.
+- Which items take etching, embroidery, both, or painting:
+  - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
+  - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
 - The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
 - The time and wear formulas.
 - Each action's `isValid` / `complete`.
