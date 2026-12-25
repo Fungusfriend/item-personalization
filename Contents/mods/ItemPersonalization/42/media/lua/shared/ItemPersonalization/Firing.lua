@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    Item Personalization: markings on unfired pottery survive the kiln.
+    Item Personalization: markings on unfired pottery survive the kiln, and names on candles and lanterns
+    survive being lit, put out, or refilled by crafting.
 
     Kilns are craft benches: firing runs ISHandcraftAction:performRecipe() (the server's complete()
     in multiplayer, perform() in single player). It makes the fired piece as a new item, hands it to
@@ -11,7 +12,8 @@
       * Actions.addOrDropItem is wrapped to copy the markings onto each item that craft made before
         vanilla adds and sends it, so the client gets the item with its markings.
     The copy only happens for an item among the running craft's created outputs, so a stale note
-    (vanilla's performRecipe throwing) can't touch other items. IPers.carryFiringMarks decides.
+    (vanilla's performRecipe throwing) can't touch other items. IPers.carryFiringMarks decides, and
+    IPers.carryCraftLightName for names on light sources, which are crafts too.
 ]]
 
 require "Entity/TimedActions/ISHandcraftAction"
@@ -49,6 +51,9 @@ local function carry(logic, item)
     addAll(inputs, data:getAllConsumedItems())
     if IPers.carryFiringMarks(inputs, item, outputs:size()) then
         IPers.log("firing: markings moved to " .. tostring(item:getFullType()))
+    end
+    if IPers.carryCraftLightName(inputs, item, outputs:size()) then
+        IPers.log("light source: name moved to " .. tostring(item:getFullType()))
     end
 end
 

@@ -1,5 +1,6 @@
 {
     "IGUI_IPers_RenameTitle": "Rename item",
+    "IGUI_IPers_LitName": "%1 (Lit)",
     "IGUI_IPers_EtchImageTitle": "Describe the image: Etched with ...",
     "IGUI_IPers_EtchTextTitle": "Text to etch: Etching: ...",
     "IGUI_IPers_NoTool": "I need something sharp to etch with.",

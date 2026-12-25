@@ -25,6 +25,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - The write lock: own, someone else's, a written ID card, admins.
 - When an item has an original name to restore.
+- Which items can be renamed: not placeable items, or packed tents and sleeping bags.
+- **Light sources:** the name goes to the lit, unlit, or refilled item before it's sent, for crafts, putting out,
+  dropping, and moving. Default names, other items, and other crafts are left alone.
+- **"(Lit)":** added while lit, removed when put out (also in another language), hidden in the Rename box, not doubled
+  when typed, and cleared by Restore Original Name.
 
 ### Etching
 
@@ -119,8 +124,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       placeable = "TvBlack WalkieTalkie1 TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
       traps = "TrapBox TrapSnare CDplayer",
       fluids = "Milk",
-      packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed",
-      craftUsed = "Lantern_Hurricane Candle NailsBox BandageBox BarleyBagSeed",
+      packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed",
+      craftUsed = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle NailsBox BandageBox BarleyBagSeed",
   }) do
       for name in string.gmatch(names, "%S+") do
           if isClient() then
@@ -140,7 +145,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   The water bottle can come with carbonated water: if so, empty it and fill it with water.
 - Debug logging: `[ItemPersonalization] ...` lines appear in `console.txt` only in debug mode (`-debug` on a client,
   `-Ddebug` on a server). They're logged when a marking changes nothing, an item or tool loses condition, firing or
-  washing moves markings, or one of the mod's scans fails.
+  washing moves markings, a light source's name moves, or one of the mod's scans fails.
 
 ## In-game cases
 
@@ -223,6 +228,8 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 73 | SP | [Placeables and traps](#case-73-placeables-and-traps) | | |
 | 74 | SP | [Craft-used items](#case-74-craft-used-items) | | |
 | 75 | SP | [Rename a fluid container](#case-75-rename-a-fluid-container) | | |
+| 76 | SP | [Light sources keep their name](#case-76-light-sources-keep-their-name) | | |
+| 77 | MP | [Light source names sync](#case-77-light-source-names-sync) | | |
 
 ### Case 1: Menu
 
@@ -808,11 +815,11 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 
 ### Case 74: Craft-used items
 
-1. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.Lantern_Hurricane`, `Base.Candle`,
-   `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
+1. Spawn `Base.Lantern_Hurricane`, `Base.Candle`, `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
 2. Open Personalize on each. Each has Rename... and nothing else.
-3. Spawn `Base.SleepingBag_Spiffo_Packed` and right-click it. There's no Personalize option at all: it has a world
-   sprite, so it counts as placeable ([case 73](#case-73-placeables-and-traps)).
+3. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`, and
+   `Base.SleepingBag_Hide_Packed`, and right-click each. There's no Personalize option at all: they unpack into
+   placeable items ([case 73](#case-73-placeables-and-traps)).
 
 ### Case 75: Rename a fluid container
 
@@ -828,6 +835,44 @@ replace only the container part.
 **Known limit:** expected to fail for now. In the game's code (build 27379912), an item that holds fluid ignores its
 custom name, so the name most likely stays `Cow's Milk (Carton)`.
 
+### Case 76: Light sources keep their name
+
+**Setup:** a lighter, a gas can with gas, two candles, a hurricane lantern (`Base.Lantern_Hurricane`), and a copper one
+(`Base.Lantern_Hurricane_Copper`).
+
+1. Rename a candle `Wick`, the lantern `Old Glow`, and the copper lantern `Penny`.
+2. Refill both lanterns with gas. They keep their names.
+3. Light `Wick`. Its name is `Wick (Lit)`. Put it out with a double-click. It's `Wick` again.
+4. Light it again, and unequip it. It goes out, and it's `Wick` again.
+5. Light it again, and drop it from your hands. The candle on the floor is still `Wick`.
+6. Do steps 3 to 5 with `Old Glow` and `Penny`.
+7. Light `Wick` and drag it into a bag. It goes out, and it's `Wick`. Do the same with `Old Glow`, and note any error.
+8. Light the other candle and put it out. It has its default name throughout.
+9. Pick Restore Original Name on `Wick`, and light it. It has its default name.
+10. Light `Penny` and pick Rename.... The box shows `Penny`, without `(Lit)`. Enter `Copper Top`. The name is
+    `Copper Top (Lit)`. Put it out. It's `Copper Top`.
+11. Light the unnamed candle and pick Rename.... The box shows `Candle`. Cancel, and put it out.
+12. Light `Old Glow`, then pick Restore Original Name. It's `Hurricane Lantern (Lit)`. Put it out. It's
+    `Hurricane Lantern`.
+13. Light `Copper Top`, then save and reload. It's still `Copper Top (Lit)`. Put it out. It's `Copper Top`.
+
+**If it fails:** in step 7 with `Old Glow`, check that it isn't vanilla's own bug. `ISTransferAction:transferItem` reads
+`self.item`, which isn't set there, when a lit regular lantern is moved to a container. That may raise an error or leave
+a second lantern, also without the mod.
+
+### Case 77: Light source names sync
+
+**Setup:** A has a lighter, a candle, and a hurricane lantern with gas.
+
+1. A renames the candle `Wick` and the lantern `Old Glow`.
+2. A lights each and puts it out, by double-click and by unequipping it. A sees the names the
+   whole time, with `(Lit)` only while they're lit.
+3. A drops each while it's lit. B sees the names on the floor, and still does after picking them up.
+4. A lights the lantern and renames it `New Glow`. It's `New Glow (Lit)`. A puts it out. It's `New Glow`.
+5. A lights it and relogs. It's `New Glow (Lit)`. A puts it out. It's `New Glow`.
+
+**Pass:** also, the server log has no `ItemPersonalization` or `LightSources.lua` errors.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -840,8 +885,9 @@ custom name, so the name most likely stays `Cow's Milk (Carton)`.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
-- Rename isn't offered on placeable items (`isRenamable`): picking one up gives a fresh item with its default name.
-- Crafting loses custom names, and markings except in kiln firing. Used-up items keep markings. A towel or dish cloth keeps them through drying
+- Rename isn't offered on placeable items (`isRenamable`): picking one up gives a fresh item with its default name. Nor
+  is it on packed tents and sleeping bags, which unpack into placeable ones.
+- Crafting loses custom names, except on candles and hurricane lanterns, and markings, except in kiln firing. Used-up items keep markings. A towel or dish cloth keeps them through drying
   carried, on the floor, in a container, or a dryer, also across reloads. Gaps:
   - In a vehicle, on a character, or on a corpse, nothing records a square, so the towel must dry before its area
     unloads or the game reloads. Otherwise it loses them, unless someone carries it again first.

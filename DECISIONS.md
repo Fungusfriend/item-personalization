@@ -523,8 +523,9 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend
 
-### Craft-used items can still be renamed
+### ~~Craft-used items can still be renamed~~
 
+- **Status:** ❌ Superseded 2026-12-25 by [Craft-used items: names stay or aren't offered, unless opened](#craft-used-items-names-stay-or-arent-offered-unless-opened)
 - **Date:** 2026-12-15
 - **Decision:** Items that have to go through crafting to be used or moved (`isCraftUsed`) still offer Rename, though
   lighting, opening, packing, or unpacking them makes a new item with its default name.
@@ -545,3 +546,27 @@ text, so an emoji or added word would break links to the entry.
   needed a wrapper around vanilla's `ISMoveableSpriteProps:findInInventoryMultiSprite`, which finds sleeping bags, cots,
   and hide rugs to place by their default name, and the game never shows a custom name on ordinary furniture.
 - **By:** Fungusfriend
+
+### Craft-used items: names stay or aren't offered, unless opened
+
+- **Date:** 2026-12-25
+- **Decision:** What happens to a custom name depends on what the craft does:
+  - Items that are opened or taken apart (boxes, packs, seed packets, bundles) can still be renamed, and lose the name.
+  - Packed tents and sleeping bags can't be renamed (`isPacked`), until there's a good way to keep names through placing
+    and picking up.
+  - Candles and hurricane lanterns keep their name when lit, put out, or refilled (`carryLightName`). Markings on them
+    aren't offered yet.
+- **Reason:** Players should be able to trust that their personalizations stay. They'd expect a name to go away when one
+  item becomes many, but not when an item only changes state.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Renamed light sources show "(Lit)" while lit
+
+- **Date:** 2026-12-25
+- **Decision:** A renamed candle or hurricane lantern shows "(Lit)" after its name while it's lit. Putting it out removes
+  it, and the Rename box leaves it out.
+- **Reason:** Lit and unlit lanterns have the same icon, and only vanilla's default name says "(Lit)", so a renamed one
+  gave no sign in the inventory list. This matches vanilla and shows everywhere the name does.
+- **Rejected:** A "Lit" line in the tooltip, which only shows on hover; leaving it as it was.
+- **By:** Fungusfriend, choosing from Claude's options
