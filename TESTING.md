@@ -118,6 +118,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       moreBundles = "FirewoodBundle MoneyBundle",
       placeable = "TvBlack WalkieTalkie1 TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
       traps = "TrapBox TrapSnare CDplayer",
+      fluids = "Milk",
       packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed",
       craftUsed = "Lantern_Hurricane Candle NailsBox BandageBox BarleyBagSeed",
   }) do
@@ -221,6 +222,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 72 | MP | [Washing syncs](#case-72-washing-syncs) | | |
 | 73 | SP | [Placeables and traps](#case-73-placeables-and-traps) | | |
 | 74 | SP | [Craft-used items](#case-74-craft-used-items) | | |
+| 75 | SP | [Rename a fluid container](#case-75-rename-a-fluid-container) | | |
 
 ### Case 1: Menu
 
@@ -806,11 +808,25 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 
 ### Case 74: Craft-used items
 
-1. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`,
-   `Base.Lantern_Hurricane`, `Base.Candle`, `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
-2. Open Personalize on each.
+1. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.Lantern_Hurricane`, `Base.Candle`,
+   `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
+2. Open Personalize on each. Each has Rename... and nothing else.
+3. Spawn `Base.SleepingBag_Spiffo_Packed` and right-click it. There's no Personalize option at all: it has a world
+   sprite, so it counts as placeable ([case 73](#case-73-placeables-and-traps)).
 
-**Pass:** each has Rename... and nothing else.
+### Case 75: Rename a fluid container
+
+The game names an item that holds fluid after the fluid, with the container in parentheses. Renaming the item should
+replace only the container part.
+
+**Setup:** a full milk carton (`Base.Milk`), named `Cow's Milk (Carton)`.
+
+1. Rename it: clear the box and enter `Aaron's Jug`. The inventory row and the tooltip title show
+   `Cow's Milk (Aaron's Jug)`.
+2. Empty it. The name is `Empty Aaron's Jug`.
+
+**Known limit:** expected to fail for now. In the game's code (build 27379912), an item that holds fluid ignores its
+custom name, so the name most likely stays `Cow's Milk (Carton)`.
 
 ## Results
 
