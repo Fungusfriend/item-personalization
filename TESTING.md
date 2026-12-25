@@ -98,15 +98,15 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   ```lua
   local player = getPlayer()
   for _, names in pairs({
-      general = "BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
+      general = "BaseballBat BaseballBat BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
       tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool",
       embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
-      hardAndSoft = "Shoes_ArmyBoots Belt2",
+      hardAndSoft = "Shoes_ArmyBoots",
       etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
       paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint MarkerBlue MarkerBlack Paintbrush",
       scrub = "Sponge WaterBottle PetrolCan Gloves_LeatherGloves",
       scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
-      leather = "Leather_Crude_Small_Tan",
+      leather = "Leather_Crude_Small_Tan Belt2",
       firing = "Log Log Lighter",
       names = "IDcard_Blank IDcard_Blank Pencil",
       replaced = "Sandbag EmptySandbag BathTowel BathTowel DishCloth",
@@ -137,8 +137,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   - A chair, a bookshelf, and a curtain to pick up, a crate, and a car with a trunk.
 
   The water bottle can come with carbonated water: if so, empty it and fill it with water.
-- Debug logging: with `-debug`, `[ItemPersonalization] ...` lines appear in `console.txt` when a marking changes nothing
-  or wear is rolled.
+- Debug logging: `[ItemPersonalization] ...` lines appear in `console.txt` only in debug mode (`-debug` on a client,
+  `-Ddebug` on a server). They're logged when a marking changes nothing, an item or tool loses condition, firing or
+  washing moves markings, or one of the mod's scans fails.
 
 ## In-game cases
 
@@ -223,6 +224,8 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 1: Menu
 
+**Setup:** paint in the inventory. Without any, Paint Image and Paint Text are greyed out and have no ▸.
+
 1. Right-click a bat → Personalize. It has Rename..., Etch Image..., Etch Text..., Paint Image ▸, and Paint Text ▸. No
    Scratch Out yet.
 2. Do the same on an apple: Rename... only.
@@ -254,7 +257,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 5: Etch image
 
-**Setup:** a kitchen knife in the inventory.
+**Setup:** a kitchen knife, and no other etching tool, in the inventory.
 
 1. Hover Etch Image... on the bat. The option's tooltip says `Using: Kitchen Knife`.
 2. Pick it and enter `a stylized image of an orchid`. The action plays (etching animation, sound, progress bar on the
@@ -290,16 +293,21 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 9: XP and wear
 
-1. Etch an item. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
+**Setup:** a fresh bat, and a character with no Carving or Maintenance levels: each level lowers the chance to lose
+condition.
+
+1. Etch the bat. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
 2. Set Etching condition loss chance to 100 and restart.
-3. Etch again. Each etching takes 1 condition from the bat and the knife.
+3. Etch again. The etching takes 1 condition from the bat and the knife.
 4. Set the chance to 0 and restart.
-5. Etch again. Neither ever loses condition.
+5. Etch again. Neither loses condition.
 
 ### Case 10: Dull knife
 
+**Setup:** a fresh bat.
+
 1. With only a butter knife, open Personalize on the bat. The Etch options are available, with the tooltip `A dull tool
-   is slower and wears things down faster.`
+   is slower and wears things down faster when etching.`
 2. Etch. The action is visibly about 1.5× longer.
 3. Do steps 1 and 2 with only a screwdriver: same result.
 4. Have a screwdriver and a kitchen knife. The tooltip says `Using: Kitchen Knife`.
@@ -335,7 +343,8 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 ### Case 15: Sandbox off
 
 1. Turn Allow etching off and restart. There are no Etch or Scratch options; existing etchings still show.
-2. Turn Allow renaming off too and restart. There's no Personalize menu at all.
+2. Turn Allow renaming off too and restart. There's no Rename... or Restore Original Name either. The bat's Personalize
+   menu still has the Paint options, and an apple has no Personalize menu at all.
 
 ### Case 16: Etch syncs
 
@@ -354,7 +363,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 18: Wear syncs
 
-**Setup:** Etching condition loss chance is 100.
+**Setup:** Etching condition loss chance is 100, and A has no Carving or Maintenance levels.
 
 1. A etches the bat. A's bat and knife show 1 less condition.
 2. A relogs.
@@ -369,11 +378,13 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 20: Server rules win
 
-**Setup:** the server's sandbox has Personalization slots = 1, and the client has a stale menu.
+**Setup:** the server's sandbox has Personalization slots = 1, and a bat without markings.
 
-1. Make a second etching from the stale menu.
+1. A etches the bat with a long text.
+2. While that action still runs, A opens Personalize again and queues a second etching. The menu still offers it.
 
-**Pass:** the action completes but adds nothing (`complete: nothing changed` in the server log with `-debug`).
+**Pass:** the bat ends up with only the first etching. The second action is canceled, or it completes but adds nothing
+(`complete: nothing changed` in the server log in debug mode).
 
 ### Case 21: No errors
 
@@ -391,9 +402,11 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 ### Case 23: No needle or thread
 
 1. With no needle, open Personalize on the T-shirt. The Embroider options are greyed out: `Needs a sewing needle.`
-2. Have a needle but no thread (or an empty spool). They're greyed out: `Needs thread.`
+2. Have a needle but no thread. They're greyed out: `Needs thread.`
 
 ### Case 24: Worn
+
+**Setup:** needle and thread in the inventory.
 
 1. Wear the T-shirt and open Personalize on it. The Embroider options are greyed out: `Take it off first.`
 2. Take it off. They're available.
@@ -423,7 +436,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 **Setup:** the T-shirt has two embroideries (cases 25 and 26).
 
 1. Add a third embroidery. It works, then the options are greyed out (`No room for more (3 at most).`).
-2. Empty the spool: unpicking needs no thread.
+2. Drop the thread: unpicking needs none.
 3. Open Unpick ▸. It lists all three.
 4. Pick the first. Its line disappears and the others move up.
 
@@ -441,7 +454,8 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 ### Case 29: Sandbox off
 
 1. Turn Allow embroidery off and restart. There are no Embroider or Unpick options; existing embroidery still shows.
-2. Turn all four Allow options off and restart. There's no Personalize menu.
+2. Turn all five Allow options off (renaming, etching, scoring, embroidery, and painting) and restart. No item has a
+   Personalize menu.
 
 ### Case 30: Embroidery syncs
 
@@ -474,17 +488,19 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 **Pass:**
 
-- It shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching,
-  embroidery, and painting.
-- Allow etching (not carving), Allow scoring, Allow painting, `Carving XP per etching`, `XP per scoring`, and `Etching
-  condition loss chance (%)` are there.
+- It shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching, scoring,
+  embroidery, and painting, and `Item name length (characters)`.
+- `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow embroidery`, and `Allow painting` are
+  there.
+- `Carving XP per etching`, `XP per scoring`, `Tailoring XP per embroidery`, and `Etching condition loss chance (%)` are
+  there.
 
 ### Case 34: Hard and soft
 
-1. Open Personalize on a hard hat, army boots, and a belt. Each has both the Etch and Embroider options.
+1. Open Personalize on a hard hat and army boots. Each has both the Etch and Embroider options.
 2. Etch `Unit 7` and embroider `Bob` on the hard hat. Both lines show (tan and light blue) and share the 3 slots.
 3. Open Scratch Out and Unpick. Scratch Out lists only the etching, Unpick only the embroidery.
-4. Wear the hard hat. Every option is greyed out with `Take it off first.`
+4. Wear the hard hat. Every option except Rename... is greyed out with `Take it off first.`
 
 ### Case 35: Etch-only clothing
 
@@ -529,7 +545,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 40: Colors
 
-1. Paint one line each in red, white, black, and blue. Each shows in its color.
+1. Paint one line each in red, white, black, and blue, on two items, since one holds 3. Each shows in its color.
 2. Look at the black line (and a black marker or spray paint line). It sits on a grey band across the box and is easy to
    read; the others have no band.
 3. Paint over the black line in white. The band goes away.
@@ -550,12 +566,13 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 1. Open Scrub Off ▸. It lists paintings and painted-over lines.
 2. With a sponge and a water bottle, pick one. The scrubbing animation and sound play; the line is gone, the slot is
    freed, and the bottle is 0.1 L lower.
-3. Have no sponge: `Needs something to scrub with, such as a sponge.`
+3. Have no sponge or other scrubber (bath towels, dish cloths, brooms, mops, and grill and toilet brushes count too):
+   `Needs something to scrub with, such as a sponge.`
 4. Have no water (or petrol only): `Needs water in a bottle or other container.`
 
 ### Case 43: Scratch paintings
 
-1. Open Scratch Out on a painted crate (etchable). It lists the painting.
+1. Open Scratch Out on a painted toolbox (etchable). It lists the painting.
 2. Pick it. The result is `A scratched-out painting.` in grey, and it's gone from Scrub Off.
 3. Open Personalize on a painted plush (not etchable). There's no Scratch Out.
 
@@ -569,10 +586,10 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 
 ### Case 45: Painting syncs
 
-1. A paints a crate red. A and B see the red line.
+1. A paints a toolbox red and drops it. A and B see the red line.
 2. A relogs. A's can shows one use less.
-3. A paints over it and drops the crate. B sees the change.
-4. A scrubs it off and drops the crate. B sees the change.
+3. A picks the toolbox up, paints over the line, and drops it. B sees the change.
+4. A picks it up, scrubs the line off, and drops it. B sees the change.
 
 ### Case 46: Finger dirt syncs
 
@@ -594,11 +611,10 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 3. Open Personalize on it. Rename... and Restore Original Name are greyed out with `Locked.`
 4. Do step 1 on a fresh blank ID card. Both are available.
 
-If a debug game counts you as admin, both stay available on the locked card too: note it.
 
 ### Case 49: Journal lock
 
-**Setup:** without Project Writing, A and B not admins, B without `-debug`.
+**Setup:** without Project Writing, A and B not admins, both without `-debug` (a non-admin can't join with it).
 
 1. A renames a notebook `A's Diary`, writes in it, presses the lock button, closes it, and drops it.
 2. B picks it up. Rename... and Restore Original Name are greyed out with `Locked.`, and vanilla offers only Read.
@@ -616,14 +632,14 @@ If a debug game counts you as admin, both stay available on the locked card too:
 
 ### Case 51: Scoring menu
 
-1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, and leather gloves. Each has
-   Score Image... and Score Text..., and no Etch options. The gloves also have Embroider.
-2. Check the Paint options. They're on the clay, bowl, notebook, leather, and gloves; there are none on the dough.
+1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, leather gloves, and a leather
+   belt. Each has Score Image... and Score Text..., and no Etch options. The gloves and belt also have Embroider.
+2. Check the Paint options. They're on the clay, bowl, notebook, leather, gloves, and belt; there are none on the dough.
 3. Open it on a fired clay bowl. It has Etch, not Score.
 4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, or clay tool.` on the clay, bowl, and
-   dough, `Needs a knife, awl, screwdriver, or chisel.` on the notebook, leather, and gloves.
-5. Have only a clay tool. Score is available with `Using: Clay Tool` on the clay, bowl, and dough, and greyed out on the
-   notebook, leather, and gloves. On a bat the Etch options stay greyed out.
+   dough, `Needs a knife, awl, screwdriver, or chisel.` on the notebook, leather, gloves, and belt.
+5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on the clay, bowl, and dough, and greyed
+   out on the notebook, leather, gloves, and belt. On a bat the Etch options stay greyed out.
 
 ### Case 52: Score and XP
 
@@ -639,14 +655,14 @@ If a debug game counts you as admin, both stay available on the locked card too:
 
 1. Open Scratch Out on the bowl. It lists the scoring.
 2. Pick it. The result is `A scratched-out scoring.` in grey, and the slot is kept.
-3. Turn Allow etching off and restart. Score and Scratch Out still work on the bowl.
+3. Turn Allow etching off and restart. Score the bowl again, and scratch that scoring out: both still work.
 4. Turn Allow scoring off, turn etching back on, and restart. There's no Score or Scratch Out on the bowl; the bat still
    has its Etch options.
 
 ### Case 54: Kiln firing
 
-1. Score and paint an unfired clay bowl, and fire it in a small kiln. The fired Clay Bowl shows both lines, the painting
-   in its color.
+1. Score and paint an unfired clay bowl, and fire it in a small kiln. The fired Bowl (`Base.ClayBowl`) shows both
+   lines, the painting in its color.
 2. Fire an unmarked unfired bowl. It has no lines.
 3. Fire two marked pieces one after another. Each keeps its own lines.
 
@@ -661,7 +677,8 @@ If a debug game counts you as admin, both stay available on the locked card too:
 1. A scores an unfired bowl and fires it. A sees the lines on the fired bowl straight away, without a relog.
 2. A drops it. B sees them.
 3. Relog. They're still there.
-4. Search the server's `console.txt` for `ItemPersonalization` errors. There are none.
+4. Search the server's `console.txt` for `ItemPersonalization` errors. There are none. A `firing: markings moved to ...`
+   line isn't an error.
 
 ### Case 57: Clothing variants keep markings
 
