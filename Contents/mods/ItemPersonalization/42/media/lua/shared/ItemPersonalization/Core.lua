@@ -292,7 +292,9 @@ end
 
 -- Scrubbing paint off ------------------------------------------------------------------------------------
 IPers.SCRUBBER_TAGS = { "CLEAN_STAINS" }
-IPers.SCRUB_WATER = 0.1 -- litres per scrub
+-- Liters of gasoline per scrub: 0.25, a hair under so that rounding can't leave a container just short, as
+-- vanilla does. Vanilla's graffiti removal takes 1.25 for a whole wall.
+IPers.SCRUB_GASOLINE = 0.24999
 
 function IPers.isScrubber(item)
     return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.SCRUBBER_TAGS)
@@ -302,18 +304,19 @@ function IPers.findScrubber(inventory, skip)
     return findFirstByTags(inventory, IPers.SCRUBBER_TAGS, skip, notBroken)
 end
 
--- A fluid container holding enough clean or tainted water to scrub with.
-function IPers.isWaterSupply(item)
+-- A fluid container with gasoline (Fluid.Petrol) in it, and enough fluid to scrub with. Same check as
+-- vanilla's graffiti removal (ISCleanGraffiti): a mixture with another fuel counts.
+function IPers.isGasoline(item)
     if not item or not Fluid then return false end
     local fc = item:getFluidContainer()
-    if not fc or fc:getAmount() < IPers.SCRUB_WATER then return false end
-    return fc:contains(Fluid.Water) or fc:contains(Fluid.TaintedWater)
+    if not fc or fc:getAmount() < IPers.SCRUB_GASOLINE then return false end
+    return fc:contains(Fluid.Petrol)
 end
 
-function IPers.findWater(inventory, skip)
+function IPers.findGasoline(inventory, skip)
     local skipId = skip and skip:getID()
     local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.isWaterSupply(i)
+        return i:getID() ~= skipId and IPers.isGasoline(i)
     end, ArrayList.new())
     if all:size() == 0 then return nil end
     return all:get(0)

@@ -200,6 +200,7 @@ text, so an emoji or added word would break links to the entry.
 
 ### Paint Over, Scrub Off, and Scratch Out for paintings
 
+- **Status:** Partly superseded 2026-12-25 by [Scrub Off needs gasoline](#scrub-off-needs-gasoline): no longer water. The rest stands.
 - **Date:** 2026-12-10
 - **Decision:** Paint Over keeps the slot, costs 1 paint, and the line becomes "A painted-over marking." Scrub Off
   frees the slot and needs a scrubbing item and water. Paintings can also be scratched out if the item can be etched.
@@ -570,3 +571,13 @@ text, so an emoji or added word would break links to the entry.
   gave no sign in the inventory list. This matches vanilla and shows everywhere the name does.
 - **Rejected:** A "Lit" line in the tooltip, which only shows on hover; leaving it as it was.
 - **By:** Fungusfriend, choosing from Claude's options
+
+### Scrub Off needs gasoline
+
+- **Date:** 2026-12-25
+- **Decision:** Scrub Off needs 0.25 L of gasoline instead of water.
+- **Reason:** Closer to how the base game treats cleaning: gasoline is its built-in way to remove graffiti. Removal
+  should have a real cost, so that markings have permanence.
+- **Rejected:** Bleach or cleaning liquid, which vanilla uses for blood and grime, not paint. Vanilla's 1.25 L for
+  graffiti wasn't used: 0.25 L was settled on while the fluid was still bleach, and Claude kept it.
+- **By:** Fungusfriend
