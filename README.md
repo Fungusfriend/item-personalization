@@ -25,6 +25,8 @@ Right-click an item → **Personalize**:
 |---|---|
 | Rename... | Any item but placeable ones, which come back from the world with their default name, and packed tents and sleeping bags, which unpack into placeable ones (`isRenamable`). Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
+| Rename Stack (n)... | Shown when several items of the same type and name are selected, such as a collapsed stack (`stackOf`). Moves them to the main inventory, then renames all of them. |
+| Restore Original Names (n) | The same for Restore Original Name. |
 | Etch Image... | Hard goods. Player describes the design; tooltip shows `Etched with <description>.` (a period is added if missing). |
 | Etch Text... | Tooltip shows `Etching: <text>`. |
 | Score Image... | Unfired clay, dough, paper, and leather. Tooltip shows `Scored with <description>.` |
@@ -36,7 +38,8 @@ Right-click an item → **Personalize**:
 | Paint Image ▸ | Anything that takes etching or embroidery, and clay, paper, and leather. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Text ▸ | Pick a paint; tooltip shows `Painted: <text>` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
-| Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. |
+| Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
+| Admin ▸ | Admins only (`canEditMarks`). Adds any marking to any item, and removes any marking for good. |
 
 Which items take what (`Core.lua`):
 
@@ -67,8 +70,9 @@ Which items take what (`Core.lua`):
   (`isPlaceable`: the `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances,
   curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script
   world sprite, such as generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or
-  moved (`isCraftUsed`: a double-click recipe, such as candles, lanterns, boxes, cartons, and seed packets, or a
-  `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags); and bundles, a clump of separate items
+  moved (`isCraftUsed`: a double-click recipe, such as boxes, cartons, and seed packets, or a
+  `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags; not candles and hurricane lanterns, which keep
+  their markings when lit and put out, `isFlameSource`); and bundles, a clump of separate items
   (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig
   bundles, rope and wire stacks, log stacks, firewood, and money). This beats every other rule, `SCORING_TYPES`
   included. Placing and picking up an item, or taking it apart, would lose or hide its markings, and nothing shows
@@ -110,15 +114,22 @@ Embroidery rules:
 
 Painting rules:
 
-- **Paint (`PAINTS`):** the 15 paint cans (vanilla's wall-paint colors), spray paint (its own color if the item has
-  one set, else black; vanilla sets none in this build), and the four markers. Other mods' items tagged `Paint` count as
-  cans, in their own color or grey. The Paint ▸ submenus list one entry per paint type and color.
+- **Paint (`PAINTS`):** the 15 paint cans (vanilla's wall-paint colors), spray paint, and the four markers. Other mods'
+  items tagged `Paint` count as cans, in their own color or grey. The Paint ▸ submenus list one entry per paint type and
+  color.
+- **Spray paint:** the can's own color. Vanilla makes each can dark gray, white, red, blue, or green at random
+  (`onCreateSprayPaint`), and its Edit Item option can change it. The submenus show each paint's icon, which tells
+  cans apart.
 - **Cost:** one use of a can or spray paint per painting or paint-over. Markers never run out, and can't paint over.
 - **Applying:** a can needs a paintbrush (tag `Paintbrush`); without one the player paints with their fingers, which
   takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers apply themselves.
 - **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill or XP.
 - **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of gasoline (`isGasoline`),
   which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
+- **Delicate items (`isDelicate`):** gasoline and scrubbing would ruin them, so paint can't be scrubbed off: paper,
+  unfired clay and pottery (`DELICATE_SCORING`), and `DELICATE_TYPES` and `DELICATE_PATTERNS` (paper goods that aren't
+  literature, such as money, playing cards, gifts, and wallpaper; candles; and soap). It can still be painted over or,
+  where the item can be cut, scratched out.
 - No condition loss.
 
 All markings share the item's slots. Scratched-out and painted-over markings keep their slot, so a defaced item can't be
@@ -136,6 +147,15 @@ so what's in a pot or bag doesn't count:
 
 The minimum is the sandbox option Minimum personalization slots. With scaling off, every item has the minimum. An item
 over its limit, such as a small one crafted from a big one, keeps its markings and takes no new ones.
+
+Admin rules:
+
+- **Who:** the same as vanilla's Edit Item option: a role with the `EditItem` capability on a server, or anyone in debug
+  mode (`canEditMarks`). In single player, that means debug mode only.
+- **What:** any kind of marking on any item, at once. No tools, materials, or skill, and no check of slots, the item's
+  material, worn clothing, or the sandbox options. Only the text limit (Personalization length) still applies.
+- **Where it's lost:** a marking on an item that can't normally be marked goes the way it would without the mod: placing
+  furniture or opening a box loses it.
 
 ## Crafting
 
@@ -187,7 +207,8 @@ name. The pot's own name comes back when it's empty.
   viewer's language. Mod data is saved with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
   - Rename runs on the client and calls `item:syncItemFields()`, exactly like vanilla's Rename (that packet carries
-    name, custom-name flag, condition, and mod data).
+    name, custom-name flag, condition, and mod data). The Admin options do the same. The game accepts that packet from
+    any client, so the admin check is the client's, as for Rename.
   - Etching and scoring, embroidery, and painting are shared timed actions (`ItemPersonalizationEtchAction`,
     `...EmbroiderAction`, `...PaintAction`). Their `complete()` runs on the server in MP (on the client in SP), re-checks every rule with the
     server's sandbox values, then calls `item:syncItemFields()`. Thread and paint are used with `UseAndSync()`; gasoline
@@ -200,18 +221,18 @@ name. The pot's own name comes back when it's empty.
 - **Tooltip:** the item tooltip is drawn in Java with no Lua hook. Vanilla's one free-text slot (mod data `Tooltip`)
   replaces the item's own script tooltip and holds a single line, so it's not used. `Tooltip.lua` wraps
   `ISToolTipInv.render` and draws a matching box joined below the tooltip (above it near the screen bottom). Etchings
-  are tan, scorings terracotta, embroidery light blue, paintings in their paint's color, scratched-out lines grey. Paint too dark to read
-  (brightest channel under `DARK_PAINT_LIMIT`, 0.35: black paint, black marker, plain spray paint) gets a grey band
-  (`BACKDROP`) behind its line.
-- **Names on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
-  (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name is copied
-  to it before vanilla sends it (`carryLightName`): crafts through `Crafting.lua`'s hook, the rest in `LightSources.lua`,
-  which wraps `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` with `sendAddItemToContainer`, and
-  `ISTransferAction:transferItem`. Light sources from other mods work too if the lit item has `ReplaceOnExtinguish`;
-  refilling also needs vanilla's lantern tags. Lit and unlit lanterns share an icon, so a lit light source shows
-  `<name> (Lit)`, like vanilla's default names (`setCustomName`, text `IGUI_IPers_LitName`). Its mod data keeps the name
-  without it (`NAME_KEY`), for the Rename box and for putting it out. In multiplayer, the suffix is in the language
-  of whoever added it: the server when it's lit, the player when it's renamed while lit.
+  are tan, scorings terracotta, embroidery light blue, paintings in their paint's color, scratched-out lines grey. Paint
+  too dark to read (brightest channel under `DARK_PAINT_LIMIT`, 0.35: black paint, a black marker, dark gray spray
+  paint) gets a grey band (`BACKDROP`) behind its line.
+- **Names and markings on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
+  (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name and
+  markings are copied to it before vanilla sends it (`carryLight`): crafts through `Crafting.lua`'s hook, the rest in
+  `LightSources.lua`, which wraps `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` with
+  `sendAddItemToContainer`, and `ISTransferAction:transferItem`. Light sources from other mods work too if the lit item
+  has `ReplaceOnExtinguish`; refilling also needs vanilla's lantern tags. Lit and unlit lanterns share an icon, so a lit
+  light source shows `<name> (Lit)`, like vanilla's default names (`setCustomName`, text `IGUI_IPers_LitName`). Its mod
+  data keeps the name without it (`NAME_KEY`), for the Rename box and for putting it out. In multiplayer, the suffix is
+  in the language of whoever added it: the server when it's lit, the player when it's renamed while lit.
 - **Names on containers:** a filled sack, bucket, or crucible works like a lit light source: `CONTENTS_NAMES` lists the
   text for each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Cooked food keeps vanilla's name, and
   `NAME_KEY` holds the container's own (`carryName`). The key starts with `condition:`, so vanilla copies it to the
@@ -276,13 +297,13 @@ name. The pot's own name comes back when it's empty.
 | `shared/ItemPersonalization/Sacks.lua` | Carries the name and markings of a sack that's filled. |
 | `shared/ItemPersonalization/Magazines.lua` | Keeps a magazine's name and markings while it's in a gun. |
 | `shared/ItemPersonalization/EvolvedRecipes.lua` | Carries the markings of a pot, mug, or bread to the dish made with it. |
-| `shared/ItemPersonalization/LightSources.lua` | Carries the name of a candle or lantern that's put out, dropped, or moved. |
+| `shared/ItemPersonalization/LightSources.lua` | Carries the name and markings of a candle or lantern that's put out, dropped, or moved. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, names back onto emptied containers, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
 | `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or gasoline, dirties hands. |
-| `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, rename. |
+| `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, color picker, rename, admin options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 
 ## For other mods
@@ -294,6 +315,7 @@ table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag con
 ItemPersonalization.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another item type
 table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
+ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true  -- paint can't be scrubbed off another item type
 ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
 table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another ItemTag constant name as a scoring-only tool for one material
 ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leather type that has no FabricType

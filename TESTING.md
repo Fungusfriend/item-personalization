@@ -27,8 +27,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - The write lock: own, someone else's, a written ID card, admins.
 - When an item has an original name to restore.
 - Which items can be renamed: not placeable items, or packed tents and sleeping bags.
-- **Light sources:** the name goes to the lit, unlit, or refilled item before it's sent, for crafts, putting out,
-  dropping, and moving. Default names and other items are left alone.
+- **Light sources:** the name and markings go to the lit, unlit, or refilled item before it's sent, for crafts, putting
+  out, dropping, and moving. Default names and other items are left alone.
 - **Filled sacks, buckets, crucibles, bowls of brain tan, and pipes:** the added part ("of Dirt"), not doubled when
   typed, hidden in the Rename box, gone when emptied, changed when refilled, and nothing back after Restore Original
   Name.
@@ -64,6 +64,18 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Paint Over: no markers.
 - Scrub Off: scrubber, gasoline, amount needed and used, not water or bleach.
 - Which removals apply to which markings.
+- Delicate items: which ones, no scrubbing, painting over still works.
+
+### Admins
+
+- Who counts as one: a role with `EditItem` on a server, or debug mode.
+- Any marking on any item, past the slots and sandbox options, with the text limit, and removing one or all.
+
+### Menu
+
+- Run with stubs for the game's UI.
+- Renaming and restoring a stack: only items of the same type and name, moved first if needed, each one synced.
+- Spray cans listed by color, delicate items greyed out, and the Admin submenu, with its color picker, for admins only.
 
 ### Strips, rags, and bundles
 
@@ -130,7 +142,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
       hardAndSoft = "Shoes_ArmyBoots",
       etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
-      paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint MarkerBlue MarkerBlack Paintbrush",
+      paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint SprayPaint MarkerBlue MarkerBlack Paintbrush",
       scrub = "Sponge Bleach WaterBottle PetrolCan Gloves_LeatherGloves",
       scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
       leather = "Leather_Crude_Small_Tan Belt2",
@@ -156,7 +168,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       otherFilled = "GardeningSprayEmpty SmokingPipe TobaccoLoose Matches",
       thin = "FishingLine Twine Wire ElectricWire Yarn",
       tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
-      craftUsed = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle NailsBox BandageBox BarleyBagSeed",
+      craftUsed = "NailsBox BandageBox BarleyBagSeed",
+      lights = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle",
+      delicate = "CardDeck",
   }) do
       for name in string.gmatch(names, "%S+") do
           if isClient() then
@@ -181,6 +195,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ## In-game cases
 
 Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
+
+In debug mode, and for admins on a server, every item also has Personalize > Admin. Ignore it where a case says that an
+item has no Personalize option, or Rename... and nothing else.
 
 | # | Mode | Case | Last run | Last result |
 |---|---|---|---|---|
@@ -274,6 +291,13 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 88 | SP | [Magazines](#case-88-magazines) | | |
 | 89 | MP | [Magazines sync](#case-89-magazines-sync) | | |
 | 90 | SP | [Buckets and other containers](#case-90-buckets-and-other-containers) | | |
+| 91 | SP | [Marked candles and lanterns](#case-91-marked-candles-and-lanterns) | | |
+| 92 | SP | [Spray paint colors](#case-92-spray-paint-colors) | | |
+| 93 | SP | [Delicate items](#case-93-delicate-items) | | |
+| 94 | SP | [Rename a stack](#case-94-rename-a-stack) | | |
+| 95 | SP | [Admin options in debug mode](#case-95-admin-options-in-debug-mode) | | |
+| 96 | MP | [Colors, light sources, and stacks sync](#case-96-colors-light-sources-and-stacks-sync) | | |
+| 97 | MP | [Admin options on a server](#case-97-admin-options-on-a-server) | | |
 
 ### Case 1: Menu
 
@@ -594,14 +618,14 @@ and there's a bat without markings.
 
 ### Case 39: Spray and marker
 
-1. Paint with spray paint. It needs no brush, is a bit quicker, and uses 1 spray. The line is black (vanilla spray paint
-   has no color).
+1. Paint with spray paint. It needs no brush, is a bit quicker, and uses 1 spray. The line has the can's color
+   ([case 92](#case-92-spray-paint-colors)).
 2. Paint with the blue marker. The line is blue, the marker never runs out, and hands stay clean.
 
 ### Case 40: Colors
 
 1. Paint one line each in red, white, black, and blue, on two items, since one holds 3. Each shows in its color.
-2. Look at the black line (and a black marker or spray paint line). It sits on a grey band across the box and is easy to
+2. Look at the black line (and a black marker line). It sits on a grey band across the box and is easy to
    read; the others have no band.
 3. Paint over the black line in white. The band goes away.
 
@@ -861,7 +885,7 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 
 ### Case 74: Craft-used items
 
-1. Spawn `Base.Lantern_Hurricane`, `Base.Candle`, `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
+1. Spawn `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
 2. Open Personalize on each. Each has Rename... and nothing else.
 3. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`, and
    `Base.SleepingBag_Hide_Packed`, and right-click each. There's no Personalize option at all: they unpack into
@@ -1042,6 +1066,89 @@ a second lantern, also without the mod.
 7. Rename a smoking pipe `Puffer` and fill it with tobacco. It's `Puffer with Tobacco`. Smoke it. Within a game minute,
    it's `Puffer`.
 
+### Case 91: Marked candles and lanterns
+
+**Setup:** a lighter, a gas can with gas, a knife, white paint, two candles, a hurricane lantern
+(`Base.Lantern_Hurricane`), and a copper one (`Base.Lantern_Hurricane_Copper`).
+
+1. Etch `Wax` on a candle, and etch and paint both lanterns.
+2. Refill both lanterns with gas. They keep their lines.
+3. Light the candle and put it out with a double-click. It shows the line lit and unlit.
+4. Light it again, and unequip it. The unlit candle has the line.
+5. Light it again, and drop it from your hands. The candle on the floor has the line once picked up.
+6. Light it again, and drag it into a bag. It goes out and has the line.
+7. Do steps 3 to 6 with both lanterns. For the regular one in step 6, see "If it fails" in
+   [case 76](#case-76-light-sources-keep-their-name).
+8. Light the candle, etch it while it's lit, and put it out. It has the new line, if it had room.
+9. Light and put out the other candle. It has no line.
+10. Light a marked lantern, save, and reload. It has its lines. Put it out. It still has them.
+
+### Case 92: Spray paint colors
+
+**Setup:** spray paint in two colors (the icon shows the color; spawn more cans until you have two), and a bat.
+
+1. Open Paint Text ▸ on the bat. Each spray color is listed once, with the can's icon in its color.
+2. Pick one, type `Hi`, and click OK. The box has no color button, and the line is in the can's color.
+3. Pick Paint Over ▸, that line, and the other can. The line is `A painted-over marking.` in the other can's color, and
+   that can lost 1 use.
+4. Spray a line with a dark gray can. It has a grey band behind it.
+5. In debug mode, change a can's color with vanilla's Edit Item, then spray a line with it. The line has the new color.
+
+### Case 93: Delicate items
+
+**Setup:** a sponge, a gas can with gas, paint, a brush, a book, an unfired clay bowl, a playing card deck, a candle,
+and a fired clay bowl.
+
+1. Paint a line on each.
+2. Open Scrub Off ▸ on each. On the fired bowl it works. On the others the line is greyed out:
+   `Gasoline and scrubbing would ruin it.`
+3. Paint over the line on the book and the card deck. It works.
+4. Fire the unfired bowl. Its line can now be scrubbed off.
+
+### Case 94: Rename a stack
+
+1. With 20 nails in your inventory, right-click the collapsed stack. Personalize has Rename... and
+   Rename Stack (20)....
+2. Pick Rename Stack and enter `Coffin Nails`. All 20 are renamed and still one stack.
+3. Expand the stack and right-click one nail. There's only Rename.... Rename it `Lucky`. It's in a stack of its own.
+4. Right-click the `Coffin Nails` stack and pick Restore Original Names (19). They're `Nails` again.
+5. Put 20 nails in a crate and rename that stack from there. They move to your inventory first, then the box opens.
+6. Do step 5 again, but cancel the move partway. No box opens, and no nail is renamed.
+7. Hold Ctrl and select nails and screws together. Rename Stack counts and renames only the type you right-clicked.
+8. Build something with renamed nails. It works as with unnamed ones.
+
+### Case 95: Admin options in debug mode
+
+1. In a game without `-debug`, open Personalize on a bat. There's no Admin ▸.
+2. With `-debug`, open it on a box of nails, an apple, and a TV. Each has Admin ▸.
+3. With no tools in your inventory, add one of each kind of marking to the box of nails. Each shows at once, and the
+   painting has the color you picked.
+4. Admin ▸ Remove ▸ lists them all. Remove one, then pick All Markings. They're gone.
+5. Scratch out an etching on a bat the normal way, then remove it with Admin. The slot is free again.
+6. Wear a shirt and embroider it with Admin. The line shows, and the shirt stays on and looks the same.
+7. Turn off Allow etching and restart. Admin ▸ still etches.
+
+### Case 96: Colors, light sources, and stacks sync
+
+1. A sprays a line on a bat and drops it. B picks it up and sees the line in the color of A's can.
+2. A paints over it with a can of another color. A sees that color without a relog, and so does B after picking it up.
+3. A etches a candle and a lantern, lights each, and puts it out by double-click, unequipping, and dropping it. A sees
+   the line the whole time. B sees it after picking them up.
+4. A lights the marked lantern and relogs. The line is still there, and after putting it out too.
+5. A renames a stack of 20 nails and drops it. B sees the new name on all 20.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors.
+
+### Case 97: Admin options on a server
+
+**Setup:** A is an admin and B an ordinary player, both without `-debug`.
+
+1. B opens Personalize on a bat. There's no Admin ▸.
+2. A opens it on the same bat. There is. A adds a painting to it and drops it. B picks it up and sees the line.
+3. A removes the line and drops the bat. B sees no line.
+4. A adds an embroidery to a shirt A is wearing. A relogs. The line is still there, and B still sees the shirt on A.
+5. A picks Admin ▸ Paint Text, and loses the admin role while the text box is open. OK adds nothing.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -1052,6 +1159,8 @@ a second lantern, also without the mod.
 - Markings are text only; nothing changes on the item's icon or 3D model.
 - Scratched-out and painted-over markings keep their slot for good. Raise Minimum personalization slots if that's too
   strict.
+- Paint on paper, unfired clay, and other delicate items can't be scrubbed off, only painted over or, where the item can
+  be cut, scratched out.
 - Loose rounds lose a custom name when they're loaded: the game keeps only a count.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
   name. Items with no display name and no `ItemName` translation don't offer it.
@@ -1083,6 +1192,7 @@ a second lantern, also without the mod.
   `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses). A
   garment from another mod in a new body location takes both.
 - Worn clothing can't be marked: take it off first.
-- Vanilla spray paint has no color in this build, so spray paintings are black.
-- Paint colors are exact. Black paint, a black marker, and plain spray paint get a grey band behind the line to stay
+- A marking an admin adds to an item that can't normally be marked is lost when the item is placed, opened, or taken
+  apart.
+- Paint colors are exact. Black paint, a black marker, and dark gray spray paint get a grey band behind the line to stay
   readable; very dark paint from other mods gets it too.

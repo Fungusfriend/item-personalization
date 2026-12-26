@@ -51,6 +51,18 @@ ArrayList = { new = function()
     return l
 end }
 
+-- The item scripts, for the light sources: which types lit ones turn into. One without a module, as mods may write it.
+getScriptManager = function()
+    local list = ArrayList.new()
+    local function script(unlit)
+        list:add({ getReplaceOnExtinguish = function() return unlit end, getModuleName = function() return "Base" end })
+    end
+    script("Candle")
+    script(nil)
+    for _, kind in ipairs({ "", "_Copper", "_Forged", "_Gold", "_Silver" }) do script("Base.Lantern_Hurricane" .. kind) end
+    return { getAllItems = function() return list end, getItem = function(_, _) return nil end }
+end
+
 local mkCraftData
 
 -- parts: how much of each fluid, by name. Taking some out takes the same share of each, as in the game.
@@ -146,6 +158,7 @@ local function mkInventory(list)
         return nil
     end
     function inv:contains(it) for _, x in ipairs(self.list) do if x == it then return true end end return false end
+    function inv:containsRecursive(it) return self:contains(it) end
     function inv:containsID(id) for _, x in ipairs(self.list) do if x.id == id then return true end end return false end
     function inv:getItemById(id) for _, x in ipairs(self.list) do if x.id == id then return x end end end
     return inv
@@ -1189,15 +1202,19 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
                                                         category = "Camping", wos = "camping_02_64" }) }
     none[#none + 1] = { "packed improvised tent", mkItem({ fullType = "Base.ImprovisedTentKit_Packed",
                                                            category = "Camping" }) }
-    none[#none + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
-                                                      dcr = "LightHurricaneLantern" }) }
-    none[#none + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
-                                               dcr = "ExtinguishCandle" }) }
+    none[#none + 1] = { "box of candles", mkItem({ fullType = "Base.CandleBox", category = "LightSource",
+                                                   dcr = "UnpackBox6" }) }
     none[#none + 1] = { "box of nails", mkItem({ fullType = "Base.NailsBox", category = "Material",
                                                  dcr = "OpenBox100" }) }
     none[#none + 1] = { "seed packet", mkItem({ fullType = "Base.CarrotBagSeed2", category = "Gardening",
                                                 dcr = "OpenPacketOfSeeds" }) }
     for _, n in ipairs(none) do cases[#cases + 1] = { n[1], n[2], nil, false, false, false } end
+    cases[#cases + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
+                                                        dcr = "LightHurricaneLantern" }), nil, true, false, true }
+    cases[#cases + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
+                                                 dcr = "ExtinguishCandle", unlit = "Base.Candle" }), nil, true, false, true }
+    cases[#cases + 1] = { "unlit candle", mkItem({ fullType = "Base.Candle", category = "LightSource",
+                                                   dcr = "LightCandle" }), nil, true, false, true }
     cases[#cases + 1] = { "CD player: no world sprite",
                           placeable("Base.CDplayer", "Radio", "Electronics", nil), nil, true, false, true }
     cases[#cases + 1] = { "moveable with an empty sprite", placeable("Base.Odd", "Moveable", "Furniture", ""),
@@ -1223,7 +1240,8 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     eq("plain item isn't placeable", IPers.isPlaceable(strip("RippedSheets")), false)
     eq("trap is placeable", IPers.isPlaceable(mkItem({ fullType = "Base.TrapBox" })), true)
     eq("generator is placeable", IPers.isPlaceable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), true)
-    eq("lantern is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.Lantern_Hurricane", dcr = "L" })), true)
+    eq("lantern isn't craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.Lantern_Hurricane", dcr = "L" })), false)
+    eq("box is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100" })), true)
     eq("packed tent is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
     eq("rag isn't craft-used", IPers.isCraftUsed(strip("RippedSheets")), false)
     -- Rename: everything but placeables.
@@ -1399,22 +1417,26 @@ end
 
     for _, kind in ipairs({ "", "_Copper", "_Forged", "_Gold", "_Silver" }) do
         local out = litLantern(kind)
-        eq("light lantern" .. kind, IPers.carryLightName(lantern(kind, "Old Glow"), out) and nameOf(out),
+        eq("light lantern" .. kind, IPers.carryLight(lantern(kind, "Old Glow"), out) and nameOf(out),
             "Old Glow (Lit)")
         local lit = out
         out = lantern(kind)
-        eq("light and put out lantern" .. kind, IPers.carryLightName(lit, out) and nameOf(out), "Old Glow")
+        eq("light and put out lantern" .. kind, IPers.carryLight(lit, out) and nameOf(out), "Old Glow")
         out = lantern(kind)
-        eq("put out lantern" .. kind, IPers.carryLightName(litLantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
+        eq("put out lantern" .. kind, IPers.carryLight(litLantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
         out = lantern(kind)
-        eq("refill lantern" .. kind, IPers.carryLightName(lantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
+        eq("refill lantern" .. kind, IPers.carryLight(lantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
     end
-    eq("another lantern", IPers.carryLightName(lantern("_Gold", "Old Glow"), litLantern("_Copper")), false)
-    eq("no custom name", IPers.carryLightName(candle(), litCandle()), false)
-    eq("new item already named", IPers.carryLightName(candle("A"), litCandle("B")), false)
-    eq("not a light source", IPers.carryLightName(
+    local marked, dark = litLantern(""), lantern("")
+    IPers.giveMarks(marked, { { method = "etch", kind = "text", text = "Glow" } })
+    eq("put out: markings alone carry", IPers.carryLight(marked, dark), true)
+    eq("put out: marking", IPers.getMarks(dark)[1].text, "Glow")
+    eq("another lantern", IPers.carryLight(lantern("_Gold", "Old Glow"), litLantern("_Copper")), false)
+    eq("no custom name", IPers.carryLight(candle(), litCandle()), false)
+    eq("new item already named", IPers.carryLight(candle("A"), litCandle("B")), false)
+    eq("not a light source", IPers.carryLight(
         mkItem({ fullType = "Base.Bowl", name = "Mine", customName = true }), mkItem({ fullType = "Base.Bowl" })), false)
-    eq("no source", IPers.carryLightName(nil, candle()), false)
+    eq("no source", IPers.carryLight(nil, candle()), false)
 
     -- "(Lit)" in the name.
     local glow = litLantern("")
@@ -1426,7 +1448,7 @@ end
     eq("typed (Lit) hidden too", IPers.nameToEdit(glow), "New Glow")
     litText = "%1 (an)"
     local out = lantern("")
-    IPers.carryLightName(glow, out)
+    IPers.carryLight(glow, out)
     eq("put out in another language", nameOf(out), "New Glow")
     litText = "%1 (Lit)"
     glow:setName("Someone else's name")
@@ -1470,6 +1492,13 @@ end
     end
     eq("craft: light a candle, named before it's sent", craft(litCandle(), candle("Wick"), lighter), "Wick (Lit)")
     eq("craft: put out a candle", craft(candle(), litCandle("Wick")), "Wick")
+    local lit, wick = litCandle(), candle()
+    IPers.giveMarks(wick, { { method = "etch", kind = "text", text = "Glow" } })
+    craft(lit, wick, lighter)
+    eq("craft: light a marked candle", #IPers.getMarks(lit), 1)
+    local out = candle()
+    craft(out, lit)
+    eq("craft: put out a marked candle", #IPers.getMarks(out), 1)
     eq("craft: refill a lantern", craft(lantern("_Gold"), lantern("_Gold", "Goldie"),
         mkItem({ fullType = "Base.PetrolCan", name = "Gas", customName = true })), "Goldie")
     eq("craft: unnamed candle", craft(litCandle(), candle(), lighter), nil)
@@ -1504,6 +1533,22 @@ end
     eq("put out: named before it's sent", sent[#sent], "Old Glow")
     sendReplaceItemInContainer(inv, litLantern(""), lantern(""))
     eq("put out: default name", sent[#sent], "default")
+    local function waxed()
+        local lit = litCandle()
+        IPers.giveMarks(lit, { { method = "paint", kind = "text", text = "Wax" } })
+        return lit
+    end
+    local function waxOf(it)
+        local m = IPers.getMarks(it)[1]
+        return m and m.text
+    end
+    local wax = candle()
+    sendReplaceItemInContainer(inv, waxed(), wax)
+    eq("put out: candle's marking", waxOf(wax), "Wax")
+    wax = { character = character, item = waxed() }
+    ISDropWorldItemAction.complete(wax)
+    eq("drop: unnamed candle's marking", waxOf(wax.item), "Wax")
+    eq("move: candle's marking", waxOf(ISTransferAction:transferItem(character, waxed(), {}, {}, nil)), "Wax")
     sendReplaceItemInContainer(inv, mkItem({ name = "Mine", customName = true }), mkItem({ fullType = "Base.Other" }))
     eq("other replaced item untouched", sent[#sent], "default")
 
@@ -1890,6 +1935,238 @@ end)()
     local src = unfired("ClayBowl", "A")
     out = craft({ { items = { src } } }, item("ClayBowl"))
     eq("markings are copies", IPers.getMarks(out)[1] ~= IPers.getMarks(src)[1], true)
+    getText = oldGetText
+end)()
+
+-- Delicate items: paint stays on ------------------------------------------------------------------------
+;(function()
+    local function painted(opts)
+        local it = mkItem(opts)
+        IPers.giveMarks(it, { { method = "paint", kind = "text", text = "P" } })
+        return it
+    end
+    for _, c in ipairs({
+        { "book", { class = "Literature", category = "Literature" }, true },
+        { "map", { class = "MapItem", category = "Cartography" }, true },
+        { "unfired bowl", { fullType = "Base.ClayBowlUnfired" }, true }, { "clay", { fullType = "Base.Clay" }, true },
+        { "fired bowl", { fullType = "Base.ClayBowl" }, false }, { "leather", { fabric = "Leather" }, false },
+        { "shirt", { class = "Clothing", fabric = "Cotton" }, false }, { "bat", {}, false },
+        { "money", { fullType = "Base.Money" }, true }, { "gift", { fullType = "Base.Present_Small" }, true },
+        { "wallpaper", { fullType = "Base.Wallpaper_PinkFloral" }, true }, { "picture", { fullType = "Base.KatePic" }, true },
+        { "candle", { fullType = "Base.Candle" }, true }, { "lantern", { fullType = "Base.Lantern_Hurricane" }, false },
+    }) do
+        local it = painted(c[2])
+        eq("delicate: " .. c[1], IPers.isDelicate(it), c[3])
+        eq("scrub off: " .. c[1], IPers.scrubOff(it, 1, "paint|text|P"), not c[3])
+    end
+    local page = painted({ class = "Literature", category = "Literature" })
+    eq("delicate: can be painted over", IPers.paintOver(page, 1, "paint|text|P", { r = 1, g = 1, b = 1 }), true)
+end)()
+
+-- Admins --------------------------------------------------------------------------------------------------
+;(function()
+    local function roleOf(...)
+        local caps = {}
+        for _, c in ipairs({ ... }) do caps[c] = true end
+        return { getRole = function() return { hasCapability = function(_, capability) return caps[capability] == true end } end }
+    end
+    Capability = { EditItem = "EditItem" }
+    local oldDebug = isDebugEnabled
+    eq("admin: single player without debug", IPers.canEditMarks(roleOf("EditItem")), false)
+    client = true
+    eq("admin: role with EditItem", IPers.canEditMarks(roleOf("EditItem")), true)
+    eq("admin: other role", IPers.canEditMarks(roleOf("AddItem")), false)
+    client = false
+    isDebugEnabled = function() return true end
+    eq("admin: debug mode", IPers.canEditMarks(roleOf()), true)
+    isDebugEnabled = oldDebug
+
+    local box = mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100", weight = 0.1 })
+    SandboxVars.ItemPersonalization.EnableEmbroidery = false
+    eq("admin: embroiders an unmarkable item", IPers.adminAddMark(box, "embroider", "text", "One"), true)
+    SandboxVars.ItemPersonalization.EnableEmbroidery = nil
+    eq("admin: past the slots", IPers.adminAddMark(box, "paint", "image", "Two", { r = 1, g = 0, b = 0 }), true)
+    eq("admin: painting needs a color", IPers.adminAddMark(box, "paint", "text", "Three"), false)
+    eq("admin: empty text", IPers.adminAddMark(box, "etch", "text", "  "), false)
+    eq("admin: text limit", IPers.adminAddMark(box, "etch", "text", ("x"):rep(99)) and #IPers.getMarks(box)[3].text, 60)
+    eq("admin: remove, list has moved", IPers.adminRemoveMark(box, 3, "paint|image|Two"), true)
+    eq("admin: removed the right one", IPers.getMarks(box)[1].text .. #IPers.getMarks(box), "One2")
+    eq("admin: remove, gone", IPers.adminRemoveMark(box, 1, "paint|image|Two"), false)
+    eq("admin: remove all", IPers.adminRemoveAllMarks(box) and #IPers.getMarks(box), 0)
+    eq("admin: nothing to remove", IPers.adminRemoveAllMarks(box), false)
+end)()
+
+-- The menu, with stubs for the UI ---------------------------------------------------------------------------
+;(function()
+    local boxes, pickers, queued, syncOrder = {}, {}, {}, {}
+    for _, path in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISTextBox", "ISUI/ISColorPickerHSB" }) do
+        package.preload[path] = function() end
+    end
+    local function newMenu()
+        local menu = { options = {} }
+        function menu:addOption(label, target, onSelect, ...)
+            local o = { label = label, target = target, onSelect = onSelect, args = { ... } }
+            self.options[#self.options + 1] = o
+            return o
+        end
+        function menu:addSubMenu(option, sub) option.sub = sub end
+        return menu
+    end
+    ISContextMenu = { getNew = function(_, _) return newMenu() end }
+    ISInventoryPaneContextMenu = { addToolTip = function() return {} end, transferIfNeeded = function(_, _) end }
+    ISInventoryPane = { getActualItems = function(items) return items end }
+    JoypadState = { players = {} }
+    getPlayerData = function(_) return nil end
+    getPlayerInventory = function(_) return nil end
+    getMouseX = function() return 0 end
+    getMouseY = function() return 0 end
+    ColorInfo = { new = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end }
+    ISTextBox = {}
+    function ISTextBox:new(_, _, _, _, text, default, target, onclick, _, p1, p2, p3, p4)
+        local modal = { text = text, default = default, colorBtn = {} }
+        function modal:initialise() end
+        function modal:addToUIManager() end
+        function modal:enableColorPicker() self.hasColor = true end
+        function modal.colorBtn:setOnClick(func) self.click = func end
+        function modal:ok(typed)
+            self.entry = { getText = function() return typed end }
+            onclick(target, { internal = "OK", parent = self }, p1, p2, p3, p4)
+        end
+        boxes[#boxes + 1] = modal
+        return modal
+    end
+    ISColorPickerHSB = {}
+    function ISColorPickerHSB:new(_, _, initial)
+        local picker = { initial = initial }
+        function picker:initialise() end
+        function picker:setPickedFunc(func) self.pick = function(c) func(nil, c) end end
+        function picker:addToUIManager() end
+        function picker:bringToTop() end
+        function picker:removeSelf() self.closed = true end
+        pickers[#pickers + 1] = picker
+        return picker
+    end
+    ISTimedActionQueue = { add = function(action) queued[#queued + 1] = action end }
+    ISInventoryTransferUtil = { newInventoryTransferAction = function(_, item, _, _)
+        local action = { item = item }
+        function action:setOnComplete(func, ...) self.done, self.doneArgs = func, { ... } end
+        return action
+    end }
+    local outside = {}
+    luautils = { haveToBeTransfered = function(_, item) return outside[item] == true end }
+    Events = { OnFillInventoryObjectContextMenu = { Add = function(_) end } }
+    local oldDebug, oldGetText = isDebugEnabled, getText
+    getText = function(key, ...) return key end
+
+    local can = mkItem({ fullType = "Base.SprayPaint", uses = 3, condMax = 0, cond = 0, color = { 0.1, 0.9, 0.2 } })
+    local items = { can }
+    local chr = mkChar(mkInventory(items))
+    chr.isDead = function() return false end
+    chr.getPlayerNum = function() return 0 end
+    chr.getUsername = function() return "me" end
+    getSpecificPlayer = function(_) return chr end
+    require "ItemPersonalization/Menu"
+
+    local function open(...)
+        local context = newMenu()
+        IPers.Menu.fill(0, context, { ... })
+        return context.options[1] and context.options[1].sub
+    end
+    local function find(menu, label)
+        for _, o in ipairs(menu and menu.options or {}) do
+            if o.label == "ContextMenu_IPers_" .. label or o.label == label then return o end
+        end
+    end
+    local function choose(option) option.onSelect(option.target, unpack(option.args)) end
+    local function nails(n)
+        local list = {}
+        for i = 1, n do
+            list[i] = mkItem({ fullType = "Base.Nails", name = "Nails" })
+            list[i].getName = function(self) return self.name end
+            list[i].syncItemFields = function(self) syncOrder[#syncOrder + 1] = self end
+            items[#items + 1] = list[i]
+        end
+        return list
+    end
+
+    -- Stacks.
+    local stack = nails(3)
+    eq("menu: no stack option for one item", find(open(stack[1]), "RenameStack"), nil)
+    local other = nails(1)[1]
+    other.name = "Rusty"
+    choose(find(open(stack[1], stack[2], other, stack[3]), "RenameStack"))
+    boxes[#boxes]:ok("Coffin nails")
+    eq("menu: whole stack renamed", stack[1].name .. stack[2].name .. stack[3].name, ("Coffin nails"):rep(3))
+    eq("menu: other name in the selection left alone", other.name, "Rusty")
+    eq("menu: each one synced", #syncOrder, 3)
+    for _, it in ipairs(stack) do
+        it.getScriptItem = function()
+            return { getDisplayName = function() return "Nails" end, getFullName = function() return "Base.Nails" end,
+                     getActualWeight = function() return 0.01 end }
+        end
+    end
+    choose(find(open(unpack(stack)), "RestoreStack"))
+    eq("menu: names restored", stack[1].name .. tostring(stack[3].customName), "Nailsfalse")
+    outside[stack[1]], outside[stack[2]] = true, true
+    choose(find(open(unpack(stack)), "RenameStack"))
+    eq("menu: only items elsewhere are moved", #queued, 2)
+    eq("menu: only the last move calls back", tostring(queued[1].done == nil) .. tostring(queued[2].done ~= nil), "truetrue")
+    local before = #boxes
+    queued[2].done(unpack(queued[2].doneArgs))
+    eq("menu: then the text box opens", #boxes, before + 1)
+    outside = {}
+
+    -- Spray paint: the can's own color, no choice. Its icon tells cans apart.
+    local shotgun = mkItem({ weight = 5 })
+    shotgun.getName = function(self) return self.name end
+    local blue = mkItem({ fullType = "Base.SprayPaint", uses = 3, condMax = 0, cond = 0, color = { 0, 0, 1 } })
+    items[#items + 1] = blue
+    items[#items + 1] = shotgun
+    queued = {}
+    local cans = find(open(shotgun), "PaintText").sub.options
+    eq("menu: one entry per spray color", #cans, 2)
+    eq("menu: with the can's icon", tostring(cans[1].itemForTexture == can) .. tostring(cans[2].itemForTexture == blue), "truetrue")
+    choose(cans[2])
+    eq("menu: no color button for spray paint", boxes[#boxes].hasColor, nil)
+    boxes[#boxes]:ok("Hi")
+    eq("menu: paints with the picked can", queued[1].supply == blue, true)
+    queued[1]:complete()
+    eq("menu: in its color", IPers.getMarks(shotgun)[1].color.b, 1)
+    choose(find(open(shotgun), "PaintOver").sub.options[1].sub.options[1])
+    eq("menu: paint over needs no color", queued[2].kind .. #pickers, "paintover0")
+
+    -- Delicate items.
+    local page = mkItem({ class = "Literature", category = "Literature" })
+    page.getLockedBy = function() return nil end
+    IPers.giveMarks(page, { { method = "paint", kind = "text", text = "Hi" } })
+    local scrub = find(open(page), "ScrubOff").sub.options[1]
+    eq("menu: no scrubbing paper", tostring(scrub.notAvailable) .. scrub.toolTip.description, "trueTooltip_IPers_Delicate")
+
+    -- Admins.
+    eq("menu: no admin menu for players", find(open(shotgun), "Admin"), nil)
+    isDebugEnabled = function() return true end
+    local crate = mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100" })
+    items[#items + 1] = crate
+    choose(find(find(open(crate), "Admin").sub, "PaintText"))
+    local modal = boxes[#boxes]
+    modal.colorBtn.click()
+    pickers[#pickers].pick({ r = 1, g = 0.5, b = 0 })
+    eq("menu: picker closes", pickers[#pickers].closed, true)
+    modal:ok("Mine")
+    eq("menu: admin picks the color", IPers.getMarks(crate)[1].color.g, 0.5)
+    choose(find(find(open(crate), "Admin").sub, "EtchImage"))
+    boxes[#boxes]:ok("a skull")
+    eq("menu: admin markings on a box", #IPers.getMarks(crate) .. IPers.getMarks(crate)[2].text, "2a skull")
+    choose(find(find(open(crate), "Admin").sub, "AdminRemove").sub.options[1])
+    eq("menu: admin removes one", IPers.getMarks(crate)[1].text, "a skull")
+    choose(find(find(open(crate), "Admin").sub, "EtchText"))
+    table.remove(items)
+    boxes[#boxes]:ok("gone")
+    eq("menu: item dropped before the box closes", #IPers.getMarks(crate), 1)
+    choose(find(find(open(shotgun), "Admin").sub, "ScoreText"))
+    isDebugEnabled = oldDebug
+    boxes[#boxes]:ok("late")
+    eq("menu: no longer an admin when the box closes", #IPers.getMarks(shotgun), 1)
     getText = oldGetText
 end)()
 
