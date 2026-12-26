@@ -445,7 +445,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Dirty leather and denim strips, dirty rags, and sterilized rags have no `FabricType`, so they were
   etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery like the clean ones; dirty leather strips
   are scored too (`LEATHER_TYPES`).
-- **Reason:** Not recorded.
+- **Reason:** An item's dirtiness doesn't affect its material.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend; listing dirty leather strips in `SOFT_TYPES` too, so they keep embroidery like clean ones, by
   Claude
@@ -466,7 +466,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Markings on a dirty strip or rag move to the clean one it turns into when it's washed, by hand
   (`Wash.lua` wraps `ISWashClothing:complete` and `sendAddItemToContainer`) or in a washing machine (the drying scan,
   which now follows `ItemAfterCleaning` as well as `ItemWhenDry`).
-- **Reason:** Not recorded.
+- **Reason:** Washing an item shouldn't realistically remove its markings.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
@@ -476,7 +476,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Gauze bandages (`Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`) have no `FabricType`, so
   they were etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery, like rags, and their markings
   survive washing.
-- **Reason:** Not recorded.
+- **Reason:** Bandages are made of similar material to rags as far as marking methods are concerned.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend, answering Claude's question
 
