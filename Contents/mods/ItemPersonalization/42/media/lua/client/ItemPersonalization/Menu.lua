@@ -274,20 +274,23 @@ local CUT_TEXT = {
 }
 
 -- Which tools marking item needs: the etching tools, and the clay tool too when the item's scoring
--- material takes it (SCORING_TOOL_TAGS).
-local function needToolText(item, method)
+-- material takes it (SCORING_TOOL_TAGS). scratching: which tools scratching it out needs, files included.
+local function needToolText(item, method, scratching)
     if method == IPers.METHOD_SCORE then
         for _, tag in ipairs(IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(item) or ""] or {}) do
-            if tag == "CLAY_TOOL" then return getText("Tooltip_IPers_NeedClayTool") end
+            if tag == "CLAY_TOOL" then
+                return getText(scratching and "Tooltip_IPers_NeedScratchClayTool" or "Tooltip_IPers_NeedClayTool")
+            end
         end
     end
-    return getText("Tooltip_IPers_NeedTool")
+    return getText(scratching and "Tooltip_IPers_NeedScratchTool" or "Tooltip_IPers_NeedTool")
 end
 
 local function queueCut(playerObj, item, kind, text, index, method)
-    local tool = IPers.findTool(playerObj:getInventory(), item, method)
+    local scratching = kind == IPers.ACTION_SCRATCH
+    local tool = IPers.findTool(playerObj:getInventory(), item, method, scratching)
     if not tool then
-        HaloTextHelper.addBadText(playerObj, getText(CUT_TEXT[method].noTool))
+        HaloTextHelper.addBadText(playerObj, getText(scratching and "IGUI_IPers_NoScratchTool" or CUT_TEXT[method].noTool))
         return
     end
     transfer(playerObj, item, tool)
@@ -314,11 +317,11 @@ function Menu.onScratch(item, playerNum, index, key)
     queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index, IPers.cutMethod(item))
 end
 
-local function toolTooltip(playerObj, item, method)
-    local tool = IPers.findTool(playerObj:getInventory(), item, method)
-    if not tool then return needToolText(item, method) end
+local function toolTooltip(playerObj, item, method, scratching)
+    local tool = IPers.findTool(playerObj:getInventory(), item, method, scratching)
+    if not tool then return needToolText(item, method, scratching) end
     local text = getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
-    if IPers.toolGrade(tool, method, item) == "dull" then
+    if IPers.toolGrade(tool, method, item, scratching) == "dull" then
         text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool")
     end
     return text
@@ -345,10 +348,10 @@ local function addScratchOptions(sub, playerObj, playerNum, item, blocked, metho
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
     local blocker = blocked
-    if not blocker and not IPers.findTool(playerObj:getInventory(), item, method) then
-        blocker = needToolText(item, method)
+    if not blocker and not IPers.findTool(playerObj:getInventory(), item, method, true) then
+        blocker = needToolText(item, method, true)
     end
-    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method))
+    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method, true))
 end
 
 -- Embroidery ------------------------------------------------------------------------------------------

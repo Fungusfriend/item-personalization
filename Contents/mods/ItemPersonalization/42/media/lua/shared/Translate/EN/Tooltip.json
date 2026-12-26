@@ -2,7 +2,7 @@
     "Tooltip_IPers_EtchedWith": "Etched with %1",
     "Tooltip_IPers_Etching": "Etching: %1",
     "Tooltip_IPers_ScratchedOut": "A scratched-out etching.",
-    "Tooltip_IPers_NeedTool": "Needs a knife, awl, screwdriver, or chisel.",
+    "Tooltip_IPers_NeedTool": "Needs a knife, awl, screwdriver, chisel, or punch.",
     "Tooltip_IPers_UsingTool": "Using: %1",
     "Tooltip_IPers_DullTool": "A dull tool is slower and wears things down faster when etching.",
     "Tooltip_IPers_NoRoom": "No room for more (%1 at most).",
@@ -29,5 +29,7 @@
     "Tooltip_IPers_ScoredWith": "Scored with %1",
     "Tooltip_IPers_Scoring": "Scoring: %1",
     "Tooltip_IPers_ScratchedOutScoring": "A scratched-out scoring.",
-    "Tooltip_IPers_NeedClayTool": "Needs a knife, awl, screwdriver, chisel, or clay tool."
+    "Tooltip_IPers_NeedClayTool": "Needs a knife, awl, screwdriver, chisel, punch, or clay tool.",
+    "Tooltip_IPers_NeedScratchTool": "Needs a knife, awl, screwdriver, chisel, punch, or file.",
+    "Tooltip_IPers_NeedScratchClayTool": "Needs a knife, awl, screwdriver, chisel, punch, clay tool, or file."
 }

@@ -26,7 +26,8 @@ getText = function(key, a)
     return t
 end
 SandboxVars = { ItemPersonalization = {} }
-ItemTag = { CHARCOAL = "Charcoal", SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife",
+ItemTag = { CHARCOAL = "Charcoal", SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife", FILE = "File",
+  METALWORKING_PUNCH = "MetalworkingPunch", ANIMAL_BONE = "AnimalBone", ANIMAL_SKULL = "AnimalSkull",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
             SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
             PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains", CLAY_TOOL = "ClayTool",
@@ -936,6 +937,116 @@ do -- the clay tool scores clay and dough only
         A:new(clerk, notebook, clerkKnife, "scratch", key(notebook, 1), 1, "score"):isValid(), true)
 end
 
+do -- plastic, rubber, and bone
+    local function it(fullType, opts)
+        opts = opts or {}
+        opts.fullType = "Base." .. fullType
+        return mkItem(opts)
+    end
+    local function wearable(fullType, loc)
+        return it(fullType, { class = "Clothing", category = "ProtectiveGear", loc = loc })
+    end
+    for _, c in ipairs({
+        { it("Bleach", { category = "Household" }), "plastic" }, { it("PetrolCan"), "plastic" },
+        { it("HalloweenCandyBucket", { class = "InventoryContainer" }), "plastic" }, { it("Cooler_Beer"), "plastic" },
+        { it("WalkieTalkieMakeShift"), "plastic" }, { it("Hat_HardHat_Miner"), "plastic" },
+        { wearable("Hat_HardHat", "base:hat"), "plastic" }, { wearable("Shoes_Wellies", "base:shoes"), "rubber" },
+        { it("Rubberducky"), "rubber" }, { it("NormalTire2"), "rubber" },
+    }) do
+        local name = c[1]:getFullType()
+        eq(name .. ": material", IPers.scoringMaterial(c[1]), c[2])
+        eq(name .. ": not etchable", IPers.isEtchable(c[1]), false)
+        eq(name .. ": paintable", IPers.isPaintable(c[1]), true)
+        eq(name .. ": trains Carving", IPers.scoringPerk(c[1]), "Carving")
+        eq(name .. ": paint can be scrubbed off", IPers.isDelicate(c[1]), false)
+    end
+    eq("hard hat keeps embroidery", IPers.isEmbroiderable(wearable("Hat_HardHat", "base:hat")), true)
+    for _, name in ipairs({ "Bucket", "PaintbucketEmpty", "JerryCan", "TireIron", "TirePump", "Hat_MetalHelmet" }) do
+        eq(name .. " is etched", IPers.cutMethod(it(name)), "etch")
+    end
+    eq("clay tool can't score plastic", IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", it("Bleach")), nil)
+
+    for _, c in ipairs({ { "LargeAnimalBone", { AnimalBone = true } }, { "Cow_Skull", { AnimalSkull = true } },
+                         { "PigTusk" }, { "JawboneBovide" }, { "LargeBoneClub" } }) do
+        local bone = it(c[1], { category = "AnimalPart", tags = c[2] })
+        eq(c[1] .. " is etched", IPers.cutMethod(bone), "etch")
+        eq(c[1] .. " is paintable", IPers.isPaintable(bone), true)
+    end
+    for _, name in ipairs({ "Cow_Head_Angus", "Animal_Brain", "ChickenFeather", "HerbivoreTeeth", "SmallAnimalBone" }) do
+        eq(name .. " can't be cut", IPers.cutMethod(it(name, { category = "AnimalPart" })), nil)
+    end
+    eq("skull on a wall is placeable", IPers.cutMethod(it("Cow_Skull_Wall", { category = "Furniture",
+        wos = "constructedobjects_signs_01_56", tags = { AnimalSkull = true } })), nil)
+
+    eq("metalworking punch is sharp", IPers.toolGrade(mkItem({ tags = { MetalworkingPunch = true } })), "sharp")
+    eq("ice pick is an awl", IPers.toolGrade(it("IcePick", { tags = { Awl = true } })), "sharp")
+    eq("flint flake scores", IPers.toolGrade(it("SharpedStone", { tags = { SharpKnife = true } }), "score", it("Bleach")),
+        "sharp")
+end
+
+do -- walkie-talkies keep their markings through placing and picking up
+    package.preload["Moveables/ISMoveableSpriteProps"] = function() end
+    local made
+    ISMoveableSpriteProps = {
+        instanceItem = function(_, _spriteNameOverride) return made end,
+        pickUpMoveableInternal = function(self, _character, _square, _object, _sprInstance, _spriteName, _createItem, _rotating)
+            return self:instanceItem(_spriteName)
+        end,
+    }
+    require "ItemPersonalization/Radios"
+    local function placed(...) -- the world object holds the item's mod data
+        local object = mkItem()
+        for k, v in pairs((...):getModData()) do object:getModData()[k] = v end
+        return object
+    end
+    local walkie = mkItem({ fullType = "Base.WalkieTalkie4", wos = "appliances_com_01_40" })
+    IPers.giveMarks(walkie, { { method = "score", kind = "text", text = "Unit 7" } })
+    made = mkItem({ fullType = "Base.WalkieTalkie4", wos = "appliances_com_01_40" })
+    local back = ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, placed(walkie), nil, "s", true)
+    eq("picked-up walkie-talkie: markings back", back == made and IPers.getMarks(back)[1].text, "Unit 7")
+    eq("picked-up walkie-talkie: a copy", IPers.getMarks(back)[1] ~= IPers.getMarks(walkie)[1], true)
+    made = mkItem({ fullType = "Base.WalkieTalkie4" })
+    ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, mkItem(), nil, "s", true)
+    eq("unmarked walkie-talkie: nothing", #IPers.getMarks(made), 0)
+    ISMoveableSpriteProps:instanceItem("s")
+    eq("not picking up: nothing", #IPers.getMarks(made), 0)
+    made = mkItem({ fullType = "Base.RadioRed" })
+    ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, placed(walkie), nil, "s", true)
+    eq("other radios: nothing", #IPers.getMarks(made), 0)
+    made = nil
+    eq("nothing made: no error", ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, placed(walkie), nil, "s", true), nil)
+end
+
+do -- files scratch out, and do nothing else
+    local file = mkItem({ tags = { File = true }, cond = 8 })
+    local clay = mkItem({ fullType = "Base.Clay" })
+    eq("file can't etch", IPers.toolGrade(file), nil)
+    eq("file can't score", IPers.toolGrade(file, "score", clay), nil)
+    eq("file scratches etchings out", IPers.toolGrade(file, "etch", firedPot, true), "sharp")
+    eq("file scratches scorings out", IPers.toolGrade(file, "score", clay, true), "sharp")
+    eq("broken file", IPers.toolGrade(mkItem({ tags = { File = true }, cond = 0 }), "etch", firedPot, true), nil)
+    eq("knife still scratches out", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "etch", firedPot, true), "sharp")
+    local inv = mkInventory({ file })
+    eq("find file to scratch out", IPers.findTool(inv, firedPot, "etch", true), file)
+    eq("don't find file to etch", IPers.findTool(inv, firedPot, "etch"), nil)
+    eq("file never scratches itself", IPers.findTool(inv, file, "etch", true), nil)
+
+    local box = mkItem({ fullType = "Base.Toolbox", category = "Tool", cond = 10 })
+    IPers.giveMarks(box, { { method = "etch", kind = "text", text = "Old" } })
+    IPers.giveMarks(clay, { { method = "score", kind = "text", text = "Old" } })
+    local filer = mkChar(mkInventory({ file, box, clay }), 0, 0, 0)
+    eq("etching with a file is invalid", A:new(filer, box, file, "text", "x", 0):isValid(), false)
+    eq("etching with a file: complete refuses", A:new(filer, box, file, "text", "x", 0):complete(), false)
+    for _, c in ipairs({ { box, "etch" }, { clay, "score" } }) do
+        local action = A:new(filer, c[1], file, "scratch", key(c[1], 1), 1, c[2])
+        eq("file: not slower, " .. c[2], action.maxTime, 100)
+        eq("file: scratch valid, " .. c[2], action:isValid(), true)
+        rolls = { 99, 99 }
+        eq("file: scratch complete, " .. c[2], action:complete(), true)
+        eq("file: scratched out, " .. c[2], IPers.getMarks(c[1])[1].kind, "scratched")
+    end
+end
+
 -- Java lists ------------------------------------------------------------------------------------------
 local function list(...)
     local l = ArrayList.new()
@@ -1204,7 +1315,7 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         { "hide rug", placeable("Base.DeerLeather_Fur_Tan", "Moveable", "Material", "floors_rugs_01_0",
                                 { LeatherCrudeTannedSmall = true }) },
         { "TV", placeable("Base.TvBlack", "Radio", "Communications", "appliances_television_01_4") },
-        { "walkie-talkie", placeable("Base.WalkieTalkie1", "Radio", "Communications", "appliances_com_01_16") },
+        { "radio", placeable("Base.RadioRed", "Radio", "Communications", "appliances_radio_01_8") },
     }
     for _, t in ipairs({ "TrapBox", "TrapCage", "TrapCrate", "TrapMouse", "TrapSnare", "TrapStick" }) do
         none[#none + 1] = { "trap " .. t, mkItem({ fullType = "Base." .. t, category = "Trapping" }) }
@@ -1235,7 +1346,9 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     cases[#cases + 1] = { "unlit candle", mkItem({ fullType = "Base.Candle", category = "LightSource",
                                                    dcr = "LightCandle" }), nil, true, false, true }
     cases[#cases + 1] = { "CD player: no world sprite",
-                          placeable("Base.CDplayer", "Radio", "Electronics", nil), nil, true, false, true }
+                          placeable("Base.CDplayer", "Radio", "Electronics", nil), "plastic", false, false, true }
+    cases[#cases + 1] = { "walkie-talkie", placeable("Base.WalkieTalkie1", "Radio", "Communications",
+                                                     "appliances_com_01_16"), "plastic", false, false, true }
     cases[#cases + 1] = { "moveable with an empty sprite", placeable("Base.Odd", "Moveable", "Furniture", ""),
                           nil, true, false, true }
     cases[#cases + 1] = { "empty double-click recipe", mkItem({ fullType = "Base.Odd", dcr = "" }),
@@ -1626,7 +1739,7 @@ end)()
         eq("tiny by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
     end
     for _, t in ipairs({ "Crystal", "Key1", "GoldCoin", "Dice" }) do
-        eq("light but markable: " .. t, IPers.isEtchable(mkItem({ fullType = "Base." .. t })), true)
+        eq("light but markable: " .. t, IPers.cutMethod(mkItem({ fullType = "Base." .. t })) ~= nil, true)
     end
 end)()
 
@@ -2223,6 +2336,24 @@ end)()
     IPers.giveMarks(page, { { method = "paint", kind = "text", text = "Hi" } })
     local scrub = find(open(page), "ScrubOff").sub.options[1]
     eq("menu: no scrubbing paper", tostring(scrub.notAvailable) .. scrub.toolTip.description, "trueTooltip_IPers_Delicate")
+
+    -- Files: for scratching out only.
+    local function hint(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
+    local scratchable = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+    IPers.giveMarks(scratchable, { { method = "etch", kind = "text", text = "Hi" } })
+    eq("menu: no tool to scratch out with", hint(find(open(scratchable), "ScratchOut").sub.options[1]),
+        "trueTooltip_IPers_NeedScratchTool")
+    local pot = mkItem({ fullType = "Base.Clay" })
+    IPers.giveMarks(pot, { { method = "score", kind = "text", text = "Hi" } })
+    eq("menu: no tool to scratch clay out with", hint(find(open(pot), "ScratchOut").sub.options[1]),
+        "trueTooltip_IPers_NeedScratchClayTool")
+    items[#items + 1] = mkItem({ tags = { File = true } })
+    eq("menu: scratch out with a file", find(open(scratchable), "ScratchOut").sub.options[1].notAvailable, false)
+    eq("menu: no etching with a file", hint(find(open(scratchable), "EtchText")), "trueTooltip_IPers_NeedTool")
+    queued = {}
+    choose(find(open(scratchable), "ScratchOut").sub.options[1])
+    eq("menu: scratches out with the file", queued[1].tool == items[#items], true)
+    table.remove(items)
 
     -- Darkness: only markings are greyed out.
     local awl = mkItem({ tags = { Awl = true } })

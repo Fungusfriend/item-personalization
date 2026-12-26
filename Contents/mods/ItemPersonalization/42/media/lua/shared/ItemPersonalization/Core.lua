@@ -111,16 +111,22 @@ local function notBroken(i) return not i:isBroken() end
 IPers.SHARP_TOOL_TAGS = {
     "SHARP_KNIFE", "AWL",
     "CARPENTRY_CHISEL", "CRUDE_CHISEL", "MASONS_CHISEL", "METALWORKING_CHISEL",
+    "METALWORKING_PUNCH",
 }
 IPers.DULL_TOOL_TAGS = { "DULL_KNIFE", "SCREWDRIVER" }
 -- Scoring takes the etching tools, and for each material (see scoringMaterial) these too, as sharp.
-IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, paper = {}, leather = {} }
+IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, paper = {}, leather = {},
+    plastic = {}, rubber = {} }
+-- Scratching out takes all of those, and these too, as sharp. They can't etch or score.
+IPers.SCRATCH_TOOL_TAGS = { "FILE" }
 
 -- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score target (not a
 -- tool, a scoring tool for another material, or broken). Without a target only the etching tools count.
-function IPers.toolGrade(item, method, target)
+-- scratching: true to scratch a marking out instead.
+function IPers.toolGrade(item, method, target, scratching)
     if not item or item:isBroken() then return nil end
     if hasAnyTag(item, IPers.SHARP_TOOL_TAGS) then return "sharp" end
+    if scratching and hasAnyTag(item, IPers.SCRATCH_TOOL_TAGS) then return "sharp" end
     if method == IPers.METHOD_SCORE and target then
         local tags = IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(target) or ""]
         if tags and hasAnyTag(item, tags) then return "sharp" end
@@ -135,17 +141,17 @@ local function conditionRatio(item)
     return item:getCondition() / max
 end
 
--- Best etching (or with METHOD_SCORE scoring) tool in the inventory (nested bags included), never
--- the item being marked. Sharp beats dull; then the one in better condition.
-function IPers.findTool(inventory, etchedItem, method)
+-- Best etching (or with METHOD_SCORE scoring, or with scratching scratch-out) tool in the inventory (nested
+-- bags included), never the item being marked. Sharp beats dull; then the one in better condition.
+function IPers.findTool(inventory, etchedItem, method, scratching)
     local skipId = etchedItem and etchedItem:getID()
     local found = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.toolGrade(i, method, etchedItem) ~= nil
+        return i:getID() ~= skipId and IPers.toolGrade(i, method, etchedItem, scratching) ~= nil
     end, ArrayList.new())
     local best, bestScore
     for i = 0, found:size() - 1 do
         local t = found:get(i)
-        local score = (IPers.toolGrade(t, method, etchedItem) == "sharp" and 10 or 0) + conditionRatio(t)
+        local score = (IPers.toolGrade(t, method, etchedItem, scratching) == "sharp" and 10 or 0) + conditionRatio(t)
         if not best or score > bestScore then best, bestScore = t, score end
     end
     return best
@@ -461,6 +467,14 @@ function IPers.isPlaceable(item)
     return instanceof(item, "Moveable") and nonEmpty(item:getWorldSprite())
 end
 
+-- Walkie-talkies are placeable, but carried and used in the hand, so they can be marked. Radios.lua keeps their
+-- markings through placing and picking up.
+IPers.WALKIE_TALKIE_PATTERN = "^Base%.WalkieTalkie"
+
+function IPers.isWalkieTalkie(item)
+    return item:getFullType():match(IPers.WALKIE_TALKIE_PATTERN) ~= nil
+end
+
 -- Lua patterns on the full type for items that a craft unpacks before use: packed tents and sleeping bags.
 IPers.CRAFT_USE_PATTERNS = { "_Packed$" }
 
@@ -526,10 +540,11 @@ function IPers.isCraftUsed(item)
     return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item) and not IPers.isSeedPacket(item)
 end
 
--- Bundles, placeable items, craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
+-- Bundles, placeable items (not walkie-talkies), craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
 -- scoring, embroidery, or painting, whatever else matches.
 function IPers.isUnmarkable(item)
-    return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item) or IPers.isPlaceable(item)
+    return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item)
+        or (IPers.isPlaceable(item) and not IPers.isWalkieTalkie(item))
         or IPers.isCraftUsed(item) or IPers.isThin(item) or IPers.isTiny(item)
 end
 
@@ -562,8 +577,9 @@ function IPers.isEmbroiderable(item)
 end
 
 -- Scoring: cutting lines into softer material. Which material an item is ("clay", "dough",
--- "paper", "leather"), in this order:
+-- "paper", "leather", "plastic", "rubber"), in this order:
 --   SCORING_TYPES      full types from other mods, e.g. ["MyMod.WaxTablet"] = "clay"
+--   plastic, rubber    MATERIAL_TYPES and MATERIAL_PATTERNS, clothing included (hard hats, rubber boots)
 --   clothing           FabricType Leather (it keeps embroidery too)
 --   paper              literature (books, notebooks, cards, papers, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
@@ -586,10 +602,47 @@ IPers.LEATHER_TAGS = {
     "LEATHER_FUR_TANNED_LARGE", "LEATHER_FUR_TANNED_MEDIUM", "LEATHER_FUR_TANNED_SMALL",
     "LEATHER_FUR_WET_LARGE", "LEATHER_FUR_WET_MEDIUM", "LEATHER_FUR_WET_SMALL",
 }
+-- Plastic and rubber items. Vanilla has no tag for either, so they're listed: only those that are mostly plastic
+-- or rubber, and not too thin to score (plastic bags, tarps, rubber bands).
+IPers.MATERIAL_TYPES = {}
+for material, names in pairs({
+    plastic = "Bleach CleaningLiquid2 PetrolCan HalloweenCandyBucket WateredCan Funnel WaterBottle Sportsbottle "
+        .. "FeedingBottle WaterDispenserBottle PlasticCup PlasticFork PlasticKnife PlasticSpoon PlasticTray Spork "
+        .. "CuttingBoardPlastic Pipe Lunchbox Lunchbox2 Tacklebox Pills PillsAntiDep PillsBeta PillsSleepingTablets "
+        .. "PillsVitamins CDplayer Disc_Retail VHS_Home VHS_Retail CameraFilm HandTorch Torch FlashLight_AngleHead "
+        .. "FlashLight_AngleHead_Army LighterDisposable Comb Toothbrush Toothbrush_Shiv ToiletBrush CreditCard "
+        .. "CreditCard_Stolen PokerChips GamePieceBlack GamePieceRed GamePieceWhite Dice Dice_00 Dice_10 Dice_12 "
+        .. "Dice_20 Dice_4 Dice_6 Dice_8 GuitarPick Bricktoys Yoyo Cube Pen BluePen GreenPen RedPen PenMultiColor "
+        .. "PenSpiffo MarkerBlack MarkerBlue MarkerGreen MarkerRed Hat_Cowboy_Plastic",
+    rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
+        .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
+        .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
+        .. "Shoulderpad_Tire_L Shoulderpad_Tire_R",
+}) do
+    for name in names:gmatch("%S+") do IPers.MATERIAL_TYPES["Base." .. name] = material end
+end
+-- Lua patterns on the full type, for items with many versions.
+IPers.MATERIAL_PATTERNS = {
+    { "^Base%.WalkieTalkie", "plastic" }, { "^Base%.Cooler", "plastic" }, { "^Base%.Bag_ProtectiveCase", "plastic" },
+    { "^Base%.Hat_HardHat", "plastic" }, { "^Base%.Hat_BaseballHelmet", "plastic" },
+    { "^Base%.Hat_BicycleHelmet", "plastic" }, { "^Base%.Hat_CrashHelmet", "plastic" },
+    { "^Base%.Hat_FootballHelmet", "plastic" }, { "^Base%.Hat_HockeyHelmet", "plastic" },
+    { "^Base%.Hat_RiotHelmet", "plastic" }, { "^Base%.%a+Tire%d$", "rubber" },
+}
 -- Skill each material trains and speeds up (Perks field names).
-IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring" }
+IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring",
+    plastic = "Carving", rubber = "Carving" }
 -- Scorable materials that can also be painted: not dough (food).
-IPers.PAINTABLE_SCORING = { clay = true, paper = true, leather = true }
+IPers.PAINTABLE_SCORING = { clay = true, paper = true, leather = true, plastic = true, rubber = true }
+
+-- "plastic", "rubber", or nil.
+local function listedMaterial(fullType)
+    if IPers.MATERIAL_TYPES[fullType] then return IPers.MATERIAL_TYPES[fullType] end
+    for _, entry in ipairs(IPers.MATERIAL_PATTERNS) do
+        if fullType:match(entry[1]) then return entry[2] end
+    end
+    return nil
+end
 
 function IPers.isUnfired(item)
     return item ~= nil and item:getFullType():match(IPers.UNFIRED_PATTERN) ~= nil
@@ -599,6 +652,8 @@ function IPers.scoringMaterial(item)
     if not item or IPers.isUnmarkable(item) then return nil end
     local fullType = item:getFullType()
     if IPers.SCORING_TYPES[fullType] then return IPers.SCORING_TYPES[fullType] end
+    local listed = listedMaterial(fullType)
+    if listed then return listed end
     if isClothing(item) then
         if isPseudoClothing(item) then return nil end
         return item:getFabricType() == "Leather" and "leather" or nil
@@ -638,19 +693,33 @@ function IPers.isMagazine(item)
     return item:getMaxAmmo() > 0 and not instanceof(item, "HandWeapon")
 end
 
+-- Bone and tusk share their categories with heads, brains, and feathers, but are hard goods. Not bone pieces and
+-- teeth, which are a handful of small bits.
+IPers.BONE_TAGS = { "ANIMAL_BONE", "ANIMAL_SKULL" }
+IPers.BONE_TYPES = {
+    ["Base.PigTusk"] = true, ["Base.JawboneBovide"] = true, ["Base.BoneClub"] = true,
+    ["Base.BoneClub_Spiked"] = true, ["Base.LargeBoneClub"] = true, ["Base.LargeBoneClub_Spiked"] = true,
+}
+
+function IPers.isBone(item)
+    return IPers.BONE_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.BONE_TAGS)
+end
+
 function IPers.isEtchable(item)
-    if not item or IPers.isUnmarkable(item) then return false end
+    if not item or IPers.isUnmarkable(item) or IPers.isScorable(item) then return false end
     if isClothing(item) then
         if isPseudoClothing(item) or hasFabric(item) or IPers.SOFT_TYPES[item:getFullType()] then
             return false
         end
         return not IPers.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
     end
-    if IPers.isScorable(item) then return false end
     for _, cls in ipairs(IPers.EXCLUDED_CLASSES) do
         if instanceof(item, cls) then return false end
     end
-    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item) then return false end
+    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item)
+        and not IPers.isBone(item) then
+        return false
+    end
     -- Soft goods take embroidery instead. Toolboxes, crates, and cases aren't wearable, so they stay.
     return not isSoftGood(item)
 end

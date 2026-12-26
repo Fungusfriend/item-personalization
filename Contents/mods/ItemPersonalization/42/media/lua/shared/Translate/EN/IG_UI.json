@@ -36,5 +36,6 @@
     "IGUI_IPers_NoGasoline": "Need some gasoline.",
     "IGUI_IPers_ScoreImageTitle": "Describe the image: Scored with ...",
     "IGUI_IPers_ScoreTextTitle": "Text to score: Scoring: ...",
-    "IGUI_IPers_NoScoringTool": "Need something sharp to score with."
+    "IGUI_IPers_NoScoringTool": "Need something sharp to score with.",
+    "IGUI_IPers_NoScratchTool": "Need something to scratch it out with."
 }
