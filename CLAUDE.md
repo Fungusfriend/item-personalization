@@ -40,9 +40,10 @@
 - Other swaps: hand washing (`Wash.lua`), filling a sack (`Sacks.lua`), ejecting a magazine
   (`Magazines.lua`: its name and markings wait in the gun's mod data), the first ingredient of an evolved recipe
   (`EvolvedRecipes.lua`), and putting out, dropping, or moving a lit light source (`LightSources.lua`).
-- Names: set them with `setCustomName`, never `item:setName` alone. Lit light sources, filled sacks, and crucibles add
-  to the name ("(Lit)", "of Dirt"), and `NAME_KEY` keeps the player's part. A pot's name waits in `NAME_KEY` while it
-  holds food. Vanilla copies the key to the emptied container, and `Carry.lua` puts the name back (`restoreName`).
+- Names: set them with `setCustomName`, never `item:setName` alone. Lit light sources and filled containers in
+  `CONTENTS_NAMES` add to the name ("(Lit)", "of Dirt"), and `NAME_KEY` keeps the player's part. A pot's name waits in
+  `NAME_KEY` while it holds food. Vanilla copies the key to the emptied container, and `Carry.lua` puts the name back
+  (`restoreName`).
 - `DATA_KEY` starts with `condition:` so vanilla copies it when an item is used up and replaced
   (`copyConditionModData`). Never edit a stored list or entry in place: the old and new item share it until reload.
   `Carry.lua` scans carried items every game minute (SP and server): dried towels and machine-washed strips and rags

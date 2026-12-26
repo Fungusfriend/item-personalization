@@ -1570,7 +1570,9 @@ end)()
 ;(function()
     local oldGetText = getText
     local texts = { IGUI_IPers_DirtName = "%1 of Dirt", IGUI_IPers_SandName = "%1 of Sand",
-                    IGUI_IPers_IronName = "%1 with Iron", IGUI_IPers_LitName = "%1 (Lit)" }
+                    IGUI_IPers_IronName = "%1 with Iron", IGUI_IPers_LitName = "%1 (Lit)",
+                    IGUI_IPers_ConcreteName = "%1 of Concrete", IGUI_IPers_PlasterName = "%1 of Plaster",
+                    IGUI_IPers_BrainTanName = "%1 of Brain Tan", IGUI_IPers_TobaccoName = "%1 with Tobacco" }
     getText = function(key, ...)
         if not texts[key] then return oldGetText(key, ...) end
         local name = ...
@@ -1826,6 +1828,36 @@ end)()
     eq("crucible topped up", nameOf(out) .. marksOf(out), "Hot Stuff with IronC")
     out = craft({ { items = { out }, destroy = true } }, crucible(""))
     eq("crucible emptied", nameOf(out) .. marksOf(out), "Hot StuffC")
+    -- Other containers whose names say what's in them.
+    for _, c in ipairs({ { "Bucket", "BucketConcreteFull", "Bucket", "Concrete" },
+                         { "BucketEmpty", "BucketConcreteFull", "Bucket", "Concrete" },
+                         { "BucketCarved", "BucketCarvedPlasterFull", "BucketCarved", "Plaster" } }) do
+        local mixed = item(c[2], { rod = "Base." .. c[3], weight = 5 })
+        craft({ { items = { mark(item(c[1], { name = "Old Pail" }), "B") }, destroy = true },
+                { items = { mark(item("ConcretePowder", { weight = 5 }), "P") } } }, mixed)
+        eq(c[1] .. " filled", tostring(nameOf(mixed)) .. "|" .. marksOf(mixed), "Old Pail of " .. c[4] .. "|B")
+        local used = useUp(mixed, "Base." .. c[3])
+        IPers.restoreName(used)
+        eq(c[1] .. " emptied", tostring(nameOf(used)) .. "|" .. marksOf(used), "Old Pail|B")
+    end
+    for _, bowl in ipairs({ "Bowl", "ClayBowl" }) do
+        local tan = craft({ { items = { item(bowl, { name = "Dish" }) }, destroy = true } }, item("BrainTan"))
+        eq(bowl .. " of brain tan", nameOf(tan), "Dish of Brain Tan")
+        eq(bowl .. " back from tanning", nameOf(craft({ { items = { tan } } }, item("Bowl"))), "Dish")
+    end
+    local pipe = craft({ { items = { item("SmokingPipe", { name = "Puffer" }) }, destroy = true } },
+        item("SmokingPipe_Tobacco", { class = "Food", rou = "Base.SmokingPipe" }))
+    eq("pipe filled", nameOf(pipe), "Puffer with Tobacco")
+    pipe = useUp(pipe, "Base.SmokingPipe")
+    IPers.restoreName(pipe)
+    eq("pipe smoked", nameOf(pipe), "Puffer")
+    -- Every type has a text that's in the translation file.
+    local file = assert(io.open("Contents/mods/ItemPersonalization/42/media/lua/shared/Translate/EN/IG_UI.json"))
+    local json = file:read("*a")
+    file:close()
+    for fullType, key in pairs(IPers.CONTENTS_NAMES) do
+        eq("contents text: " .. fullType, json:find('"' .. key .. '": "%1 ', 1, true) ~= nil, true)
+    end
     out = craft({ { items = { mark(item("Saw", { name = "Rusty" }), "S") } }, { items = { mark(item("Blade"), "B") } } }, item("Saw"))
     eq("new blade: same saw", nameOf(out) .. marksOf(out), "RustyS")
     local mugFull = craft({ { items = { mark(item("Mugl", { name = "Joe" }), "M") }, destroy = true } },

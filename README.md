@@ -155,9 +155,10 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   of it (Marking preservation threshold). They're also lost when it's cut into several equal pieces.
 - **Names** go to the product only when one item turns into one other. Several merged items don't name the product.
 
-A filled sack shows its name with what's in it: a sack named `Black Hole` becomes `Black Hole of Dirt`. Crucibles do the
-same: `Hot Stuff with Iron`. A pot or mug used for cooking keeps showing its markings, but the dish has vanilla's name.
-The pot's own name comes back when it's empty.
+A filled sack shows its name with what's in it: a sack named `Black Hole` becomes `Black Hole of Dirt`. So do crucibles
+(`Hot Stuff with Iron`), buckets of concrete, clay cement, plaster, or wallpaper paste, gardening spray cans, bowls of
+brain tan, and pipes with tobacco. A pot or mug used for cooking keeps showing its markings, but the dish has vanilla's
+name. The pot's own name comes back when it's empty.
 
 ## Sandbox options
 
@@ -211,11 +212,10 @@ The pot's own name comes back when it's empty.
   `<name> (Lit)`, like vanilla's default names (`setCustomName`, text `IGUI_IPers_LitName`). Its mod data keeps the name
   without it (`NAME_KEY`), for the Rename box and for putting it out. In multiplayer, the suffix is in the language
   of whoever added it: the server when it's lit, the player when it's renamed while lit.
-- **Names on containers:** a filled sack or crucible works like a lit light source: `CONTENTS_NAMES` lists the text for
-  each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Food and other filled containers (a bucket of
-  concrete) keep vanilla's name, and `NAME_KEY` holds the container's own (`carryName`). The key starts with
-  `condition:`, so vanilla copies it to the empty container, and `Carry.lua`'s scan turns it back into a name within a
-  game minute (`restoreName`).
+- **Names on containers:** a filled sack, bucket, or crucible works like a lit light source: `CONTENTS_NAMES` lists the
+  text for each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Cooked food keeps vanilla's name, and
+  `NAME_KEY` holds the container's own (`carryName`). The key starts with `condition:`, so vanilla copies it to the
+  empty container, and `Carry.lua`'s scan turns it back into a name within a game minute (`restoreName`).
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
   greyed out unless the player locked it or is an admin, as in vanilla's journal and Project Writing. A written blank
   ID card is locked to a random value, so only admins can rename it. Restore is offered only when the script has a

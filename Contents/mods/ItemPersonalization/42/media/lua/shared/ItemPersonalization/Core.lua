@@ -1037,6 +1037,11 @@ end
 -- Made in a bowl that recipes give back, with nothing in the item's script to say so.
 IPers.HELD_IN = { ["Base.CakeBatter"] = "Base.Bowl", ["Base.BrainTan"] = "Base.Bowl" }
 
+-- Containers that vanilla fills like another type, and that come back as that type when they're emptied.
+IPers.FILLS_LIKE = {
+    ["Base.BucketEmpty"] = "Base.Bucket", ["Base.BucketWaterDebug"] = "Base.Bucket", ["Base.ClayBowl"] = "Base.Bowl",
+}
+
 -- The type an item leaves behind when it's used up: the pot of a soup, the mug of a coffee, the empty sack
 -- of a sack of sand, the crucible of molten iron. nil for other items.
 function IPers.emptyType(item)
@@ -1048,9 +1053,9 @@ end
 -- Names that say more than the player typed -----------------------------------------------------------------
 -- Some renamed items show the player's name plus a part that says what vanilla's default name does:
 --   * a lit candle or hurricane lantern: "(Lit)", as lanterns have the same icon lit and unlit;
---   * a filled sack or crucible: what's in it, as in "Black Hole of Dirt".
--- Other filled containers (soups, coffee, a bucket of concrete) keep the name vanilla gives the contents,
--- and the container's own name waits until it's empty again.
+--   * a filled sack, bucket, crucible, or other type in CONTENTS_NAMES: what's in it, as in "Black Hole of Dirt".
+-- Cooked food (soups, coffee) keeps the name vanilla gives it, and the container's own name waits until it's
+-- empty again.
 --
 -- NAME_KEY in mod data keeps the player's part, so the rest never has to be cut off a name that another
 -- language added it to:
@@ -1069,6 +1074,19 @@ IPers.CONTENTS_NAMES = {
     ["Base.CeramicCrucible_Steel"] = "IGUI_IPers_SteelName",
     ["Base.CeramicCrucibleSmall_Steel"] = "IGUI_IPers_SteelName",
     ["Base.CeramicCrucibleWithGlass"] = "IGUI_IPers_GlassName",
+    ["Base.BucketConcreteFull"] = "IGUI_IPers_ConcreteName",
+    ["Base.BucketCarvedConcreteFull"] = "IGUI_IPers_ConcreteName",
+    ["Base.BucketClayCement"] = "IGUI_IPers_ClayCementName",
+    ["Base.BucketCarvedClayCement"] = "IGUI_IPers_ClayCementName",
+    ["Base.BucketPlasterFull"] = "IGUI_IPers_PlasterName",
+    ["Base.BucketCarvedPlasterFull"] = "IGUI_IPers_PlasterName",
+    ["Base.BucketWallpaperPaste"] = "IGUI_IPers_WallpaperPasteName",
+    ["Base.BucketCarvedWallpaperPaste"] = "IGUI_IPers_WallpaperPasteName",
+    ["Base.GardeningSprayMilk"] = "IGUI_IPers_MildewSprayName",
+    ["Base.GardeningSprayAphids"] = "IGUI_IPers_AphidsSprayName",
+    ["Base.GardeningSprayCigarettes"] = "IGUI_IPers_FliesSprayName",
+    ["Base.BrainTan"] = "IGUI_IPers_BrainTanName",
+    ["Base.SmokingPipe_Tobacco"] = "IGUI_IPers_TobaccoName", ["Base.CanPipe_Tobacco"] = "IGUI_IPers_TobaccoName",
 }
 
 -- The text key for the name an item shows ("%1 (Lit)", "%1 of Dirt"), or nil if it shows only what's typed.
@@ -1198,7 +1216,7 @@ function IPers.relationOf(source, output)
     if IPers.isUnfired(source) and from:gsub(IPers.UNFIRED_PATTERN, "") == to then return IPers.SAME end
     local fromEmpty, toEmpty = IPers.emptyType(source), IPers.emptyType(output)
     if fromEmpty == to then return IPers.EMPTIED end
-    if toEmpty == from then return IPers.FILLED end
+    if toEmpty and (toEmpty == from or toEmpty == IPers.FILLS_LIKE[from]) then return IPers.FILLED end
     if fromEmpty and fromEmpty == toEmpty then return IPers.SAME end
     return nil
 end

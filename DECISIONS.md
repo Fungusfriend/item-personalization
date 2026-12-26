@@ -614,12 +614,13 @@ text, so an emoji or added word would break links to the entry.
 ### Sacks and pots keep their markings, filled and emptied
 
 - **Date:** 2026-12-25
-- **Decision:** Sacks keep their markings when filled and emptied, and a renamed one shows its contents: "Black Hole of
-  Dirt". The items evolved recipes start with keep and show their markings through the whole recipe and after.
+- **Decision:** Sacks and buckets keep their markings when filled and emptied, and a renamed one shows its contents:
+  "Black Hole of Dirt", "Old Pail of Concrete". The items evolved recipes start with keep and show their markings
+  through the whole recipe and after.
 - **Reason:** Same as for [Crafting carries names and markings](#crafting-carries-names-and-markings).
 - **Rejected:** Not recorded.
-- **By:** Fungusfriend. Claude added that crucibles show their contents like sacks, and that a dish keeps vanilla's name
-  while the pot's own waits until it's empty.
+- **By:** Fungusfriend. Claude added that crucibles, gardening spray cans, bowls of brain tan, and pipes show their
+  contents like sacks, and that a dish keeps vanilla's name while the pot's own waits until it's empty.
 
 ### Thin items are never markable
 

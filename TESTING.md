@@ -29,8 +29,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Which items can be renamed: not placeable items, or packed tents and sleeping bags.
 - **Light sources:** the name goes to the lit, unlit, or refilled item before it's sent, for crafts, putting out,
   dropping, and moving. Default names and other items are left alone.
-- **Filled sacks and crucibles:** the added part ("of Dirt"), not doubled when typed, hidden in the Rename box, gone
-  when emptied, changed when refilled, and nothing back after Restore Original Name.
+- **Filled sacks, buckets, crucibles, bowls of brain tan, and pipes:** the added part ("of Dirt"), not doubled when
+  typed, hidden in the Rename box, gone when emptied, changed when refilled, and nothing back after Restore Original
+  Name.
 - **Pots and mugs:** vanilla's name on the dish, the container's own name back once it's empty, also after the dish was
   renamed or cooked further, and never the dish's name on the container.
 - **"(Lit)":** added while lit, removed when put out (also in another language), hidden in the Rename box, not doubled
@@ -151,6 +152,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       magazines = "Pistol 9mmClip 9mmClip Bullets9mm Bullets9mm Bullets9mm Shotgun",
       crafting = "Sheet HuntingKnifeBlade SmallHandle Hammer Log Saw OldAxeHead LongHandle",
       smelting = "CeramicCrucible Tongs IronBar IronBar Charcoal ClayBarMold",
+      buckets = "Bucket BucketCarved ConcretePowder PlasterPowder MasonsTrowel PlasterTrowel",
+      otherFilled = "GardeningSprayEmpty SmokingPipe TobaccoLoose Matches",
       thin = "FishingLine Twine Wire ElectricWire Yarn",
       tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
       craftUsed = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle NailsBox BandageBox BarleyBagSeed",
@@ -270,6 +273,7 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 87 | SP | [Slots by size](#case-87-slots-by-size) | | |
 | 88 | SP | [Magazines](#case-88-magazines) | | |
 | 89 | MP | [Magazines sync](#case-89-magazines-sync) | | |
+| 90 | SP | [Buckets and other containers](#case-90-buckets-and-other-containers) | | |
 
 ### Case 1: Menu
 
@@ -1025,6 +1029,18 @@ a second lantern, also without the mod.
 3. B inserts it, relogs, and ejects it. Both are still there.
 
 **Pass:** also, the server log has no `ItemPersonalization` errors.
+
+### Case 90: Buckets and other containers
+
+1. Rename a bucket `Old Pail` and etch `Mine` on it. Fill it with water.
+2. Mix concrete in it. It's `Old Pail of Concrete`, with its line.
+3. Pick Rename.... The box shows `Old Pail`.
+4. Use up the concrete. Within a game minute, it's `Old Pail`, with its line.
+5. Do the same with a carved bucket and plaster: `Old Pail of Plaster`.
+6. Rename an empty gardening spray can `Bug Off` and make mildew spray in it (it takes 1 L of milk). It's
+   `Bug Off of Mildew Spray`.
+7. Rename a smoking pipe `Puffer` and fill it with tobacco. It's `Puffer with Tobacco`. Smoke it. Within a game minute,
+   it's `Puffer`.
 
 ## Results
 
