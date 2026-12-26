@@ -726,3 +726,14 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Convenience.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend; restoring a whole stack was Claude's addition.
+
+### Cooked food keeps vanilla's name
+
+- **Date:** 2026-12-25
+- **Decision:** A named pot, pan, mug, or bowl keeps showing vanilla's name for the dish while there's food in it, and
+  its own name comes back once it's empty. Sacks and buckets still show theirs with the contents ("Black Hole of Dirt").
+- **Reason:** Players may think the name is lost the first time, but cooking in a pot is common, so they'll see it come
+  back and learn quickly. They'll accept that evolved recipes work differently from sacks and buckets.
+- **Rejected:** Adding the contents to the container's name, as for sacks: "Greg's Dish of Stew", or with the full name
+  of the dish.
+- **By:** Fungusfriend, following Claude's recommendation
