@@ -23,7 +23,7 @@ Right-click an item → **Personalize**:
 
 | Option | What it does |
 |---|---|
-| Rename... | Any item but placeable ones, which come back from the world with their default name, and packed tents and sleeping bags, which unpack into placeable ones (`isRenamable`). Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
+| Rename... | Any item but placeable ones (radios and TVs can be), which come back from the world with their default name, and packed tents and sleeping bags, which unpack into placeable ones (`isRenamable`). Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Rename Stack (n)... | Shown when several items of the same type and name are selected, such as a collapsed stack (`stackOf`). Moves them to the main inventory, then renames all of them. |
 | Restore Original Names (n) | The same for Restore Original Name. |
@@ -53,8 +53,8 @@ Which items take what (`Core.lua`):
   `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a
   `LEATHER_*` tag (hides, tanned leather). Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
-  has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, flashlights, hard hats and other plastic
-  helmets; tires, rubber boots, gas masks). `SCORING_TYPES` adds other types.
+  has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and
+  other plastic helmets; tires, rubber boots, gas masks). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
@@ -70,9 +70,9 @@ Which items take what (`Core.lua`):
   wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
   clips, gold and silver scrap, golf tees, cut gems, and single cigarettes and cigarillos, which are too small
   (`isTiny`: `TINY_TAGS`, `TINY_TYPES`; a list, not a weight limit, so keys and coins stay markable); placeable items
-  (`isPlaceable`: the `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances, curtains,
-  TVs, radios, placed tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as
-  generators; and traps, `PLACED_TYPES`; but walkie-talkies can be marked, `isWalkieTalkie`); items that have to go
+  (`isPlaceable`: the `Moveable` class with a world sprite, such as furniture, appliances, curtains, TVs, radios, placed
+  tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as generators; and traps,
+  `PLACED_TYPES`; but not radios, walkie-talkies, ham radios, and TVs, `isPlaceableRadio`); items that have to go
   through crafting to be used or moved (`isCraftUsed`: a double-click recipe, such as boxes and cartons, or a
   `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags; not candles and hurricane lanterns, which keep their
   markings when lit and put out, `isFlameSource`, or seed packets, which keep theirs when opened and filled again,
@@ -246,9 +246,17 @@ name. The pot's own name comes back when it's empty.
   text for each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Cooked food keeps vanilla's name, and
   `NAME_KEY` holds the container's own (`carryName`). The key starts with `condition:`, so vanilla copies it to the
   empty container, and `Carry.lua`'s scan turns it back into a name within a game minute (`restoreName`).
-- **Markings on walkie-talkies:** placing one copies its mod data to the world object, and picking it up makes a new
-  item without it. `Radios.lua` wraps `ISMoveableSpriteProps:pickUpMoveableInternal` and `instanceItem` to copy the
-  markings back before vanilla sends the item. Names aren't carried, so walkie-talkies still can't be renamed.
+- **Radios and TVs placed as furniture:** placing one copies its mod data to the world object, but not its name, and
+  picking it up makes a new item with neither. `Radios.lua` wraps `ISMoveableSpriteProps:placeMoveableInternal` to put
+  the name in the mod data (`NAME_KEY`), and `pickUpMoveableInternal` and `instanceItem` to give both back before
+  vanilla sends the item. While it's placed, neither shows. One put on the floor as an item stays the same item.
+- **Which radio is placed:** to vanilla, two radios are the same if they have the same world sprite, whatever their
+  volume, channel, presets, name, or markings, and it places the first one in the inventory. So of several that look the
+  same, another one than the one picked may be placed, or swapped in when rotating. Nothing is lost: names and markings
+  stay on their own radio. It's a vanilla bug that this mod leaves alone; the fix is planned for
+  [Reishi Balm](https://github.com/Fungusfriend/reishi-balm), which isn't required.
+- **"(On)":** the game adds it to a radio's name itself (`Moveable.getName`), so the mod only keeps it out of the
+  player's part (`withoutOn`). The Rename box starts with the plain name for every item, also without "(Worn)" and such.
 - **Names on seed packets:** full and empty packets share an icon, so a renamed empty one shows `<name> (Empty)` (text
   `IGUI_IPers_EmptyName`), in the same way.
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
@@ -312,7 +320,7 @@ name. The pot's own name comes back when it's empty.
 | `shared/ItemPersonalization/Magazines.lua` | Keeps a magazine's name and markings while it's in a gun. |
 | `shared/ItemPersonalization/EvolvedRecipes.lua` | Carries the markings of a pot, mug, or bread to the dish made with it. |
 | `shared/ItemPersonalization/LightSources.lua` | Carries the name and markings of a candle or lantern that's put out, dropped, or moved. |
-| `shared/ItemPersonalization/Radios.lua` | Keeps a walkie-talkie's markings when it's placed and picked up. |
+| `shared/ItemPersonalization/Radios.lua` | Keeps the name and markings of a radio, walkie-talkie, or TV that's placed as furniture and picked up. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, names back onto emptied containers, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
