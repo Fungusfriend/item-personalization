@@ -37,5 +37,10 @@
     "IGUI_IPers_ScoreImageTitle": "Describe the image: Scored with ...",
     "IGUI_IPers_ScoreTextTitle": "Text to score: Scoring: ...",
     "IGUI_IPers_NoScoringTool": "Need something sharp to score with.",
+    "IGUI_IPers_WeldImageTitle": "Describe the image: Welded with ...",
+    "IGUI_IPers_WeldTextTitle": "Text to weld: Welding: ...",
+    "IGUI_IPers_NoTorch": "Need a welding torch with fuel left.",
+    "IGUI_IPers_NoRods": "Need some welding rods.",
+    "IGUI_IPers_NoWeldingMask": "Need a welder mask.",
     "IGUI_IPers_NoScratchTool": "Need something to scratch it out with."
 }

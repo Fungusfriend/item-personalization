@@ -8,15 +8,16 @@
     allowed, how long it takes, and what it costs lives here, so the server checks the same rules the
     client used to build the menu.
 
-    Markings: etchings, embroideries, and paintings share one list in the item's mod data, under
+    Markings: etchings, scorings, welds, embroideries, and paintings share one list in the item's mod data, under
     DATA_KEY, and one limit (IPers.maxMarks: MinimumSlots, plus the item's size):
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
           { method = "etch",      kind = "scratched" },
+          { method = "weld",      kind = "text",  text = "Unit 7" },
           { method = "embroider", kind = "text",  text = "Property of Bob" },
           { method = "paint",     kind = "text",  text = "KEEP OUT", color = { r = 0.63, g = 0.1, b = 0.1 } },
           { method = "paint",     kind = "paintedover", color = { r = 0.92, g = 0.92, b = 0.92 } } }
     Hard goods take etching, soft goods embroidery, items with both hard and soft parts (shoes, hard
-    hats) both; anything that takes either can be painted.
+    hats) both; anything that takes either can be painted. Metal hard goods can be welded too.
     The prefix ("Etched with ", "Embroidery: ", "Painted: ", ...) is added when the tooltip is drawn,
     so it follows the viewer's language. Mod data is saved with the item and travels with it between
     containers and players. Renames use vanilla's own name field (setName + setCustomName).
@@ -26,7 +27,7 @@
     flag, condition, and mod data). So:
       * Rename runs on the client and calls item:syncItemFields(), as vanilla's Rename does.
       * Markings change in the complete() of ItemPersonalizationEtchAction, ...EmbroiderAction and
-        ...PaintAction. The server runs those in multiplayer (the client in single player), then calls
+        ...PaintAction and ...WeldAction. The server runs those in multiplayer (the client in single player), then calls
         item:syncItemFields() to send the result to the owner.
 ]]
 
@@ -41,6 +42,7 @@ IPers.METHOD_ETCH = "etch"
 IPers.METHOD_EMBROIDER = "embroider"
 IPers.METHOD_PAINT = "paint"
 IPers.METHOD_SCORE = "score"
+IPers.METHOD_WELD = "weld"
 
 IPers.KIND_IMAGE = "image"
 IPers.KIND_TEXT = "text"
@@ -51,6 +53,7 @@ IPers.ACTION_SCRATCH = "scratch"
 IPers.ACTION_UNPICK = "unpick"
 IPers.ACTION_PAINT_OVER = "paintover"
 IPers.ACTION_SCRUB = "scrub"
+IPers.ACTION_UNWELD = "unweld"
 
 -- Sandbox defaults, used when SandboxVars has no value (e.g. an old save before the mod was added).
 IPers.DEFAULTS = {
@@ -59,6 +62,7 @@ IPers.DEFAULTS = {
     EnableEmbroidery = true,
     EnablePainting = true,
     EnableScoring = true,
+    EnableWelding = true,
     ScaleSlots = true,
     MinimumSlots = 1,
     PersonalizationLength = 60,
@@ -66,7 +70,9 @@ IPers.DEFAULTS = {
     EtchingXp = 5,
     EmbroideryXp = 3,
     ScoringXp = 5,
+    WeldingXp = 5,
     ConditionLossChance = 20,
+    WeldDamageChance = 90,
     CraftSizeThreshold = 60,
 }
 
@@ -328,6 +334,40 @@ function IPers.findGasoline(inventory, skip)
     end, ArrayList.new())
     if all:size() == 0 then return nil end
     return all:get(0)
+end
+
+-- Welding supplies ---------------------------------------------------------------------------------------
+IPers.WELDING_TORCH_TAGS = { "BLOW_TORCH" }
+IPers.WELDING_MASK_TAGS = { "WELDING_MASK" }
+-- Vanilla's rods have no tag.
+IPers.WELDING_ROD_TYPES = { ["Base.WeldingRods"] = true }
+
+function IPers.isUsableTorch(item)
+    return item ~= nil and hasAnyTag(item, IPers.WELDING_TORCH_TAGS) and item:getCurrentUses() > 0
+end
+
+function IPers.findTorch(inventory, skip)
+    return findFirstByTags(inventory, IPers.WELDING_TORCH_TAGS, skip, IPers.isUsableTorch)
+end
+
+function IPers.isUsableRods(item)
+    return item ~= nil and IPers.WELDING_ROD_TYPES[item:getFullType()] == true and item:getCurrentUses() > 0
+end
+
+function IPers.findRods(inventory, skip)
+    local skipId = skip and skip:getID()
+    local all = inventory:getAllEvalRecurse(function(i)
+        return i:getID() ~= skipId and IPers.isUsableRods(i)
+    end, ArrayList.new())
+    if all:size() == 0 then return nil end
+    return all:get(0)
+end
+
+-- The welder mask the character wears, else one they carry, never the item being welded. nil if none.
+function IPers.findWeldingMask(character, skip)
+    local inventory = character:getInventory()
+    return findFirstByTags(inventory, IPers.WELDING_MASK_TAGS, skip, function(i) return IPers.isWorn(character, i) end)
+        or findFirstByTags(inventory, IPers.WELDING_MASK_TAGS, skip, notBroken)
 end
 
 -- Which items take which marking ------------------------------------------------------------------
@@ -708,6 +748,14 @@ function IPers.isBone(item)
     return IPers.BONE_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.BONE_TAGS)
 end
 
+-- Aerosol cans: never weldable (weldRisk), but they take the other markings, also hairspray, which shares its
+-- category with worn makeup.
+IPers.AEROSOL_TAGS = { "AEROSOL" }
+
+function IPers.isAerosol(item)
+    return hasAnyTag(item, IPers.AEROSOL_TAGS)
+end
+
 function IPers.isEtchable(item)
     if not item or IPers.isUnmarkable(item) or IPers.isScorable(item) then return false end
     if isClothing(item) then
@@ -720,11 +768,68 @@ function IPers.isEtchable(item)
         if instanceof(item, cls) then return false end
     end
     if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item)
-        and not IPers.isBone(item) then
+        and not IPers.isBone(item) and not IPers.isAerosol(item) then
         return false
     end
     -- Soft goods take embroidery instead. Toolboxes, crates, and cases aren't wearable, so they stay.
     return not isSoftGood(item)
+end
+
+-- Welding: hard goods that vanilla counts as containing metal (InventoryItem.hasMetal: a MetalValue or the HasMetal
+-- tag), so also wooden weapons with metal parts. Not items that count only for a small metal part, or that a torch
+-- would ruin or set off: electronics and the lists below.
+IPers.NOT_WELDABLE_CATEGORIES = { Electronics = true }
+IPers.NOT_WELDABLE_TYPES = {}
+for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
+    .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold SteelWool Camera CameraDisposable "
+    .. "CameraExpensive HolsterDouble Holster_Hide GasmaskFilter GasmaskFilterCrafted Lighter "
+    .. "Lighter_Battery LighterBBQ LighterFluid "
+    .. "BBQStarterFluid MagnesiumFirestarter MagnesiumShavings"):gmatch("%S+") do
+    IPers.NOT_WELDABLE_TYPES["Base." .. name] = true
+end
+-- Lua patterns on the full type: specimen jars, clay crucibles, bone and wooden knitting needles, umbrellas, and car
+-- batteries.
+IPers.NOT_WELDABLE_PATTERNS = { "^Base%.Specimen_", "^Base%.CeramicCrucible", "^Base%.KnittingNeedles_",
+    "^Base%.Umbrella", "^Base%.CarBattery%d*$" }
+
+function IPers.isWeldable(item)
+    if not IPers.isEtchable(item) or not item:hasMetal() then return false end
+    local fullType = item:getFullType()
+    if IPers.NOT_WELDABLE_TYPES[fullType] or IPers.NOT_WELDABLE_CATEGORIES[item:getDisplayCategory() or ""] then
+        return false
+    end
+    for _, pattern in ipairs(IPers.NOT_WELDABLE_PATTERNS) do
+        if fullType:match(pattern) then return false end
+    end
+    return true
+end
+
+-- Metal items filled with fuel or pressurized gas: weldable only once they're empty (no uses left).
+IPers.WELD_WHEN_EMPTY_TYPES = {
+    ["Base.BlowTorch"] = true, ["Base.PropaneTank"] = true, ["Base.Propane_Refill"] = true,
+    ["Base.Lantern_Propane"] = true, ["Base.Oxygen_Tank"] = true, ["Base.Extinguisher"] = true,
+}
+for _, kind in ipairs({ "", "_Copper", "_Forged", "_Gold", "_Silver" }) do
+    IPers.WELD_WHEN_EMPTY_TYPES["Base.Lantern_Hurricane" .. kind] = true
+    IPers.WELD_WHEN_EMPTY_TYPES["Base.Lantern_Hurricane" .. kind .. "Lit"] = true
+end
+
+-- Alcohol content from which a liquid burns. Vanilla's spirits are 0.4, cologne 0.7, perfume 0.8, and rubbing alcohol
+-- 1.0; wine and beer are well under.
+IPers.FLAMMABLE_ALCOHOL = 0.4
+
+-- Why a torch near the item could start a fire or an explosion now: "Aerosol", "Filled" (WELD_WHEN_EMPTY_TYPES),
+-- "Gasoline" (any amount, also mixed), "Alcohol" (the whole mixture is strong enough, by the same formula as vanilla's
+-- disinfecting in ISHealthPanel), or nil. No welding and no removing welds then.
+function IPers.weldRisk(item)
+    if IPers.isAerosol(item) then return "Aerosol" end
+    if IPers.WELD_WHEN_EMPTY_TYPES[item:getFullType()] and item:getCurrentUses() > 0 then return "Filled" end
+    local fc = Fluid and item:getFluidContainer()
+    if not fc or fc:getAmount() <= 0 then return nil end
+    if fc:contains(Fluid.Petrol) then return "Gasoline" end
+    -- The container's alcohol is the total of its liquids. The 0.001 is for rounding.
+    if fc:getProperties():getAlcohol() / fc:getAmount() + 0.001 >= IPers.FLAMMABLE_ALCOHOL then return "Alcohol" end
+    return nil
 end
 
 -- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: what's scored as paper, clay
@@ -879,9 +984,10 @@ local PREDICATES = {
     [IPers.ACTION_SCRUB] = function(c)
         return IPers.methodOf(c) == IPers.METHOD_PAINT and c.kind ~= IPers.KIND_SCRATCHED
     end,
+    [IPers.ACTION_UNWELD] = function(c) return IPers.methodOf(c) == IPers.METHOD_WELD end,
 }
 
--- Indexes of the markings an action (ACTION_SCRATCH, _UNPICK, _PAINT_OVER, _SCRUB) can work on.
+-- Indexes of the markings an action (ACTION_SCRATCH, _UNPICK, _PAINT_OVER, _SCRUB, _UNWELD) can work on.
 -- Scratching out needs an item that can be etched or scored.
 function IPers.targets(item, action)
     local pred = PREDICATES[action]
@@ -937,12 +1043,14 @@ local IMAGE_KEYS = {
     [IPers.METHOD_EMBROIDER] = "Tooltip_IPers_EmbroideredWith",
     [IPers.METHOD_PAINT] = "Tooltip_IPers_PaintedWith",
     [IPers.METHOD_SCORE] = "Tooltip_IPers_ScoredWith",
+    [IPers.METHOD_WELD] = "Tooltip_IPers_WeldedWith",
 }
 local TEXT_KEYS = {
     [IPers.METHOD_ETCH] = "Tooltip_IPers_Etching",
     [IPers.METHOD_EMBROIDER] = "Tooltip_IPers_Embroidery",
     [IPers.METHOD_PAINT] = "Tooltip_IPers_Painted",
     [IPers.METHOD_SCORE] = "Tooltip_IPers_Scoring",
+    [IPers.METHOD_WELD] = "Tooltip_IPers_Welding",
 }
 
 -- Tooltip line for one marking.
@@ -972,7 +1080,7 @@ function IPers.needsBackdrop(color)
     return math.max(color.r or 0, color.g or 0, color.b or 0) < IPers.DARK_PAINT_LIMIT
 end
 
--- One entry per marking: text, and style ("etched", "scored", "embroidered", "painted", "scratched");
+-- One entry per marking: text, and style ("etched", "scored", "welded", "embroidered", "painted", "scratched");
 -- painted lines (painted over too) carry the paint's color, and backdrop = true when it's too dark to
 -- read.
 function IPers.tooltipLines(item)
@@ -984,6 +1092,8 @@ function IPers.tooltipLines(item)
             style = "scratched"
         elseif m == IPers.METHOD_SCORE then
             style = "scored"
+        elseif m == IPers.METHOD_WELD then
+            style = "welded"
         elseif m == IPers.METHOD_EMBROIDER then
             style = "embroidered"
         elseif m == IPers.METHOD_PAINT then
@@ -1049,6 +1159,19 @@ function IPers.paintDuration(kind, textLength, method, style)
     return math.floor(t)
 end
 
+-- Welding length in ticks: 200 + 5 per character, removing a weld 150. Each Welding level is 4% faster.
+function IPers.weldDuration(kind, textLength, weldingLevel)
+    local t = kind == IPers.ACTION_UNWELD and 150 or 200 + 5 * (textLength or 0)
+    return math.floor(t * (1 - 0.04 * (weldingLevel or 0)))
+end
+
+-- Percent chance (0-100) that removing a weld takes 1 condition off the item. Each Welding level takes 10% of the
+-- base off (level 10 = no loss).
+function IPers.weldDamageChance(weldingLevel)
+    local chance = IPers.option("WeldDamageChance") * (1 - 0.1 * (weldingLevel or 0))
+    return math.max(0, math.min(100, chance))
+end
+
 -- Changes (authoritative side) ----------------------------------------------------------------------
 function IPers.canEtch(item)
     return IPers.option("EnableEtching") and IPers.isEtchable(item) and IPers.hasRoom(item)
@@ -1066,7 +1189,13 @@ function IPers.canScore(item)
     return IPers.option("EnableScoring") and IPers.isScorable(item) and IPers.hasRoom(item)
 end
 
+function IPers.canWeld(item)
+    return IPers.option("EnableWelding") and IPers.isWeldable(item) and not IPers.weldRisk(item)
+        and IPers.hasRoom(item)
+end
+
 local ACTION_OPTION = {
+    [IPers.ACTION_UNWELD] = "EnableWelding",
     [IPers.ACTION_UNPICK] = "EnableEmbroidery",
     [IPers.ACTION_PAINT_OVER] = "EnablePainting",
     [IPers.ACTION_SCRUB] = "EnablePainting",
@@ -1081,12 +1210,13 @@ local function actionOption(item, action)
     return ACTION_OPTION[action]
 end
 
--- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking, or scrubbing a
--- delicate item).
+-- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking, scrubbing a
+-- delicate item, or welding on one with something flammable in it).
 function IPers.canRemove(item, action, index, expectKey)
     local opt = actionOption(item, action)
     if not opt or not IPers.option(opt) then return nil end
     if action == IPers.ACTION_SCRUB and IPers.isDelicate(item) then return nil end
+    if action == IPers.ACTION_UNWELD and IPers.weldRisk(item) then return nil end
     return IPers.findMarkIndex(item, action, index, expectKey)
 end
 
@@ -1119,6 +1249,11 @@ end
 function IPers.addPainting(item, kind, text, color)
     if not IPers.canPaint(item) or type(color) ~= "table" then return false end
     return addMark(item, IPers.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b })
+end
+
+function IPers.addWeld(item, kind, text)
+    if not IPers.canWeld(item) then return false end
+    return addMark(item, IPers.METHOD_WELD, kind, text)
 end
 
 -- Replaces an etching, scoring, or painting with a scratched-out mark. It still takes a slot.
@@ -1156,6 +1291,16 @@ end
 -- Washes a painting (or painted-over patch) off: the entry is removed and its slot freed.
 function IPers.scrubOff(item, index, expectKey)
     index = IPers.canRemove(item, IPers.ACTION_SCRUB, index, expectKey)
+    if not index then return false end
+    local list = IPers.getMarks(item)
+    table.remove(list, index)
+    storeMarks(item, list)
+    return true
+end
+
+-- Takes a weld off: the entry is removed and its slot freed.
+function IPers.unweld(item, index, expectKey)
+    index = IPers.canRemove(item, IPers.ACTION_UNWELD, index, expectKey)
     if not index then return false end
     local list = IPers.getMarks(item)
     table.remove(list, index)

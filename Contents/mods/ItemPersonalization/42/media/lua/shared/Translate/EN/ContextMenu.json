@@ -24,6 +24,11 @@
     "ContextMenu_IPers_ScoreImage": "Score Image...",
     "ContextMenu_IPers_ScoreText": "Score Text...",
     "ContextMenu_IPers_Scoring": "Scoring",
+    "ContextMenu_IPers_WeldImage": "Weld Image...",
+    "ContextMenu_IPers_WeldText": "Weld Text...",
+    "ContextMenu_IPers_RemoveWeld": "Remove Weld",
+    "ContextMenu_IPers_Welding": "Welding",
+    "ContextMenu_IPers_RemovingWeld": "Removing weld",
     "ContextMenu_IPers_Admin": "Admin",
     "ContextMenu_IPers_AdminRemove": "Remove",
     "ContextMenu_IPers_AdminRemoveAll": "All Markings"

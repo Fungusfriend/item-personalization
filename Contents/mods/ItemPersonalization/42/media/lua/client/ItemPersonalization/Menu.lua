@@ -17,6 +17,9 @@
       Score Text...           "Scoring: <text>"
       Scratch Out >           one entry per etching, scoring, or painting still readable (items that can be
                               etched or scored)
+      Weld Image...           "Welded with <description>."  (metal hard goods, needs a welding torch, rods, and mask)
+      Weld Text...            "Welding: <text>"
+      Remove Weld >           one entry per weld; removes it (welding torch and mask, may damage the item)
       Embroider Image...      "Embroidered with <description>."  (clothing and soft goods, needle + thread)
       Embroider Text...       "Embroidery: <text>"
       Unpick >                one entry per embroidery; removes it (needle, scissors, razor, knife, or awl)
@@ -41,6 +44,7 @@ require "ItemPersonalization/Core"
 require "TimedActions/ItemPersonalizationEtchAction"
 require "TimedActions/ItemPersonalizationEmbroiderAction"
 require "TimedActions/ItemPersonalizationPaintAction"
+require "TimedActions/ItemPersonalizationWeldAction"
 
 local IPers = ItemPersonalization
 IPers.Menu = IPers.Menu or {}
@@ -354,6 +358,86 @@ local function addScratchOptions(sub, playerObj, playerNum, item, blocked, metho
     addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method, true))
 end
 
+-- Welding ---------------------------------------------------------------------------------------------
+-- The torch, rods, and mask for welding item, or for removing a weld (no rods). If something is missing: nil, nil,
+-- nil, and its name in the texts' keys (Tooltip_IPers_Need..., IGUI_IPers_No...).
+local function weldingSupplies(playerObj, item, removing)
+    local inv = playerObj:getInventory()
+    local torch = IPers.findTorch(inv, item)
+    if not torch then return nil, nil, nil, "Torch" end
+    local rods
+    if not removing then
+        rods = IPers.findRods(inv, item)
+        if not rods then return nil, nil, nil, "Rods" end
+    end
+    local mask = IPers.findWeldingMask(playerObj, item)
+    if not mask then return nil, nil, nil, "WeldingMask" end
+    return torch, rods, mask
+end
+
+local function queueWeld(playerObj, item, kind, text, index)
+    local torch, rods, mask, missing = weldingSupplies(playerObj, item, kind == IPers.ACTION_UNWELD)
+    if missing then
+        HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_No" .. missing))
+        return
+    end
+    transfer(playerObj, item, torch, rods)
+    -- As before vanilla's welding: put the mask on.
+    if not IPers.isWorn(playerObj, mask) then
+        ISInventoryPaneContextMenu.wearItem(mask, playerObj:getPlayerNum())
+    end
+    ISTimedActionQueue.add(ItemPersonalizationWeldAction:new(playerObj, item, torch, rods, kind, text or "", index or 0))
+end
+
+function Menu.onWeldClick(_, button, playerObj, item, kind)
+    if button.internal == "OK" then
+        local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
+        if text then queueWeld(playerObj, item, kind, text, 0) end
+    end
+    restoreInventoryFocus(playerObj:getPlayerNum())
+end
+
+function Menu.onWeld(item, playerNum, kind)
+    local title = getText(kind == IPers.KIND_IMAGE and "IGUI_IPers_WeldImageTitle" or "IGUI_IPers_WeldTextTitle")
+    openTextBox(playerNum, title, "", IPers.option("PersonalizationLength"), Menu.onWeldClick, item, kind)
+end
+
+function Menu.onUnweld(item, playerNum, index, key)
+    queueWeld(getSpecificPlayer(playerNum), item, IPers.ACTION_UNWELD, key, index)
+end
+
+local function addWeldOptions(sub, playerObj, playerNum, item, blocked)
+    local risk = IPers.weldRisk(item)
+    if risk then blocked = getText("Tooltip_IPers_WeldRisk" .. risk) end
+    local blocker = blocked
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
+    if not blocker then
+        local _, _, _, missing = weldingSupplies(playerObj, item, false)
+        blocker = missing and getText("Tooltip_IPers_Need" .. missing)
+    end
+    for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
+        local label = kind == IPers.KIND_IMAGE and "ContextMenu_IPers_WeldImage" or "ContextMenu_IPers_WeldText"
+        local opt = sub:addOption(getText(label), item, Menu.onWeld, playerNum, kind)
+        opt.notAvailable = blocker ~= nil
+        addTooltip(opt, blocker or getText("Tooltip_IPers_UsesTorchAndRods"))
+    end
+
+    local indexes = IPers.targets(item, IPers.ACTION_UNWELD)
+    if #indexes == 0 then return end
+    local menu = subMenu(sub, getText("ContextMenu_IPers_RemoveWeld"))
+    local removeBlocker = blocked
+    if not removeBlocker then
+        local _, _, _, missing = weldingSupplies(playerObj, item, true)
+        removeBlocker = missing and getText("Tooltip_IPers_Need" .. missing)
+    end
+    local hint = getText("Tooltip_IPers_UsesTorch")
+    if item:getConditionMax() > 0 then
+        local chance = math.floor(IPers.weldDamageChance(playerObj:getPerkLevel(Perks.MetalWelding)) + 0.5)
+        hint = hint .. " <LINE> " .. getText("Tooltip_IPers_WeldDamage", chance .. "%")
+    end
+    addMarkList(menu, item, playerNum, indexes, Menu.onUnweld, removeBlocker, hint)
+end
+
 -- Embroidery ------------------------------------------------------------------------------------------
 local function queueEmbroider(playerObj, item, kind, text, index)
     local inv = playerObj:getInventory()
@@ -569,8 +653,8 @@ end
 
 -- method and kind -> the title of the text box and the menu label, both shared with the normal options.
 local ADMIN_ADD = {
-    { IPers.METHOD_ETCH, "Etch" }, { IPers.METHOD_SCORE, "Score" }, { IPers.METHOD_EMBROIDER, "Embroider" },
-    { IPers.METHOD_PAINT, "Paint" },
+    { IPers.METHOD_ETCH, "Etch" }, { IPers.METHOD_SCORE, "Score" }, { IPers.METHOD_WELD, "Weld" },
+    { IPers.METHOD_EMBROIDER, "Embroider" }, { IPers.METHOD_PAINT, "Paint" },
 }
 local KIND_NAMES = { [IPers.KIND_IMAGE] = "Image", [IPers.KIND_TEXT] = "Text" }
 
@@ -622,11 +706,11 @@ end
 function Menu.fill(playerNum, context, items)
     local renameOn, etchOn, embroiderOn, paintOn = IPers.option("EnableRename"), IPers.option("EnableEtching"),
         IPers.option("EnableEmbroidery"), IPers.option("EnablePainting")
-    local scoreOn = IPers.option("EnableScoring")
+    local scoreOn, weldOn = IPers.option("EnableScoring"), IPers.option("EnableWelding")
     local playerObj = getSpecificPlayer(playerNum)
     if not playerObj or playerObj:isDead() then return end
     local admin = IPers.canEditMarks(playerObj)
-    if not renameOn and not etchOn and not embroiderOn and not paintOn and not scoreOn and not admin then return end
+    if not (renameOn or etchOn or embroiderOn or paintOn or scoreOn or weldOn or admin) then return end
 
     local picked = ISInventoryPane.getActualItems(items)
     local item = picked[1]
@@ -635,10 +719,11 @@ function Menu.fill(playerNum, context, items)
     local cut = IPers.cutMethod(item)
     local etchable = etchOn and cut == IPers.METHOD_ETCH
     local scorable = scoreOn and cut == IPers.METHOD_SCORE
+    local weldable = weldOn and IPers.isWeldable(item)
     local embroiderable = embroiderOn and IPers.isEmbroiderable(item)
     local paintable = paintOn and IPers.isPaintable(item)
     local renamable = renameOn and IPers.isRenamable(item)
-    if not renamable and not etchable and not scorable and not embroiderable and not paintable and not admin then return end
+    if not (renamable or etchable or scorable or weldable or embroiderable or paintable or admin) then return end
 
     local parent = context:addOption(getText("ContextMenu_IPers_Personalize"))
     local sub = ISContextMenu:getNew(context)
@@ -674,6 +759,7 @@ function Menu.fill(playerNum, context, items)
         addCutOptions(sub, playerObj, playerNum, item, blocked, cut)
         addScratchOptions(sub, playerObj, playerNum, item, blocked, cut)
     end
+    if weldable then addWeldOptions(sub, playerObj, playerNum, item, blocked) end
     if embroiderable then addEmbroideryOptions(sub, playerObj, playerNum, item, blocked) end
     if paintable then addPaintingOptions(sub, playerObj, playerNum, item, blocked) end
     if admin then addAdminOptions(sub, playerNum, item) end
