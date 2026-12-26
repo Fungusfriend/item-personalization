@@ -26,7 +26,7 @@ getText = function(key, a)
     return t
 end
 SandboxVars = { ItemPersonalization = {} }
-ItemTag = { SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife",
+ItemTag = { CHARCOAL = "Charcoal", SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
             SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
             PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains", CLAY_TOOL = "ClayTool",
@@ -50,6 +50,8 @@ ArrayList = { new = function()
     function l:get(i) return self.items[i + 1] end
     return l
 end }
+
+local mkCraftData
 
 -- parts: how much of each fluid, by name. Taking some out takes the same share of each, as in the game.
 local function mkFluid(parts)
@@ -77,7 +79,8 @@ local function mkItem(opts)
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
                  wos = opts.wos, dcr = opts.dcr,
-                 unlit = opts.unlit, customName = opts.customName or false }
+                 unlit = opts.unlit, customName = opts.customName or false,
+                 rou = opts.rou, rod = opts.rod, weight = opts.weight or 1 }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
@@ -111,6 +114,15 @@ local function mkItem(opts)
     function it:getWorldObjectSprite() return self.wos end
     function it:getDoubleClickRecipe() return self.dcr end
     function it:getReplaceOnExtinguish() return self.unlit end
+    function it:getReplaceOnUse() return self.rou end
+    function it:getReplaceOnDeplete() return self.rod end
+    function it:getActualWeight() return self.weight end
+    function it:getMaxAmmo() return self.maxAmmo or 0 end
+    -- typeWeight: the script's weight, where the item's own differs from it.
+    function it:getScriptItem()
+        local weight = self.typeWeight or self.weight
+        return { getActualWeight = function() return weight end }
+    end
     function it:isCustomName() return self.customName end
     function it:setCustomName(customName) self.customName = customName end
     function it:setName(name) self.name = name end
@@ -323,9 +335,40 @@ eq("tooltip line 1", lines[1].text, "Etched with an orchid.")
 eq("tooltip line 1 style", lines[1].style, "etched")
 eq("tooltip line 2 scratched", lines[2].style, "scratched")
 eq("tooltip line 3", lines[3].text, "Etching: 3")
-SandboxVars.ItemPersonalization.PersonalizationSlots = 5
+SandboxVars.ItemPersonalization.MinimumSlots = 3
 eq("sandbox raises limit", IPers.hasRoom(bat), true)
-SandboxVars.ItemPersonalization.PersonalizationSlots = nil
+SandboxVars.ItemPersonalization.MinimumSlots = nil
+
+-- Slots by size
+local function slotsAt(weight, slots)
+    SandboxVars.ItemPersonalization.MinimumSlots = slots
+    local n = IPers.maxMarks(mkItem({ weight = weight }))
+    SandboxVars.ItemPersonalization.MinimumSlots = nil
+    return n
+end
+for _, c in ipairs({ { 0.05, 1 }, { 0.2, 1 }, { 0.3, 2 }, { 0.29999998, 2 }, { 0.7, 2 }, { 1, 3 }, { 3, 3 }, { 4, 4 },
+                     { 40, 4 } }) do
+    eq("slots at weight " .. c[1], slotsAt(c[1]), c[2])
+end
+eq("slots: smallest, minimum 2", slotsAt(0.1, 2), 2)
+eq("slots: biggest, minimum 2", slotsAt(9, 2), 5)
+eq("slots: biggest, minimum 10", slotsAt(9, 10), 13)
+SandboxVars.ItemPersonalization.ScaleSlots = false
+eq("slots: scaling off, big", slotsAt(9), 1)
+eq("slots: scaling off, minimum 3, small", slotsAt(0.1, 3), 3)
+eq("slots: scaling off, minimum 3, big", slotsAt(9, 3), 3)
+SandboxVars.ItemPersonalization.ScaleSlots = nil
+do
+    local fullPot = mkItem({ weight = 6 })
+    fullPot.typeWeight = 1
+    eq("slots: contents don't count", IPers.maxMarks(fullPot), 3)
+    local mug = mkItem({ weight = 0.2 })
+    IPers.addEtching(mug, "text", "1")
+    eq("slots: mug full after one", IPers.hasRoom(mug), false)
+    IPers.addEtching(mug, "text", "2")
+    eq("slots: second refused", #IPers.getMarks(mug), 1)
+end
+
 SandboxVars.ItemPersonalization.PersonalizationLength = 4
 local rock = mkItem()
 IPers.addEtching(rock, "text", "abcdefgh")
@@ -864,36 +907,12 @@ do -- the clay tool scores clay and dough only
         A:new(clerk, notebook, clerkKnife, "scratch", key(notebook, 1), 1, "score"):isValid(), true)
 end
 
--- Firing carries markings --------------------------------------------------------------------------
+-- Java lists ------------------------------------------------------------------------------------------
 local function list(...)
     local l = ArrayList.new()
     for _, x in ipairs({ ... }) do l:add(x) end
     return l
 end
-local unfiredBowl = mkItem({ fullType = "Base.ClayBowlUnfired" })
-IPers.addScoring(unfiredBowl, "text", "Grandma")
-IPers.addPainting(unfiredBowl, "image", "a fish", { r = 0.5, g = 0.5, b = 0.8 })
-local logs = mkItem({ fullType = "Base.Log" })
-local bowl = mkItem({ fullType = "Base.ClayBowl" })
-eq("two outputs: no carry", IPers.carryFiringMarks(list(unfiredBowl, logs), bowl, 2), false)
-eq("fired bowl gets markings", IPers.carryFiringMarks(list(unfiredBowl, logs), bowl, 1), true)
-eq("carried count", #IPers.getMarks(bowl), 2)
-eq("carried scoring", IPers.formatMark(IPers.getMarks(bowl)[1]), "Tooltip_IPers_Scoring")
-eq("carried paint color", IPers.getMarks(bowl)[2].color.b, 0.8)
-eq("carried color is a copy", IPers.getMarks(bowl)[2].color ~= IPers.getMarks(unfiredBowl)[2].color, true)
-eq("already marked output untouched", IPers.carryFiringMarks(list(unfiredBowl), bowl, 1), false)
-eq("back to clay: no carry", IPers.carryFiringMarks(list(unfiredBowl), mkItem({ fullType = "Base.Clay" }), 1), false)
-eq("to another unfired: no carry",
-    IPers.carryFiringMarks(list(unfiredBowl), mkItem({ fullType = "Base.ClayJarUnfired" }), 1), false)
-local otherUnfired = mkItem({ fullType = "Base.ClayMugUnfired" })
-IPers.addScoring(otherUnfired, "text", "Mug")
-eq("two marked unfired inputs: no carry",
-    IPers.carryFiringMarks(list(unfiredBowl, otherUnfired), mkItem({ fullType = "Base.ClayBowl" }), 1), false)
-local etchedKnife = mkItem({ fullType = "Base.KitchenKnife" })
-IPers.addEtching(etchedKnife, "text", "Mine")
-eq("marked fired input ignored",
-    IPers.carryFiringMarks(list(etchedKnife), mkItem({ fullType = "Base.ClayBowl" }), 1), false)
-
 
 -- Items the game replaces ---------------------------------------------------------------------------
 eq("data key rides vanilla's condition copy", IPers.DATA_KEY:sub(1, 10), "condition:")
@@ -1322,6 +1341,33 @@ end)()
     eq("stale note: no markings", sent[#sent][3], 0)
 end)()
 
+-- A craft's CraftRecipeData. inputs: Lua array of { items, keep, destroy, itemCount, partial, fluid, fuel }.
+function mkCraftData(inputs)
+    local scripts, slots = list(), {}
+    for _, input in ipairs(inputs) do
+        local script = {}
+        function script:isKeep() return input.keep == true end
+        function script:isDestroy() return input.destroy == true end
+        function script:isItemCount() return input.itemCount == true end
+        function script:hasConsumeFromItem() return input.fluid == true end
+        function script:isUsesPartialItem(_) return input.partial == true end
+        function script:getPossibleInputItems()
+            return list({ hasTag = function(_, tag) return input.fuel == true and tag == ItemTag.CHARCOAL end })
+        end
+        for _, it in ipairs(input.items) do it.getScriptItem = it.getScriptItem or function() return {} end end
+        local slot = {}
+        function slot:getAppliedItemsCount() return #input.items end
+        function slot:getAppliedItem(i) return input.items[i + 1] end
+        slots[script] = slot
+        scripts:add(script)
+    end
+    local recipe = { getInputs = function() return scripts end }
+    return {
+        getRecipe = function() return recipe end,
+        getDataForInputScript = function(_, script) return slots[script] end,
+    }
+end
+
 -- Light sources keep their name ----------------------------------------------------------------
 ;(function()
     local oldLit, oldUnlit = ItemTag.LIT_LANTERN, ItemTag.UNLIT_LANTERN
@@ -1388,7 +1434,7 @@ end)()
     IPers.clearCustomName(glow, "Hurricane Lantern (Lit)")
     eq("restore: no custom name", nameOf(glow), nil)
     eq("restore: name", glow.name, "Hurricane Lantern (Lit)")
-    eq("restore: stored name gone", glow:getModData()[IPers.LIT_NAME_KEY], nil)
+    eq("restore: stored name gone", glow:getModData()[IPers.NAME_KEY], nil)
     getScriptManager = function()
         return { getItem = function(_, fullType)
             return { getDisplayName = function() return fullType == "Base.Lantern_Hurricane" and "Hurricane Lantern" end }
@@ -1399,12 +1445,10 @@ end)()
     local unlit = lantern("")
     IPers.setCustomName(unlit, "Old Glow")
     eq("unlit: name as typed", nameOf(unlit), "Old Glow")
-    eq("unlit: no stored name", unlit:getModData()[IPers.LIT_NAME_KEY], nil)
+    eq("unlit: no stored name", unlit:getModData()[IPers.NAME_KEY], nil)
 
     -- Crafting: Crafting.lua's hook.
     local lighter = mkItem({ fullType = "Base.Lighter", name = "Sparky", customName = true })
-    eq("craft: two outputs", IPers.carryCraftLightName(list(candle("Wick")), litCandle(), 2), false)
-    eq("craft: two such inputs", IPers.carryCraftLightName(list(candle("Wick"), candle()), litCandle(), 1), false)
     local handedOut = {}
     Actions = { addOrDropItem = function(_, item) handedOut[#handedOut + 1] = { item, nameOf(item) } end }
     ISHandcraftAction = {}
@@ -1416,8 +1460,9 @@ end)()
     package.loaded["ItemPersonalization/Crafting"] = nil
     require "ItemPersonalization/Crafting"
     local function craft(output, ...)
-        local inputs = list(...)
-        local data = { getAllInputItems = function() return inputs end, getAllConsumedItems = function() return inputs end }
+        local inputs = {}
+        for _, it in ipairs({ ... }) do inputs[#inputs + 1] = { destroy = it ~= lighter, partial = it == lighter, items = { it } } end
+        local data = mkCraftData(inputs)
         local logic = { getRecipeData = function() return data end,
                         getCreatedOutputItems = function(_, items) items:add(output) end }
         ISHandcraftAction.performRecipe({ logic = logic, output = output })
@@ -1429,7 +1474,7 @@ end)()
         mkItem({ fullType = "Base.PetrolCan", name = "Gas", customName = true })), "Goldie")
     eq("craft: unnamed candle", craft(litCandle(), candle(), lighter), nil)
     eq("craft: something else", craft(mkItem({ fullType = "Base.Nails" }),
-        mkItem({ fullType = "Base.NailsBox", name = "Box", customName = true })), nil)
+        mkItem({ fullType = "Base.NailsBox", name = "Box", customName = true, weight = 5 })), nil)
 
     -- Timed actions: LightSources.lua.
     local inv, sent = mkInventory({}), {}
@@ -1484,6 +1529,367 @@ end)()
     local bowlItem = mkItem({ fullType = "Base.Bowl" })
     eq("move: other item returned as is", ISTransferAction:transferItem(character, bowlItem, {}, {}, nil), bowlItem)
     ItemTag.LIT_LANTERN, ItemTag.UNLIT_LANTERN = oldLit, oldUnlit
+    getText = oldGetText
+end)()
+
+-- Thin items -------------------------------------------------------------------------------------
+;(function()
+    ItemTag.FISHING_LINE, ItemTag.TWINE, ItemTag.WIRE = "FishingLine", "Twine", "Wire"
+    for _, tag in ipairs({ "Thread", "FishingLine", "Twine", "Wire" }) do
+        local thin = mkItem({ fullType = "Mod.Reel", tags = { [tag] = true } })
+        eq("thin by tag: " .. tag, IPers.isEtchable(thin) or IPers.isEmbroiderable(thin) or IPers.isPaintable(thin), false)
+        eq("thin but renamable: " .. tag, IPers.isRenamable(thin), true)
+    end
+    for _, t in ipairs({ "String", "Yarn", "AnimalSinew", "ElectricWire", "BarbedWire" }) do
+        eq("thin by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
+    end
+    eq("rope isn't thin", IPers.isPaintable(mkItem({ fullType = "Base.Rope" })), true)
+end)()
+
+-- Tiny items -------------------------------------------------------------------------------------
+;(function()
+    ItemTag.IS_SEED, ItemTag.FISHING_HOOK = "IsSeed", "FishingHook"
+    ItemTag.SEWING_NEEDLE = ItemTag.SEWING_NEEDLE or "SewingNeedle"
+    for _, name in ipairs({ "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }) do
+        local tag = ItemTag[name]
+        local tiny = mkItem({ fullType = "Mod.Bit", tags = { [tag] = true } })
+        eq("tiny by tag: " .. name, IPers.isEtchable(tiny) or IPers.isEmbroiderable(tiny) or IPers.isPaintable(tiny), false)
+        eq("tiny but renamable: " .. name, IPers.isRenamable(tiny), true)
+    end
+    for _, t in ipairs({ "Nails", "Screws", "Paperclip", "GoldScrap", "SilverScrap", "GolfTee", "CigaretteSingle",
+                         "CigaretteRolled", "Cigarillo", "SutureNeedle", "Amethyst", "Diamond", "Emerald",
+                         "Ruby", "Sapphire" }) do
+        eq("tiny by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
+    end
+    for _, t in ipairs({ "Crystal", "Key1", "GoldCoin", "Dice" }) do
+        eq("light but markable: " .. t, IPers.isEtchable(mkItem({ fullType = "Base." .. t })), true)
+    end
+end)()
+
+-- Names and markings through filling, crafting, and evolved recipes ---------------------------------
+;(function()
+    local oldGetText = getText
+    local texts = { IGUI_IPers_DirtName = "%1 of Dirt", IGUI_IPers_SandName = "%1 of Sand",
+                    IGUI_IPers_IronName = "%1 with Iron", IGUI_IPers_LitName = "%1 (Lit)",
+                    IGUI_IPers_ConcreteName = "%1 of Concrete", IGUI_IPers_PlasterName = "%1 of Plaster",
+                    IGUI_IPers_BrainTanName = "%1 of Brain Tan", IGUI_IPers_TobaccoName = "%1 with Tobacco" }
+    getText = function(key, ...)
+        if not texts[key] then return oldGetText(key, ...) end
+        local name = ...
+        return (texts[key]:gsub("%%1", function() return name end))
+    end
+    local function item(fullType, opts)
+        opts = opts or {}
+        opts.fullType = "Base." .. fullType
+        opts.customName = opts.name ~= nil
+        return mkItem(opts)
+    end
+    local function mark(it, ...)
+        local marks = {}
+        for i, text in ipairs({ ... }) do marks[i] = { method = "paint", kind = "text", text = text } end
+        IPers.giveMarks(it, marks)
+        return it
+    end
+    local function marksOf(it)
+        local texts_ = {}
+        for i, m in ipairs(IPers.getMarks(it)) do texts_[i] = m.text end
+        return table.concat(texts_, ",")
+    end
+    local function nameOf(it) return it.customName and it.name or nil end
+    -- Vanilla's use-up: a new item of the empty type with the "condition:" keys and a default name.
+    local function useUp(it, emptyType)
+        local new = mkItem({ fullType = emptyType, name = "Default" })
+        for k, v in pairs(it:getModData()) do
+            if tostring(k):sub(1, 10) == "condition:" then new:getModData()[k] = v end
+        end
+        return new
+    end
+
+    -- Sacks.
+    local function sack(name) return item("EmptySandbag", { name = name, weight = 0.1 }) end
+    local function dirt() return item("Dirtbag", { rod = "Base.EmptySandbag", weight = 5 }) end
+    local full, source = dirt(), mark(sack("Black Hole"), "X")
+    eq("fill: carried", IPers.carryFilled(source, full), true)
+    eq("fill: name", nameOf(full), "Black Hole of Dirt")
+    eq("fill: markings", marksOf(full), "X")
+    eq("fill: rename box", IPers.nameToEdit(full), "Black Hole")
+    IPers.setCustomName(full, "Pit of Dirt")
+    eq("fill: typed suffix not doubled", nameOf(full), "Pit of Dirt")
+    IPers.setCustomName(full, "Bob's Bag")
+    local empty = useUp(full, "Base.EmptySandbag")
+    eq("emptied: markings", marksOf(empty), "X")
+    eq("emptied: restored", IPers.restoreName(empty), true)
+    eq("emptied: name", nameOf(empty), "Bob's Bag")
+    eq("emptied: once", IPers.restoreName(empty), false)
+    local sand = item("Sandbag", { rod = "Base.EmptySandbag", weight = 5 })
+    IPers.carryFilled(empty, sand)
+    eq("refilled: name", nameOf(sand), "Bob's Bag of Sand")
+    IPers.clearCustomName(sand, "Sack of Sand")
+    eq("original name: nothing comes back", IPers.restoreName(useUp(sand, "Base.EmptySandbag")), false)
+    local other = dirt()
+    IPers.carryFilled(item("WheatSack", { name = "Grain" }), other)
+    eq("fill: another kind of sack", nameOf(other), "Grain of Dirt")
+    eq("fill: plain sack", IPers.carryFilled(sack(), dirt()), false)
+
+    local sent, inv, throwNext = {}, mkInventory({}), false
+    local character = mkChar(inv)
+    sendAddItemToContainer = function(_, it) sent[#sent + 1] = { nameOf(it), marksOf(it) } end
+    ISShovelGround, ISGetCompost = {}, {}
+    function ISShovelGround:complete()
+        if throwNext then error("vanilla failed") end
+        self.emptyBag.container = nil
+        sendAddItemToContainer(inv, item("Worm"))
+        sendAddItemToContainer(inv, dirt())
+        return true
+    end
+    function ISGetCompost:complete()
+        self.item.container = nil
+        sendAddItemToContainer(inv, item("CompostBag", { rod = "Base.EmptySandbag" }))
+        return true
+    end
+    package.preload["BuildingObjects/TimedActions/ISShovelGround"] = function() end
+    package.preload["TimedActions/ISGetCompost"] = function() end
+    require "ItemPersonalization/Sacks"
+    local bag = mark(sack("Hole"), "Y")
+    bag.container = inv
+    eq("shovel: vanilla result", ISShovelGround.complete({ character = character, emptyBag = bag }), true)
+    eq("shovel: other items untouched", sent[1][1], nil)
+    eq("shovel: named before it's sent", sent[2][1], "Hole of Dirt")
+    eq("shovel: marked before it's sent", sent[2][2], "Y")
+    bag = mark(sack(), "Z")
+    ISGetCompost.complete({ character = character, item = bag })
+    eq("compost: marked", sent[3][2], "Z")
+    throwNext = true
+    pcall(ISShovelGround.complete, { character = character, emptyBag = mark(sack("Stuck"), "Q") })
+    ISGetCompost.complete({ character = character, item = sack() })
+    eq("sack: stale note cleared", sent[4][1], nil)
+
+    -- Magazines: Magazines.lua keeps their name and markings in the gun.
+    local gun = item("Pistol")
+    function gun:isContainsClip() return self.clip == true end
+    function gun:setContainsClip(clip) self.clip = clip end
+    ISInsertMagazine, ISEjectMagazine = {}, {}
+    function ISInsertMagazine:loadAmmo() self.gun:setContainsClip(true) end
+    local ejected
+    function ISEjectMagazine:unloadAmmo()
+        if not self.gun:isContainsClip() then return end
+        ejected = item("9mmClip", { category = "Ammo", weight = 0.2 })
+        self.gun:setContainsClip(false)
+        sendAddItemToContainer(inv, ejected)
+    end
+    package.preload["TimedActions/ISInsertMagazine"] = function() end
+    package.preload["TimedActions/ISEjectMagazine"] = function() end
+    require "ItemPersonalization/Magazines"
+    local function clip(name) return item("9mmClip", { category = "Ammo", weight = 0.2, name = name }) end
+    local function cycle(magazine)
+        ISInsertMagazine.loadAmmo({ character = character, gun = gun, magazine = magazine })
+        ISEjectMagazine.unloadAmmo({ character = character, gun = gun })
+        return ejected
+    end
+    sent = {}
+    eq("magazine: name kept", nameOf(cycle(clip("Last Resort"))), "Last Resort")
+    eq("magazine: named before it's sent", sent[1][1], "Last Resort")
+    eq("magazine: gun keeps nothing", gun:getModData()[IPers.MAGAZINE_KEY], nil)
+    eq("magazine: gun's own name untouched", nameOf(gun), nil)
+    eq("magazine: plain one stays plain", nameOf(cycle(clip())), nil)
+    eq("magazine: markings kept", marksOf(cycle(mark(clip(), "M"))), "M")
+    ISInsertMagazine.loadAmmo({ character = character, gun = gun, magazine = clip("Old") })
+    eq("magazine: next one replaces it", nameOf(cycle(clip())), nil)
+    ISInsertMagazine.loadAmmo({ character = character, gun = gun, magazine = clip("Gone") })
+    gun.clip = false
+    ISEjectMagazine.unloadAmmo({ character = character, gun = gun })
+    sendAddItemToContainer(inv, item("Worm"))
+    eq("magazine: no eject, no name on other items", sent[#sent][1], nil)
+
+    local magazine = clip()
+    magazine.maxAmmo = 15
+    eq("magazine: etchable", IPers.isEtchable(magazine), true)
+    eq("magazine: paintable", IPers.isPaintable(magazine), true)
+    eq("magazine: one slot", IPers.maxMarks(magazine), 1)
+    local round = item("Bullets9mm", { category = "Ammo", weight = 0.02 })
+    eq("round: not markable", IPers.isEtchable(round) or IPers.isPaintable(round), false)
+
+    -- Evolved recipes: the dish keeps vanilla's name, the pot's own name waits.
+    local function soup(name) return item("PotOfSoupRecipe", { class = "Food", rou = "Pot", name = name, weight = 3 }) end
+    local pot, dish = mark(item("Pot", { name = "Ma's Pot" }), "Ma"), soup("Beef Soup")
+    IPers.carryFilled(pot, dish)
+    eq("soup: markings", marksOf(dish), "Ma")
+    eq("soup: vanilla's name", nameOf(dish), "Beef Soup")
+    IPers.setCustomName(dish, "Sunday Soup")
+    eq("soup: nothing restored while full", IPers.restoreName(dish), false)
+    local eaten = useUp(dish, "Base.Pot")
+    IPers.restoreName(eaten)
+    eq("eaten: the pot's name", nameOf(eaten), "Ma's Pot")
+    eq("eaten: markings", marksOf(eaten), "Ma")
+    eaten = useUp(soup("Beef Soup"), "Base.Pot")
+    eq("eaten: a dish never names the pot", IPers.restoreName(eaten), false)
+    local wasServer = isServer
+    isServer = function() return true end
+    ISAddItemInRecipe = {}
+    function ISAddItemInRecipe:complete() self.baseItem = self.result or self.baseItem; return true end
+    package.preload["TimedActions/ISAddItemInRecipe"] = function() end
+    require "ItemPersonalization/EvolvedRecipes"
+    local bread, sandwich = mark(item("Baguette", { class = "Food" }), "B"), item("BaguetteSandwich", { class = "Food" })
+    eq("evolved: vanilla result", ISAddItemInRecipe.complete({ baseItem = bread, result = sandwich }), true)
+    eq("evolved: no container", marksOf(sandwich), "B")
+    eq("evolved: synced", sandwich.synced, 1)
+    ISAddItemInRecipe.complete({ baseItem = sandwich })
+    eq("evolved: later ingredients leave it alone", sandwich.synced, 1)
+    isServer = wasServer
+    -- A stew cooked in stages stays the same pot.
+    local pasta = item("PastaPot", { class = "Food", rou = "Base.Pot" })
+    IPers.carryFilled(dish, pasta)
+    eaten = useUp(pasta, "Base.Pot")
+    IPers.restoreName(eaten)
+    eq("dish to dish: the pot's name still waits", nameOf(eaten), "Ma's Pot")
+
+    -- Crafting, through the hook.
+    local handedOut
+    local vanillaAdd = function(_, it) handedOut[#handedOut + 1] = it end
+    Actions = { addOrDropItem = vanillaAdd }
+    ISHandcraftAction = {}
+    function ISHandcraftAction:performRecipe()
+        for _, out in ipairs(self.outputs) do Actions.addOrDropItem(nil, out) end
+    end
+    package.loaded["ItemPersonalization/Crafting"] = nil
+    require "ItemPersonalization/Crafting"
+    local function craft(inputs, ...)
+        local outputs, data = { ... }, mkCraftData(inputs)
+        handedOut = {}
+        local logic = { getRecipeData = function() return data end,
+                        getCreatedOutputItems = function(_, l) for _, o in ipairs(outputs) do l:add(o) end end }
+        ISHandcraftAction.performRecipe({ logic = logic, outputs = outputs })
+        return ...
+    end
+    local function plank(weight, ...) return mark(item("Plank", { weight = weight }), ...) end
+
+    local out = craft({ { items = { plank(3, "A") } },
+        { items = { mark(item("Hammer", { name = "Thor" }), "H") }, keep = true },
+        { items = { mark(item("Tape", { name = "Sticky" }), "T") }, partial = true },
+        { items = { mark(item("Log"), "L") }, fuel = true },
+        { items = { mark(item("Jug"), "J") }, fluid = true } }, item("Chair", { weight = 3 }))
+    eq("craft: only the used-up item counts", marksOf(out), "A")
+    eq("craft: kept items and fuel pass no name", nameOf(out), nil)
+    out = craft({ { items = { item("LongStick", { name = "Staff" }) } } }, item("Spear"))
+    eq("craft: one item into one keeps the name", nameOf(out), "Staff")
+    out = craft({ { items = { item("Blade", { name = "Edge" }) } }, { items = { item("Handle") } } }, item("Knife"))
+    eq("craft: merged items pass no name", nameOf(out), nil)
+
+    out = craft({ { items = { plank(1, "l1", "l2"), plank(3, "h1", "h2") } } }, item("Crate", { weight = 3 }))
+    eq("merge: heavier first", marksOf(out), "l1,h1,h2")
+    rolls = { 0.9, 0.1, 0.5, 0.2 }
+    out = craft({ { items = { plank(1, "a", "b"), plank(1, "c", "d") } } }, item("Crate", { weight = 3 }))
+    eq("merge: ties by chance", marksOf(out), "b,c,d")
+    rolls = {}
+    out = craft({ { items = { plank(1, "a", "b", "c"), plank(0.9, "d") } } }, item("Rod", { weight = 0.8 }))
+    eq("merge: small product takes 2", #IPers.getMarks(out), 2)
+    out = craft({ { items = { plank(1, "a", "b", "c") } } }, item("Rod", { weight = 0.8 }))
+    eq("merge: one marked item keeps all", marksOf(out), "a,b,c")
+    local ten = {}
+    for i = 1, 10 do ten[i] = item("Twigs", { weight = 0.1 }) end
+    mark(ten[4], "n")
+    eq("merge: many small into one larger", marksOf(craft({ { items = ten } }, item("Spikes", { weight = 1 }))), "n")
+
+    eq("smaller: 59% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 5.9 }))), "")
+    eq("smaller: 60% keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 75
+    eq("smaller: bat to short bat keeps at 75", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 1.5 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 76
+    eq("smaller: and loses at 76", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 1.5 }))), "")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 80
+    eq("smaller: rounding doesn't matter", marksOf(craft({ { items = { plank(1, "A") } } }, item("Toy", { weight = 0.79999995 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 100
+    eq("smaller: same weight keeps at 100", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 2 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = nil
+    out = craft({ { items = { item("Log", { name = "Woody", weight = 9 }) } } }, item("Bucket", { weight = 2 }))
+    eq("smaller: name lost too", nameOf(out), nil)
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 0
+    eq("smaller: turned off", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 1 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = nil
+    local p1, p2 = craft({ { items = { plank(1, "A") } } }, item("Half", { weight = 0.9 }), item("Half", { weight = 0.9 }))
+    eq("split: lost", marksOf(p1) .. marksOf(p2), "")
+    p1, p2 = craft({ { items = { item("Fillet", { weight = 1, name = "Fishy" }) } } }, item("Fillet"), item("Fillet"))
+    eq("split into its own type: lost", nameOf(p1) or nameOf(p2), nil)
+    p1, p2 = craft({ { items = { mark(item("Skirt_Long"), "S") } } }, item("RippedSheets", { weight = 0.1 }), item("Skirt"))
+    eq("scraps: the main product gets the markings", marksOf(p1) .. "|" .. marksOf(p2), "|S")
+    p1, p2 = craft({ { items = { mark(item("Limestone"), "1"), mark(item("Limestone"), "2") } } }, item("Quicklime"), item("Quicklime"))
+    eq("as many out as in: one to one", marksOf(p1) .. "|" .. marksOf(p2), "1|2")
+    eq("unmarkable product", marksOf(craft({ { items = { plank(1, "A") } } }, item("PlankBundle", { weight = 9 }))), "")
+
+    -- The same item again.
+    local function crucible(kind, name)
+        return item("CeramicCrucible" .. kind, { name = name, rod = kind ~= "" and "Base.CeramicCrucible" or nil, weight = 5 })
+    end
+    local scrap = mark(item("IronBar", { weight = 20, name = "Bar" }), "bar")
+    out = craft({ { items = { mark(crucible("", "Hot Stuff"), "C") }, destroy = true }, { items = { scrap }, destroy = true } }, crucible("_Iron"))
+    eq("crucible filled: its own markings only", marksOf(out), "C")
+    eq("crucible filled: name", nameOf(out), "Hot Stuff with Iron")
+    out = craft({ { items = { out }, destroy = true }, { items = { scrap }, destroy = true } }, crucible("_Iron"))
+    eq("crucible topped up", nameOf(out) .. marksOf(out), "Hot Stuff with IronC")
+    out = craft({ { items = { out }, destroy = true } }, crucible(""))
+    eq("crucible emptied", nameOf(out) .. marksOf(out), "Hot StuffC")
+    -- Other containers whose names say what's in them.
+    for _, c in ipairs({ { "Bucket", "BucketConcreteFull", "Bucket", "Concrete" },
+                         { "BucketEmpty", "BucketConcreteFull", "Bucket", "Concrete" },
+                         { "BucketCarved", "BucketCarvedPlasterFull", "BucketCarved", "Plaster" } }) do
+        local mixed = item(c[2], { rod = "Base." .. c[3], weight = 5 })
+        craft({ { items = { mark(item(c[1], { name = "Old Pail" }), "B") }, destroy = true },
+                { items = { mark(item("ConcretePowder", { weight = 5 }), "P") } } }, mixed)
+        eq(c[1] .. " filled", tostring(nameOf(mixed)) .. "|" .. marksOf(mixed), "Old Pail of " .. c[4] .. "|B")
+        local used = useUp(mixed, "Base." .. c[3])
+        IPers.restoreName(used)
+        eq(c[1] .. " emptied", tostring(nameOf(used)) .. "|" .. marksOf(used), "Old Pail|B")
+    end
+    for _, bowl in ipairs({ "Bowl", "ClayBowl" }) do
+        local tan = craft({ { items = { item(bowl, { name = "Dish" }) }, destroy = true } }, item("BrainTan"))
+        eq(bowl .. " of brain tan", nameOf(tan), "Dish of Brain Tan")
+        eq(bowl .. " back from tanning", nameOf(craft({ { items = { tan } } }, item("Bowl"))), "Dish")
+    end
+    local pipe = craft({ { items = { item("SmokingPipe", { name = "Puffer" }) }, destroy = true } },
+        item("SmokingPipe_Tobacco", { class = "Food", rou = "Base.SmokingPipe" }))
+    eq("pipe filled", nameOf(pipe), "Puffer with Tobacco")
+    pipe = useUp(pipe, "Base.SmokingPipe")
+    IPers.restoreName(pipe)
+    eq("pipe smoked", nameOf(pipe), "Puffer")
+    -- Every type has a text that's in the translation file.
+    local file = assert(io.open("Contents/mods/ItemPersonalization/42/media/lua/shared/Translate/EN/IG_UI.json"))
+    local json = file:read("*a")
+    file:close()
+    for fullType, key in pairs(IPers.CONTENTS_NAMES) do
+        eq("contents text: " .. fullType, json:find('"' .. key .. '": "%1 ', 1, true) ~= nil, true)
+    end
+    out = craft({ { items = { mark(item("Saw", { name = "Rusty" }), "S") } }, { items = { mark(item("Blade"), "B") } } }, item("Saw"))
+    eq("new blade: same saw", nameOf(out) .. marksOf(out), "RustyS")
+    local mugFull = craft({ { items = { mark(item("Mugl", { name = "Joe" }), "M") }, destroy = true } },
+        item("HotDrink", { class = "Food", rou = "Base.Mugl" }))
+    eq("coffee: markings, no name yet", marksOf(mugFull) .. tostring(nameOf(mugFull)), "Mnil")
+    eaten = useUp(mugFull, "Base.Mugl")
+    IPers.restoreName(eaten)
+    eq("coffee drunk: mug's name", nameOf(eaten), "Joe")
+    local bowls = { item("SoupBowl", { class = "Food", rou = "Base.Bowl" }), item("SoupBowl", { class = "Food", rou = "Base.Bowl" }),
+                    item("Pot") }
+    craft({ { items = { mark(item("Bowl"), "b1"), mark(item("Bowl"), "b2") }, destroy = true },
+            { items = { dish }, itemCount = true } }, bowls[1], bowls[2], bowls[3])
+    eq("bowls of soup", marksOf(bowls[1]) .. "|" .. marksOf(bowls[2]) .. "|" .. marksOf(bowls[3]), "b1|b2|Ma")
+    eq("bowls of soup: the pot's name is back", nameOf(bowls[3]), "Ma's Pot")
+    out = craft({ { items = { mark(item("Bowl", { name = "Dish" }), "bw") }, itemCount = true } }, item("CakeBatter", { weight = 0.3 }))
+    p1, p2 = craft({ { items = { out } }, { items = { mark(item("BakingPan"), "pan") }, destroy = true } },
+        item("CakePrep", { class = "Food", rou = "Base.BakingPan" }), item("Bowl"))
+    eq("batter: the pan stays with the cake, the bowl comes back", marksOf(p1) .. "|" .. marksOf(p2) .. "|" .. tostring(nameOf(p2)),
+        "pan|bw|Dish")
+
+    -- Firing pottery.
+    local function unfired(kind, ...) return mark(item(kind .. "Unfired"), ...) end
+    p1, p2 = craft({ { items = { unfired("ClayBrick", "1"), unfired("ClayBrick", "2") } }, { items = { mark(item("Log"), "L") }, fuel = true } },
+        item("ClayBrick", { weight = 0.1 }), item("ClayBrick", { weight = 0.1 }))
+    eq("fired: one to one at any size", marksOf(p1) .. "|" .. marksOf(p2), "1|2")
+    eq("back to clay: wiped", marksOf(craft({ { items = { unfired("ClayBowl", "A") } } }, item("Clay"))), "")
+    local vase = mark(item("ClayBowl"), "own")
+    craft({ { items = { unfired("ClayBowl", "A") } } }, vase)
+    eq("marked product untouched", marksOf(vase), "own")
+    local src = unfired("ClayBowl", "A")
+    out = craft({ { items = { src } } }, item("ClayBowl"))
+    eq("markings are copies", IPers.getMarks(out)[1] ~= IPers.getMarks(src)[1], true)
     getText = oldGetText
 end)()
 

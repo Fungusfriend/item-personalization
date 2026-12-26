@@ -9,7 +9,7 @@
     client used to build the menu.
 
     Markings: etchings, embroideries, and paintings share one list in the item's mod data, under
-    DATA_KEY, and one limit (PersonalizationSlots):
+    DATA_KEY, and one limit (IPers.maxMarks: MinimumSlots, plus the item's size):
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
           { method = "etch",      kind = "scratched" },
           { method = "embroider", kind = "text",  text = "Property of Bob" },
@@ -59,13 +59,15 @@ IPers.DEFAULTS = {
     EnableEmbroidery = true,
     EnablePainting = true,
     EnableScoring = true,
-    PersonalizationSlots = 3,
+    ScaleSlots = true,
+    MinimumSlots = 1,
     PersonalizationLength = 60,
     MaxNameLength = 32,
     EtchingXp = 5,
     EmbroideryXp = 3,
     ScoringXp = 5,
     ConditionLossChance = 20,
+    CraftSizeThreshold = 60,
 }
 
 function IPers.option(name)
@@ -412,6 +414,32 @@ end
 -- weak bandage weaker).
 IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
 
+-- Thread, fishing line, twine, and wire: too thin to mark.
+IPers.THIN_TAGS = { "THREAD", "FISHING_LINE", "TWINE", "WIRE" }
+IPers.THIN_TYPES = {
+    ["Base.String"] = true, ["Base.Yarn"] = true, ["Base.AnimalSinew"] = true, ["Base.ElectricWire"] = true,
+    ["Base.BarbedWire"] = true,
+}
+
+function IPers.isThin(item)
+    return IPers.THIN_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.THIN_TAGS)
+end
+
+-- Too small to mark: seeds, needles, fishing hooks, tiny hardware, and cut gems. A list, not a weight limit: keys,
+-- coins, and business cards weigh as little, and can be marked.
+IPers.TINY_TAGS = { "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }
+IPers.TINY_TYPES = {
+    ["Base.Nails"] = true, ["Base.Screws"] = true, ["Base.Paperclip"] = true, ["Base.GoldScrap"] = true,
+    ["Base.SilverScrap"] = true, ["Base.GolfTee"] = true, ["Base.CigaretteSingle"] = true,
+    ["Base.CigaretteRolled"] = true, ["Base.Cigarillo"] = true, ["Base.SutureNeedle"] = true,
+    ["Base.Amethyst"] = true, ["Base.Diamond"] = true, ["Base.Emerald"] = true, ["Base.Ruby"] = true,
+    ["Base.Sapphire"] = true,
+}
+
+function IPers.isTiny(item)
+    return IPers.TINY_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.TINY_TAGS)
+end
+
 -- Items placed through their own systems rather than as moveables: traps turn into a trap object and
 -- come back as a fresh item (TrapBO:create, ISRemoveTrapAction:complete).
 IPers.PLACED_TYPES = {
@@ -446,16 +474,16 @@ end
 
 -- Items that have to go through crafting to be used or moved: a double-click recipe (lighting or putting
 -- out a candle or lantern, opening a box, carton, pack, or seed packet, unstacking a bundle) or
--- CRAFT_USE_PATTERNS. Crafting makes a new item and copies no mod data, so markings would be lost.
+-- CRAFT_USE_PATTERNS. Most of these crafts take one item apart into many, so markings would be lost.
 function IPers.isCraftUsed(item)
     return nonEmpty(item:getDoubleClickRecipe()) or IPers.isPacked(item)
 end
 
--- Bundles, placeable items, craft-used items, and UNMARKABLE_TYPES: no etching, scoring, embroidery, or
--- painting, whatever else matches.
+-- Bundles, placeable items, craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
+-- scoring, embroidery, or painting, whatever else matches.
 function IPers.isUnmarkable(item)
     return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item) or IPers.isPlaceable(item)
-        or IPers.isCraftUsed(item)
+        or IPers.isCraftUsed(item) or IPers.isThin(item) or IPers.isTiny(item)
 end
 
 -- Rename: any item but placeable ones, which come back from the world as a fresh item with its
@@ -557,6 +585,12 @@ IPers.EXCLUDED_CATEGORIES = {
     Bandage = true, Wound = true, ZedDmg = true, MaleBody = true, Appearance = true, Hidden = true,
 }
 
+-- Gun magazines share the Ammo category with loose rounds, but keep their markings in a gun (Magazines.lua).
+-- Rounds don't: loading deletes them.
+function IPers.isMagazine(item)
+    return item:getMaxAmmo() > 0 and not instanceof(item, "HandWeapon")
+end
+
 function IPers.isEtchable(item)
     if not item or IPers.isUnmarkable(item) then return false end
     if isClothing(item) then
@@ -569,7 +603,7 @@ function IPers.isEtchable(item)
     for _, cls in ipairs(IPers.EXCLUDED_CLASSES) do
         if instanceof(item, cls) then return false end
     end
-    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] then return false end
+    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item) then return false end
     -- Soft goods take embroidery instead. Toolboxes, crates, and cases aren't wearable, so they stay.
     return not isSoftGood(item)
 end
@@ -625,8 +659,44 @@ local function copyMarkList(list)
     return copy
 end
 
+-- Gives output a copy of source's markings, unless it has its own or can't be marked. Returns true if any
+-- were copied.
+function IPers.copyMarks(source, output)
+    return IPers.giveMarks(output, IPers.getMarks(source))
+end
+
+function IPers.giveMarks(output, marks)
+    if #marks == 0 or #IPers.getMarks(output) > 0 or IPers.isUnmarkable(output) then return false end
+    storeMarks(output, copyMarkList(marks))
+    return true
+end
+
+-- Slots by size: an item has MinimumSlots, plus one for each of these weights it reaches.
+IPers.SLOT_WEIGHTS = {
+    0.3, -- screwdrivers, notebooks, caps (rings, keys, and mugs are under it)
+    1,   -- bats, axes, shirts, pots
+    4,   -- shotguns, logs
+}
+
+-- The item type's own weight: what's in a pot or bag, or left of a drainable, doesn't change its slots.
+local function typeWeight(item)
+    local script = item:getScriptItem()
+    return script and script:getActualWeight() or item:getActualWeight()
+end
+
+-- How many markings the item can hold.
+function IPers.maxMarks(item)
+    local slots = IPers.option("MinimumSlots")
+    if not IPers.option("ScaleSlots") then return slots end
+    local weight = typeWeight(item) + 0.0001 -- weights are floats: 0.3 may come out just under
+    for _, reached in ipairs(IPers.SLOT_WEIGHTS) do
+        if weight >= reached then slots = slots + 1 end
+    end
+    return slots
+end
+
 function IPers.hasRoom(item)
-    return #IPers.getMarks(item) < IPers.option("PersonalizationSlots")
+    return #IPers.getMarks(item) < IPers.maxMarks(item)
 end
 
 function IPers.methodOf(c)
@@ -944,17 +1014,17 @@ function IPers.wear(item)
     return false
 end
 
--- Light sources ---------------------------------------------------------------------------------------
--- A lit candle or hurricane lantern and its unlit version are two item types: lighting one, putting it
--- out, or refilling it makes a new item with its default name. The name is copied to the new item, so it
--- stays (LightSources.lua, and Crafting.lua for crafts).
+-- Items that turn into another ---------------------------------------------------------------------------
 
--- The type a lit light source turns into when it's put out (ReplaceOnExtinguish). nil for other items.
-function IPers.unlitType(item)
-    local t = item and item:getReplaceOnExtinguish()
+local function qualifiedType(item, t)
     if not nonEmpty(t) then return nil end
     if not t:find(".", 1, true) then t = item:getModule() .. "." .. t end
     return t
+end
+
+-- The type a lit light source turns into when it's put out (ReplaceOnExtinguish). nil for other items.
+function IPers.unlitType(item)
+    return qualifiedType(item, item and item:getReplaceOnExtinguish())
 end
 
 -- Is output the same light source as source: lit, put out, or (a lantern) refilled?
@@ -964,104 +1034,207 @@ local function isSameLight(source, output)
     return IPers.unlitType(source) == to or IPers.unlitType(output) == from
 end
 
--- Lanterns have the same icon lit and unlit: "(Lit)" in vanilla's default name is what tells them apart. So
--- a renamed lit light source shows "<name> (Lit)", and mod data keeps the name without it, for Rename and
--- for putting it out. That way, the text never has to be cut off a name another language added it to.
-IPers.LIT_NAME_KEY = "ItemPersonalization_LitName"
+-- Made in a bowl that recipes give back, with nothing in the item's script to say so.
+IPers.HELD_IN = { ["Base.CakeBatter"] = "Base.Bowl", ["Base.BrainTan"] = "Base.Bowl" }
 
--- Takes a typed "(Lit)" off the end, so it isn't added twice.
-local function withoutLit(name)
-    local suffix = getText("IGUI_IPers_LitName", "")
+-- Containers that vanilla fills like another type, and that come back as that type when they're emptied.
+IPers.FILLS_LIKE = {
+    ["Base.BucketEmpty"] = "Base.Bucket", ["Base.BucketWaterDebug"] = "Base.Bucket", ["Base.ClayBowl"] = "Base.Bowl",
+}
+
+-- The type an item leaves behind when it's used up: the pot of a soup, the mug of a coffee, the empty sack
+-- of a sack of sand, the crucible of molten iron. nil for other items.
+function IPers.emptyType(item)
+    return qualifiedType(item, item:getReplaceOnUse())
+        or qualifiedType(item, item.getReplaceOnDeplete and item:getReplaceOnDeplete())
+        or IPers.HELD_IN[item:getFullType()]
+end
+
+-- Names that say more than the player typed -----------------------------------------------------------------
+-- Some renamed items show the player's name plus a part that says what vanilla's default name does:
+--   * a lit candle or hurricane lantern: "(Lit)", as lanterns have the same icon lit and unlit;
+--   * a filled sack, bucket, crucible, or other type in CONTENTS_NAMES: what's in it, as in "Black Hole of Dirt".
+-- Cooked food (soups, coffee) keeps the name vanilla gives it, and the container's own name waits until it's
+-- empty again.
+--
+-- NAME_KEY in mod data keeps the player's part, so the rest never has to be cut off a name that another
+-- language added it to:
+--   { base = "Black Hole", shown = "Black Hole of Dirt" }  a name this item shows
+--   { base = "Bob's Mug", held = "Base.HotDrink" }          a name waiting while the item is of type held
+-- The key starts with "condition:", so vanilla copies it to the container an item leaves behind when it's
+-- used up (see "Items the game replaces" below). restoreName then puts the name on the container.
+IPers.NAME_KEY = "condition:ItemPersonalization_Name"
+
+IPers.CONTENTS_NAMES = {
+    ["Base.Dirtbag"] = "IGUI_IPers_DirtName", ["Base.Gravelbag"] = "IGUI_IPers_GravelName",
+    ["Base.Sandbag"] = "IGUI_IPers_SandName", ["Base.Claybag"] = "IGUI_IPers_ClayName",
+    ["Base.CompostBag"] = "IGUI_IPers_CompostName", ["Base.AnimalFeedBag"] = "IGUI_IPers_AnimalFeedName",
+    ["Base.GrassBag"] = "IGUI_IPers_GrassName",
+    ["Base.CeramicCrucible_Iron"] = "IGUI_IPers_IronName", ["Base.CeramicCrucibleSmall_Iron"] = "IGUI_IPers_IronName",
+    ["Base.CeramicCrucible_Steel"] = "IGUI_IPers_SteelName",
+    ["Base.CeramicCrucibleSmall_Steel"] = "IGUI_IPers_SteelName",
+    ["Base.CeramicCrucibleWithGlass"] = "IGUI_IPers_GlassName",
+    ["Base.BucketConcreteFull"] = "IGUI_IPers_ConcreteName",
+    ["Base.BucketCarvedConcreteFull"] = "IGUI_IPers_ConcreteName",
+    ["Base.BucketClayCement"] = "IGUI_IPers_ClayCementName",
+    ["Base.BucketCarvedClayCement"] = "IGUI_IPers_ClayCementName",
+    ["Base.BucketPlasterFull"] = "IGUI_IPers_PlasterName",
+    ["Base.BucketCarvedPlasterFull"] = "IGUI_IPers_PlasterName",
+    ["Base.BucketWallpaperPaste"] = "IGUI_IPers_WallpaperPasteName",
+    ["Base.BucketCarvedWallpaperPaste"] = "IGUI_IPers_WallpaperPasteName",
+    ["Base.GardeningSprayMilk"] = "IGUI_IPers_MildewSprayName",
+    ["Base.GardeningSprayAphids"] = "IGUI_IPers_AphidsSprayName",
+    ["Base.GardeningSprayCigarettes"] = "IGUI_IPers_FliesSprayName",
+    ["Base.BrainTan"] = "IGUI_IPers_BrainTanName",
+    ["Base.SmokingPipe_Tobacco"] = "IGUI_IPers_TobaccoName", ["Base.CanPipe_Tobacco"] = "IGUI_IPers_TobaccoName",
+}
+
+-- The text key for the name an item shows ("%1 (Lit)", "%1 of Dirt"), or nil if it shows only what's typed.
+local function shownNameKey(item)
+    if IPers.unlitType(item) then return "IGUI_IPers_LitName" end
+    return IPers.CONTENTS_NAMES[item:getFullType()]
+end
+
+local function storedName(item)
+    if not item:hasModData() then return nil end
+    local stored = item:getModData()[IPers.NAME_KEY]
+    return type(stored) == "table" and stored or nil
+end
+
+-- Takes a typed "(Lit)" or "of Dirt" off the end, so it isn't added twice.
+local function withoutSuffix(name, key)
+    local suffix = getText(key, "")
     if #suffix > 0 and #name > #suffix and name:sub(-#suffix) == suffix then return name:sub(1, -#suffix - 1) end
     return name
 end
 
--- Gives an item a custom name. A lit light source shows it with "(Lit)".
+-- Forgets the name an item showed. A container's waiting name stays.
+local function dropShownName(item)
+    local stored = storedName(item)
+    if stored and not stored.held then item:getModData()[IPers.NAME_KEY] = nil end
+end
+
+-- Gives an item a custom name, shown with what shownNameKey adds. A container's waiting name stays.
 function IPers.setCustomName(item, name)
-    if IPers.unlitType(item) then
-        local base = withoutLit(name)
-        name = getText("IGUI_IPers_LitName", base)
-        item:getModData()[IPers.LIT_NAME_KEY] = { base = base, shown = name }
+    local key = shownNameKey(item)
+    if key then
+        local base = withoutSuffix(name, key)
+        name = getText(key, base)
+        item:getModData()[IPers.NAME_KEY] = { base = base, shown = name }
+    else
+        dropShownName(item)
     end
     item:setName(name)
     item:setCustomName(true)
 end
 
--- Puts a default name back.
+-- Puts a default name back. A container's waiting name stays.
 function IPers.clearCustomName(item, name)
-    if IPers.unlitType(item) then item:getModData()[IPers.LIT_NAME_KEY] = nil end
+    dropShownName(item)
     item:setName(name)
     item:setCustomName(false)
 end
 
--- An item's custom name without "(Lit)". The stored name counts only while the item still shows the name
--- made from it: something else may have renamed it. getDisplayName is the name as given: getName can add
--- to it.
+-- The player's part of an item's custom name. The stored name counts only while the item still shows the
+-- name made from it: something else may have renamed it. getDisplayName is the name as given: getName can
+-- add to it.
 function IPers.customName(item)
     local name = item:getDisplayName()
-    if not IPers.unlitType(item) then return name end
-    local stored = item:getModData()[IPers.LIT_NAME_KEY]
+    local key = shownNameKey(item)
+    if not key then return name end
+    local stored = storedName(item)
     if stored and stored.shown == name then return stored.base end
-    return withoutLit(name)
+    return withoutSuffix(name, key)
 end
 
--- The name the Rename box starts with. A lit light source starts without "(Lit)": its custom name, or
--- its unlit type's default name.
+-- The name the Rename box starts with. For an item that adds to its name, the player's part, or the default
+-- name of its unlit or empty type.
 function IPers.nameToEdit(item)
-    local unlit = IPers.unlitType(item)
-    if not unlit then return item:getName() end
+    if not shownNameKey(item) then return item:getName() end
     if item:isCustomName() then return IPers.customName(item) end
-    local script = getScriptManager():getItem(unlit)
+    local plain = IPers.unlitType(item) or IPers.emptyType(item)
+    local script = plain and getScriptManager():getItem(plain)
     return script and script:getDisplayName() or item:getName()
 end
 
--- Copies a custom name from a light source to the item that replaces it, with "(Lit)" if that one is lit.
--- Returns true if the name was copied.
+-- How output, the item that replaced source, relates to it:
+IPers.SAME = "same"       -- the same item, or the same container with something else in it
+IPers.FILLED = "filled"   -- source is the container, and output is it with something in it
+IPers.EMPTIED = "emptied" -- the reverse
+
+-- Hands source's custom name to output, the item it turned into (SAME, FILLED, or EMPTIED). What's in a
+-- container never gives the container its name: vanilla names soups and such after their ingredients.
+-- Returns true if a name was copied, also one that waits.
+function IPers.carryName(source, output, relation)
+    if not IPers.isRenamable(output) then return false end
+    local stored = storedName(source)
+    local waiting = stored and stored.held and stored.base
+    local own
+    if source:isCustomName() and not instanceof(source, "Food") then own = IPers.customName(source) end
+
+    local show, wait
+    if relation == IPers.FILLED then
+        if IPers.CONTENTS_NAMES[output:getFullType()] then show = own or waiting else wait = own or waiting end
+    elseif relation == IPers.EMPTIED then
+        show = waiting or (shownNameKey(source) and own)
+    else
+        show, wait = own, waiting
+    end
+
+    if wait then output:getModData()[IPers.NAME_KEY] = { base = wait, held = output:getFullType() } end
+    if show and not output:isCustomName() then
+        IPers.setCustomName(output, show)
+        return true
+    end
+    return wait and true or false
+end
+
+-- Puts a name on a container that vanilla emptied (it copied NAME_KEY, not the name). Returns true if it did.
+function IPers.restoreName(item)
+    local stored = storedName(item)
+    if not stored or not stored.base or item:isCustomName() then return false end
+    if instanceof(item, "Food") or stored.held == item:getFullType() then return false end
+    item:getModData()[IPers.NAME_KEY] = nil
+    IPers.setCustomName(item, stored.base)
+    return true
+end
+
+-- Copies a custom name from a light source to the item that replaces it (LightSources.lua). Returns true if
+-- the name was copied.
 function IPers.carryLightName(source, output)
+    if not source or not output or source == output or not isSameLight(source, output) then return false end
+    return IPers.carryName(source, output, IPers.SAME)
+end
+
+-- One item for another --------------------------------------------------------------------------------
+
+-- What output is to source, or nil if they're different things. exact: the full types match.
+function IPers.relationOf(source, output)
+    local from, to = source:getFullType(), output:getFullType()
+    if from == to then return IPers.SAME, true end
+    if isSameLight(source, output) then return IPers.SAME end
+    if IPers.isUnfired(source) and from:gsub(IPers.UNFIRED_PATTERN, "") == to then return IPers.SAME end
+    local fromEmpty, toEmpty = IPers.emptyType(source), IPers.emptyType(output)
+    if fromEmpty == to then return IPers.EMPTIED end
+    if toEmpty and (toEmpty == from or toEmpty == IPers.FILLS_LIKE[from]) then return IPers.FILLED end
+    if fromEmpty and fromEmpty == toEmpty then return IPers.SAME end
+    return nil
+end
+
+-- Copies markings and name from source to the item that took its place. Returns true if anything was copied.
+function IPers.carryAll(source, output, relation)
+    local marks = IPers.copyMarks(source, output)
+    local name = IPers.carryName(source, output, relation)
+    return marks or name
+end
+
+-- Filling a sack (Sacks.lua) or starting an evolved recipe (EvolvedRecipes.lua): output holds source,
+-- even when it empties into another type (every filled sack leaves the same empty sack).
+function IPers.carryFilled(source, output)
     if not source or not output or source == output then return false end
-    if not source:isCustomName() or output:isCustomName() or not isSameLight(source, output) then return false end
-    IPers.setCustomName(output, IPers.customName(source))
-    return true
-end
-
--- The same for a craft, from its input items (Java list). Only when the craft made exactly one item, and
--- exactly one input is that light source.
-function IPers.carryCraftLightName(inputs, output, outputCount)
-    if outputCount ~= 1 or not output or not inputs then return false end
-    local source
-    for i = 0, inputs:size() - 1 do
-        local it = inputs:get(i)
-        if it ~= output and isSameLight(it, output) then
-            if source and source ~= it then return false end
-            source = it
-        end
-    end
-    return IPers.carryLightName(source, output)
-end
-
--- Firing ----------------------------------------------------------------------------------------------
--- Firing unfired pottery in a kiln is a craft recipe: it makes a new item, and crafting copies no mod
--- data. Crafting.lua calls this for each item a craft hands out, so markings on the unfired piece move
--- to the fired one.
---   inputs: the craft's input items (Java list); outputCount: how many items the craft made.
--- Moves only when the craft made exactly one item, that item isn't itself unfired or raw clay
--- (reworking a piece back into clay wipes it), and exactly one unfired input has markings.
--- Returns true if markings were copied.
-function IPers.carryFiringMarks(inputs, output, outputCount)
-    if outputCount ~= 1 or not output or not inputs then return false end
-    if IPers.isUnfired(output) or IPers.CLAY_TYPES[output:getFullType()] then return false end
-    if #IPers.getMarks(output) > 0 then return false end
-    local source
-    for i = 0, inputs:size() - 1 do
-        local it = inputs:get(i)
-        if it ~= output and IPers.isUnfired(it) and #IPers.getMarks(it) > 0 then
-            if source and source ~= it then return false end
-            source = it
-        end
-    end
-    if not source then return false end
-    storeMarks(output, copyMarkList(IPers.getMarks(source)))
-    return true
+    local relation = IPers.relationOf(source, output)
+        or (IPers.emptyType(output) and IPers.FILLED) or IPers.SAME
+    return IPers.carryAll(source, output, relation)
 end
 
 -- Items the game replaces -------------------------------------------------------------------------
@@ -1069,7 +1242,8 @@ end
 -- wet, a paint can turning into an empty bucket, a sandbag into an empty sack), vanilla copies the
 -- mod data keys that start with "condition:" onto the new item (InventoryItem.copyConditionModData).
 -- DATA_KEY starts with "condition:" so markings ride along; nothing here is needed for that.
--- Vanilla only reads its own "condition:<item type>" keys, which hold numbers.
+-- Vanilla only reads its own "condition:<item type>" keys, which hold numbers. NAME_KEY rides along the
+-- same way, and restoreName turns it back into a name.
 --
 -- Three gaps are left:
 -- * Drying and machine washing: a wet towel or dish cloth turns back into a dry one in Java
@@ -1083,12 +1257,6 @@ end
 --   copies the markings there (carryWashMarks) before vanilla sends the new item.
 -- * Multiplayer: the server sends the new item to the client before copying the "condition:" keys,
 --   so the owner wouldn't see the markings. The scan syncs each marked item once.
-
-local function qualifiedType(item, t)
-    if t == nil or t == "" then return nil end
-    if not t:find(".", 1, true) then t = item:getModule() .. "." .. t end
-    return t
-end
 
 -- The full type a wet item turns into when it dries, or nil.
 function IPers.dryType(item)
@@ -1271,6 +1439,43 @@ function IPers.awayUpdate(entries, obs, now)
 
     for _, key in ipairs(drop) do entries[key] = nil end
     return restored
+end
+
+-- Magazines -------------------------------------------------------------------------------------------
+-- A magazine in a gun isn't an item: inserting deletes it, and ejecting makes a new one. Its name and
+-- markings wait in the gun's mod data in between (see Magazines.lua).
+IPers.MAGAZINE_KEY = "ItemPersonalization_Magazine"
+
+-- An item's custom name and markings as a table that mod data can hold, or nil if it has neither.
+function IPers.identityOf(item)
+    local marks = IPers.getMarks(item)
+    local name = item:isCustomName() and IPers.customName(item) or nil
+    if not name and #marks == 0 then return nil end
+    return { name = name, marks = copyMarkList(marks) }
+end
+
+-- Gives item what identityOf returned for another one. Returns true if it got anything.
+function IPers.applyIdentity(item, identity)
+    local changed = IPers.giveMarks(item, arrayOf(identity.marks))
+    if identity.name and not item:isCustomName() and IPers.isRenamable(item) then
+        IPers.setCustomName(item, identity.name)
+        changed = true
+    end
+    return changed
+end
+
+-- Always overwrites: a plain magazine clears what an earlier one left.
+function IPers.storeMagazine(gun, magazine)
+    local identity = IPers.identityOf(magazine)
+    if identity or gun:hasModData() then gun:getModData()[IPers.MAGAZINE_KEY] = identity end
+end
+
+function IPers.takeMagazine(gun)
+    if not gun:hasModData() then return nil end
+    local data = gun:getModData()
+    local identity = data[IPers.MAGAZINE_KEY]
+    data[IPers.MAGAZINE_KEY] = nil
+    return type(identity) == "table" and identity or nil
 end
 
 -- Names -----------------------------------------------------------------------------------------------

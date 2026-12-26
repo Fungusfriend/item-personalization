@@ -35,13 +35,20 @@ option ItemPersonalization.EnablePainting = {
 	translation = ItemPersonalization_EnablePainting,
 }
 
-option ItemPersonalization.PersonalizationSlots = {
+option ItemPersonalization.ScaleSlots = {
+	type = boolean,
+	default = true,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_ScaleSlots,
+}
+
+option ItemPersonalization.MinimumSlots = {
 	type = integer,
-	default = 3,
+	default = 1,
 	min = 1,
 	max = 10,
 	page = ItemPersonalization,
-	translation = ItemPersonalization_PersonalizationSlots,
+	translation = ItemPersonalization_MinimumSlots,
 }
 
 option ItemPersonalization.PersonalizationLength = {
@@ -96,4 +103,13 @@ option ItemPersonalization.ConditionLossChance = {
 	max = 100,
 	page = ItemPersonalization,
 	translation = ItemPersonalization_ConditionLossChance,
+}
+
+option ItemPersonalization.CraftSizeThreshold = {
+	type = integer,
+	default = 60,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_CraftSizeThreshold,
 }

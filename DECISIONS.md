@@ -150,6 +150,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Personalization slots and length
 
+- **Status:** Partly superseded 2026-12-25 by [Slots scale with item size](#slots-scale-with-item-size): the limit is no
+  longer one number in a "Personalization slots" option. The rest stands.
 - **Date:** 2026-12-10
 - **Decision:** The shared per-item limit is the sandbox option "Personalization slots", and the text limit is
   "Personalization length", covering carving and embroidery. Their internal names follow
@@ -443,7 +445,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Dirty leather and denim strips, dirty rags, and sterilized rags have no `FabricType`, so they were
   etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery like the clean ones; dirty leather strips
   are scored too (`LEATHER_TYPES`).
-- **Reason:** Not recorded.
+- **Reason:** An item's dirtiness doesn't affect its material.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend; listing dirty leather strips in `SOFT_TYPES` too, so they keep embroidery like clean ones, by
   Claude
@@ -464,7 +466,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Markings on a dirty strip or rag move to the clean one it turns into when it's washed, by hand
   (`Wash.lua` wraps `ISWashClothing:complete` and `sendAddItemToContainer`) or in a washing machine (the drying scan,
   which now follows `ItemAfterCleaning` as well as `ItemWhenDry`).
-- **Reason:** Not recorded.
+- **Reason:** Washing an item shouldn't realistically remove its markings.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
@@ -474,7 +476,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Gauze bandages (`Base.Bandage`, `Base.BandageDirty`, `Base.AlcoholBandage`) have no `FabricType`, so
   they were etched as hard goods. They're listed in `SOFT_TYPES` and take embroidery, like rags, and their markings
   survive washing.
-- **Reason:** Not recorded.
+- **Reason:** Bandages are made of similar material to rags as far as marking methods are concerned.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend, answering Claude's question
 
@@ -581,3 +583,94 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Bleach or cleaning liquid, which vanilla uses for blood and grime, not paint. Vanilla's 1.25 L for
   graffiti wasn't used: 0.25 L was settled on while the fluid was still bleach, and Claude kept it.
 - **By:** Fungusfriend
+
+### Crafting carries names and markings
+
+- **Date:** 2026-12-25
+- **Decision:** Crafting passes on names and markings, instead of losing them outside kiln firing (as
+  [Markings survive items being used up](#markings-survive-items-being-used-up) had it):
+  - Items a recipe keeps, and fuel, pass nothing on. Items that only lose uses count as fuel.
+  - Markings of used-up items merge onto the product. Heavier items go first, and chance decides ties.
+  - An item loses both if it becomes many smaller ones, or one of less than 60% of its encumbrance (configurable).
+  - A product that's one of the inputs with a different number of uses, or filled or emptied, keeps that input's.
+- **Reason:** It's an important factor for the mod to be considered complete, and a big update would mean testing again,
+  so it comes before testing.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Details of the crafting rules
+
+- **Date:** 2026-12-25
+- **Decision:** Where the rules left room:
+  - The size threshold compares the product with each used-up item, not with all of them together.
+  - With several products, the markings go to the heaviest one, or one to one if the counts match.
+  - A name passes on only from one item to one item. Merged items don't name the product.
+  - Products that can't be marked, such as bundles, get no markings from merging either.
+- **Reason:** Per item, a small part can still mark a product that a large part is too big for. Bundles lose markings
+  when they're taken apart anyway.
+- **Rejected:** Not recorded.
+- **By:** Claude
+
+### Sacks and pots keep their markings, filled and emptied
+
+- **Date:** 2026-12-25
+- **Decision:** Sacks and buckets keep their markings when filled and emptied, and a renamed one shows its contents:
+  "Black Hole of Dirt", "Old Pail of Concrete". The items evolved recipes start with keep and show their markings
+  through the whole recipe and after.
+- **Reason:** Same as for [Crafting carries names and markings](#crafting-carries-names-and-markings).
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude added that crucibles, gardening spray cans, bowls of brain tan, and pipes show their
+  contents like sacks, and that a dish keeps vanilla's name while the pot's own waits until it's empty.
+
+### Thin items are never markable
+
+- **Date:** 2026-12-25
+- **Decision:** Thread, twine, and fishing line can't be marked. Claude added string, yarn, sinew, and wire (barbed and
+  electrical too).
+- **Reason:** They're too thin.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Tiny items are never markable
+
+- **Date:** 2026-12-25
+- **Decision:** Nails, screws, paper clips, seeds, fishing hooks, needles, gold and silver scrap, golf tees, cut gems,
+  and single cigarettes and cigarillos can't be marked. Ammo isn't on the list, but took no markings before this
+  either. It's a list of types and tags, not a weight limit.
+- **Reason:** They're too small for markings to make sense. Keys, coins, and business cards weigh as little, but players
+  would want to mark them.
+- **Rejected:** A weight limit.
+- **By:** Fungusfriend; the list was Claude's proposal. Claude added suture needles.
+
+### Ammo stays unmarkable
+
+- **Date:** 2026-12-25
+- **Decision:** Loose rounds can't be marked.
+- **Reason:** Loading a round deletes it and adds 1 to a count, and unloading makes a new one, so a marking would be
+  lost. Keeping it would mean tracking each round's place in every magazine and gun, and hooking about eight vanilla
+  actions. The game would still pick which round to load.
+- **Rejected:** Tracking marked rounds.
+- **By:** Fungusfriend
+
+### Magazines are markable, and keep it all in a gun
+
+- **Date:** 2026-12-25
+- **Decision:** Gun magazines can be marked, though the game puts them in the same category as loose rounds. A
+  magazine's custom name and markings wait in the gun's mod data and go to the magazine that's ejected.
+- **Reason:** The game deletes an inserted magazine and makes a new one, so a renamed one lost its name.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Slots scale with item size
+
+- **Date:** 2026-12-25
+- **Decision:** Items under 0.3 encumbrance hold the number in "Minimum personalization slots" (1 by default). From 0.3,
+  1, and 4 encumbrance they hold one more each. With "Scale personalization slots by item size" off, every item holds
+  the minimum. Text length doesn't scale.
+- **Reason:** Larger items naturally have more space for markings. Weight is the only size the game gives. Rejected
+  scaling text length because it would be hard for players to predict, and a long description isn't necessarily a larger
+  marking - it might just be more detailed.
+- **Rejected:** Scaling text length too; an option for a normal-sized item's slots, with the other sizes as shares
+  of it.
+- **By:** Fungusfriend; the tiers' weights were Claude's proposal. Claude added that an item over
+  its limit keeps its markings, and that a merge's limit is the product's.

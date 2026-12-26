@@ -5,12 +5,13 @@
     Item Personalization: markings on items the game replaces.
 
     Vanilla already copies the markings when an item is used up and replaced (the data key starts
-    with "condition:"; see Core.lua, "Items the game replaces"). This scan fills the two gaps, once
+    with "condition:"; see Core.lua, "Items the game replaces"). This scan fills the gaps, once
     per game minute, in single player and on the server (never on a multiplayer client):
       * a marked wet towel or dish cloth that dried into a new dry item, or a dirty strip or rag a
         washing machine turned into a clean one, gets its markings copied over: carried ones by
         IPers.carryScan, ones put down, in a container, a dryer, a washer, or a vehicle by
         IPers.awayUpdate (see Core.lua, "Drying away from players"). Hand washing: Wash.lua;
+      * an emptied sack, pot, mug, or other container gets its own name back (IPers.restoreName);
       * in multiplayer, each marked item is synced once, so the owner sees markings vanilla copied
         after it had already sent the new item.
 
@@ -202,6 +203,9 @@ local function scan()
     local ok, err = pcall(function()
         local items = carriedItems()
         local toSync, left = IPers.carryScan(state, items)
+        for _, it in ipairs(items) do
+            if IPers.restoreName(it) then toSync[#toSync + 1] = it end
+        end
         if isServer() then
             for _, it in ipairs(toSync) do it:syncItemFields() end
         end
