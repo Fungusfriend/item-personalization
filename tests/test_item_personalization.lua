@@ -10,7 +10,7 @@ package.path = root .. "/shared/?.lua;" .. root .. "/client/?.lua;" .. package.p
 local client = false
 isClient = function() return client end
 isDebugEnabled = function() return false end
-getText = function(key, a)
+getText = function(key, a, ...)
     local t = ({
         Tooltip_IPers_EtchedWith = "Etched with %1",
         Tooltip_IPers_Etching = "Etching: %1",
@@ -144,6 +144,7 @@ local function mkItem(opts)
     function it:getModule() return "Base" end
     return it
 end
+getSprite = function(_spriteName) return { getSpriteGrid = function() return nil end } end
 instanceof = function(o, cls)
     if cls == "InventoryItem" then return true end
     if cls == "Moveable" and o.class == "Radio" then return true end -- Radio extends Moveable
@@ -984,37 +985,121 @@ do -- plastic, rubber, and bone
         "sharp")
 end
 
-do -- walkie-talkies keep their markings through placing and picking up
+do -- radios and TVs keep their name and markings through placing and picking up
     package.preload["Moveables/ISMoveableSpriteProps"] = function() end
+    local oldGetText, oldGetSprite = getText, getSprite
+    local naming = "%2 (%1)"
+    getText = function(key, ...)
+        local a, b = ...
+        if key == "Tooltip_activated" then return "On" end
+        if key ~= "IGUI_ClothingNaming" then return oldGetText(key, ...) end
+        return (naming:gsub("%%(%d)", { ["1"] = a, ["2"] = b }))
+    end
+    local grid
+    getSprite = function(_spriteName) return { getSpriteGrid = function() return grid end } end
     local made
+    local placedObject
     ISMoveableSpriteProps = {
+        placeMoveableInternal = function(_, _character, _square, _item, _spriteName)
+            placedObject = mkItem() -- the world object gets the item's mod data
+            for k, v in pairs(_item:getModData()) do placedObject:getModData()[k] = v end
+            return placedObject
+        end,
         instanceItem = function(_, _spriteNameOverride) return made end,
-        pickUpMoveableInternal = function(self, _character, _square, _object, _sprInstance, _spriteName, _createItem, _rotating)
+        pickUpMoveableInternal = function(self, _character, _square, _object, _sprInstance, _spriteName, _createItem,
+                                          _rotating)
             return self:instanceItem(_spriteName)
         end,
     }
     require "ItemPersonalization/Radios"
-    local function placed(...) -- the world object holds the item's mod data
-        local object = mkItem()
-        for k, v in pairs((...):getModData()) do object:getModData()[k] = v end
-        return object
+    local props = ISMoveableSpriteProps
+    -- As Moveable.getName and getDisplayName do, both add "(On)" while it's on.
+    local function radio(name, on)
+        local it = mkItem({ fullType = "Base." .. name, class = "Radio", category = "Communications",
+                            sprite = "s_" .. name, wos = "s_" .. name, name = "Default" })
+        it.on = on
+        function it:getDisplayName()
+            return self.on and getText("IGUI_ClothingNaming", getText("Tooltip_activated"), self.name) or self.name
+        end
+        it.getName = it.getDisplayName
+        return it
     end
-    local walkie = mkItem({ fullType = "Base.WalkieTalkie4", wos = "appliances_com_01_40" })
-    IPers.giveMarks(walkie, { { method = "score", kind = "text", text = "Unit 7" } })
-    made = mkItem({ fullType = "Base.WalkieTalkie4", wos = "appliances_com_01_40" })
-    local back = ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, placed(walkie), nil, "s", true)
-    eq("picked-up walkie-talkie: markings back", back == made and IPers.getMarks(back)[1].text, "Unit 7")
-    eq("picked-up walkie-talkie: a copy", IPers.getMarks(back)[1] ~= IPers.getMarks(walkie)[1], true)
-    made = mkItem({ fullType = "Base.WalkieTalkie4" })
-    ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, mkItem(), nil, "s", true)
-    eq("unmarked walkie-talkie: nothing", #IPers.getMarks(made), 0)
-    ISMoveableSpriteProps:instanceItem("s")
-    eq("not picking up: nothing", #IPers.getMarks(made), 0)
-    made = mkItem({ fullType = "Base.RadioRed" })
-    ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, placed(walkie), nil, "s", true)
-    eq("other radios: nothing", #IPers.getMarks(made), 0)
-    made = nil
-    eq("nothing made: no error", ISMoveableSpriteProps:pickUpMoveableInternal(nil, nil, placed(walkie), nil, "s", true), nil)
+    local function pickUp(object, item)
+        made = item
+        return props:pickUpMoveableInternal(nil, nil, object, nil, "s", true)
+    end
+
+    for _, name in ipairs({ "WalkieTalkie4", "RadioRed", "HamRadio1", "TvBlack", "TvAntique" }) do
+        local it = radio(name, true)
+        IPers.giveMarks(it, { { method = "score", kind = "text", text = "Unit 7" } })
+        IPers.setCustomName(it, "Amy's Set")
+        local object = props:placeMoveableInternal(nil, nil, it, "s")
+        local back = pickUp(object, radio(name, true))
+        eq(name .. ": marking back", IPers.getMarks(back)[1].text, "Unit 7")
+        eq(name .. ": a copy", IPers.getMarks(back)[1] ~= IPers.getMarks(it)[1], true)
+        eq(name .. ": name back, without (On)", back.name, "Amy's Set")
+        eq(name .. ": custom name", back.customName, true)
+        eq(name .. ": no name left in mod data", back:getModData()[IPers.NAME_KEY], nil)
+        eq(name .. ": twice", pickUp(props:placeMoveableInternal(nil, nil, back, "s"), radio(name)).name, "Amy's Set")
+    end
+
+    local plain = pickUp(props:placeMoveableInternal(nil, nil, radio("RadioRed"), "s"), radio("RadioRed"))
+    eq("unmarked radio: nothing", #IPers.getMarks(plain), 0)
+    eq("unnamed radio: default name", plain.name .. tostring(plain.customName), "Defaultfalse")
+    local renamed = radio("RadioRed")
+    renamed:getModData()[IPers.NAME_KEY] = { base = "Old", shown = "Old" }
+    eq("name restored since: old one doesn't come back",
+        pickUp(props:placeMoveableInternal(nil, nil, renamed, "s"), radio("RadioRed")).customName, false)
+
+    local named = radio("RadioRed")
+    IPers.setCustomName(named, "Mine")
+    local object = props:placeMoveableInternal(nil, nil, named, "s")
+    made = radio("RadioRed")
+    props:instanceItem("s")
+    eq("not picking up: nothing", made.customName, false)
+    eq("furniture: nothing", pickUp(object, mkItem({ fullType = "Moveables.chair_0", class = "Moveable",
+                                                    sprite = "chair_0" })).customName, false)
+    eq("nothing made: no error", pickUp(object, nil), nil)
+    local chair = mkItem({ class = "Moveable", sprite = "chair_0", name = "X", customName = true })
+    props:placeMoveableInternal(nil, nil, chair, "s")
+    eq("furniture: no name held", chair:getModData()[IPers.NAME_KEY], nil)
+    eq("placing nothing special: no error", pcall(function()
+        props:placeMoveableInternal(nil, nil, mkItem(), "s")
+    end), true)
+
+    -- What radios take.
+    for name, method in pairs({ RadioRed = "score", RadioBlack = "score", RadioMakeShift = "score", TvBlack = "score",
+                                TvWideScreen = "score", WalkieTalkie1 = "score", HamRadio1 = "etch", HamRadio2 = "etch",
+                                HamRadioMakeShift = "etch", TvAntique = "etch" }) do
+        eq("cut method: " .. name, IPers.cutMethod(radio(name)), method)
+        eq("paintable: " .. name, IPers.isPaintable(radio(name)), true)
+        eq("renamable: " .. name, IPers.isRenamable(radio(name)), true)
+    end
+    grid = {}
+    eq("TV of several tiles: no rename", IPers.isRenamable(radio("TvBlack")), false)
+    eq("TV of several tiles: no marking", IPers.isUnmarkable(radio("TvBlack")), true)
+    grid = nil
+
+    -- The Rename box leaves out what the game adds.
+    local cd = radio("CDplayer", true)
+    cd.sprite, cd.wos = nil, nil
+    eq("rename box: on", IPers.nameToEdit(cd), "Default")
+    IPers.setCustomName(cd, "Tunes (On)")
+    eq("typed (On) isn't kept", cd.name, "Tunes")
+    eq("rename box: named and on", IPers.nameToEdit(cd), "Tunes")
+    cd.on = false
+    eq("rename box: named and off", IPers.nameToEdit(cd), "Tunes")
+    cd.on, naming = true, "(%1) %2"
+    eq("rename box: (On) in front", IPers.nameToEdit(cd), "Tunes")
+    naming = "%2(%1)"
+    eq("rename box: (On) without a space", IPers.nameToEdit(cd), "Tunes")
+    naming = "%2 (%1)"
+    local torch = mkItem({ fullType = "Base.HandTorch", name = "Flashlight" })
+    function torch:getName() return self.name .. " (On)" end
+    eq("rename box: flashlight on", IPers.nameToEdit(torch), "Flashlight")
+    IPers.setCustomName(torch, "Beam (On)")
+    eq("only radios lose a typed (On)", torch.name, "Beam (On)")
+    getText, getSprite = oldGetText, oldGetSprite
 end
 
 do -- files scratch out, and do nothing else
@@ -1301,7 +1386,7 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
                           mkItem({ fullType = "MyMod.HideBundle", tags = { LeatherCrudeTannedSmall = true } }),
                           nil, false, false, false }
     cases[#cases + 1] = { "stackable isn't a stack", strip("Stackable"), nil, true, false, true }
-    -- Placeable items (Moveable with a world sprite, Radio included) and traps: nothing.
+    -- Placeable items (Moveable with a world sprite) and traps: nothing. Radios and TVs keep theirs (Radios.lua).
     local function placeable(fullType, class, category, sprite, tags)
         return mkItem({ fullType = fullType, class = class, category = category, sprite = sprite, tags = tags })
     end
@@ -1314,8 +1399,6 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         { "unpacked sleeping bag", placeable("Base.SleepingBag_Spiffo", "Moveable", "Camping", "camping_02_0") },
         { "hide rug", placeable("Base.DeerLeather_Fur_Tan", "Moveable", "Material", "floors_rugs_01_0",
                                 { LeatherCrudeTannedSmall = true }) },
-        { "TV", placeable("Base.TvBlack", "Radio", "Communications", "appliances_television_01_4") },
-        { "radio", placeable("Base.RadioRed", "Radio", "Communications", "appliances_radio_01_8") },
     }
     for _, t in ipairs({ "TrapBox", "TrapCage", "TrapCrate", "TrapMouse", "TrapSnare", "TrapStick" }) do
         none[#none + 1] = { "trap " .. t, mkItem({ fullType = "Base." .. t, category = "Trapping" }) }
@@ -1376,9 +1459,9 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     eq("box is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100" })), true)
     eq("packed tent is craft-used", IPers.isCraftUsed(mkItem({ fullType = "Base.TentBlue_Packed" })), true)
     eq("rag isn't craft-used", IPers.isCraftUsed(strip("RippedSheets")), false)
-    -- Rename: everything but placeables.
+    -- Rename: everything but placeables, though radios and TVs too.
     eq("rename: chair", IPers.isRenamable(placeable("Moveables.chair_0", "Moveable", "Furniture", "chair_0")), false)
-    eq("rename: TV", IPers.isRenamable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), false)
+    eq("rename: TV", IPers.isRenamable(placeable("Base.TvBlack", "Radio", "Communications", "tv_0")), true)
     eq("rename: trap", IPers.isRenamable(mkItem({ fullType = "Base.TrapSnare" })), false)
     eq("rename: generator", IPers.isRenamable(mkItem({ fullType = "Base.Generator", wos = "g_0" })), false)
     eq("rename: CD player", IPers.isRenamable(placeable("Base.CDplayer", "Radio", "Electronics", nil)), true)

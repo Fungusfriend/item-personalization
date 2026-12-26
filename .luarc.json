@@ -18,6 +18,7 @@
         "getPlayerData",
         "getPlayerInventory",
         "getSpecificPlayer",
+        "getSprite",
         "getSquare",
         "getScriptManager",
         "getText",

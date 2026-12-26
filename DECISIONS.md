@@ -14,6 +14,7 @@ what it was superseded, with a link. Don't otherwise change the heading: GitHub 
 text, so an emoji or added word would break links to the entry.
 
 ```markdown
+
 ### ~~Old decision~~
 
 - **Status:** ❌ Superseded 2026-12-08 by [New decision](#new-decision).
@@ -495,7 +496,8 @@ text, so an emoji or added word would break links to the entry.
 
 - **Status:** Partly superseded 2026-12-26 by
   [Plastic and rubber are scored, bone is etched](#plastic-and-rubber-are-scored-bone-is-etched): walkie-talkies can be
-  marked. The rest stands.
+  marked; and by [Radios and TVs keep their names and markings](#radios-and-tvs-keep-their-names-and-markings): so can
+  radios and TVs. The rest stands.
 - **Date:** 2026-12-15
 - **Decision:** Placeable items (the `Moveable` class, `Radio` included, with a world sprite: furniture, appliances,
   curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, hide rugs) and animal traps can't be
@@ -546,6 +548,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Placeable items stay unrenamable
 
+- **Status:** Partly superseded 2026-12-26 by
+  [Radios and TVs keep their names and markings](#radios-and-tvs-keep-their-names-and-markings): radios and TVs can be
+  renamed. The rest stands.
 - **Date:** 2026-12-25
 - **Decision:** [Placeable items can't be renamed](#placeable-items-cant-be-renamed) stands, after trying the opposite on
   a branch. Most packed sleeping bags have a world sprite, so they count as placeable and can't be renamed either.
@@ -791,6 +796,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Plastic and rubber are scored, bone is etched
 
+- **Status:** Partly superseded 2026-12-26 by
+  [Radios and TVs keep their names and markings](#radios-and-tvs-keep-their-names-and-markings): walkie-talkies can be
+  renamed. The rest stands.
 - **Date:** 2026-12-26
 - **Decision:** Plastic and rubber items, such as bleach bottles, gas cans, and walkie-talkies, are scored instead of
   etched, and train Carving. Large animal bones, skulls, tusks, jawbones, and bone clubs can be etched and painted.
@@ -802,3 +810,34 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend. Claude chose the lists of items (hard hats, plastic helmets, flashlights, and tires among them),
   Carving as the skill, and leaving out bone pieces, teeth, and thin plastic.
+
+### Radios and TVs keep their names and markings
+
+- **Date:** 2026-12-26
+- **Decision:** Radios, walkie-talkies, ham radios, and TVs can be marked and renamed, though they're placeable. Their
+  names and markings are carried through placing and picking up (`Radios.lua`). Radios and newer TVs are scored as
+  plastic; ham radios and the antique TV are etched. All other placeable items stay blocked.
+- **Reason:** New code made walkies keep their personalizations, and it turned out the same could be applied to more
+  items (Radios and TVs), so now they do too.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; which ones are scored and which are etched was Claude's choice.
+
+### The Rename box starts with the plain name
+
+- **Date:** 2026-12-26
+- **Decision:** The Rename box leaves out what the game adds to a name, such as "(On)" or "(Worn)", for every item. A
+  typed "(On)" is taken off a radio's name, as "(Lit)" is off a lantern's.
+- **Reason:** The added text became part of the name, so an item could show "(On) (On)", or "(On)" while off.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, on Claude's proposal
+
+### Which radio is placed is left to vanilla
+
+- **Date:** 2026-12-26
+- **Decision:** Of several radios that look the same, vanilla may place or rotate another one than the one picked. The
+  fix goes in Reishi Balm, for all single-tile furniture. This mod doesn't require Reishi Balm, and lists it as a known
+  limit.
+- **Reason:** It's a vanilla bug that has nothing to do with markings. Names and markings stay on their own radio
+  without the fix.
+- **Rejected:** Fixing it here, for radios and TVs only (built, but never committed); requiring Reishi Balm.
+- **By:** Fungusfriend, who raised moving it; not requiring it was Claude's proposal.

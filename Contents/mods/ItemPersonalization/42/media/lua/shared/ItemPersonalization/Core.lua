@@ -467,12 +467,13 @@ function IPers.isPlaceable(item)
     return instanceof(item, "Moveable") and nonEmpty(item:getWorldSprite())
 end
 
--- Walkie-talkies are placeable, but carried and used in the hand, so they can be marked. Radios.lua keeps their
--- markings through placing and picking up.
-IPers.WALKIE_TALKIE_PATTERN = "^Base%.WalkieTalkie"
-
-function IPers.isWalkieTalkie(item)
-    return item:getFullType():match(IPers.WALKIE_TALKIE_PATTERN) ~= nil
+-- Placeable radios, walkie-talkies, ham radios, and TVs: Radios.lua keeps their names and markings through placing
+-- and picking up, so they can be marked and renamed. Not a TV of several tiles (vanilla has none, a mod might):
+-- vanilla finds the item to place by its name (ISMoveableSpriteProps:findInInventoryMultiSprite).
+function IPers.isPlaceableRadio(item)
+    if not instanceof(item, "Radio") or not IPers.isPlaceable(item) then return false end
+    local sprite = nonEmpty(item:getWorldSprite()) and getSprite(item:getWorldSprite())
+    return not (sprite and sprite:getSpriteGrid())
 end
 
 -- Lua patterns on the full type for items that a craft unpacks before use: packed tents and sleeping bags.
@@ -540,18 +541,19 @@ function IPers.isCraftUsed(item)
     return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item) and not IPers.isSeedPacket(item)
 end
 
--- Bundles, placeable items (not walkie-talkies), craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
--- scoring, embroidery, or painting, whatever else matches.
+-- Bundles, placeable items (not radios and TVs), craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no
+-- etching, scoring, embroidery, or painting, whatever else matches.
 function IPers.isUnmarkable(item)
     return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item)
-        or (IPers.isPlaceable(item) and not IPers.isWalkieTalkie(item))
+        or (IPers.isPlaceable(item) and not IPers.isPlaceableRadio(item))
         or IPers.isCraftUsed(item) or IPers.isThin(item) or IPers.isTiny(item)
 end
 
 -- Rename: any item but placeable ones, which come back from the world as a fresh item with its
--- default name, and packed ones, which unpack into a placeable item.
+-- default name (not radios and TVs), and packed ones, which unpack into a placeable item.
 function IPers.isRenamable(item)
-    return not IPers.isPlaceable(item) and not IPers.isPacked(item)
+    if IPers.isPacked(item) then return false end
+    return not IPers.isPlaceable(item) or IPers.isPlaceableRadio(item)
 end
 
 local function isPseudoClothing(item)
@@ -613,7 +615,8 @@ for material, names in pairs({
         .. "FlashLight_AngleHead_Army LighterDisposable Comb Toothbrush Toothbrush_Shiv ToiletBrush CreditCard "
         .. "CreditCard_Stolen PokerChips GamePieceBlack GamePieceRed GamePieceWhite Dice Dice_00 Dice_10 Dice_12 "
         .. "Dice_20 Dice_4 Dice_6 Dice_8 GuitarPick Bricktoys Yoyo Cube Pen BluePen GreenPen RedPen PenMultiColor "
-        .. "PenSpiffo MarkerBlack MarkerBlue MarkerGreen MarkerRed Hat_Cowboy_Plastic",
+        .. "PenSpiffo MarkerBlack MarkerBlue MarkerGreen MarkerRed Hat_Cowboy_Plastic RadioRed RadioBlack "
+        .. "RadioMakeShift TvBlack TvWideScreen",
     rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
         .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
         .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
@@ -1265,6 +1268,9 @@ end
 --   { base = "Bob's Mug", held = "Base.HotDrink" }          a name waiting while the item is of type held
 -- The key starts with "condition:", so vanilla copies it to the container an item leaves behind when it's
 -- used up (see "Items the game replaces" below). restoreName then puts the name on the container.
+--
+-- A radio or TV that's on shows "(On)", but the game adds that itself whenever it's asked for the name, so it only
+-- has to be kept out of the player's part. While one is placed as furniture, NAME_KEY holds its name (holdRadioName).
 IPers.NAME_KEY = "condition:ItemPersonalization_Name"
 
 IPers.CONTENTS_NAMES = {
@@ -1311,6 +1317,17 @@ local function withoutSuffix(name, key)
     return name
 end
 
+-- Takes the game's "(On)" off a radio's name (Moveable.getName). A language may put it in front.
+local function withoutOn(name)
+    local pattern = getText("IGUI_ClothingNaming", getText("Tooltip_activated"), "\1")
+    local at = pattern:find("\1", 1, true)
+    if not at then return name end
+    local before, after = pattern:sub(1, at - 1), pattern:sub(at + 1)
+    if #name <= #before + #after or name:sub(1, #before) ~= before then return name end
+    if name:sub(#name - #after + 1) ~= after then return name end
+    return name:sub(#before + 1, #name - #after)
+end
+
 -- Forgets the name an item showed. A container's waiting name stays.
 local function dropShownName(item)
     local stored = storedName(item)
@@ -1325,6 +1342,7 @@ function IPers.setCustomName(item, name)
         name = getText(key, base)
         item:getModData()[IPers.NAME_KEY] = { base = base, shown = name }
     else
+        if instanceof(item, "Radio") then name = withoutOn(name) end
         dropShownName(item)
     end
     item:setName(name)
@@ -1340,20 +1358,21 @@ end
 
 -- The player's part of an item's custom name. The stored name counts only while the item still shows the
 -- name made from it: something else may have renamed it. getDisplayName is the name as given: getName can
--- add to it.
+-- add to it, such as "(Worn)". Only for a radio that's on do both add "(On)".
 function IPers.customName(item)
     local name = item:getDisplayName()
     local key = shownNameKey(item)
-    if not key then return name end
+    if not key then return instanceof(item, "Radio") and withoutOn(name) or name end
     local stored = storedName(item)
     if stored and stored.shown == name then return stored.base end
     return withoutSuffix(name, key)
 end
 
--- The name the Rename box starts with. For an item that adds to its name, the player's part, or the default
--- name of its unlit or empty type (for an empty seed packet, the full one: its own says "Empty").
+-- The name the Rename box starts with, without what the game adds, such as "(On)". For an item that adds to its
+-- name, the player's part, or the default name of its unlit or empty type (for an empty seed packet, the full one:
+-- its own says "Empty").
 function IPers.nameToEdit(item)
-    if not shownNameKey(item) then return item:getName() end
+    if not shownNameKey(item) then return IPers.customName(item) end
     if item:isCustomName() then return IPers.customName(item) end
     local plain = IPers.unlitType(item) or fullPacketType(item) or IPers.emptyType(item)
     local script = plain and getScriptManager():getItem(plain)
@@ -1398,6 +1417,26 @@ function IPers.restoreName(item)
     if not stored or not stored.base or item:isCustomName() then return false end
     if instanceof(item, "Food") or stored.held == item:getFullType() then return false end
     item:getModData()[IPers.NAME_KEY] = nil
+    IPers.setCustomName(item, stored.base)
+    return true
+end
+
+-- Before a radio or TV is placed as furniture: puts its custom name in its mod data, which vanilla copies to the
+-- placed object.
+function IPers.holdRadioName(item)
+    if not IPers.isPlaceableRadio(item) then return end
+    dropShownName(item)
+    if not item:isCustomName() then return end
+    local name = IPers.customName(item)
+    item:getModData()[IPers.NAME_KEY] = { base = name, shown = name }
+end
+
+-- Gives a picked-up radio or TV the name and markings of the placed object. Returns true if there were any.
+function IPers.carryRadio(object, item)
+    if not IPers.isPlaceableRadio(item) then return false end
+    local carried = IPers.copyMarks(object, item)
+    local stored = storedName(object)
+    if not stored or not stored.base or item:isCustomName() then return carried end
     IPers.setCustomName(item, stored.base)
     return true
 end

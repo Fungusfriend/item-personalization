@@ -31,7 +31,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - The write lock: own, someone else's, a written ID card, admins.
 - When an item has an original name to restore.
-- Which items can be renamed: not placeable items, or packed tents and sleeping bags.
+- Which items can be renamed: not placeable items other than radios and TVs, or packed tents and sleeping bags.
 - **Light sources:** the name and markings go to the lit, unlit, or refilled item before it's sent, for crafts, putting
   out, dropping, and moving. Default names and other items are left alone.
 - **Filled sacks, buckets, crucibles, bowls of brain tan, and pipes:** the added part ("of Dirt"), not doubled when
@@ -55,7 +55,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - Scratching scorings out under scoring's own sandbox option.
-- Plastic and rubber, clothing included, and a walkie-talkie's markings through placing and picking up.
+- Plastic and rubber, clothing included.
+- Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
 
 ### Embroidery
 
@@ -163,7 +164,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       bandages = "Bandage BandageDirty AlcoholBandage Bandaid",
       bundles = "LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2",
       moreBundles = "FirewoodBundle MoneyBundle",
-      placeable = "TvBlack RadioRed TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
+      placeable = "TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
       traps = "TrapBox TrapSnare CDplayer",
       fluids = "Milk",
       packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed",
@@ -179,7 +180,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       craftUsed = "NailsBox BandageBox",
       seeds = "BarleyBagSeed CornBagSeed",
       sharp = "IcePick MetalworkingPunch SharpedStone",
-      plastic = "Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies NormalTire1 Bucket WalkieTalkie1",
+      plastic = "Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies NormalTire1 Bucket",
+      radios = "WalkieTalkie1 RadioRed HamRadio1 TvBlack TvAntique ManPackRadio HandTorch",
       bone = "LargeAnimalBone Cow_Skull PigTusk JawboneBovide SmallAnimalBone ChickenFeather",
       lights = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle",
       delicate = "CardDeck",
@@ -317,9 +319,10 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 100 | SP | [Scratch out with a file](#case-100-scratch-out-with-a-file) | | |
 | 101 | SP | [Ice pick, punch, and flint flake](#case-101-ice-pick-punch-and-flint-flake) | | |
 | 102 | SP | [Plastic and rubber](#case-102-plastic-and-rubber) | | |
-| 103 | SP | [Place a marked walkie-talkie](#case-103-place-a-marked-walkie-talkie) | | |
+| 103 | SP | [Place a marked radio](#case-103-place-a-marked-radio) | | |
 | 104 | SP | [Bone](#case-104-bone) | | |
-| 105 | MP | [Walkie-talkies sync](#case-105-walkie-talkies-sync) | | |
+| 105 | MP | [Radios sync](#case-105-radios-sync) | | |
+| 106 | SP | [Rename while on](#case-106-rename-while-on) | | |
 
 ### Case 1: Menu
 
@@ -902,7 +905,7 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 ### Case 73: Placeables and traps
 
 1. Pick up a chair, a bookshelf, and a curtain from the world.
-2. Spawn `Base.TvBlack`, `Base.RadioRed`, `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`,
+2. Spawn `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`,
    `Base.Generator`, `Base.TrapBox`, and `Base.TrapSnare`.
 3. Right-click each. There's no Personalize option at all (no Rename either).
 4. Open Personalize on `Base.CDplayer`. It still has Rename... and the Score and Paint options.
@@ -1243,15 +1246,20 @@ other tool that etches.
 3. Empty the bleach bottle and fill it with water. It keeps the line.
 4. Have only a clay tool. Score is greyed out on the gas can.
 
-### Case 103: Place a marked walkie-talkie
+### Case 103: Place a marked radio
 
-**Setup:** a knife, `Base.WalkieTalkie1`, and a table.
+**Setup:** a knife, `Base.WalkieTalkie1`, `Base.RadioRed`, `Base.HamRadio1`, `Base.TvBlack`, `Base.TvAntique`,
+`Base.ManPackRadio`, and a table.
 
-1. Open Personalize on the walkie-talkie. It has the Score and Paint options, and no Rename.
-2. Score `Unit 7` on it. Turn it on and set a channel. The line stays.
-3. Place it on the table as furniture, then pick it up. It has the line.
-4. Place it, rotate it, save and reload, and pick it up. It still has the line.
-5. Drop it on the ground and pick it up. It still has the line.
+1. Open Personalize on each. All have Rename... and the Paint options. The walkie-talkie, the radio, and `TvBlack` have
+   Score; the ham radio, `TvAntique`, and the Manpack radio have Etch.
+2. Rename the walkie-talkie `Unit 7` and score `Bob` on it. Turn it on and set a channel. It shows `Unit 7 (On)`, and
+   the line stays.
+3. Place it on the table as furniture, then pick it up. It has the name, the line, and the channel.
+4. Place it, rotate it, save and reload, and pick it up. It still has all three.
+5. Put it on the floor as an item, use its Device Options there, and pick it up. It still has all three.
+6. Do steps 2 to 4 with the radio, the ham radio, and a TV, and step 5 with the radio and the Manpack radio.
+7. Pick Restore Original Name on the walkie-talkie, place it as furniture, and pick it up. It has its original name.
 
 ### Case 104: Bone
 
@@ -1262,12 +1270,25 @@ other tool that etches.
    neither.
 2. Etch the skull and the bone. Both show the line.
 
-### Case 105: Walkie-talkies sync
+### Case 105: Radios sync
 
-**Setup:** two clients. A has a knife and `Base.WalkieTalkie1`.
+**Setup:** two clients. A has a knife, `Base.WalkieTalkie1`, and `Base.HamRadio1`.
 
-1. A scores `Unit 7` on it, places it on a table, and B picks it up. B sees the line.
-2. B relogs. The line is still there.
+1. A renames both `Unit 7`, marks both `Bob`, and places both as furniture. B picks them up. B sees the names and the
+   lines.
+2. B relogs. The names and lines are still there.
+
+### Case 106: Rename while on
+
+The game adds "(On)" to the name of a radio or light that's on. It mustn't become part of the name.
+
+**Setup:** `Base.RadioRed`, `Base.ManPackRadio`, and `Base.HandTorch`, with batteries.
+
+1. Turn the radio on and open Rename... The box has the name without `(On)`.
+2. Name it `Tunes`. It shows `Tunes (On)`. Turn it off: `Tunes`.
+3. Turn it on and rename it `Tunes (On)`. It shows `Tunes (On)`, with one `(On)`. Turn it off: `Tunes`.
+4. Do steps 1 and 2 with the Manpack radio and the flashlight.
+5. Open Rename... on a worn-out or dull tool. The box has the name without `(Worn)` or `(Dull)`.
 
 ## Results
 
@@ -1285,8 +1306,10 @@ other tool that etches.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
-- Rename isn't offered on placeable items (`isRenamable`): picking one up gives a fresh item with its default name. Nor
-  is it on packed tents and sleeping bags, which unpack into placeable ones.
+- Of several radios that look the same, vanilla may place another one than the one picked. Names and markings stay on
+  their own radio. The fix is planned for Reishi Balm.
+- Rename isn't offered on placeable items other than radios and TVs (`isRenamable`): picking one up gives a fresh item
+  with its default name. Nor is it on packed tents and sleeping bags, which unpack into placeable ones.
 - Drying racks lose names and markings: they make their items in Java, with no Lua hook.
 - Crafting onto something that can't be marked (a bundle, a placeable item, wire) loses the markings.
 - The name of an emptied sack, pot, or crucible comes back at the next scan, within a game minute, once a player carries

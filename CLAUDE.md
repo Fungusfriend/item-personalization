@@ -24,17 +24,19 @@
   scored and embroidered), `isPaintable` = etchable, embroiderable, or scorable but not dough (`PAINTABLE_SCORING`).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
-  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or
-  seed packets, `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire),
-  tiny ones (`isTiny`: seeds, needles, nails), and adhesive bandages (`UNMARKABLE_TYPES`) take
-  nothing, whatever else matches (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings
-  (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world.
-  Placeable items can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
+  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or seed packets,
+  `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire), tiny ones
+  (`isTiny`: seeds, needles, nails), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever else matches
+  (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings (`ISMoveableSpriteProps`,
+  `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world. Placeable items other than
+  radios and TVs can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
   and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
   `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
 - Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`. Bone is etched
-  though its categories are excluded (`isBone`). Walkie-talkies are placeable but markable, not renamable
-  (`isWalkieTalkie`): `Radios.lua` carries their markings through placing and picking up.
+  though its categories are excluded (`isBone`). Radios, walkie-talkies, ham radios, and TVs are placeable but
+  markable and renamable (`isPlaceableRadio`): `Radios.lua` carries their names and markings through placing and picking
+  up. The game adds "(On)" to their names itself, also in `getDisplayName`: read names with `customName` or
+  `nameToEdit`.
 - Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
   the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
@@ -87,7 +89,8 @@
   `sendAddItemToContainer`, and `SyncHandWeaponFieldsPacket` still sends the gun's mod data.
   `ISTextBox:enableColorPicker` still has `colorBtn`, `ISColorPickerHSB` still calls its picked function with a color,
   and `ISInventoryTransferAction` still merges transfers without a callback only.
-  For walkie-talkies: `ISMoveableSpriteProps:placeMoveableInternal` still copies the item's mod data to the object, and
+  For radios and TVs: `Moveable.getName` still adds "(On)" with `IGUI_ClothingNaming`,
+  `ISMoveableSpriteProps:placeMoveableInternal` still copies the item's mod data to the object, and
   `pickUpMoveableInternal` still makes the item with `self:instanceItem`.
   For light sources: `ReplaceOnExtinguish` still set on every lit one, `ISLitCandleExtinguish` and
   `ISHurricaneLanternExtinguish` still call `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` still calls
