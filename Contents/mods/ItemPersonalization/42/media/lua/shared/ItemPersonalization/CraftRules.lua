@@ -7,8 +7,8 @@
     Crafting.lua works out what a craft used up and calls IPers.planCraft once per craft. The rules:
       * Items a craft keeps, and fuel, hand nothing on. Crafting.lua leaves them out.
       * A product that's one of the used-up items again (IPers.relationOf: a crucible with more iron in it,
-        a lit candle, a fired bowl), or the container one of them came in, takes the markings and name of
-        that item only.
+        a lit candle, a fired bowl, an opened seed packet), or the container one of them came in, takes the
+        markings and name of that item only.
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products
         of one type as items of one type. Markings of heavier items go first when they don't all fit, and
         chance decides between equally heavy ones.

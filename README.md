@@ -70,9 +70,10 @@ Which items take what (`Core.lua`):
   (`isPlaceable`: the `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances,
   curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script
   world sprite, such as generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or
-  moved (`isCraftUsed`: a double-click recipe, such as boxes, cartons, and seed packets, or a
+  moved (`isCraftUsed`: a double-click recipe, such as boxes and cartons, or a
   `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags; not candles and hurricane lanterns, which keep
-  their markings when lit and put out, `isFlameSource`); and bundles, a clump of separate items
+  their markings when lit and put out, `isFlameSource`, or seed packets, which keep theirs when opened and
+  filled again, `isSeedPacket`); and bundles, a clump of separate items
   (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig
   bundles, rope and wire stacks, log stacks, firewood, and money). This beats every other rule, `SCORING_TYPES`
   included. Placing and picking up an item, or taking it apart, would lose or hide its markings, and nothing shows
@@ -170,7 +171,7 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   the recipe only takes uses from, such as thread, tape, wire, twine, or a sack of sand.
 - **The same item again** keeps its name and markings, and gets none from the other ingredients: a crucible filled,
   topped up, or emptied, a mug filled by a coffee machine, a pot shared out into bowls (the bowls keep theirs too), a
-  lit candle, a fired bowl, a saw with a new blade.
+  lit candle, a fired bowl, a saw with a new blade, a seed packet opened or filled again.
 - **Used-up items** pass their markings to the product, or to the heaviest one if there are several. If several
   items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
   decides between equally heavy ones.
@@ -241,6 +242,8 @@ name. The pot's own name comes back when it's empty.
   text for each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Cooked food keeps vanilla's name, and
   `NAME_KEY` holds the container's own (`carryName`). The key starts with `condition:`, so vanilla copies it to the
   empty container, and `Carry.lua`'s scan turns it back into a name within a game minute (`restoreName`).
+- **Names on seed packets:** full and empty packets share an icon, so a renamed empty one shows `<name> (Empty)` (text
+  `IGUI_IPers_EmptyName`), in the same way.
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
   greyed out unless the player locked it or is an admin, as in vanilla's journal and Project Writing. A written blank
   ID card is locked to a random value, so only admins can rename it. Restore is offered only when the script has a

@@ -1222,9 +1222,12 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
                                                    dcr = "UnpackBox6" }) }
     none[#none + 1] = { "box of nails", mkItem({ fullType = "Base.NailsBox", category = "Material",
                                                  dcr = "OpenBox100" }) }
-    none[#none + 1] = { "seed packet", mkItem({ fullType = "Base.CarrotBagSeed2", category = "Gardening",
-                                                dcr = "OpenPacketOfSeeds" }) }
     for _, n in ipairs(none) do cases[#cases + 1] = { n[1], n[2], nil, false, false, false } end
+    cases[#cases + 1] = { "seed packet", mkItem({ fullType = "Base.CarrotBagSeed2", class = "Literature",
+                                                  category = "Gardening", dcr = "OpenPacketOfSeeds" }),
+                          "paper", false, false, true }
+    cases[#cases + 1] = { "empty seed packet", mkItem({ fullType = "Base.CarrotBagSeed2_Empty", class = "Literature",
+                                                        category = "RecipeResource" }), "paper", false, false, true }
     cases[#cases + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
                                                         dcr = "LightHurricaneLantern" }), nil, true, false, true }
     cases[#cases + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
@@ -2010,6 +2013,69 @@ end)()
     eq("admin: remove, gone", IPers.adminRemoveMark(box, 1, "paint|image|Two"), false)
     eq("admin: remove all", IPers.adminRemoveAllMarks(box) and #IPers.getMarks(box), 0)
     eq("admin: nothing to remove", IPers.adminRemoveAllMarks(box), false)
+end)()
+
+-- Seed packets: opening one gives the seeds and the packet, empty --------------------------------------------
+;(function()
+    local oldGetText, oldScripts = getText, getScriptManager
+    getText = function(key, ...)
+        local name = ...
+        if key == "IGUI_IPers_EmptyName" then return name .. " (Empty)" end
+        return oldGetText(key, ...)
+    end
+    local function packet(fullType, name)
+        return mkItem({ fullType = fullType, class = "Literature", name = name,
+                        weight = fullType:match("_Empty$") and 0.02 or 0.1 })
+    end
+    local function seeds()
+        local all = {}
+        for i = 1, 5 do all[i] = mkItem({ fullType = "Base.CarrotSeed", weight = 0.01, tags = { IsSeed = true } }) end
+        return all
+    end
+    local full = packet("Base.CarrotBagSeed2", "Seed Packet - Carrot")
+    IPers.adminAddMark(full, "score", "text", "Plant in May")
+    IPers.setCustomName(full, "Amy's Carrots")
+
+    local empty = packet("Base.CarrotBagSeed2_Empty", "Empty Seed Packet - Carrot")
+    local outputs = seeds()
+    outputs[#outputs + 1] = empty
+    local plans = IPers.planCraft({ full }, outputs)
+    for _, output in ipairs(outputs) do IPers.applyCraft(plans[output], output) end
+    eq("opened packet: keeps its name", empty:isCustomName() and empty:getDisplayName(), "Amy's Carrots (Empty)")
+    eq("opened packet: rename box hides (Empty)", IPers.nameToEdit(empty), "Amy's Carrots")
+    IPers.setCustomName(empty, "Amy's Carrots (Empty)")
+    eq("opened packet: typed (Empty) isn't doubled", empty:getDisplayName(), "Amy's Carrots (Empty)")
+    eq("opened packet: keeps its marking", #IPers.getMarks(empty), 1)
+    eq("opened packet: seeds get no name", outputs[1]:isCustomName(), false)
+    eq("opened packet: seeds get no marking", #IPers.getMarks(outputs[1]), 0)
+
+    local refilled = packet("Base.CarrotBagSeed2", "Seed Packet - Carrot")
+    local sources = seeds()
+    IPers.setCustomName(sources[1], "Best Seed")
+    sources[#sources + 1] = empty
+    IPers.applyCraft(IPers.planCraft(sources, { refilled })[refilled], refilled)
+    eq("refilled packet: keeps its name", refilled:isCustomName() and refilled:getDisplayName(), "Amy's Carrots")
+    eq("refilled packet: keeps its marking", #IPers.getMarks(refilled), 1)
+    eq("another kind's empty packet isn't the same", IPers.relationOf(full, packet("Base.CornBagSeed_Empty")), nil)
+
+    IPers.clearCustomName(empty, "Empty Seed Packet - Carrot")
+    eq("restored empty packet: vanilla's name", empty:getDisplayName(), "Empty Seed Packet - Carrot")
+    eq("restored empty packet: stored name gone", empty:getModData()[IPers.NAME_KEY], nil)
+    getScriptManager = function()
+        return { getItem = function(_, fullType)
+            return { getDisplayName = function() return "script name of " .. fullType end }
+        end }
+    end
+    eq("rename box: unnamed empty packet", IPers.nameToEdit(empty), "script name of Base.CarrotBagSeed2")
+    local other = packet("Base.CarrotBagSeed2_Empty", "Empty Seed Packet - Carrot")
+    IPers.applyCraft(IPers.planCraft({ packet("Base.CarrotBagSeed2") }, { other })[other], other)
+    eq("unnamed packet opened: vanilla's name", other:isCustomName(), false)
+    getText, getScriptManager = oldGetText, oldScripts
+
+    local file = assert(io.open("Contents/mods/ItemPersonalization/42/media/lua/shared/Translate/EN/IG_UI.json"))
+    local json = file:read("*a")
+    file:close()
+    eq("empty packet text is in the translation file", json:find('"IGUI_IPers_EmptyName": "%1 ', 1, true) ~= nil, true)
 end)()
 
 -- The menu, with stubs for the UI ---------------------------------------------------------------------------

@@ -41,6 +41,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   renamed or cooked further, and never the dish's name on the container.
 - **"(Lit)":** added while lit, removed when put out (also in another language), hidden in the Rename box, not doubled
   when typed, and cleared by Restore Original Name.
+- **Seed packets:** name and markings kept when opened and refilled, none on the seeds, and "(Empty)" added, removed,
+  hidden, and cleared like "(Lit)".
 
 ### Etching
 
@@ -173,7 +175,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       otherFilled = "GardeningSprayEmpty SmokingPipe TobaccoLoose Matches",
       thin = "FishingLine Twine Wire ElectricWire Yarn",
       tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
-      craftUsed = "NailsBox BandageBox BarleyBagSeed",
+      craftUsed = "NailsBox BandageBox",
+      seeds = "BarleyBagSeed CornBagSeed",
       lights = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle",
       delicate = "CardDeck",
   }) do
@@ -306,6 +309,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 96 | MP | [Colors, light sources, and stacks sync](#case-96-colors-light-sources-and-stacks-sync) | | |
 | 97 | MP | [Admin options on a server](#case-97-admin-options-on-a-server) | | |
 | 98 | SP | [Darkness](#case-98-darkness) | | |
+| 99 | SP | [Seed packets](#case-99-seed-packets) | | |
 
 ### Case 1: Menu
 
@@ -893,7 +897,7 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 
 ### Case 74: Craft-used items
 
-1. Spawn `Base.NailsBox`, `Base.BandageBox`, and a seed packet.
+1. Spawn `Base.NailsBox` and `Base.BandageBox`.
 2. Open Personalize on each. Each has Rename... and nothing else.
 3. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`, and
    `Base.SleepingBag_Hide_Packed`, and right-click each. There's no Personalize option at all: they unpack into
@@ -1175,6 +1179,21 @@ embroidery.
 6. Turn it on, pick Etch Text, turn it off while the text box is open, and click OK. No line is added, and the same
    message shows.
 7. Hold a lit candle instead of the flashlight. Marking works.
+
+### Case 99: Seed packets
+
+Opening a seed packet gives the seeds and the same packet empty, which can be filled again.
+
+**Setup:** `Base.BarleyBagSeed`, `Base.CornBagSeed`, a knife, and a marker.
+
+1. Open Personalize on the barley packet. It has Rename..., Score, and Paint options.
+2. Rename it `Amy's Barley` and score `Plant in May`.
+3. Open it. You get 5 barley seeds with their default name and no markings, and an empty packet named
+   `Amy's Barley (Empty)` with the line.
+4. Pick Rename... on the empty packet. The box shows `Amy's Barley`, without `(Empty)`. Cancel.
+5. Put the seeds back in the packet. The full packet is `Amy's Barley`, with the line.
+6. Open it again, then pick Restore Original Name. It's `Empty Seed Packet - Barley`.
+7. Open the corn packet, which was never personalized. The empty packet has vanilla's name and no markings.
 
 ## Results
 

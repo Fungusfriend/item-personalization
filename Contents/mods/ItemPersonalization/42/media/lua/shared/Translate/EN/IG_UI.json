@@ -1,6 +1,7 @@
 {
     "IGUI_IPers_RenameTitle": "Rename item",
     "IGUI_IPers_LitName": "%1 (Lit)",
+    "IGUI_IPers_EmptyName": "%1 (Empty)",
     "IGUI_IPers_DirtName": "%1 of Dirt",
     "IGUI_IPers_GravelName": "%1 of Gravel",
     "IGUI_IPers_SandName": "%1 of Sand",
