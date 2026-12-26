@@ -184,8 +184,8 @@ end
 
 -- Paint -------------------------------------------------------------------------------------------------
 -- style: "can" (needs a brush, or fingers), "spray", or "marker" (apply themselves).
--- Colors of the cans are vanilla's wall-paint colors (ISPaintCursor). Spray paint takes the item's
--- own color when it has one set (vanilla sets none in this build), else black. Markers never run out.
+-- Colors of the cans are vanilla's wall-paint colors (ISPaintCursor). Spray paint takes the can's own color, which
+-- vanilla picks at random when the can is made (onCreateSprayPaint), else black. Markers never run out.
 IPers.PAINTS = {
     ["Base.PaintBlack"]      = { style = "can", r = 0.20, g = 0.20, b = 0.20 },
     ["Base.PaintBlue"]       = { style = "can", r = 0.35, g = 0.35, b = 0.80 },
@@ -472,11 +472,38 @@ function IPers.isPacked(item)
     return false
 end
 
--- Items that have to go through crafting to be used or moved: a double-click recipe (lighting or putting
--- out a candle or lantern, opening a box, carton, pack, or seed packet, unstacking a bundle) or
--- CRAFT_USE_PATTERNS. Most of these crafts take one item apart into many, so markings would be lost.
+-- The types that lit light sources turn into when they're put out. Read from the item scripts once.
+local unlitTypes
+local function isUnlitType(fullType)
+    if not unlitTypes then
+        local manager = getScriptManager and getScriptManager()
+        local all = manager and manager.getAllItems and manager:getAllItems()
+        if not all then return false end
+        unlitTypes = {}
+        for i = 0, all:size() - 1 do
+            local script = all:get(i)
+            local unlit = script:getReplaceOnExtinguish()
+            if nonEmpty(unlit) then
+                if not unlit:find(".", 1, true) then unlit = script:getModuleName() .. "." .. unlit end
+                unlitTypes[unlit] = true
+            end
+        end
+    end
+    return unlitTypes[fullType] == true
+end
+
+-- A light source that's lit and put out: a candle or hurricane lantern, lit or not.
+function IPers.isFlameSource(item)
+    return nonEmpty(item:getReplaceOnExtinguish()) or isUnlitType(item:getFullType())
+end
+
+-- Items that have to go through crafting to be used or moved: a double-click recipe (opening a box, carton,
+-- pack, or seed packet, unstacking a bundle) or CRAFT_USE_PATTERNS. Most of these crafts take one item apart
+-- into many, so markings would be lost. Lighting and putting out a candle or lantern are such recipes too, but
+-- keep the markings (carryLight).
 function IPers.isCraftUsed(item)
-    return nonEmpty(item:getDoubleClickRecipe()) or IPers.isPacked(item)
+    if IPers.isPacked(item) then return true end
+    return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item)
 end
 
 -- Bundles, placeable items, craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
@@ -606,6 +633,30 @@ function IPers.isEtchable(item)
     if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item) then return false end
     -- Soft goods take embroidery instead. Toolboxes, crates, and cases aren't wearable, so they stay.
     return not isSoftGood(item)
+end
+
+-- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: what's scored as paper, clay
+-- (unfired pottery too), or dough, and these: paper that isn't literature, candles (gasoline dissolves wax), and
+-- soap.
+IPers.DELICATE_SCORING = { paper = true, clay = true, dough = true }
+IPers.DELICATE_TYPES = {
+    ["Base.CardDeck"] = true, ["Base.TarotCardDeck"] = true, ["Base.Money"] = true, ["Base.PaperNapkins2"] = true,
+    ["Base.Tissue"] = true, ["Base.ToiletPaper"] = true, ["Base.CigaretteRollingPapers"] = true,
+    ["Base.CigarettePack"] = true, ["Base.PaperBag"] = true, ["Base.PhotoAlbum"] = true,
+    ["Base.PhotoAlbum_Old"] = true, ["Base.PlasterPowder"] = true, ["Base.ConcretePowder"] = true,
+    ["Base.WallpaperPastePowder"] = true, ["Base.Candle"] = true, ["Base.CandleLit"] = true, ["Base.Soap2"] = true,
+}
+-- Lua patterns on the full type: paper bags from restaurants, parcels, gifts, rolls of wallpaper, and pictures.
+IPers.DELICATE_PATTERNS = { "^Base%.Paperbag_", "^Base%.Parcel_", "^Base%.Present_", "^Base%.Wallpaper_", "^Base%.%a+Pic$" }
+
+function IPers.isDelicate(item)
+    if IPers.DELICATE_SCORING[IPers.scoringMaterial(item) or ""] then return true end
+    local fullType = item:getFullType()
+    if IPers.DELICATE_TYPES[fullType] then return true end
+    for _, pattern in ipairs(IPers.DELICATE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
 end
 
 function IPers.isPaintable(item)
@@ -925,10 +976,12 @@ local function actionOption(item, action)
     return ACTION_OPTION[action]
 end
 
--- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking).
+-- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking, or scrubbing a
+-- delicate item).
 function IPers.canRemove(item, action, index, expectKey)
     local opt = actionOption(item, action)
     if not opt or not IPers.option(opt) then return nil end
+    if action == IPers.ACTION_SCRUB and IPers.isDelicate(item) then return nil end
     return IPers.findMarkIndex(item, action, index, expectKey)
 end
 
@@ -1002,6 +1055,52 @@ function IPers.scrubOff(item, index, expectKey)
     local list = IPers.getMarks(item)
     table.remove(list, index)
     storeMarks(item, list)
+    return true
+end
+
+-- Admins ------------------------------------------------------------------------------------------------
+-- Who can add and remove markings freely: the same as vanilla's Edit Item option, a role with the EditItem
+-- capability on a server, or anyone in debug mode.
+function IPers.canEditMarks(character)
+    if isDebugEnabled() then return true end
+    if not isClient() or not character or not Capability then return false end
+    local role = character:getRole()
+    return role ~= nil and role:hasCapability(Capability.EditItem)
+end
+
+-- Adds any marking to any item, whatever its slots, its material, and the sandbox options. The text limit still
+-- applies. Returns true if it was added.
+function IPers.adminAddMark(item, method, kind, text, color)
+    if method == IPers.METHOD_PAINT then
+        if type(color) ~= "table" then return false end
+        color = { r = round2(color.r), g = round2(color.g), b = round2(color.b) }
+    else
+        color = nil
+    end
+    return addMark(item, method, kind, text, color)
+end
+
+-- Removes any marking for good, and frees its slot. index and expectKey: as for findMarkIndex.
+function IPers.adminRemoveMark(item, index, expectKey)
+    local list = IPers.getMarks(item)
+    if not list[index] or IPers.markKey(list[index]) ~= expectKey then
+        index = nil
+        for i, c in ipairs(list) do
+            if IPers.markKey(c) == expectKey then
+                index = i
+                break
+            end
+        end
+    end
+    if not index then return false end
+    table.remove(list, index)
+    storeMarks(item, list)
+    return true
+end
+
+function IPers.adminRemoveAllMarks(item)
+    if #IPers.getMarks(item) == 0 then return false end
+    storeMarks(item, {})
     return true
 end
 
@@ -1199,13 +1298,6 @@ function IPers.restoreName(item)
     return true
 end
 
--- Copies a custom name from a light source to the item that replaces it (LightSources.lua). Returns true if
--- the name was copied.
-function IPers.carryLightName(source, output)
-    if not source or not output or source == output or not isSameLight(source, output) then return false end
-    return IPers.carryName(source, output, IPers.SAME)
-end
-
 -- One item for another --------------------------------------------------------------------------------
 
 -- What output is to source, or nil if they're different things. exact: the full types match.
@@ -1226,6 +1318,13 @@ function IPers.carryAll(source, output, relation)
     local marks = IPers.copyMarks(source, output)
     local name = IPers.carryName(source, output, relation)
     return marks or name
+end
+
+-- Copies markings and name from a light source to the item that replaces it (LightSources.lua). Returns true if
+-- anything was copied.
+function IPers.carryLight(source, output)
+    if not source or not output or source == output or not isSameLight(source, output) then return false end
+    return IPers.carryAll(source, output, IPers.SAME)
 end
 
 -- Filling a sack (Sacks.lua) or starting an evolved recipe (EvolvedRecipes.lua): output holds source,
@@ -1489,6 +1588,20 @@ function IPers.isLockedFor(item, character)
     if by == nil or by == "" then return false end
     if isAdmin and isAdmin() then return false end
     return character == nil or by ~= character:getUsername()
+end
+
+-- The items to rename together with item: those among items (an array) of its type that show the same name, as the
+-- inventory stacks them. Without the ones that character can't rename.
+function IPers.stackOf(items, item, character)
+    local stack = {}
+    local fullType, name = item:getFullType(), item:getName()
+    for _, other in ipairs(items) do
+        if other:getFullType() == fullType and other:getName() == name and IPers.isRenamable(other)
+            and not IPers.isLockedFor(other, character) then
+            stack[#stack + 1] = other
+        end
+    end
+    return stack
 end
 
 -- The item's script display name, or nil if it has none. With no DisplayName and no ItemName

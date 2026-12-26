@@ -2,19 +2,20 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    Item Personalization: renamed candles and hurricane lanterns keep their name when put out.
+    Item Personalization: candles and hurricane lanterns keep their name and markings when put out.
 
     A lit light source and its unlit version are two item types, so lighting one or putting it out makes a
-    new item with its default name. Lighting, putting out, and refilling by crafting are covered by
+    new item with its default name and no markings. Lighting, putting out, and refilling by crafting are covered by
     Crafting.lua's hook. This file covers the timed actions (the server runs their complete() in multiplayer):
       * Putting it out (ISLitCandleExtinguish, ISHurricaneLanternExtinguish, also run when a lit one is
-        unequipped): sendReplaceItemInContainer gets both items, so it's wrapped to name the new one before
-        vanilla sends it.
+        unequipped): sendReplaceItemInContainer gets both items, so it's wrapped to carry them to the new one
+        before vanilla sends it.
       * Dropping a lit one (ISDropWorldItemAction): complete is wrapped to note the lit item, and
-        sendAddItemToContainer to name the unlit one before vanilla sends it.
+        sendAddItemToContainer to carry them to the unlit one before vanilla
+        sends it.
       * Moving a lit one to another container (ISTransferAction:transferItem, single player): it returns the
-        unlit item, which gets the name then. In multiplayer the server moves the item as it is, still lit.
-    IPers.carryLightName decides, and only for a lit item and its own unlit type.
+        unlit item, which gets them then. In multiplayer the server moves the item as it is, still lit.
+    IPers.carryLight decides, and only for a lit item and its own unlit type.
 ]]
 
 require "TimedActions/ISDropWorldItemAction"
@@ -26,8 +27,8 @@ local IPers = ItemPersonalization
 local dropping -- { item, container } while a lit light source is being dropped
 
 local function carry(source, output)
-    if IPers.carryLightName(source, output) then
-        IPers.log("light source: name moved to " .. tostring(output:getFullType()))
+    if IPers.carryLight(source, output) then
+        IPers.log("light source: name or markings moved to " .. tostring(output:getFullType()))
     end
 end
 
@@ -56,7 +57,7 @@ if ISDropWorldItemAction and ISDropWorldItemAction.complete and sendAddItemToCon
     function ISDropWorldItemAction:complete(...)
         dropping = nil
         local item = self.item
-        if item and self.character and IPers.unlitType(item) and item:isCustomName() then
+        if item and self.character and IPers.unlitType(item) then
             dropping = { item = item, container = self.character:getInventory() }
         end
         local result = vanillaComplete(self, ...)

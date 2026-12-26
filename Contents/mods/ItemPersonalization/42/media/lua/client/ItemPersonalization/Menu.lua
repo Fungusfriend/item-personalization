@@ -8,7 +8,9 @@
       Rename...               any item but placeable and packed ones (isRenamable); same mechanism as vanilla's Rename
                               (client side + syncItemFields)
       Restore Original Name   when the item has a custom name and its script has a display name
-    Both are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
+      Rename Stack (n)...     when several items of the same type and name are picked (a whole stack), and
+      Restore Original Names  the same for all of them
+    All are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
       Etch Image...           "Etched with <description>."  (hard goods, needs an etching tool)
       Etch Text...            "Etching: <text>"
       Score Image...          "Scored with <description>."  (clay, dough, paper, leather; same tools, + clay tool on clay and dough)
@@ -21,7 +23,10 @@
       Paint Image >           one entry per paint: "Painted with <description>." in the paint's color
       Paint Text >            one entry per paint: "Painted: <text>"
       Paint Over >            one entry per painting, then per paint: "A painted-over marking."
-      Scrub Off >             one entry per painting; removes it (scrubber + gasoline)
+      Scrub Off >             one entry per painting; removes it (scrubber + gasoline; not off delicate items)
+      Admin >                 for admins (canEditMarks): any marking on any item, and Remove >, at once and without
+                              tools or limits. Client side + syncItemFields, like Rename
+    Paints are listed with their icon, which shows a spray can's color. Only Admin > Paint picks a color.
     Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
 
     The item (and tools) are moved to the main inventory first, as vanilla does for its actions:
@@ -30,6 +35,7 @@
 
 require "ISUI/ISInventoryPaneContextMenu"
 require "ISUI/ISTextBox"
+require "ISUI/ISColorPickerHSB"
 require "ItemPersonalization/Core"
 require "TimedActions/ItemPersonalizationEtchAction"
 require "TimedActions/ItemPersonalizationEmbroiderAction"
@@ -84,6 +90,51 @@ local function withItemInInventory(playerObj, item, playerNum, fn)
     fn(item, playerNum)
 end
 
+-- Runs fn(items, playerNum) once all the items are in the main inventory.
+local function withItemsInInventory(playerObj, items, playerNum, fn)
+    local transfers = {}
+    for _, item in ipairs(items) do
+        if luautils.haveToBeTransfered(playerObj, item) then
+            transfers[#transfers + 1] = ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item,
+                item:getContainer(), playerObj:getInventory())
+        end
+    end
+    if #transfers == 0 then
+        fn(items, playerNum)
+        return
+    end
+    -- Only the last one gets the callback: vanilla merges the ones without into one bulk transfer.
+    transfers[#transfers]:setOnComplete(fn, items, playerNum)
+    for _, action in ipairs(transfers) do ISTimedActionQueue.add(action) end
+end
+
+-- Opens vanilla's color picker. onPick(color) gets { r, g, b }.
+local function openColorPicker(playerNum, color, onPick, focusAfter)
+    local picker = ISColorPickerHSB:new(getMouseX(), getMouseY(), ColorInfo.new(color.r, color.g, color.b, 1))
+    picker:initialise()
+    picker.keepOnScreen = true
+    picker.resetFocusTo = focusAfter
+    picker:setPickedFunc(function(_, picked)
+        local result = { r = picked.r, g = picked.g, b = picked.b }
+        picker:removeSelf()
+        onPick(result)
+    end)
+    picker:addToUIManager()
+    picker:bringToTop()
+    focusAfterModal(playerNum, picker)
+end
+
+-- Gives a text box vanilla's color button, set to color. Its onClick reads modal.pickedColor.
+local function addColorButton(modal, playerNum, color)
+    local function setColor(c)
+        modal.pickedColor = c
+        modal.colorBtn.backgroundColor = { r = c.r, g = c.g, b = c.b, a = 1 }
+    end
+    modal:enableColorPicker()
+    modal.colorBtn:setOnClick(function() openColorPicker(playerNum, modal.pickedColor, setColor, modal) end)
+    setColor(color)
+end
+
 -- onClick(target, button, playerObj, item, kind, extra)
 local function openTextBox(playerNum, title, default, maxChars, onClick, item, kind, extra)
     local playerObj = getSpecificPlayer(playerNum)
@@ -94,6 +145,7 @@ local function openTextBox(playerNum, title, default, maxChars, onClick, item, k
     modal:initialise()
     modal:addToUIManager()
     focusAfterModal(playerNum, modal)
+    return modal
 end
 
 local function transfer(playerObj, ...)
@@ -160,6 +212,49 @@ end
 
 function Menu.onRestoreName(item, playerNum)
     withItemInInventory(getSpecificPlayer(playerNum), item, playerNum, Menu.restoreName)
+end
+
+-- Runs change(item) on the items that are still in the main inventory and may be renamed.
+local function changeNames(items, playerNum, change)
+    local playerObj = getSpecificPlayer(playerNum)
+    local inv = playerObj:getInventory()
+    for _, item in ipairs(items) do
+        if inv:contains(item) and not IPers.isLockedFor(item, playerObj) then
+            change(item)
+            item:syncItemFields()
+        end
+    end
+    refreshInventories(playerNum)
+end
+
+function Menu.onRenameStackClick(_, button, playerObj, items)
+    local playerNum = playerObj:getPlayerNum()
+    if button.internal == "OK" then
+        local name = IPers.cleanText(button.parent.entry:getText(), IPers.option("MaxNameLength"))
+        if name then
+            changeNames(items, playerNum, function(item) IPers.setCustomName(item, name) end)
+        end
+    end
+    restoreInventoryFocus(playerNum)
+end
+
+function Menu.openRenameStack(items, playerNum)
+    openTextBox(playerNum, getText("IGUI_IPers_RenameTitle"), IPers.nameToEdit(items[1]), IPers.option("MaxNameLength"),
+        Menu.onRenameStackClick, items)
+end
+
+function Menu.onRenameStack(items, playerNum)
+    withItemsInInventory(getSpecificPlayer(playerNum), items, playerNum, Menu.openRenameStack)
+end
+
+function Menu.restoreStackNames(items, playerNum)
+    local name = IPers.originalName(items[1])
+    if not name then return end
+    changeNames(items, playerNum, function(item) IPers.clearCustomName(item, name) end)
+end
+
+function Menu.onRestoreStack(items, playerNum)
+    withItemsInInventory(getSpecificPlayer(playerNum), items, playerNum, Menu.restoreStackNames)
 end
 
 -- Etching and scoring ---------------------------------------------------------------------------------
@@ -391,6 +486,7 @@ local function addPaintList(menu, paints, brush, blocker, target, onPick, player
         else
             o = menu:addOption(paint:getDisplayName(), target, onPick, playerNum, a, paint)
         end
+        o.itemForTexture = paint -- the icon tells spray cans of different colors apart
         o.notAvailable = blocker ~= nil
         addTooltip(o, blocker or paintHint(paint, brush))
     end
@@ -442,11 +538,79 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
     if #scrubIndexes > 0 then
         local menu = subMenu(sub, getText("ContextMenu_IPers_ScrubOff"))
         local scrubber, gasoline = IPers.findScrubber(inv, item), IPers.findGasoline(inv, item)
-        local scrubBlocker = worn
+        local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or worn
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
         if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end
         local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName())
         addMarkList(menu, item, playerNum, scrubIndexes, Menu.onScrub, scrubBlocker, hint)
+    end
+end
+
+-- Admin -----------------------------------------------------------------------------------------------
+-- Changes an item at once, if it's still in the main inventory, and tells the server.
+local function adminChange(playerObj, item, change)
+    if not IPers.canEditMarks(playerObj) or not playerObj:getInventory():contains(item) or not change() then return end
+    item:syncItemFields()
+    refreshInventories(playerObj:getPlayerNum())
+end
+
+function Menu.onAdminAddClick(_, button, playerObj, item, kind, method)
+    if button.internal == "OK" then
+        adminChange(playerObj, item, function()
+            return IPers.adminAddMark(item, method, kind, button.parent.entry:getText(), button.parent.pickedColor)
+        end)
+    end
+    restoreInventoryFocus(playerObj:getPlayerNum())
+end
+
+-- method and kind -> the title of the text box and the menu label, both shared with the normal options.
+local ADMIN_ADD = {
+    { IPers.METHOD_ETCH, "Etch" }, { IPers.METHOD_SCORE, "Score" }, { IPers.METHOD_EMBROIDER, "Embroider" },
+    { IPers.METHOD_PAINT, "Paint" },
+}
+local KIND_NAMES = { [IPers.KIND_IMAGE] = "Image", [IPers.KIND_TEXT] = "Text" }
+
+function Menu.onAdminAdd(item, playerNum, method, kind, titleKey)
+    withItemInInventory(getSpecificPlayer(playerNum), item, playerNum, function()
+        local modal = openTextBox(playerNum, getText(titleKey), "", IPers.option("PersonalizationLength"),
+            Menu.onAdminAddClick, item, kind, method)
+        if method == IPers.METHOD_PAINT then addColorButton(modal, playerNum, { r = 0.92, g = 0.92, b = 0.92 }) end
+    end)
+end
+
+function Menu.onAdminRemove(item, playerNum, index, key)
+    local playerObj = getSpecificPlayer(playerNum)
+    withItemInInventory(playerObj, item, playerNum, function()
+        adminChange(playerObj, item, function() return IPers.adminRemoveMark(item, index, key) end)
+    end)
+end
+
+function Menu.onAdminRemoveAll(item, playerNum)
+    local playerObj = getSpecificPlayer(playerNum)
+    withItemInInventory(playerObj, item, playerNum, function()
+        adminChange(playerObj, item, function() return IPers.adminRemoveAllMarks(item) end)
+    end)
+end
+
+local function addAdminOptions(sub, playerNum, item)
+    local menu = subMenu(sub, getText("ContextMenu_IPers_Admin"))
+    for _, add in ipairs(ADMIN_ADD) do
+        local method, verb = add[1], add[2]
+        for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
+            local name = verb .. KIND_NAMES[kind]
+            local opt = menu:addOption(getText("ContextMenu_IPers_" .. name), item, Menu.onAdminAdd, playerNum, method, kind,
+                "IGUI_IPers_" .. name .. "Title")
+            addTooltip(opt, getText("Tooltip_IPers_Admin"))
+        end
+    end
+    local marks = IPers.getMarks(item)
+    if #marks == 0 then return end
+    local indexes = {}
+    for i = 1, #marks do indexes[i] = i end
+    local removeMenu = subMenu(menu, getText("ContextMenu_IPers_AdminRemove"))
+    addMarkList(removeMenu, item, playerNum, indexes, Menu.onAdminRemove)
+    if #marks > 1 then
+        removeMenu:addOption(getText("ContextMenu_IPers_AdminRemoveAll"), item, Menu.onAdminRemoveAll, playerNum)
     end
 end
 
@@ -455,12 +619,14 @@ function Menu.fill(playerNum, context, items)
     local renameOn, etchOn, embroiderOn, paintOn = IPers.option("EnableRename"), IPers.option("EnableEtching"),
         IPers.option("EnableEmbroidery"), IPers.option("EnablePainting")
     local scoreOn = IPers.option("EnableScoring")
-    if not renameOn and not etchOn and not embroiderOn and not paintOn and not scoreOn then return end
-
-    local item = ISInventoryPane.getActualItems(items)[1]
-    if not item then return end
     local playerObj = getSpecificPlayer(playerNum)
     if not playerObj or playerObj:isDead() then return end
+    local admin = IPers.canEditMarks(playerObj)
+    if not renameOn and not etchOn and not embroiderOn and not paintOn and not scoreOn and not admin then return end
+
+    local picked = ISInventoryPane.getActualItems(items)
+    local item = picked[1]
+    if not item then return end
 
     local cut = IPers.cutMethod(item)
     local etchable = etchOn and cut == IPers.METHOD_ETCH
@@ -468,7 +634,7 @@ function Menu.fill(playerNum, context, items)
     local embroiderable = embroiderOn and IPers.isEmbroiderable(item)
     local paintable = paintOn and IPers.isPaintable(item)
     local renamable = renameOn and IPers.isRenamable(item)
-    if not renamable and not etchable and not scorable and not embroiderable and not paintable then return end
+    if not renamable and not etchable and not scorable and not embroiderable and not paintable and not admin then return end
 
     local parent = context:addOption(getText("ContextMenu_IPers_Personalize"))
     local sub = ISContextMenu:getNew(context)
@@ -485,6 +651,13 @@ function Menu.fill(playerNum, context, items)
                 addTooltip(o, getText("Tooltip_IPers_Locked"))
             end
         end
+        local stack = #picked > 1 and IPers.stackOf(picked, item, playerObj) or {}
+        if #stack > 1 then
+            sub:addOption(getText("ContextMenu_IPers_RenameStack", #stack), stack, Menu.onRenameStack, playerNum)
+            if item:isCustomName() and IPers.originalName(item) then
+                sub:addOption(getText("ContextMenu_IPers_RestoreStack", #stack), stack, Menu.onRestoreStack, playerNum)
+            end
+        end
     end
 
     local worn = IPers.isWorn(playerObj, item) and getText("Tooltip_IPers_TakeOffFirst") or nil
@@ -494,6 +667,7 @@ function Menu.fill(playerNum, context, items)
     end
     if embroiderable then addEmbroideryOptions(sub, playerObj, playerNum, item, worn) end
     if paintable then addPaintingOptions(sub, playerObj, playerNum, item, worn) end
+    if admin then addAdminOptions(sub, playerNum, item) end
 end
 
 Events.OnFillInventoryObjectContextMenu.Add(Menu.fill)

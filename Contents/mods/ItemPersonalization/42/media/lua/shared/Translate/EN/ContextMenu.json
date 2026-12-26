@@ -2,6 +2,8 @@
     "ContextMenu_IPers_Personalize": "Personalize",
     "ContextMenu_IPers_Rename": "Rename...",
     "ContextMenu_IPers_RestoreName": "Restore Original Name",
+    "ContextMenu_IPers_RenameStack": "Rename Stack (%1)...",
+    "ContextMenu_IPers_RestoreStack": "Restore Original Names (%1)",
     "ContextMenu_IPers_EtchImage": "Etch Image...",
     "ContextMenu_IPers_EtchText": "Etch Text...",
     "ContextMenu_IPers_ScratchOut": "Scratch Out",
@@ -21,5 +23,8 @@
     "ContextMenu_IPers_Scrubbing": "Scrubbing",
     "ContextMenu_IPers_ScoreImage": "Score Image...",
     "ContextMenu_IPers_ScoreText": "Score Text...",
-    "ContextMenu_IPers_Scoring": "Scoring"
+    "ContextMenu_IPers_Scoring": "Scoring",
+    "ContextMenu_IPers_Admin": "Admin",
+    "ContextMenu_IPers_AdminRemove": "Remove",
+    "ContextMenu_IPers_AdminRemoveAll": "All Markings"
 }

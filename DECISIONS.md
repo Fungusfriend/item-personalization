@@ -507,6 +507,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Items used or moved through crafting are never markable
 
+- **Status:** Partly superseded 2026-12-25 by [Candles and lanterns are markable](#candles-and-lanterns-are-markable):
+  candles and lanterns take markings. The rest stands.
 - **Date:** 2026-12-15
 - **Decision:** Items that have to go through crafting to be used or moved can't be etched, scored, embroidered, or
   painted (`isCraftUsed`): items with a double-click recipe (candles and lanterns, which are lit and put out by
@@ -552,6 +554,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Craft-used items: names stay or aren't offered, unless opened
 
+- **Status:** Partly superseded 2026-12-25 by [Candles and lanterns are markable](#candles-and-lanterns-are-markable):
+  their markings are kept too. The rest stands.
 - **Date:** 2026-12-25
 - **Decision:** What happens to a custom name depends on what the craft does:
   - Items that are opened or taken apart (boxes, packs, seed packets, bundles) can still be renamed, and lose the name.
@@ -674,3 +678,51 @@ text, so an emoji or added word would break links to the entry.
   of it.
 - **By:** Fungusfriend; the tiers' weights were Claude's proposal. Claude added that an item over
   its limit keeps its markings, and that a merge's limit is the product's.
+
+### Candles and lanterns are markable
+
+- **Date:** 2026-12-25
+- **Decision:** Candles and hurricane lanterns can be etched and painted, and keep their markings when lit, put out,
+  refilled, dropped, or moved. Boxes of candles stay unmarkable.
+- **Reason:** Now that their crafting process is handled, their markings can be kept.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Spray paint has the can's own color
+
+- **Date:** 2026-12-25
+- **Decision:** Spray paint writes in the color of its can, which vanilla picks at random when it makes the can.
+- **Reason:** Vanilla cans do have a color, which wasn't known when
+  [spray paint became a paint](#paint-cans-spray-paint-and-markers).
+- **Rejected:** Letting players pick any color, which was built and removed before release.
+- **By:** Fungusfriend; the can's icon in the paint menus, to tell cans apart, was Claude's addition.
+
+### Admins can add and remove any marking
+
+- **Date:** 2026-12-25
+- **Decision:** An Admin submenu adds any marking to any item, and removes markings for good, without tools, materials,
+  slots, or sandbox options. It's for roles with the `EditItem` capability on a server, and for debug mode, like
+  vanilla's Edit Item. The text limit still applies.
+- **Reason:** This feature will be helpful for admins wishing to set up items conveniently. Claude followed Edit Item's
+  rule because it already lets the same people change an item freely, and made a separate submenu so that admins can
+  still play by the normal rules.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; the submenu, who counts as an admin, and the text limit were Claude's choice.
+
+### Paint can't be scrubbed off delicate items
+
+- **Date:** 2026-12-25
+- **Decision:** Scrub Off is greyed out on items that gasoline and scrubbing would ruin (`isDelicate`): paper, unfired
+  clay, other paper goods such as money and gifts, candles, and soap. Paint Over and Scratch Out still work.
+- **Reason:** Pouring gasoline on such an item and scrubbing it would ruin it.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; the items beyond paper and unfired clay were Claude's choice.
+
+### A whole stack can be renamed at once
+
+- **Date:** 2026-12-25
+- **Decision:** Rename Stack renames all selected items that have the same type and name, and Restore Original Names
+  puts them all back. Rename still changes one item.
+- **Reason:** Convenience.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; restoring a whole stack was Claude's addition.

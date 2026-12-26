@@ -23,6 +23,8 @@
     "Tooltip_IPers_UsesPaint": "Uses 1 paint.",
     "Tooltip_IPers_NeedScrubber": "Needs something to scrub with, such as a sponge.",
     "Tooltip_IPers_NeedGasoline": "Needs gasoline.",
+    "Tooltip_IPers_Delicate": "Gasoline and scrubbing would ruin it.",
+    "Tooltip_IPers_Admin": "Admin: needs no tools or materials, and ignores all limits but the text length.",
     "Tooltip_IPers_Locked": "Locked.",
     "Tooltip_IPers_ScoredWith": "Scored with %1",
     "Tooltip_IPers_Scoring": "Scoring: %1",
