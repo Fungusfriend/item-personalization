@@ -79,6 +79,10 @@ Which items take what (`Core.lua`):
   them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
+Adding or removing a marking takes enough light to read by, the same check as vanilla's reading and writing
+(`IsoPlayer.tooDarkToRead`, `isTooDark`). In the dark, the options are greyed out, and an action already started stops:
+`Too dark to see.` A light in hand or attached is enough. Renaming works in the dark.
+
 Not paintable, then: food (dough included), loose ammo, animals, animal parts, and corpses. (Wounds, zombie damage, worn
 bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an inventory.)
 
@@ -153,7 +157,7 @@ Admin rules:
 - **Who:** the same as vanilla's Edit Item option: a role with the `EditItem` capability on a server, or anyone in debug
   mode (`canEditMarks`). In single player, that means debug mode only.
 - **What:** any kind of marking on any item, at once. No tools, materials, or skill, and no check of slots, the item's
-  material, worn clothing, or the sandbox options. Only the text limit (Personalization length) still applies.
+  material, worn clothing, light, or the sandbox options. Only the text limit (Personalization length) still applies.
 - **Where it's lost:** a marking on an item that can't normally be marked goes the way it would without the mod: placing
   furniture or opening a box loses it.
 

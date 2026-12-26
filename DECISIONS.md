@@ -737,3 +737,12 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Adding the contents to the container's name, as for sacks: "Greg's Dish of Stew", or with the full name
   of the dish.
 - **By:** Fungusfriend, following Claude's recommendation
+
+### Marking needs light
+
+- **Date:** 2026-12-26
+- **Decision:** Adding and removing markings is blocked when it's too dark to read, by vanilla's own check. Renaming
+  still works in the dark, and so do the Admin options.
+- **Reason:** Vanilla restricts reading and writing in the dark, so marking follows the same rule.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; leaving the Admin options out was Claude's choice, since they bypass the usual requirements.

@@ -31,6 +31,8 @@
   shows them in the world. Placeable items can't be renamed either (`isRenamable`): they come back with their default
   name. Nor can packed tents and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the
   item's slots (`maxMarks`: `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
+- Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
+  the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
   (`canEditMarks`: the `EditItem` capability, or debug mode) bypass every rule but the text limit (`adminAddMark`,
   `adminRemoveMark`), on the client, like Rename.
@@ -58,7 +60,8 @@
 - Rename and Restore follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`); Restore needs a script
   display name that isn't the full type (`originalName`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
-  `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`, the
+  `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`,
+  `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), the
   `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Core.lua`, the paint item types in
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for crafting
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems`, `CraftRecipeData.getDataForInputScript` /

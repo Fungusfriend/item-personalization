@@ -678,6 +678,19 @@ function IPers.isWorn(character, item)
     return character ~= nil and item ~= nil and character:isEquippedClothing(item)
 end
 
+-- Adding and removing markings needs light, by the same rule as vanilla's reading and writing. Always false on a
+-- server, which has no light levels: the acting client checks.
+function IPers.isTooDark(character)
+    return character:tooDarkToRead()
+end
+
+-- For an action's isValid: says why and returns true if it's too dark, as vanilla's read and write actions do.
+function IPers.stoppedByDark(character)
+    if not IPers.isTooDark(character) then return false end
+    HaloTextHelper.addBadText(character, getText("ContextMenu_TooDarkToSee"))
+    return true
+end
+
 -- Marking data ------------------------------------------------------------------------------------------
 -- Read-only view; returns an empty table for items without markings and never creates mod data
 -- (the tooltip calls this for every hovered item).

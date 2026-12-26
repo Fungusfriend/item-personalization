@@ -22,6 +22,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - The time and wear formulas.
 - Each action's `isValid` / `complete`.
 
+### Darkness
+
+- Each action stops and says why, and runs with light.
+- The menu greys out every way to add or remove a marking, but not renaming or the Admin options.
+
 ### Names
 
 - The write lock: own, someone else's, a written ID card, admins.
@@ -199,6 +204,8 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 In debug mode, and for admins on a server, every item also has Personalize > Admin. Ignore it where a case says that an
 item has no Personalize option, or Rename... and nothing else.
 
+Run the cases in daylight or with a light in hand: marking doesn't work in the dark ([case 98](#case-98-darkness)).
+
 | # | Mode | Case | Last run | Last result |
 |---|---|---|---|---|
 | 1 | SP | [Menu](#case-1-menu) | | |
@@ -298,6 +305,7 @@ item has no Personalize option, or Rename... and nothing else.
 | 95 | SP | [Admin options in debug mode](#case-95-admin-options-in-debug-mode) | | |
 | 96 | MP | [Colors, light sources, and stacks sync](#case-96-colors-light-sources-and-stacks-sync) | | |
 | 97 | MP | [Admin options on a server](#case-97-admin-options-on-a-server) | | |
+| 98 | SP | [Darkness](#case-98-darkness) | | |
 
 ### Case 1: Menu
 
@@ -1148,6 +1156,25 @@ and a fired clay bowl.
 3. A removes the line and drops the bat. B sees no line.
 4. A adds an embroidery to a shirt A is wearing. A relogs. The line is still there, and B still sees the shirt on A.
 5. A picks Admin ▸ Paint Text, and loses the admin role while the text box is open. OK adds nothing.
+
+### Case 98: Darkness
+
+Adding and removing markings follows the same rule as vanilla's reading and writing.
+
+**Setup:** a game without `-debug`, at night, in an unlit building. A flashlight with a battery, an awl, a needle,
+thread, paint, a brush, a sponge, a gas can with gas, a book, a bat with an etching and a painting, and a shirt with an
+embroidery.
+
+1. With the flashlight off, right-click the book. Vanilla's Read is greyed out: `Too dark to read.`
+2. Open Personalize on the bat and the shirt. Every option that adds or removes a marking is greyed out:
+   `Too dark to see.`
+3. Rename the bat, then restore its name. Both work.
+4. Hold the flashlight and turn it on. Read and the marking options work again. Etch a line on the bat.
+5. Start another etching and turn the flashlight off during the action. The action stops, `Too dark to see.` shows over
+   your character, and no line is added.
+6. Turn it on, pick Etch Text, turn it off while the text box is open, and click OK. No line is added, and the same
+   message shows.
+7. Hold a lit candle instead of the flashlight. Marking works.
 
 ## Results
 

@@ -28,6 +28,7 @@
                               tools or limits. Client side + syncItemFields, like Rename
     Paints are listed with their icon, which shows a spray can's color. Only Admin > Paint picks a color.
     Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
+    Too dark to read: every marking option but Admin is greyed out. Renaming works in the dark.
 
     The item (and tools) are moved to the main inventory first, as vanilla does for its actions:
     the timed action and a client-side syncItemFields both need them there.
@@ -323,9 +324,9 @@ local function toolTooltip(playerObj, item, method)
     return text
 end
 
-local function addCutOptions(sub, playerObj, playerNum, item, worn, method)
+local function addCutOptions(sub, playerObj, playerNum, item, blocked, method)
     local haveTool = IPers.findTool(playerObj:getInventory(), item, method) ~= nil
-    local blocker = worn
+    local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not haveTool then blocker = needToolText(item, method) end
     local hint = blocker or toolTooltip(playerObj, item, method)
@@ -339,11 +340,11 @@ end
 
 -- Scratch Out covers etchings or scorings and, on items that can be etched or scored, paintings.
 -- method: the item's IPers.cutMethod.
-local function addScratchOptions(sub, playerObj, playerNum, item, worn, method)
+local function addScratchOptions(sub, playerObj, playerNum, item, blocked, method)
     local indexes = IPers.targets(item, IPers.ACTION_SCRATCH)
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
-    local blocker = worn
+    local blocker = blocked
     if not blocker and not IPers.findTool(playerObj:getInventory(), item, method) then
         blocker = needToolText(item, method)
     end
@@ -392,9 +393,9 @@ function Menu.onUnpick(item, playerNum, index, key)
     queueEmbroider(getSpecificPlayer(playerNum), item, IPers.ACTION_UNPICK, key, index)
 end
 
-local function addEmbroideryOptions(sub, playerObj, playerNum, item, worn)
+local function addEmbroideryOptions(sub, playerObj, playerNum, item, blocked)
     local inv = playerObj:getInventory()
-    local blocker = worn
+    local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not IPers.findNeedle(inv) then blocker = getText("Tooltip_IPers_NeedNeedle") end
     if not blocker and not IPers.findThread(inv) then blocker = getText("Tooltip_IPers_NeedThread") end
@@ -411,7 +412,7 @@ local function addEmbroideryOptions(sub, playerObj, playerNum, item, worn)
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_IPers_Unpick"))
     local tool = IPers.findUnpickTool(inv, item)
-    local unpickBlocker = worn or (not tool and getText("Tooltip_IPers_NeedUnpickTool")) or nil
+    local unpickBlocker = blocked or (not tool and getText("Tooltip_IPers_NeedUnpickTool")) or nil
     local unpickHint = tool and getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
     addMarkList(menu, item, playerNum, indexes, Menu.onUnpick, unpickBlocker, unpickHint)
 end
@@ -492,11 +493,11 @@ local function addPaintList(menu, paints, brush, blocker, target, onPick, player
     end
 end
 
-local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
+local function addPaintingOptions(sub, playerObj, playerNum, item, blocked)
     local inv = playerObj:getInventory()
     local paints = IPers.findPaints(inv, item)
     local brush = IPers.findBrush(inv, item)
-    local blocker = worn
+    local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
 
     for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
@@ -522,10 +523,10 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
         local marks = IPers.getMarks(item)
         for _, i in ipairs(overIndexes) do
             local label = shorten(IPers.formatMark(marks[i]), MENU_LABEL_MAX)
-            if worn or #covers == 0 then
+            if blocked or #covers == 0 then
                 local o = menu:addOption(label)
                 o.notAvailable = true
-                addTooltip(o, worn or getText("Tooltip_IPers_NeedCoverPaint"))
+                addTooltip(o, blocked or getText("Tooltip_IPers_NeedCoverPaint"))
             else
                 local paintMenu = subMenu(menu, label)
                 addPaintList(paintMenu, covers, brush, nil, item, Menu.onPaintOver, playerNum, i,
@@ -538,7 +539,7 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
     if #scrubIndexes > 0 then
         local menu = subMenu(sub, getText("ContextMenu_IPers_ScrubOff"))
         local scrubber, gasoline = IPers.findScrubber(inv, item), IPers.findGasoline(inv, item)
-        local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or worn
+        local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or blocked
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
         if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end
         local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName())
@@ -660,13 +661,18 @@ function Menu.fill(playerNum, context, items)
         end
     end
 
-    local worn = IPers.isWorn(playerObj, item) and getText("Tooltip_IPers_TakeOffFirst") or nil
-    if etchable or scorable then
-        addCutOptions(sub, playerObj, playerNum, item, worn, cut)
-        addScratchOptions(sub, playerObj, playerNum, item, worn, cut)
+    local blocked -- why no marking can be added or removed now, if so
+    if IPers.isTooDark(playerObj) then
+        blocked = getText("ContextMenu_TooDarkToSee")
+    elseif IPers.isWorn(playerObj, item) then
+        blocked = getText("Tooltip_IPers_TakeOffFirst")
     end
-    if embroiderable then addEmbroideryOptions(sub, playerObj, playerNum, item, worn) end
-    if paintable then addPaintingOptions(sub, playerObj, playerNum, item, worn) end
+    if etchable or scorable then
+        addCutOptions(sub, playerObj, playerNum, item, blocked, cut)
+        addScratchOptions(sub, playerObj, playerNum, item, blocked, cut)
+    end
+    if embroiderable then addEmbroideryOptions(sub, playerObj, playerNum, item, blocked) end
+    if paintable then addPaintingOptions(sub, playerObj, playerNum, item, blocked) end
     if admin then addAdminOptions(sub, playerNum, item) end
 end
 
