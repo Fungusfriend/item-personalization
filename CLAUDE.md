@@ -24,19 +24,21 @@
   scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper, or leather (`PAINTABLE_SCORING`).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
-  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags), thin items (`isThin`: thread, line, twine, wire), and
-  adhesive bandages (`UNMARKABLE_TYPES`) take nothing,
-  whatever else matches (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings
+  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags), thin items (`isThin`: thread, line, twine, wire), tiny
+  ones (`isTiny`: seeds, needles, nails), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever
+  else matches (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings
   (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world.
   Placeable items can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed
-  tents and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share `PersonalizationSlots`.
+  tents and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share
+  the item's slots (`maxMarks`: `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
   `Actions.addOrDropItem` to copy names and markings onto each product before vanilla adds and sends it. It finds what
-  was used up; the rules (kept items, fuel, the same item again, size limit, merging) are in `CraftRules.lua` and the
-  README's Crafting section. `relationOf` in `Core.lua` tells the same item again. Drying racks have no Lua hook.
-- Other swaps: hand washing (`Wash.lua`), filling a sack (`Sacks.lua`), the first ingredient of an evolved recipe
+  was used up; the rules (kept items, fuel, the same item again, size threshold, merging) are in `CraftRules.lua` and
+  the README's Crafting section. `relationOf` in `Core.lua` tells the same item again. Drying racks have no Lua hook.
+- Other swaps: hand washing (`Wash.lua`), filling a sack (`Sacks.lua`), ejecting a magazine
+  (`Magazines.lua`: its name and markings wait in the gun's mod data), the first ingredient of an evolved recipe
   (`EvolvedRecipes.lua`), and putting out, dropping, or moving a lit light source (`LightSources.lua`).
 - Names: set them with `setCustomName`, never `item:setName` alone. Lit light sources, filled sacks, and crucibles add
   to the name ("(Lit)", "of Dirt"), and `NAME_KEY` keeps the player's part. A pot's name waits in `NAME_KEY` while it
@@ -70,6 +72,8 @@
   calls `Actions.addOrDropItem` for each output, and a fired item's type is still the unfired one's without `Unfired`.
   `ISShovelGround` and `ISGetCompost` still call `sendAddItemToContainer` with the filled sack, and
   `ISAddItemInRecipe:complete` still puts the dish in `self.baseItem`.
+  `ISInsertMagazine:loadAmmo` and `ISEjectMagazine:unloadAmmo` still move the magazine, the second still calls
+  `sendAddItemToContainer`, and `SyncHandWeaponFieldsPacket` still sends the gun's mod data.
   For light sources: `ReplaceOnExtinguish` still set on every lit one, `ISLitCandleExtinguish` and
   `ISHurricaneLanternExtinguish` still call `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` still calls
   `sendAddItemToContainer` with the unlit item, and `ISTransferAction:transferItem` still returns it.

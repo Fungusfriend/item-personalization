@@ -123,8 +123,8 @@ local function subMenu(parent, label)
     return menu, opt
 end
 
-local function noRoomText()
-    return getText("Tooltip_IPers_NoRoom", IPers.option("PersonalizationSlots"))
+local function noRoomText(item)
+    return getText("Tooltip_IPers_NoRoom", IPers.maxMarks(item))
 end
 
 -- Rename ----------------------------------------------------------------------------------------------
@@ -231,7 +231,7 @@ end
 local function addCutOptions(sub, playerObj, playerNum, item, worn, method)
     local haveTool = IPers.findTool(playerObj:getInventory(), item, method) ~= nil
     local blocker = worn
-    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not haveTool then blocker = needToolText(item, method) end
     local hint = blocker or toolTooltip(playerObj, item, method)
     for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
@@ -300,7 +300,7 @@ end
 local function addEmbroideryOptions(sub, playerObj, playerNum, item, worn)
     local inv = playerObj:getInventory()
     local blocker = worn
-    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not IPers.findNeedle(inv) then blocker = getText("Tooltip_IPers_NeedNeedle") end
     if not blocker and not IPers.findThread(inv) then blocker = getText("Tooltip_IPers_NeedThread") end
     local hint = blocker or getText("Tooltip_IPers_UsesThread")
@@ -401,7 +401,7 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, worn)
     local paints = IPers.findPaints(inv, item)
     local brush = IPers.findBrush(inv, item)
     local blocker = worn
-    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText() end
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
 
     for _, kind in ipairs({ IPers.KIND_IMAGE, IPers.KIND_TEXT }) do
         local label = getText(kind == IPers.KIND_IMAGE and "ContextMenu_IPers_PaintImage"

@@ -150,6 +150,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Personalization slots and length
 
+- **Status:** Partly superseded 2026-12-25 by [Slots scale with item size](#slots-scale-with-item-size): the limit is no
+  longer one number in a "Personalization slots" option. The rest stands.
 - **Date:** 2026-12-10
 - **Decision:** The shared per-item limit is the sandbox option "Personalization slots", and the text limit is
   "Personalization length", covering carving and embroidery. Their internal names follow
@@ -589,7 +591,7 @@ text, so an emoji or added word would break links to the entry.
   [Markings survive items being used up](#markings-survive-items-being-used-up) had it):
   - Items a recipe keeps, and fuel, pass nothing on. Items that only lose uses count as fuel.
   - Markings of used-up items merge onto the product. Heavier items go first, and chance decides ties.
-  - An item loses both if it becomes many smaller ones, or one of 60% of its encumbrance or less (configurable).
+  - An item loses both if it becomes many smaller ones, or one of less than 60% of its encumbrance (configurable).
   - A product that's one of the inputs with a different number of uses, or filled or emptied, keeps that input's.
 - **Reason:** It's an important factor for the mod to be considered complete, and a big update would mean testing again,
   so it comes before testing.
@@ -600,7 +602,7 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-25
 - **Decision:** Where the rules left room:
-  - The size limit compares the product with each used-up item, not with all of them together.
+  - The size threshold compares the product with each used-up item, not with all of them together.
   - With several products, the markings go to the heaviest one, or one to one if the counts match.
   - A name passes on only from one item to one item. Merged items don't name the product.
   - Products that can't be marked, such as bundles, get no markings from merging either.
@@ -627,3 +629,46 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** They're too thin.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend
+
+### Tiny items are never markable
+
+- **Date:** 2026-12-25
+- **Decision:** Nails, screws, paper clips, seeds, fishing hooks, needles, gold and silver scrap, golf tees, cut gems,
+  and single cigarettes and cigarillos can't be marked. Ammo isn't on the list, but took no markings before this
+  either. It's a list of types and tags, not a weight limit.
+- **Reason:** They're too small for markings to make sense. Keys, coins, and business cards weigh as little, but players
+  would want to mark them.
+- **Rejected:** A weight limit.
+- **By:** Fungusfriend; the list was Claude's proposal. Claude added suture needles.
+
+### Ammo stays unmarkable
+
+- **Date:** 2026-12-25
+- **Decision:** Loose rounds can't be marked.
+- **Reason:** Loading a round deletes it and adds 1 to a count, and unloading makes a new one, so a marking would be
+  lost. Keeping it would mean tracking each round's place in every magazine and gun, and hooking about eight vanilla
+  actions. The game would still pick which round to load.
+- **Rejected:** Tracking marked rounds.
+- **By:** Fungusfriend
+
+### Magazines are markable, and keep it all in a gun
+
+- **Date:** 2026-12-25
+- **Decision:** Gun magazines can be marked, though the game puts them in the same category as loose rounds. A
+  magazine's custom name and markings wait in the gun's mod data and go to the magazine that's ejected.
+- **Reason:** The game deletes an inserted magazine and makes a new one, so a renamed one lost its name.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Slots scale with item size
+
+- **Date:** 2026-12-25
+- **Decision:** Items under 0.3 encumbrance hold the number in "Minimum personalization slots" (1 by default). From 0.3,
+  1, and 4 encumbrance they hold one more each. With "Scale personalization slots by item size" off, every item holds
+  the minimum. Text length doesn't scale.
+- **Reason:** Not recorded for the scaling. Weight is the only size the game gives. A text limit that changes per item
+  is hard for players to predict.
+- **Rejected:** Scaling text length too; an option for a normal-sized item's slots, with the other sizes as shares
+  of it.
+- **By:** Fungusfriend; the tiers' weights were Claude's proposal. Claude added that an item over
+  its limit keeps its markings, and that a merge's limit is the product's.

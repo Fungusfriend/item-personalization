@@ -40,8 +40,9 @@ Right-click an item → **Personalize**:
 
 Which items take what (`Core.lua`):
 
-- **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, ammo, animals, or body parts
-  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`), nor anything that can be scored. Jewelry, watches, and glasses
+- **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
+  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
+  `isMagazine`), nor anything that can be scored. Jewelry, watches, and glasses
   (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell wooden
   items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
@@ -60,18 +61,21 @@ Which items take what (`Core.lua`):
 - **Painting:** anything that takes etching or embroidery, plus clay, paper, and leather (`PAINTABLE_SCORING`). Not
   dough, which is food.
 - **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn, and
-  wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); placeable items (`isPlaceable`: the
-  `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances, curtains, TVs, radios,
-  walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as
-  generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or moved (`isCraftUsed`:
-  a double-click recipe, such as candles, lanterns, boxes, cartons, and seed packets, or a `CRAFT_USE_PATTERNS` type,
-  packed tents and sleeping bags); and bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in
-  `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig bundles, rope and wire stacks, log stacks,
-  firewood, and money). This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or
-  taking it apart, would lose or hide its markings, and nothing shows them on a placed object.
+  wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
+  clips, gold and silver scrap, golf tees, cut gems, and single cigarettes and cigarillos, which are too small
+  (`isTiny`: `TINY_TAGS`, `TINY_TYPES`; a list, not a weight limit, so keys and coins stay markable); placeable items
+  (`isPlaceable`: the `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances,
+  curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script
+  world sprite, such as generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or
+  moved (`isCraftUsed`: a double-click recipe, such as candles, lanterns, boxes, cartons, and seed packets, or a
+  `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags); and bundles, a clump of separate items
+  (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig
+  bundles, rope and wire stacks, log stacks, firewood, and money). This beats every other rule, `SCORING_TYPES`
+  included. Placing and picking up an item, or taking it apart, would lose or hide its markings, and nothing shows
+  them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
-Not paintable, then: food (dough included), ammo, animals, animal parts, and corpses. (Wounds, zombie damage, worn
+Not paintable, then: food (dough included), loose ammo, animals, animal parts, and corpses. (Wounds, zombie damage, worn
 bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an inventory.)
 
 Etching rules:
@@ -117,8 +121,21 @@ Painting rules:
   which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
 - No condition loss.
 
-All markings share the personalization slots (3). Scratched-out and painted-over markings keep their slot, so a defaced
-item can't be wiped clean for free; unpicking and scrubbing off free it.
+All markings share the item's slots. Scratched-out and painted-over markings keep their slot, so a defaced item can't be
+wiped clean for free; unpicking and scrubbing off free it.
+
+How many slots an item has depends on its size (`IPers.maxMarks`, `SLOT_WEIGHTS`), going by the item type's own weight,
+so what's in a pot or bag doesn't count:
+
+| Encumbrance | Slots | By default | Examples |
+|---|---|---|---|
+| Under 0.3 | the minimum | 1 | rings, keys, mugs, gun magazines |
+| 0.3 to under 1 | minimum + 1 | 2 | screwdrivers, notebooks, caps |
+| 1 to under 4 | minimum + 2 | 3 | bats, axes, shirts, pots |
+| 4 and up | minimum + 3 | 4 | shotguns, logs |
+
+The minimum is the sandbox option Minimum personalization slots. With scaling off, every item has the minimum. An item
+over its limit, such as a small one crafted from a big one, keeps its markings and takes no new ones.
 
 ## Crafting
 
@@ -130,11 +147,12 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
 - **The same item again** keeps its name and markings, and gets none from the other ingredients: a crucible filled,
   topped up, or emptied, a mug filled by a coffee machine, a pot shared out into bowls (the bowls keep theirs too), a
   lit candle, a fired bowl, a saw with a new blade.
-- **Used-up items** pass their markings to the product, or to the heaviest one if there are several. If they don't all
-  fit in the Personalization slots, those of heavier items go first, and chance decides between equally heavy ones.
+- **Used-up items** pass their markings to the product, or to the heaviest one if there are several. If several
+  items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
+  decides between equally heavy ones.
   With as many products of one type as items of one type (4 limestone into 4 quicklime), it's one to one.
-- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs 60% of it or less
-  (Crafting size limit). They're also lost when it's cut into several equal pieces.
+- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs less than 60%
+  of it (Marking preservation threshold). They're also lost when it's cut into several equal pieces.
 - **Names** go to the product only when one item turns into one other. Several merged items don't name the product.
 
 A filled sack shows its name with what's in it: a sack named `Black Hole` becomes `Black Hole of Dirt`. Crucibles do the
@@ -150,14 +168,15 @@ The pot's own name comes back when it's empty.
 | Allow scoring | on | |
 | Allow embroidery | on | |
 | Allow painting | on | |
-| Personalization slots (markings per item) | 3 | 1–10 |
+| Scale personalization slots by item size | on | |
+| Minimum personalization slots | 1 | 1–10 (all items have this many if scaling is off) |
 | Personalization length (characters) | 60 | 10–200 |
 | Item name length (characters) | 32 | 8–100 (vanilla Rename: 28) |
 | Carving XP per etching | 5 | 0–100 |
 | XP per scoring (the material's skill) | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
 | Etching condition loss chance (%) | 20 | 0–100 |
-| Crafting size limit (%) | 60 | 0–100 (0: size never matters) |
+| Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
 
 ## How it works
 
@@ -233,6 +252,10 @@ The pot's own name comes back when it's empty.
     (`CraftRecipeData.getDataForInputScript`), plans what each product gets (`planCraft`), and copies that onto each
     product before vanilla adds and sends it (`applyCraft`). `relationOf` tells the same item again by its types:
     `ReplaceOnUse`, `ReplaceOnDeplete`, `ReplaceOnExtinguish`, and `Unfired`.
+  - **Gun magazines:** inserting one deletes it, and ejecting makes a new one. `Magazines.lua` wraps
+    `ISInsertMagazine:loadAmmo` to keep its name and markings in the gun's mod data (`MAGAZINE_KEY`), and
+    `ISEjectMagazine:unloadAmmo` and `sendAddItemToContainer` to give them to the new one before it's sent. Loose
+    rounds lose a custom name when loaded: the game keeps only a count.
   - **Filling a sack:** `Sacks.lua` wraps `ISShovelGround:complete` and `ISGetCompost:complete`, and
     `sendAddItemToContainer`, like `Wash.lua`. Topping one up keeps the item.
   - **Evolved recipes:** the first ingredient swaps the pot, mug, or bread for the dish in Java
@@ -251,6 +274,7 @@ The pot's own name comes back when it's empty.
 | `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
 | `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: finds what a craft uses up and applies `CraftRules.lua`. |
 | `shared/ItemPersonalization/Sacks.lua` | Carries the name and markings of a sack that's filled. |
+| `shared/ItemPersonalization/Magazines.lua` | Keeps a magazine's name and markings while it's in a gun. |
 | `shared/ItemPersonalization/EvolvedRecipes.lua` | Carries the markings of a pot, mug, or bread to the dish made with it. |
 | `shared/ItemPersonalization/LightSources.lua` | Carries the name of a candle or lantern that's put out, dropped, or moved. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, names back onto emptied containers, multiplayer sync of replaced items. |

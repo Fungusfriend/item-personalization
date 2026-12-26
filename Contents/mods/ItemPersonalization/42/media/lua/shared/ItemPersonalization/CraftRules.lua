@@ -12,7 +12,7 @@
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products
         of one type as items of one type. Markings of heavier items go first when they don't all fit, and
         chance decides between equally heavy ones.
-      * An item hands nothing on to a product of CraftSizeThreshold percent of its weight or less.
+      * An item hands nothing on to a product of less than CraftSizeThreshold percent of its weight.
       * A name is handed on only when the craft turns one item into one other. Merged items don't name the
         product.
 ]]
@@ -21,20 +21,24 @@ require "ItemPersonalization/Core"
 
 local IPers = ItemPersonalization
 
--- Does output weigh so little compared to source that source's markings and name are lost?
+-- Does output weigh so little compared to source that source's markings and name are lost? Exactly at the
+-- threshold they're kept; the 0.0001 is for rounding.
 function IPers.isMuchSmaller(source, output)
     local percent = IPers.option("CraftSizeThreshold")
     if percent <= 0 then return false end
-    return output:getActualWeight() <= source:getActualWeight() * percent / 100 + 0.0001
+    return output:getActualWeight() < source:getActualWeight() * percent / 100 - 0.0001
 end
 
--- The markings of several items, at most as many as one item can hold: the heaviest items' first, by chance
--- between equally heavy ones. Those that made it keep the order they came in.
-function IPers.mergeMarks(sources)
-    local all = {}
+-- The markings of several items, at most as many as output can hold: the heaviest items' first, by chance
+-- between equally heavy ones. Those that made it keep the order they came in. If only one item has markings,
+-- nothing competes for the slots, and all of them stay.
+function IPers.mergeMarks(sources, output)
+    local all, marked = {}, 0
     for _, source in ipairs(sources) do
         local weight = source:getActualWeight()
-        for _, mark in ipairs(IPers.getMarks(source)) do
+        local own = IPers.getMarks(source)
+        if #own > 0 then marked = marked + 1 end
+        for _, mark in ipairs(own) do
             all[#all + 1] = { mark = mark, weight = weight, chance = ZombRandFloat(0, 1), order = #all + 1 }
         end
     end
@@ -44,7 +48,8 @@ function IPers.mergeMarks(sources)
         return a.order < b.order
     end)
     local kept = {}
-    for i = 1, math.min(#all, IPers.option("PersonalizationSlots")) do kept[i] = all[i] end
+    local limit = marked > 1 and IPers.maxMarks(output) or #all
+    for i = 1, math.min(#all, limit) do kept[i] = all[i] end
     table.sort(kept, function(a, b) return a.order < b.order end)
     local marks = {}
     for i, k in ipairs(kept) do marks[i] = k.mark end
@@ -133,7 +138,7 @@ function IPers.planCraft(sources, outputs)
             big[#big + 1] = source
         end
     end
-    local plan = { marks = IPers.mergeMarks(big) }
+    local plan = { marks = IPers.mergeMarks(big, output) }
     if #sources == 1 and #outputs == 1 and #big == 1 and not instanceof(output, "Food") then
         plan.nameFrom = big[1]
     end

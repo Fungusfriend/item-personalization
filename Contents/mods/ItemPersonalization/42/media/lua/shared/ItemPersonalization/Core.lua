@@ -9,7 +9,7 @@
     client used to build the menu.
 
     Markings: etchings, embroideries, and paintings share one list in the item's mod data, under
-    DATA_KEY, and one limit (PersonalizationSlots):
+    DATA_KEY, and one limit (IPers.maxMarks: MinimumSlots, plus the item's size):
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
           { method = "etch",      kind = "scratched" },
           { method = "embroider", kind = "text",  text = "Property of Bob" },
@@ -59,7 +59,8 @@ IPers.DEFAULTS = {
     EnableEmbroidery = true,
     EnablePainting = true,
     EnableScoring = true,
-    PersonalizationSlots = 3,
+    ScaleSlots = true,
+    MinimumSlots = 1,
     PersonalizationLength = 60,
     MaxNameLength = 32,
     EtchingXp = 5,
@@ -424,6 +425,21 @@ function IPers.isThin(item)
     return IPers.THIN_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.THIN_TAGS)
 end
 
+-- Too small to mark: seeds, needles, fishing hooks, tiny hardware, and cut gems. A list, not a weight limit: keys,
+-- coins, and business cards weigh as little, and can be marked.
+IPers.TINY_TAGS = { "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }
+IPers.TINY_TYPES = {
+    ["Base.Nails"] = true, ["Base.Screws"] = true, ["Base.Paperclip"] = true, ["Base.GoldScrap"] = true,
+    ["Base.SilverScrap"] = true, ["Base.GolfTee"] = true, ["Base.CigaretteSingle"] = true,
+    ["Base.CigaretteRolled"] = true, ["Base.Cigarillo"] = true, ["Base.SutureNeedle"] = true,
+    ["Base.Amethyst"] = true, ["Base.Diamond"] = true, ["Base.Emerald"] = true, ["Base.Ruby"] = true,
+    ["Base.Sapphire"] = true,
+}
+
+function IPers.isTiny(item)
+    return IPers.TINY_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.TINY_TAGS)
+end
+
 -- Items placed through their own systems rather than as moveables: traps turn into a trap object and
 -- come back as a fresh item (TrapBO:create, ISRemoveTrapAction:complete).
 IPers.PLACED_TYPES = {
@@ -463,11 +479,11 @@ function IPers.isCraftUsed(item)
     return nonEmpty(item:getDoubleClickRecipe()) or IPers.isPacked(item)
 end
 
--- Bundles, placeable items, craft-used items, thin items, and UNMARKABLE_TYPES: no etching, scoring,
--- embroidery, or painting, whatever else matches.
+-- Bundles, placeable items, craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
+-- scoring, embroidery, or painting, whatever else matches.
 function IPers.isUnmarkable(item)
     return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item) or IPers.isPlaceable(item)
-        or IPers.isCraftUsed(item) or IPers.isThin(item)
+        or IPers.isCraftUsed(item) or IPers.isThin(item) or IPers.isTiny(item)
 end
 
 -- Rename: any item but placeable ones, which come back from the world as a fresh item with its
@@ -569,6 +585,12 @@ IPers.EXCLUDED_CATEGORIES = {
     Bandage = true, Wound = true, ZedDmg = true, MaleBody = true, Appearance = true, Hidden = true,
 }
 
+-- Gun magazines share the Ammo category with loose rounds, but keep their markings in a gun (Magazines.lua).
+-- Rounds don't: loading deletes them.
+function IPers.isMagazine(item)
+    return item:getMaxAmmo() > 0 and not instanceof(item, "HandWeapon")
+end
+
 function IPers.isEtchable(item)
     if not item or IPers.isUnmarkable(item) then return false end
     if isClothing(item) then
@@ -581,7 +603,7 @@ function IPers.isEtchable(item)
     for _, cls in ipairs(IPers.EXCLUDED_CLASSES) do
         if instanceof(item, cls) then return false end
     end
-    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] then return false end
+    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item) then return false end
     -- Soft goods take embroidery instead. Toolboxes, crates, and cases aren't wearable, so they stay.
     return not isSoftGood(item)
 end
@@ -649,8 +671,32 @@ function IPers.giveMarks(output, marks)
     return true
 end
 
+-- Slots by size: an item has MinimumSlots, plus one for each of these weights it reaches.
+IPers.SLOT_WEIGHTS = {
+    0.3, -- screwdrivers, notebooks, caps (rings, keys, and mugs are under it)
+    1,   -- bats, axes, shirts, pots
+    4,   -- shotguns, logs
+}
+
+-- The item type's own weight: what's in a pot or bag, or left of a drainable, doesn't change its slots.
+local function typeWeight(item)
+    local script = item:getScriptItem()
+    return script and script:getActualWeight() or item:getActualWeight()
+end
+
+-- How many markings the item can hold.
+function IPers.maxMarks(item)
+    local slots = IPers.option("MinimumSlots")
+    if not IPers.option("ScaleSlots") then return slots end
+    local weight = typeWeight(item) + 0.0001 -- weights are floats: 0.3 may come out just under
+    for _, reached in ipairs(IPers.SLOT_WEIGHTS) do
+        if weight >= reached then slots = slots + 1 end
+    end
+    return slots
+end
+
 function IPers.hasRoom(item)
-    return #IPers.getMarks(item) < IPers.option("PersonalizationSlots")
+    return #IPers.getMarks(item) < IPers.maxMarks(item)
 end
 
 function IPers.methodOf(c)
@@ -1375,6 +1421,43 @@ function IPers.awayUpdate(entries, obs, now)
 
     for _, key in ipairs(drop) do entries[key] = nil end
     return restored
+end
+
+-- Magazines -------------------------------------------------------------------------------------------
+-- A magazine in a gun isn't an item: inserting deletes it, and ejecting makes a new one. Its name and
+-- markings wait in the gun's mod data in between (see Magazines.lua).
+IPers.MAGAZINE_KEY = "ItemPersonalization_Magazine"
+
+-- An item's custom name and markings as a table that mod data can hold, or nil if it has neither.
+function IPers.identityOf(item)
+    local marks = IPers.getMarks(item)
+    local name = item:isCustomName() and IPers.customName(item) or nil
+    if not name and #marks == 0 then return nil end
+    return { name = name, marks = copyMarkList(marks) }
+end
+
+-- Gives item what identityOf returned for another one. Returns true if it got anything.
+function IPers.applyIdentity(item, identity)
+    local changed = IPers.giveMarks(item, arrayOf(identity.marks))
+    if identity.name and not item:isCustomName() and IPers.isRenamable(item) then
+        IPers.setCustomName(item, identity.name)
+        changed = true
+    end
+    return changed
+end
+
+-- Always overwrites: a plain magazine clears what an earlier one left.
+function IPers.storeMagazine(gun, magazine)
+    local identity = IPers.identityOf(magazine)
+    if identity or gun:hasModData() then gun:getModData()[IPers.MAGAZINE_KEY] = identity end
+end
+
+function IPers.takeMagazine(gun)
+    if not gun:hasModData() then return nil end
+    local data = gun:getModData()
+    local identity = data[IPers.MAGAZINE_KEY]
+    data[IPers.MAGAZINE_KEY] = nil
+    return type(identity) == "table" and identity or nil
 end
 
 -- Names -----------------------------------------------------------------------------------------------

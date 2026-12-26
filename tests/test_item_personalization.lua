@@ -117,6 +117,12 @@ local function mkItem(opts)
     function it:getReplaceOnUse() return self.rou end
     function it:getReplaceOnDeplete() return self.rod end
     function it:getActualWeight() return self.weight end
+    function it:getMaxAmmo() return self.maxAmmo or 0 end
+    -- typeWeight: the script's weight, where the item's own differs from it.
+    function it:getScriptItem()
+        local weight = self.typeWeight or self.weight
+        return { getActualWeight = function() return weight end }
+    end
     function it:isCustomName() return self.customName end
     function it:setCustomName(customName) self.customName = customName end
     function it:setName(name) self.name = name end
@@ -329,9 +335,40 @@ eq("tooltip line 1", lines[1].text, "Etched with an orchid.")
 eq("tooltip line 1 style", lines[1].style, "etched")
 eq("tooltip line 2 scratched", lines[2].style, "scratched")
 eq("tooltip line 3", lines[3].text, "Etching: 3")
-SandboxVars.ItemPersonalization.PersonalizationSlots = 5
+SandboxVars.ItemPersonalization.MinimumSlots = 3
 eq("sandbox raises limit", IPers.hasRoom(bat), true)
-SandboxVars.ItemPersonalization.PersonalizationSlots = nil
+SandboxVars.ItemPersonalization.MinimumSlots = nil
+
+-- Slots by size
+local function slotsAt(weight, slots)
+    SandboxVars.ItemPersonalization.MinimumSlots = slots
+    local n = IPers.maxMarks(mkItem({ weight = weight }))
+    SandboxVars.ItemPersonalization.MinimumSlots = nil
+    return n
+end
+for _, c in ipairs({ { 0.05, 1 }, { 0.2, 1 }, { 0.3, 2 }, { 0.29999998, 2 }, { 0.7, 2 }, { 1, 3 }, { 3, 3 }, { 4, 4 },
+                     { 40, 4 } }) do
+    eq("slots at weight " .. c[1], slotsAt(c[1]), c[2])
+end
+eq("slots: smallest, minimum 2", slotsAt(0.1, 2), 2)
+eq("slots: biggest, minimum 2", slotsAt(9, 2), 5)
+eq("slots: biggest, minimum 10", slotsAt(9, 10), 13)
+SandboxVars.ItemPersonalization.ScaleSlots = false
+eq("slots: scaling off, big", slotsAt(9), 1)
+eq("slots: scaling off, minimum 3, small", slotsAt(0.1, 3), 3)
+eq("slots: scaling off, minimum 3, big", slotsAt(9, 3), 3)
+SandboxVars.ItemPersonalization.ScaleSlots = nil
+do
+    local fullPot = mkItem({ weight = 6 })
+    fullPot.typeWeight = 1
+    eq("slots: contents don't count", IPers.maxMarks(fullPot), 3)
+    local mug = mkItem({ weight = 0.2 })
+    IPers.addEtching(mug, "text", "1")
+    eq("slots: mug full after one", IPers.hasRoom(mug), false)
+    IPers.addEtching(mug, "text", "2")
+    eq("slots: second refused", #IPers.getMarks(mug), 1)
+end
+
 SandboxVars.ItemPersonalization.PersonalizationLength = 4
 local rock = mkItem()
 IPers.addEtching(rock, "text", "abcdefgh")
@@ -1509,6 +1546,26 @@ end)()
     eq("rope isn't thin", IPers.isPaintable(mkItem({ fullType = "Base.Rope" })), true)
 end)()
 
+-- Tiny items -------------------------------------------------------------------------------------
+;(function()
+    ItemTag.IS_SEED, ItemTag.FISHING_HOOK = "IsSeed", "FishingHook"
+    ItemTag.SEWING_NEEDLE = ItemTag.SEWING_NEEDLE or "SewingNeedle"
+    for _, name in ipairs({ "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }) do
+        local tag = ItemTag[name]
+        local tiny = mkItem({ fullType = "Mod.Bit", tags = { [tag] = true } })
+        eq("tiny by tag: " .. name, IPers.isEtchable(tiny) or IPers.isEmbroiderable(tiny) or IPers.isPaintable(tiny), false)
+        eq("tiny but renamable: " .. name, IPers.isRenamable(tiny), true)
+    end
+    for _, t in ipairs({ "Nails", "Screws", "Paperclip", "GoldScrap", "SilverScrap", "GolfTee", "CigaretteSingle",
+                         "CigaretteRolled", "Cigarillo", "SutureNeedle", "Amethyst", "Diamond", "Emerald",
+                         "Ruby", "Sapphire" }) do
+        eq("tiny by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
+    end
+    for _, t in ipairs({ "Crystal", "Key1", "GoldCoin", "Dice" }) do
+        eq("light but markable: " .. t, IPers.isEtchable(mkItem({ fullType = "Base." .. t })), true)
+    end
+end)()
+
 -- Names and markings through filling, crafting, and evolved recipes ---------------------------------
 ;(function()
     local oldGetText = getText
@@ -1605,6 +1662,51 @@ end)()
     ISGetCompost.complete({ character = character, item = sack() })
     eq("sack: stale note cleared", sent[4][1], nil)
 
+    -- Magazines: Magazines.lua keeps their name and markings in the gun.
+    local gun = item("Pistol")
+    function gun:isContainsClip() return self.clip == true end
+    function gun:setContainsClip(clip) self.clip = clip end
+    ISInsertMagazine, ISEjectMagazine = {}, {}
+    function ISInsertMagazine:loadAmmo() self.gun:setContainsClip(true) end
+    local ejected
+    function ISEjectMagazine:unloadAmmo()
+        if not self.gun:isContainsClip() then return end
+        ejected = item("9mmClip", { category = "Ammo", weight = 0.2 })
+        self.gun:setContainsClip(false)
+        sendAddItemToContainer(inv, ejected)
+    end
+    package.preload["TimedActions/ISInsertMagazine"] = function() end
+    package.preload["TimedActions/ISEjectMagazine"] = function() end
+    require "ItemPersonalization/Magazines"
+    local function clip(name) return item("9mmClip", { category = "Ammo", weight = 0.2, name = name }) end
+    local function cycle(magazine)
+        ISInsertMagazine.loadAmmo({ character = character, gun = gun, magazine = magazine })
+        ISEjectMagazine.unloadAmmo({ character = character, gun = gun })
+        return ejected
+    end
+    sent = {}
+    eq("magazine: name kept", nameOf(cycle(clip("Last Resort"))), "Last Resort")
+    eq("magazine: named before it's sent", sent[1][1], "Last Resort")
+    eq("magazine: gun keeps nothing", gun:getModData()[IPers.MAGAZINE_KEY], nil)
+    eq("magazine: gun's own name untouched", nameOf(gun), nil)
+    eq("magazine: plain one stays plain", nameOf(cycle(clip())), nil)
+    eq("magazine: markings kept", marksOf(cycle(mark(clip(), "M"))), "M")
+    ISInsertMagazine.loadAmmo({ character = character, gun = gun, magazine = clip("Old") })
+    eq("magazine: next one replaces it", nameOf(cycle(clip())), nil)
+    ISInsertMagazine.loadAmmo({ character = character, gun = gun, magazine = clip("Gone") })
+    gun.clip = false
+    ISEjectMagazine.unloadAmmo({ character = character, gun = gun })
+    sendAddItemToContainer(inv, item("Worm"))
+    eq("magazine: no eject, no name on other items", sent[#sent][1], nil)
+
+    local magazine = clip()
+    magazine.maxAmmo = 15
+    eq("magazine: etchable", IPers.isEtchable(magazine), true)
+    eq("magazine: paintable", IPers.isPaintable(magazine), true)
+    eq("magazine: one slot", IPers.maxMarks(magazine), 1)
+    local round = item("Bullets9mm", { category = "Ammo", weight = 0.02 })
+    eq("round: not markable", IPers.isEtchable(round) or IPers.isPaintable(round), false)
+
     -- Evolved recipes: the dish keeps vanilla's name, the pot's own name waits.
     local function soup(name) return item("PotOfSoupRecipe", { class = "Food", rou = "Pot", name = name, weight = 3 }) end
     local pot, dish = mark(item("Pot", { name = "Ma's Pot" }), "Ma"), soup("Beef Soup")
@@ -1671,19 +1773,32 @@ end)()
     out = craft({ { items = { item("Blade", { name = "Edge" }) } }, { items = { item("Handle") } } }, item("Knife"))
     eq("craft: merged items pass no name", nameOf(out), nil)
 
-    out = craft({ { items = { plank(1, "l1", "l2"), plank(3, "h1", "h2") } } }, item("Crate", { weight = 4 }))
+    out = craft({ { items = { plank(1, "l1", "l2"), plank(3, "h1", "h2") } } }, item("Crate", { weight = 3 }))
     eq("merge: heavier first", marksOf(out), "l1,h1,h2")
     rolls = { 0.9, 0.1, 0.5, 0.2 }
-    out = craft({ { items = { plank(1, "a", "b"), plank(1, "c", "d") } } }, item("Crate", { weight = 4 }))
+    out = craft({ { items = { plank(1, "a", "b"), plank(1, "c", "d") } } }, item("Crate", { weight = 3 }))
     eq("merge: ties by chance", marksOf(out), "b,c,d")
     rolls = {}
+    out = craft({ { items = { plank(1, "a", "b", "c"), plank(0.9, "d") } } }, item("Rod", { weight = 0.8 }))
+    eq("merge: small product takes 2", #IPers.getMarks(out), 2)
+    out = craft({ { items = { plank(1, "a", "b", "c") } } }, item("Rod", { weight = 0.8 }))
+    eq("merge: one marked item keeps all", marksOf(out), "a,b,c")
     local ten = {}
-    for i = 1, 10 do ten[i] = item("Nails", { weight = 0.1 }) end
+    for i = 1, 10 do ten[i] = item("Twigs", { weight = 0.1 }) end
     mark(ten[4], "n")
     eq("merge: many small into one larger", marksOf(craft({ { items = ten } }, item("Spikes", { weight = 1 }))), "n")
 
-    eq("smaller: 60% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6 }))), "")
-    eq("smaller: 61% keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6.1 }))), "A")
+    eq("smaller: 59% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 5.9 }))), "")
+    eq("smaller: 60% keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 75
+    eq("smaller: bat to short bat keeps at 75", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 1.5 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 76
+    eq("smaller: and loses at 76", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 1.5 }))), "")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 80
+    eq("smaller: rounding doesn't matter", marksOf(craft({ { items = { plank(1, "A") } } }, item("Toy", { weight = 0.79999995 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 100
+    eq("smaller: same weight keeps at 100", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 2 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = nil
     out = craft({ { items = { item("Log", { name = "Woody", weight = 9 }) } } }, item("Bucket", { weight = 2 }))
     eq("smaller: name lost too", nameOf(out), nil)
     SandboxVars.ItemPersonalization.CraftSizeThreshold = 0

@@ -17,6 +17,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Which items take etching, embroidery, both, or painting:
   - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
+- Slots by size: each size, higher minimums, contents that don't count, and turned off.
 - The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
 - The time and wear formulas.
 - Each action's `isValid` / `complete`.
@@ -72,16 +73,19 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ### Crafting, sacks, and cooking
 
 - **What passes nothing on:** kept items, fuel, items that only lose uses, and fluid containers.
-- **Merging:** heavier items first, chance between equally heavy ones, and the slot limit.
-- **Size limit:** at 60%, just over it, and turned off. One item into several, scraps next to a main product, one to
-  one, and products that can't be marked.
+- **Merging:** heavier items first, chance between equally heavy ones, and the product's slot
+  limit. One marked item keeps all of its markings.
+- **Size threshold:** just under it, exactly at it, and turned off. One item into several, scraps next to a main
+  product, one to one, and products that can't be marked.
 - **The same item again:** crucibles filled, topped up, and emptied, a new saw blade, coffee, bowls of soup, cake
   batter.
 - **Firing:** one to one, not back to clay, and copies, never shared lists.
 - **Names:** one item into one only.
 - **Filling a sack:** marked before it's sent, other items untouched, and a vanilla error leaving no note.
+- **Magazines:** markable, unlike loose rounds. Name and markings back before it's sent, none left for the next one or
+  for other items.
 - **Evolved recipes:** the dish marked and synced once, with or without a container.
-- **Thin items:** by tag and by type, still renamable.
+- **Thin and tiny items:** by tag and by type, still renamable. Light items that stay markable.
 
 ### Replaced items
 
@@ -144,9 +148,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed",
       sacks = "EmptySandbag EmptySandbag Shovel",
       cooking = "Pot Mugl MugWhite Bowl Bowl Bowl Bowl Carrots Cabbage Potato Coffee2 BaguetteDough",
+      magazines = "Pistol 9mmClip 9mmClip Bullets9mm Bullets9mm Bullets9mm Shotgun",
       crafting = "Sheet HuntingKnifeBlade SmallHandle Hammer Log Saw OldAxeHead LongHandle",
       smelting = "CeramicCrucible Tongs IronBar IronBar Charcoal ClayBarMold",
       thin = "FishingLine Twine Wire ElectricWire Yarn",
+      tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
       craftUsed = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle NailsBox BandageBox BarleyBagSeed",
   }) do
       for name in string.gmatch(names, "%S+") do
@@ -257,10 +263,13 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 | 80 | SP | [Hot drinks](#case-80-hot-drinks) | | |
 | 81 | SP | [Share soup into bowls](#case-81-share-soup-into-bowls) | | |
 | 82 | SP | [Merge markings](#case-82-merge-markings) | | |
-| 83 | SP | [Crafting size limit](#case-83-crafting-size-limit) | | |
+| 83 | SP | [Marking preservation threshold](#case-83-marking-preservation-threshold) | | |
 | 84 | SP | [Crucible](#case-84-crucible) | | |
-| 85 | SP | [Thin items](#case-85-thin-items) | | |
+| 85 | SP | [Thin and tiny items](#case-85-thin-and-tiny-items) | | |
 | 86 | MP | [Crafting, sacks, and cooking sync](#case-86-crafting-sacks-and-cooking-sync) | | |
+| 87 | SP | [Slots by size](#case-87-slots-by-size) | | |
+| 88 | SP | [Magazines](#case-88-magazines) | | |
+| 89 | MP | [Magazines sync](#case-89-magazines-sync) | | |
 
 ### Case 1: Menu
 
@@ -418,7 +427,8 @@ condition.
 
 ### Case 20: Server rules win
 
-**Setup:** the server's sandbox has Personalization slots = 1, and a bat without markings.
+**Setup:** the server's sandbox has Scale personalization slots by item size off and Minimum personalization slots at 1,
+and there's a bat without markings.
 
 1. A etches the bat with a long text.
 2. While that action still runs, A opens Personalize again and queues a second etching. The menu still offers it.
@@ -528,12 +538,13 @@ condition.
 
 **Pass:**
 
-- It shows `Personalization slots` and `Personalization length (characters)`, with tooltips covering etching, scoring,
-  embroidery, and painting, and `Item name length (characters)`.
+- It shows `Scale personalization slots by item size`, then `Minimum personalization slots`, and
+  `Personalization length (characters)`, with tooltips covering etching, scoring, embroidery, and
+  painting, and `Item name length (characters)`.
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow embroidery`, and `Allow painting` are
   there.
 - `Carving XP per etching`, `XP per scoring`, `Tailoring XP per embroidery`, `Etching condition loss chance (%)`, and
-  `Crafting size limit (%)` are there.
+  `Marking preservation threshold (%)` are there.
 
 ### Case 34: Hard and soft
 
@@ -686,8 +697,8 @@ condition.
 1. Pick Score Text... on the unfired bowl and enter `Grandma's Bowl`. The action plays, the line is `Scoring: Grandma's
    Bowl` in terracotta, and Pottery XP goes up 5.
 2. Score the dough: Cooking XP. The notebook: Carving XP. The leather: Tailoring XP.
-3. Set Etching condition loss chance to 100, restart, and score again. Neither the tool nor the scored item loses
-   condition.
+3. Set Etching condition loss chance to 100, restart, and score the bowl again. Neither the tool nor the scored item
+   loses condition.
 
 ### Case 53: Scratch out scorings
 
@@ -953,11 +964,12 @@ a second lantern, also without the mod.
    Craft the axe a few times. Three of the four lines stay, not always the same three.
 4. Embroider a sheet and rename it `Escape`. Craft a sheet rope. It's named `Escape` and shows the line.
 
-### Case 83: Crafting size limit
+### Case 83: Marking preservation threshold
 
 1. Etch a log and rename it. Saw it into planks. The planks have no line and their default name.
-2. Set Crafting size limit to 80, restart, and craft a sheet rope from an embroidered sheet. The line is gone: the rope
-   weighs 80% of the sheet.
+2. Set Marking preservation threshold to 80, restart, and craft a sheet rope from an embroidered sheet. The rope weighs
+   80% of the sheet, so it shows the line.
+3. Set it to 81, restart, and do it again. The line is gone.
 
 ### Case 84: Crucible
 
@@ -966,11 +978,14 @@ a second lantern, also without the mod.
 3. Melt another iron bar in it. Nothing changes.
 4. Cast bars until it's empty. Within a game minute, it's `Hot Stuff`, with its line. The bars have none.
 
-### Case 85: Thin items
+### Case 85: Thin and tiny items
 
 1. Open Personalize on thread, fishing line, twine, wire, electrical wire, and yarn.
+2. Open it on nails, screws, a paper clip, a needle, a fishing hook, carrot seeds, gold scrap, a golf tee, a ruby, and
+   a single cigarette.
+3. Open it on a key.
 
-**Pass:** each has Rename... and nothing else.
+**Pass:** everything in steps 1 and 2 has Rename... and nothing else. The key can be etched and painted.
 
 ### Case 86: Crafting, sacks, and cooking sync
 
@@ -982,6 +997,35 @@ a second lantern, also without the mod.
 
 **Pass:** also, the server log has no `ItemPersonalization` errors.
 
+### Case 87: Slots by size
+
+1. Etch a mug once. The Etch options are greyed out: `No room for more (1 at most).`
+2. Etch a screwdriver twice. Then it says `No room for more (2 at most).`
+3. Etch a shotgun four times. Then it says `No room for more (4 at most).`
+4. Fill a cooking pot with water and etch it three times. Then it says `No room for more (3 at most).`
+5. Set Minimum personalization slots to 2 and restart. The mug takes one more etching, and so do the screwdriver, the
+   pot, and the shotgun.
+6. Turn Scale personalization slots by item size off and restart. All four keep their etchings and take no more:
+   `No room for more (2 at most).`
+
+### Case 88: Magazines
+
+1. Open Personalize on a loose round. It has Rename... and nothing else.
+2. Rename a 9mm magazine `Last Resort` and etch `Mine` on it. The Etch options are then greyed out: it holds 1.
+3. Load a few rounds into it. It keeps its name and line.
+4. Insert it into a pistol, fire once, and eject it. It's `Last Resort`, with its line and the rounds that are left.
+5. Insert it, save, and reload. Eject it. It still has both.
+6. Insert the other magazine, which has no name or marking, and eject it. It has its default name and no line.
+7. Rename the pistol `Old Faithful`, etch it, and insert and eject `Last Resort`. Both keep their own names and lines.
+
+### Case 89: Magazines sync
+
+1. A inserts and ejects a renamed, etched magazine. A sees its name and line straight away, without a relog.
+2. A inserts it again and drops the pistol. B picks the pistol up and ejects the magazine. B sees both.
+3. B inserts it, relogs, and ejects it. Both are still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -990,7 +1034,9 @@ a second lantern, also without the mod.
 ## Known limits
 
 - Markings are text only; nothing changes on the item's icon or 3D model.
-- Scratched-out and painted-over markings keep their slot for good. Raise Personalization slots if that's too strict.
+- Scratched-out and painted-over markings keep their slot for good. Raise Minimum personalization slots if that's too
+  strict.
+- Loose rounds lose a custom name when they're loaded: the game keeps only a count.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
