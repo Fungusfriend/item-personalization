@@ -667,8 +667,9 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Items under 0.3 encumbrance hold the number in "Minimum personalization slots" (1 by default). From 0.3,
   1, and 4 encumbrance they hold one more each. With "Scale personalization slots by item size" off, every item holds
   the minimum. Text length doesn't scale.
-- **Reason:** Not recorded for the scaling. Weight is the only size the game gives. A text limit that changes per item
-  is hard for players to predict.
+- **Reason:** Larger items naturally have more space for markings. Weight is the only size the game gives. Rejected
+  scaling text length because it would be hard for players to predict, and a long description isn't necessarily a larger
+  marking - it might just be more detailed.
 - **Rejected:** Scaling text length too; an option for a normal-sized item's slots, with the other sizes as shares
   of it.
 - **By:** Fungusfriend; the tiers' weights were Claude's proposal. Claude added that an item over
