@@ -848,7 +848,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Welding is a marking type of its own. A weld takes one use of a welding torch and one of welding rods.
   It can't be scratched out: only welding removes it, which takes one use of the torch and will likely damage the item
   without a high Welding skill. Both need a welder mask, as vanilla's welding does.
-- **Reason:** Not recorded.
+- **Reason:** Welders now have a way to add markings that can't easily be removed.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend. Claude chose which items count (vanilla's `hasMetal` among the etchable ones, minus a list),
   that a removed weld frees its slot, the 90% chance of losing 1 condition (10% less of it per Welding level), the XP
