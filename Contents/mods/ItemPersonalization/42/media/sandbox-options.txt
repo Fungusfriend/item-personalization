@@ -21,6 +21,13 @@ option ItemPersonalization.EnableScoring = {
 	translation = ItemPersonalization_EnableScoring,
 }
 
+option ItemPersonalization.EnableWelding = {
+	type = boolean,
+	default = true,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_EnableWelding,
+}
+
 option ItemPersonalization.EnableEmbroidery = {
 	type = boolean,
 	default = true,
@@ -87,6 +94,15 @@ option ItemPersonalization.ScoringXp = {
 	translation = ItemPersonalization_ScoringXp,
 }
 
+option ItemPersonalization.WeldingXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_WeldingXp,
+}
+
 option ItemPersonalization.EmbroideryXp = {
 	type = integer,
 	default = 3,
@@ -103,6 +119,15 @@ option ItemPersonalization.ConditionLossChance = {
 	max = 100,
 	page = ItemPersonalization,
 	translation = ItemPersonalization_ConditionLossChance,
+}
+
+option ItemPersonalization.WeldDamageChance = {
+	type = integer,
+	default = 90,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_WeldDamageChance,
 }
 
 option ItemPersonalization.CraftSizeThreshold = {

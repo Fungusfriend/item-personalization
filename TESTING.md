@@ -14,7 +14,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Text cleanup and tooltip line formatting.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant, and files, which only scratch out.
-- Which items take etching, embroidery, both, or painting:
+- Which items take etching, welding, embroidery, or painting:
   - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
 - Slots by size: each size, higher minimums, contents that don't count, and turned off.
@@ -58,6 +58,16 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Plastic and rubber, clothing included.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
 
+### Welding
+
+- Which items take it: metal hard goods, not soft goods, food, plastic, tiny items, electronics, or the listed types.
+- Torch, rods, and mask picking: the worn mask first, not a broken one, never the welded item itself.
+- Torch and rods used and synced, Welding XP, and no damage from adding a weld.
+- Removing: torch and mask only, slot freed, and the damage chance by Welding level.
+- No other removal works on a weld.
+- Fire and explosion risk: aerosol cans, filled and empty tanks, torches, and lanterns, and containers with gasoline,
+  strong or weak alcohol, mixtures, water, or nothing, for adding and removing.
+
 ### Embroidery
 
 - Needle and thread picking, and unpick tools.
@@ -84,6 +94,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Run with stubs for the game's UI.
 - Renaming and restoring a stack: only items of the same type and name, moved first if needed, each one synced.
+- Welding: what's missing, the mask put on first unless it's worn, and turned off.
 - Spray cans listed by color, delicate items greyed out, and the Admin submenu, with its color picker, for admins only.
 
 ### Strips, rags, and bundles
@@ -182,6 +193,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       sharp = "IcePick MetalworkingPunch SharpedStone",
       plastic = "Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies NormalTire1 Bucket",
       radios = "WalkieTalkie1 RadioRed HamRadio1 TvBlack TvAntique ManPackRadio HandTorch",
+      welding = "Crowbar SheetMetal BlowTorch BlowTorch WeldingRods WeldingMask Hat_MetalHelmet MetalCup",
+      weldRisk = "PropaneTank Oxygen_Tank Lantern_Hurricane JerryCan Flask Whiskey Wine Perfume",
+      aerosols = "InsectRepellent Hairspray2",
       bone = "LargeAnimalBone Cow_Skull PigTusk JawboneBovide SmallAnimalBone ChickenFeather",
       lights = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle",
       delicate = "CardDeck",
@@ -323,6 +337,13 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 104 | SP | [Bone](#case-104-bone) | | |
 | 105 | MP | [Radios sync](#case-105-radios-sync) | | |
 | 106 | SP | [Rename while on](#case-106-rename-while-on) | | |
+| 107 | SP | [Welding menu](#case-107-welding-menu) | | |
+| 108 | SP | [Weld and mask](#case-108-weld-and-mask) | | |
+| 109 | SP | [Remove a weld](#case-109-remove-a-weld) | | |
+| 110 | SP | [Weld sandbox options](#case-110-weld-sandbox-options) | | |
+| 111 | MP | [Welding syncs](#case-111-welding-syncs) | | |
+| 112 | SP | [Weld fire risk](#case-112-weld-fire-risk) | | |
+| 113 | SP | [Mark spray cans](#case-113-mark-spray-cans) | | |
 
 ### Case 1: Menu
 
@@ -592,12 +613,13 @@ and there's a bat without markings.
 **Pass:**
 
 - It shows `Scale personalization slots by item size`, then `Minimum personalization slots`, and
-  `Personalization length (characters)`, with tooltips covering etching, scoring, embroidery, and
+  `Personalization length (characters)`, with tooltips covering etching, scoring, welding, embroidery, and
   painting, and `Item name length (characters)`.
-- `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow embroidery`, and `Allow painting` are
+- `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow welding`, `Allow embroidery`, and
+  `Allow painting` are there.
+- `Carving XP per etching`, `XP per scoring`, `Welding XP per weld`, `Tailoring XP per embroidery`,
+  `Etching condition loss chance (%)`, `Weld removal damage chance (%)`, and `Marking preservation threshold (%)` are
   there.
-- `Carving XP per etching`, `XP per scoring`, `Tailoring XP per embroidery`, `Etching condition loss chance (%)`, and
-  `Marking preservation threshold (%)` are there.
 
 ### Case 34: Hard and soft
 
@@ -1290,6 +1312,91 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 4. Do steps 1 and 2 with the Manpack radio and the flashlight.
 5. Open Rename... on a worn-out or dull tool. The box has the name without `(Worn)` or `(Dull)`.
 
+### Case 107: Welding menu
+
+**Setup:** a crowbar, a sheet of metal, `Base.Hat_MetalHelmet`, `Base.MetalCup`, `Base.Lighter`, a bat, a T-shirt,
+`Base.HandTorch`, `Base.BlowTorch`, `Base.WeldingRods`, and `Base.WeldingMask`.
+
+1. Open Personalize on the crowbar, sheet of metal, helmet, and cup. Each has Weld Image... and Weld Text...
+2. Open it on the lighter, bat, T-shirt, and flashlight. None has the Weld options.
+3. Put the torch down. The Weld options are greyed out: `Needs a welding torch with fuel left.`
+4. Pick it up and put the rods down: `Needs welding rods.`
+5. Pick them up and put the mask down: `Needs a welder mask.`
+6. Pick it up. The options work, with the tooltip `Uses 1 torch fuel and 1 welding rod.`
+
+### Case 108: Weld and mask
+
+**Setup:** as in case 107, with the mask in a bag and not worn. Note the uses left of the torch and the rods.
+
+1. Pick Weld Text... on the crowbar and enter `Unit 7`. Your character puts the mask on, then welds with the welding
+   animation and sound.
+2. The tooltip shows `Welding: Unit 7` in amber. The torch and the rods each lost one use, you got Welding XP, and the
+   crowbar's condition is the same.
+3. Weld an image on it. The mask is already on, so the action starts at once.
+4. Etch the crowbar too. It holds both kinds of marking.
+5. Weld with one use of rods left. The rods are gone afterward, and the weld is there.
+6. Save and reload. The markings are still there.
+
+### Case 109: Remove a weld
+
+**Setup:** a crowbar with an etching and two welds, an awl, a torch, and a mask. No rods. Welding skill 0.
+
+1. Open Scratch Out on the crowbar. It lists the etching, not the welds.
+2. Open Remove Weld. It lists the welds, and the tooltip gives a 90% chance to damage the item.
+3. Put the mask down. The welds are greyed out: `Needs a welder mask.` Pick it up again.
+4. Remove a weld. The line is gone, its slot is free, and the torch lost one use. You get no XP, and the crowbar most
+   likely lost 1 condition.
+5. Set Welding to 10. The tooltip gives 0%. Remove the other weld. The crowbar keeps its condition.
+6. Weld the metal cup, then open Remove Weld on it. If the cup has no condition, the tooltip gives no damage chance.
+
+### Case 110: Weld sandbox options
+
+1. Turn Allow welding off and restart. A welded crowbar has no Weld or Remove Weld options, and its weld still shows.
+2. Turn it on, set Weld removal damage chance to 0 and Welding XP per weld to 0, and restart. Welding gives no XP, and
+   removing a weld at Welding 0 never damages the item.
+
+### Case 111: Welding syncs
+
+**Setup:** two clients. A has a crowbar, a torch, rods, and a mask that isn't worn.
+
+1. A welds `Unit 7` on the crowbar. B sees the mask on A during the action. A sees the line, and one use less on the
+   torch and the rods.
+2. A drops the crowbar, and B hovers over it. B sees the line.
+3. A picks it up and removes the weld at Welding 0. A drops it again. B sees no line, and the same condition as A.
+4. A relogs. The torch, the rods, and the crowbar are as they were.
+
+### Case 112: Weld fire risk
+
+Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be welded.
+
+**Setup:** two `Base.BlowTorch`, rods, a mask, `Base.PropaneTank`, `Base.Oxygen_Tank`, `Base.Lantern_Hurricane`,
+`Base.JerryCan`, `Base.Flask`, `Base.Whiskey`, `Base.Wine`, `Base.Perfume`, `Base.InsectRepellent`, and
+`Base.Hairspray2`. Use the debug menu's Edit Item to set how full an item is.
+
+1. Open Personalize on a full propane tank, oxygen tank, lantern, and torch. The Weld options are greyed out:
+   `Can't be welded while it's filled: risk of fire or explosion.` Etch and Paint don't mention it.
+2. Empty all four, but keep one torch full. All four can be welded. Weld the propane tank and the empty torch.
+3. Fill both again. Remove Weld is greyed out with the same tooltip.
+4. Open it on the jerrycan with gasoline in it: `Can't be welded with gasoline in it: risk of fire or explosion.`
+5. Pour most of it out: still greyed out. Pour out the rest: it can be welded.
+6. Fill it with water. It can still be welded.
+7. Refill the empty torch from a propane tank. It keeps its weld.
+8. Empty the flask and pour whiskey in: `Can't be welded with strong alcohol in it: risk of fire or explosion.`
+9. Top the flask up with at least as much water as whiskey. It can be welded.
+10. Empty it and pour wine in. It can be welded. Empty it and pour perfume in. It can't.
+11. Open Personalize on the insect repellent. The Weld options are greyed out:
+    `Aerosol cans can't be welded: risk of fire or explosion.`
+12. Open it on the hairspray. It's the same.
+
+### Case 113: Mark spray cans
+
+**Setup:** `Base.InsectRepellent`, `Base.Hairspray2`, two `Base.SprayPaint`, and an awl.
+
+1. Open Personalize on each. All have the Etch and Paint options. The spray paint has no Weld options; on the others,
+   they're greyed out.
+2. Etch each one, then paint each one with a spray paint can. The lines show.
+3. Scratch out an etching. It becomes `A scratched-out etching.`
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -1297,6 +1404,11 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 
 ## Known limits
 
+- What counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be welded, and a metal item
+  from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
+- Removing a weld can't damage items without condition.
+- The gasoline check looks at the item's own fluid, not at what's in a bag or toolbox: a toolbox with a full gas can in
+  it can be welded.
 - Markings are text only; nothing changes on the item's icon or 3D model.
 - Scratched-out and painted-over markings keep their slot for good. Raise Minimum personalization slots if that's too
   strict.

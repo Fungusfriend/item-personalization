@@ -841,3 +841,38 @@ text, so an emoji or added word would break links to the entry.
   without the fix.
 - **Rejected:** Fixing it here, for radios and TVs only (built, but never committed); requiring Reishi Balm.
 - **By:** Fungusfriend, who raised moving it; not requiring it was Claude's proposal.
+
+### Metal items can be welded
+
+- **Date:** 2026-12-26
+- **Decision:** Welding is a marking type of its own. A weld takes one use of a welding torch and one of welding rods.
+  It can't be scratched out: only welding removes it, which takes one use of the torch and will likely damage the item
+  without a high Welding skill. Both need a welder mask, as vanilla's welding does.
+- **Reason:** Not recorded.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose which items count (vanilla's `hasMetal` among the etchable ones, minus a list),
+  that a removed weld frees its slot, the 90% chance of losing 1 condition (10% less of it per Welding level), the XP
+  and times, and that a carried mask is put on first.
+
+### Filled tanks and items holding flammable liquids can't be welded
+
+- **Date:** 2026-12-26
+- **Decision:** Sturdy metal items that hold fuel or pressurized gas, such as propane tanks, can be welded, but only
+  while they're empty. Containers can't be while they hold gasoline or a liquid with an alcohol stat of 0.4 or more:
+  anything a Molotov cocktail can be made with, other spirits, perfume, and cologne. Aerosol cans can't be welded at
+  all. The tooltip says why.
+- **Reason:** Fire and explosion risk.
+- **Rejected:** Never welding tanks and torches (built, but never committed).
+- **By:** Fungusfriend. Claude chose the list, which includes hurricane lanterns, that any amount of gasoline counts,
+  that a mixture's alcohol goes by its average, as in vanilla's disinfecting, that aerosol cans go by vanilla's tag, and
+  that the rule also applies to removing welds.
+
+### Spray cans take every marking but welds
+
+- **Date:** 2026-12-26
+- **Decision:** Hairspray can be etched and painted, as insect repellent and spray paint already could. None of them can
+  be welded.
+- **Reason:** For not making them weldable while empty: there are no empty spray paint or hairspray cans in this version
+  of the game, since used-up ones are deleted.
+- **Rejected:** Making them weldable while empty.
+- **By:** Fungusfriend; going by vanilla's aerosol tag was Claude's choice.

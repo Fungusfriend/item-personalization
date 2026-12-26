@@ -31,10 +31,11 @@ ItemTag = { CHARCOAL = "Charcoal", SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCRE
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
             SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
             PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains", CLAY_TOOL = "ClayTool",
+            AEROSOL = "Aerosol", BLOW_TORCH = "BlowTorch", WELDING_MASK = "WeldingMask",
             LEATHER_CRUDE_TANNED_SMALL = "LeatherCrudeTannedSmall" } -- other LEATHER_ tags "removed"
 Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring", Pottery = "Pottery",
-          Cooking = "Cooking" }
-Metabolics = { LightDomestic = 1 }
+          Cooking = "Cooking", MetalWelding = "MetalWelding" }
+Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local halos = {}
@@ -69,6 +70,7 @@ end
 local mkCraftData
 
 -- parts: how much of each fluid, by name. Taking some out takes the same share of each, as in the game.
+local ALCOHOL = { Whiskey = 0.4, Perfume = 0.8, RubbingAlcohol = 1, Wine = 0.12 }
 local function mkFluid(parts)
     local fc = { parts = parts }
     function fc:getAmount()
@@ -81,6 +83,11 @@ local function mkFluid(parts)
         for fluid, amount in pairs(self.parts) do self.parts[fluid] = amount * share end
     end
     function fc:contains(fluid) return self.parts[fluid] ~= nil end
+    function fc:getProperties()
+        local total = 0
+        for fluid, amount in pairs(self.parts) do total = total + amount * (ALCOHOL[fluid] or 0) end
+        return { getAlcohol = function() return total end }
+    end
     return fc
 end
 
@@ -95,10 +102,11 @@ local function mkItem(opts)
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
                  wos = opts.wos, dcr = opts.dcr,
                  unlit = opts.unlit, customName = opts.customName or false,
-                 rou = opts.rou, rod = opts.rod, weight = opts.weight or 1 }
+                 rou = opts.rou, rod = opts.rod, weight = opts.weight or 1, metal = opts.metal or false }
     nextId = nextId + 1
     function it:getID() return self.id end
     function it:hasTag(t) return self.tags[t] == true end
+    function it:hasMetal() return self.metal end
     function it:isBroken() return self.condMax > 0 and self.cond <= 0 end
     function it:getCondition() return self.cond end
     function it:getConditionMax() return self.condMax end
@@ -199,6 +207,7 @@ require "ItemPersonalization/Core"
 require "TimedActions/ItemPersonalizationEtchAction"
 require "TimedActions/ItemPersonalizationEmbroiderAction"
 require "TimedActions/ItemPersonalizationPaintAction"
+require "TimedActions/ItemPersonalizationWeldAction"
 local IPers = ItemPersonalization
 
 -- Harness ---------------------------------------------------------------------
@@ -758,6 +767,140 @@ eq("scrub with bleach invalid", P:new(mkChar(mkInventory({ sign, sponge, bleach 
 painter.worn[sign] = true
 eq("worn item can't be painted", P:new(painter, sign, "text", "x", 0, marker, nil):isValid(), false)
 painter.worn[sign] = nil
+
+-- Welding ---------------------------------------------------------------------------------------------
+;(function()
+    local W = ItemPersonalizationWeldAction
+    for _, c in ipairs({
+        { "metal item", { metal = true }, true }, { "no metal", {}, false },
+        { "metal helmet", { class = "Clothing", category = "ProtectiveGear", loc = "base:hat", metal = true }, true },
+        { "shirt with metal", { class = "Clothing", loc = "base:tshirt", fabric = "Cotton", metal = true }, false },
+        { "canned food", { class = "Food", category = "Food", metal = true }, false },
+        { "plastic with metal", { fullType = "Base.HandTorch", metal = true }, false },
+        { "nails", { fullType = "Base.Nails", metal = true }, false },
+        { "electronics", { category = "Electronics", metal = true }, false },
+        { "specimen jar", { fullType = "Base.Specimen_Beetles", metal = true }, false },
+        { "propane tank", { fullType = "Base.PropaneTank", metal = true }, true },
+        { "lighter", { fullType = "Base.Lighter", metal = true }, false },
+        { "car battery", { fullType = "Base.CarBattery2", metal = true }, false },
+        { "car battery charger", { fullType = "Base.CarBatteryCharger", metal = true }, true },
+        { "wooden knitting needles", { fullType = "Base.KnittingNeedles_Wood", metal = true }, false },
+        { "knitting needles", { fullType = "Base.KnittingNeedles", metal = true }, true },
+    }) do eq("weldable: " .. c[1], IPers.isWeldable(mkItem(c[2])), c[3]) end
+    eq("weldable: nil", IPers.isWeldable(nil), false)
+
+    for _, name in ipairs({ "PropaneTank", "BlowTorch", "Oxygen_Tank", "Extinguisher", "Lantern_Propane",
+        "Lantern_Hurricane", "Lantern_Hurricane_CopperLit" }) do
+        local tank = mkItem({ fullType = "Base." .. name, metal = true, uses = 1 })
+        eq("weld risk: filled " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "text", "x")),
+            "Filledfalse")
+        tank.uses = 0
+        eq("weld risk: empty " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "text", "x")),
+            "niltrue")
+        tank.uses = 1
+        eq("weld risk: no removing from filled " .. name, IPers.unweld(tank, 1, "weld|text|x"), false)
+    end
+    for _, uses in ipairs({ 5, 0 }) do
+        local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true, uses = uses })
+        eq("weld risk: aerosol, uses " .. uses, tostring(IPers.weldRisk(spray)) .. tostring(IPers.addWeld(spray, "text", "x")),
+            "Aerosolfalse")
+        IPers.adminAddMark(spray, "weld", "text", "x")
+        eq("weld risk: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|text|x"), false)
+    end
+    for _, c in ipairs({
+        { "hairspray", { fullType = "Base.Hairspray2", category = "Appearance", metal = true, tags = { Aerosol = true } } },
+        { "insect repellent", { fullType = "Base.InsectRepellent", category = "Camping", metal = true,
+          tags = { Aerosol = true } } },
+        { "spray paint", { fullType = "Base.SprayPaint", category = "Paint" } },
+    }) do
+        c[2].weight, c[2].uses = 1, 3
+        local can = mkItem(c[2])
+        eq("spray cans: etch " .. c[1], IPers.addEtching(can, "text", "x"), true)
+        eq("spray cans: paint " .. c[1], IPers.addPainting(can, "text", "x", { r = 1, g = 0, b = 0 }), true)
+        eq("spray cans: scratch out " .. c[1], IPers.scratchOut(can, 1, "etch|text|x"), true)
+        eq("spray cans: no welding " .. c[1], IPers.addWeld(can, "text", "x"), false)
+    end
+    eq("weld risk: uses don't matter on others", IPers.weldRisk(mkItem({ metal = true, uses = 5 })), nil)
+    for _, c in ipairs({ { "gasoline", { Petrol = 0.01 }, "Gasoline" }, { "mixture", { Water = 5, Petrol = 1 }, "Gasoline" },
+        { "water", { Water = 5 }, nil }, { "whiskey", { Whiskey = 0.3 }, "Alcohol" },
+        { "perfume", { Perfume = 0.1 }, "Alcohol" }, { "rubbing alcohol", { RubbingAlcohol = 1 }, "Alcohol" },
+        { "wine", { Wine = 1 }, nil }, { "watered-down whiskey", { Whiskey = 1, Water = 1 }, nil },
+        { "whiskey and gasoline", { Whiskey = 1, Petrol = 1 }, "Gasoline" }, { "nothing", {}, nil } }) do
+        local can = mkItem({ fullType = "Base.JerryCan", metal = true, fluid = mkFluid(c[2]) })
+        eq("weld risk: can with " .. c[1], IPers.weldRisk(can), c[3])
+        eq("weld risk: welding a can with " .. c[1], IPers.addWeld(can, "text", "x"), c[3] == nil)
+    end
+
+    local plate = mkItem({ metal = true, weight = 1 })
+    local torch = mkItem({ tags = { BlowTorch = true }, uses = 3 })
+    local rods = mkItem({ fullType = "Base.WeldingRods", uses = 2 })
+    local mask = mkItem({ class = "Clothing", tags = { WeldingMask = true } })
+    local mask2 = mkItem({ class = "Clothing", tags = { WeldingMask = true } })
+    local inv = mkInventory({ plate, torch, rods, mask, mask2 })
+    local welder = mkChar(inv)
+    eq("weld: finds the torch", IPers.findTorch(inv), torch)
+    eq("weld: never the welded torch", IPers.findTorch(inv, torch), nil)
+    eq("weld: finds the rods", IPers.findRods(inv), rods)
+    eq("weld: never the welded rods", IPers.findRods(inv, rods), nil)
+    eq("weld: a carried mask will do", IPers.findWeldingMask(welder), mask)
+    mask.cond = 0
+    eq("weld: not a broken one", IPers.findWeldingMask(welder), mask2)
+    mask.cond = 10
+    welder.worn[mask2] = true
+    eq("weld: the worn mask first", IPers.findWeldingMask(welder), mask2)
+    eq("weld: never the welded mask", IPers.findWeldingMask(welder, mask2), mask)
+
+    eq("weld: time", IPers.weldDuration("text", 10, 0) .. " " .. IPers.weldDuration("unweld", 0, 5), "250 120")
+    eq("weld: damage chance by level", IPers.weldDamageChance(0) .. " " .. IPers.weldDamageChance(5) .. " "
+        .. IPers.weldDamageChance(10), "90 45 0")
+
+    local given = #xpGiven
+    local add = W:new(welder, plate, torch, rods, "text", "Unit 7", 0)
+    eq("weld: valid", add:isValid(), true)
+    welder.dark = true
+    eq("weld: not in the dark", add:isValid(), false)
+    welder.dark = false
+    rolls = { 0 }
+    eq("weld: complete", add:complete(), true)
+    eq("weld: adding does no damage", plate.cond .. #rolls, "101")
+    rolls = {}
+    eq("weld: 1 torch and 1 rod used", torch.uses .. rods.uses .. torch.usedSynced .. rods.usedSynced, "2111")
+    eq("weld: XP", #xpGiven == given + 1 and xpGiven[#xpGiven][1] .. xpGiven[#xpGiven][2], "MetalWelding5")
+    eq("weld: synced", plate.synced, 1)
+    eq("weld: tooltip style", IPers.tooltipLines(plate)[1].style, "welded")
+    eq("weld: tooltip text", IPers.tooltipLines(plate)[1].text, "Tooltip_IPers_Welding")
+    for _, action in ipairs({ "scratch", "unpick", "paintover", "scrub" }) do
+        eq("weld: not removed by " .. action, IPers.canRemove(plate, action, 1, "weld|text|Unit 7"), nil)
+    end
+
+    local W2 = W:new(welder, plate, torch, nil, "unweld", "weld|text|Unit 7", 1)
+    eq("unweld: valid without rods", W2:isValid(), true)
+    rolls = { 89 }
+    eq("unweld: complete", W2:complete(), true)
+    eq("unweld: gone, slot free", #IPers.getMarks(plate), 0)
+    eq("unweld: damages the item", plate.cond, 9)
+    eq("unweld: 1 torch, no rods, no XP", torch.uses .. rods.uses .. (#xpGiven - given), "111")
+    eq("unweld: nothing left to remove", W2:complete(), false)
+    eq("unweld: torch not used for nothing", torch.uses, 1)
+
+    IPers.addWeld(plate, "image", "a star")
+    welder.levels.MetalWelding = 9
+    rolls = { 9.5 }
+    W:new(welder, plate, torch, nil, "unweld", "weld|image|a star", 1):complete()
+    eq("unweld: skill protects the item", plate.cond, 9)
+    eq("weld: empty torch", W:new(welder, plate, torch, rods, "text", "x", 0):isValid(), false)
+    torch.uses = 1
+    eq("weld: rods needed", W:new(welder, plate, torch, nil, "text", "x", 0):isValid(), false)
+    rods.uses = 0
+    eq("weld: used-up rods", W:new(welder, plate, torch, rods, "text", "x", 0):isValid(), false)
+    rods.uses = 1
+    inv.list = { plate, torch, rods }
+    local noMask = W:new(welder, plate, torch, rods, "text", "x", 0)
+    eq("weld: mask needed", tostring(noMask:isValid()) .. tostring(noMask:complete()), "falsefalse")
+    SandboxVars.ItemPersonalization.EnableWelding = false
+    eq("weld: turned off", IPers.addWeld(plate, "text", "x"), false)
+    SandboxVars.ItemPersonalization.EnableWelding = nil
+end)()
 
 -- Names: write lock and original name ---------------------------------------------------------------
 local admin = false
@@ -2291,7 +2434,9 @@ end)()
         return menu
     end
     ISContextMenu = { getNew = function(_, _) return newMenu() end }
-    ISInventoryPaneContextMenu = { addToolTip = function() return {} end, transferIfNeeded = function(_, _) end }
+    local wornNow = {}
+    ISInventoryPaneContextMenu = { addToolTip = function() return {} end, transferIfNeeded = function(_, _) end,
+        wearItem = function(item, _) wornNow[#wornNow + 1] = item end }
     ISInventoryPane = { getActualItems = function(items) return items end }
     JoypadState = { players = {} }
     getPlayerData = function(_) return nil end
@@ -2437,6 +2582,58 @@ end)()
     choose(find(open(scratchable), "ScratchOut").sub.options[1])
     eq("menu: scratches out with the file", queued[1].tool == items[#items], true)
     table.remove(items)
+
+    -- Welding.
+    local plate = mkItem({ fullType = "Base.SheetMetal", category = "Material", metal = true, weight = 5 })
+    local torch = mkItem({ tags = { BlowTorch = true }, uses = 5 })
+    local rods = mkItem({ fullType = "Base.WeldingRods", uses = 5 })
+    local mask = mkItem({ class = "Clothing", tags = { WeldingMask = true } })
+    eq("menu: no welding on other items", find(open(mkItem()), "WeldText"), nil)
+    eq("menu: welding needs a torch", hint(find(open(plate), "WeldText")), "trueTooltip_IPers_NeedTorch")
+    items[#items + 1] = torch
+    eq("menu: welding needs rods", hint(find(open(plate), "WeldText")), "trueTooltip_IPers_NeedRods")
+    items[#items + 1] = rods
+    eq("menu: welding needs a mask", hint(find(open(plate), "WeldText")), "trueTooltip_IPers_NeedWeldingMask")
+    items[#items + 1] = mask
+    eq("menu: can weld", hint(find(open(plate), "WeldText")), "falseTooltip_IPers_UsesTorchAndRods")
+    queued = {}
+    choose(find(open(plate), "WeldText"))
+    boxes[#boxes]:ok("Unit 7")
+    eq("menu: puts the mask on, then welds", tostring(wornNow[1] == mask) .. queued[1].Type,
+        "trueItemPersonalizationWeldAction")
+    items[#items + 1] = plate
+    queued[1]:complete()
+    eq("menu: no scratching a weld out", find(open(plate), "ScratchOut"), nil)
+    chr.worn[mask] = true
+    rods.uses = 0
+    local remove = find(open(plate), "RemoveWeld").sub.options[1]
+    eq("menu: removing needs no rods", remove.notAvailable, false)
+    eq("menu: says it may damage the item", remove.toolTip.description:find("WeldDamage") ~= nil, true)
+    choose(remove)
+    eq("menu: a worn mask stays on", #wornNow, 1)
+    eq("menu: removes the weld", queued[2]:complete() and #IPers.getMarks(plate), 0)
+    IPers.adminAddMark(plate, "weld", "text", "Hi")
+    chr.dark = true
+    eq("menu: no welding in the dark", hint(find(open(plate), "WeldText")), "trueContextMenu_TooDarkToSee")
+    eq("menu: no removing welds in the dark", hint(find(open(plate), "RemoveWeld").sub.options[1]),
+        "trueContextMenu_TooDarkToSee")
+    chr.dark = false
+    local tank = mkItem({ fullType = "Base.PropaneTank", metal = true, uses = 1 })
+    IPers.adminAddMark(tank, "weld", "text", "Hi")
+    eq("menu: filled tank", hint(find(open(tank), "WeldText")), "trueTooltip_IPers_WeldRiskFilled")
+    eq("menu: removing from a filled tank", hint(find(open(tank), "RemoveWeld").sub.options[1]),
+        "trueTooltip_IPers_WeldRiskFilled")
+    local jerry = mkItem({ fullType = "Base.JerryCan", metal = true, fluid = mkFluid({ Petrol = 1 }) })
+    local flask = mkItem({ fullType = "Base.Flask", metal = true, fluid = mkFluid({ Whiskey = 1 }) })
+    eq("menu: strong alcohol inside", hint(find(open(flask), "WeldText")), "trueTooltip_IPers_WeldRiskAlcohol")
+    local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true })
+    eq("menu: aerosol can", hint(find(open(spray), "WeldText")), "trueTooltip_IPers_WeldRiskAerosol")
+    eq("menu: gasoline inside", hint(find(open(jerry), "WeldImage")), "trueTooltip_IPers_WeldRiskGasoline")
+    SandboxVars.ItemPersonalization.EnableWelding = false
+    eq("menu: welding turned off", tostring((find(open(plate), "WeldText"))) .. tostring((find(open(plate), "RemoveWeld"))),
+        "nilnil")
+    SandboxVars.ItemPersonalization.EnableWelding = nil
+    for _ = 1, 4 do table.remove(items) end
 
     -- Darkness: only markings are greyed out.
     local awl = mkItem({ tags = { Awl = true } })

@@ -1,24 +1,30 @@
 # Item Personalization
 
 ## Scope
-- Roleplay item personalization: rename any item; etch, score, embroider, or paint image descriptions or text onto
-  items; scratch out, unpick, paint over, or scrub off markings. Markings live in item mod data
+- Roleplay item personalization: rename any item; etch, score, weld, embroider, or paint image descriptions or text onto
+  items; scratch out, unpick, paint over, scrub off, or (welds) take off markings. Markings live in item mod data
   (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
 - Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
 - Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is
   etched or scored, never both (`cutMethod`); wood stays with etching.
+- Welding is for etchable items with metal (`isWeldable`: vanilla's `hasMetal`, minus the `NOT_WELDABLE_` lists), next
+  to etching. Only welding removes a weld (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu
+  puts the welder mask on; `ItemPersonalizationWeldAction` only checks that the character has one, since worn state may
+  reach the client late. No welding or removing welds on aerosol cans, filled tanks, or items holding gasoline or strong
+  alcohol (`weldRisk`).
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
   (vanilla Rename does this; it carries name, custom-name flag, condition, and mod data).
-- Markings change in the `complete()` of `ItemPersonalizationEtchAction`, `...EmbroiderAction` and `...PaintAction`
-  (server in MP). B42 rebuilds the action on the server by calling `new()` with fields named like its parameters
-  (`NetTimedAction.set`): keep parameter and field names equal. A nil field is sent as a null marker and arrives as nil,
-  so nil parameters are safe.
+- Markings change in the `complete()` of `ItemPersonalizationEtchAction`, `...EmbroiderAction`, `...PaintAction`, and
+  `...WeldAction` (server in MP). B42 rebuilds the action on the server by calling `new()` with fields named like its
+  parameters (`NetTimedAction.set`): keep parameter and field names equal. A nil field is sent as a null marker and
+  arrives as nil, so nil parameters are safe.
 - Character visuals changed on the server (`addDirt`) don't reach clients: finger-paint dirt goes on in `perform()`.
-- Removals pass the marking's `markKey` with its index, because unpicking and scrubbing shift later lines up.
+- Removals pass the marking's `markKey` with its index, because unpicking, scrubbing, and removing welds shift later
+  lines up.
 - Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
   scored and embroidered), `isPaintable` = etchable, embroiderable, or scorable but not dough (`PAINTABLE_SCORING`).
@@ -67,7 +73,8 @@
   display name that isn't the full type (`originalName`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`,
-  `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), the
+  `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), `InventoryItem.hasMetal`, vanilla's timed
+  action `Welding` (animation, sound, and torch model), the
   `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Core.lua`, the paint item types in
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for crafting
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems`, `CraftRecipeData.getDataForInputScript` /
