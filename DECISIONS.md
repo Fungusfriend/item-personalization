@@ -776,7 +776,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-26
 - **Decision:** Files (vanilla's `File` tag: the file and the small file set) can scratch out etchings, scorings, and
   paintings, but can't etch or score (`SCRATCH_TOOL_TAGS`). They count as sharp, so they're as fast as a knife.
-- **Reason:** Not recorded.
+- **Reason:** One could feasibly file down an etching.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend; counting files as sharp was Claude's choice.
 
@@ -785,7 +785,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-26
 - **Decision:** The metalworking punch counts as a sharp tool. Ice picks and sharp flint flakes already did, by
   vanilla's `Awl` and `SharpKnife` tags.
-- **Reason:** Not recorded.
+- **Reason:** It's a sensible tool for etching.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend; counting it as sharp was Claude's choice.
 
@@ -796,7 +796,7 @@ text, so an emoji or added word would break links to the entry.
   etched, and train Carving. Large animal bones, skulls, tusks, jawbones, and bone clubs can be etched and painted.
   Walkie-talkies are placeable, so their markings are carried through placing and picking up (`Radios.lua`). They still
   can't be renamed.
-- **Reason:** Not recorded for the materials. Carrying the markings follows from
+- **Reason:** This matches the mod's definitions for what etching and scoring are. Carrying the markings follows from
   [Placeable items stay unrenamable](#placeable-items-stay-unrenamable): players should be able to trust that their
   personalizations stay.
 - **Rejected:** Not recorded.
