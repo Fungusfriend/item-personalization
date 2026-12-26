@@ -24,13 +24,14 @@
   scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper, or leather (`PAINTABLE_SCORING`).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
-  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`), thin items
-  (`isThin`: thread, line, twine, wire), tiny ones (`isTiny`: seeds, needles, nails), and adhesive bandages
-  (`UNMARKABLE_TYPES`) take nothing, whatever else matches (`isUnmarkable`). Placing and picking up, or taking apart,
-  would lose or hide markings (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing
-  shows them in the world. Placeable items can't be renamed either (`isRenamable`): they come back with their default
-  name. Nor can packed tents and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the
-  item's slots (`maxMarks`: `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
+  `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or
+  seed packets, `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire),
+  tiny ones (`isTiny`: seeds, needles, nails), and adhesive bandages (`UNMARKABLE_TYPES`) take
+  nothing, whatever else matches (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings
+  (`ISMoveableSpriteProps`, `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world.
+  Placeable items can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
+  and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
+  `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
 - Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
   the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
@@ -45,10 +46,10 @@
 - Other swaps: hand washing (`Wash.lua`), filling a sack (`Sacks.lua`), ejecting a magazine
   (`Magazines.lua`: its name and markings wait in the gun's mod data), the first ingredient of an evolved recipe
   (`EvolvedRecipes.lua`), and putting out, dropping, or moving a lit light source (`LightSources.lua`).
-- Names: set them with `setCustomName`, never `item:setName` alone. Lit light sources and filled containers in
-  `CONTENTS_NAMES` add to the name ("(Lit)", "of Dirt"), and `NAME_KEY` keeps the player's part. A pot's name waits in
-  `NAME_KEY` while it holds food. Vanilla copies the key to the emptied container, and `Carry.lua` puts the name back
-  (`restoreName`).
+- Names: set them with `setCustomName`, never `item:setName` alone. Lit light sources, empty seed packets,
+  and filled containers in `CONTENTS_NAMES` add to the name ("(Lit)", "(Empty)", "of Dirt"), and `NAME_KEY` keeps the
+  player's part. A pot's name waits in `NAME_KEY` while it holds food. Vanilla copies the key to the emptied container,
+  and `Carry.lua` puts the name back (`restoreName`).
 - `DATA_KEY` starts with `condition:` so vanilla copies it when an item is used up and replaced
   (`copyConditionModData`). Never edit a stored list or entry in place: the old and new item share it until reload.
   `Carry.lua` scans carried items every game minute (SP and server): dried towels and machine-washed strips and rags

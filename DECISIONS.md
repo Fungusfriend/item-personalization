@@ -508,7 +508,8 @@ text, so an emoji or added word would break links to the entry.
 ### Items used or moved through crafting are never markable
 
 - **Status:** Partly superseded 2026-12-25 by [Candles and lanterns are markable](#candles-and-lanterns-are-markable):
-  candles and lanterns take markings. The rest stands.
+  candles and lanterns take markings; and 2026-12-26 by
+  [Seed packets keep their personalizations](#seed-packets-keep-their-personalizations). The rest stands.
 - **Date:** 2026-12-15
 - **Decision:** Items that have to go through crafting to be used or moved can't be etched, scored, embroidered, or
   painted (`isCraftUsed`): items with a double-click recipe (candles and lanterns, which are lit and put out by
@@ -555,7 +556,8 @@ text, so an emoji or added word would break links to the entry.
 ### Craft-used items: names stay or aren't offered, unless opened
 
 - **Status:** Partly superseded 2026-12-25 by [Candles and lanterns are markable](#candles-and-lanterns-are-markable):
-  their markings are kept too. The rest stands.
+  their markings are kept too; and 2026-12-26 by
+  [Seed packets keep their personalizations](#seed-packets-keep-their-personalizations). The rest stands.
 - **Date:** 2026-12-25
 - **Decision:** What happens to a custom name depends on what the craft does:
   - Items that are opened or taken apart (boxes, packs, seed packets, bundles) can still be renamed, and lose the name.
@@ -746,3 +748,22 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Vanilla restricts reading and writing in the dark, so marking follows the same rule.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend; leaving the Admin options out was Claude's choice, since they bypass the usual requirements.
+
+### Seed packets keep their personalizations
+
+- **Date:** 2026-12-26
+- **Decision:** A seed packet keeps its name and markings when it's opened and when it's filled again, and full packets
+  can be marked, as empty ones already could (`isSeedPacket`).
+- **Reason:** A packet doesn't turn into seeds when it's opened. It turns into an empty packet, and the seeds come with
+  it, so it isn't one item becoming many.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, correcting how the mod treated packets; making full ones markable was Claude's conclusion.
+
+### Renamed empty seed packets show "(Empty)"
+
+- **Date:** 2026-12-26
+- **Decision:** A renamed seed packet shows "(Empty)" after its name while it's empty. Filling it removes it.
+- **Reason:** Full and empty packets have the same icon, and only vanilla's default name says "Empty", so a renamed one
+  would look the same either way.
+- **Rejected:** Showing only the player's name, which is shorter.
+- **By:** Fungusfriend, following Claude's recommendation

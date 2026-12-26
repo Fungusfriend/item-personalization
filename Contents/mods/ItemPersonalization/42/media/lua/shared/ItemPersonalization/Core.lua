@@ -497,13 +497,33 @@ function IPers.isFlameSource(item)
     return nonEmpty(item:getReplaceOnExtinguish()) or isUnlitType(item:getFullType())
 end
 
+-- Seed packets. Opening one gives the seeds and the same packet empty (Base.CarrotBagSeed2_Empty), which can be
+-- filled again.
+IPers.SEED_PACKET_PATTERN = "BagSeed%d*$"
+IPers.EMPTY_PACKET_SUFFIX = "_Empty"
+
+function IPers.isSeedPacket(item)
+    return item:getFullType():match(IPers.SEED_PACKET_PATTERN) ~= nil
+end
+
+-- The type an empty seed packet turns into when it's filled. nil for other items.
+local function fullPacketType(item)
+    local full = item:getFullType():match("^(.+)" .. IPers.EMPTY_PACKET_SUFFIX .. "$")
+    return full and full:match(IPers.SEED_PACKET_PATTERN) and full or nil
+end
+
+-- Is output the same seed packet as source, opened or filled again?
+local function isSamePacket(source, output)
+    return fullPacketType(output) == source:getFullType() or fullPacketType(source) == output:getFullType()
+end
+
 -- Items that have to go through crafting to be used or moved: a double-click recipe (opening a box, carton,
--- pack, or seed packet, unstacking a bundle) or CRAFT_USE_PATTERNS. Most of these crafts take one item apart
--- into many, so markings would be lost. Lighting and putting out a candle or lantern are such recipes too, but
--- keep the markings (carryLight).
+-- or pack, unstacking a bundle) or CRAFT_USE_PATTERNS. Most of these crafts take one item apart into many, so
+-- markings would be lost. Lighting and putting out a candle or lantern, and opening a seed packet, are such
+-- recipes too, but keep the markings (carryLight, isSamePacket).
 function IPers.isCraftUsed(item)
     if IPers.isPacked(item) then return true end
-    return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item)
+    return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item) and not IPers.isSeedPacket(item)
 end
 
 -- Bundles, placeable items, craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no etching,
@@ -1165,6 +1185,7 @@ end
 -- Names that say more than the player typed -----------------------------------------------------------------
 -- Some renamed items show the player's name plus a part that says what vanilla's default name does:
 --   * a lit candle or hurricane lantern: "(Lit)", as lanterns have the same icon lit and unlit;
+--   * an empty seed packet: "(Empty)", as packets have the same icon full and empty;
 --   * a filled sack, bucket, crucible, or other type in CONTENTS_NAMES: what's in it, as in "Black Hole of Dirt".
 -- Cooked food (soups, coffee) keeps the name vanilla gives it, and the container's own name waits until it's
 -- empty again.
@@ -1204,6 +1225,7 @@ IPers.CONTENTS_NAMES = {
 -- The text key for the name an item shows ("%1 (Lit)", "%1 of Dirt"), or nil if it shows only what's typed.
 local function shownNameKey(item)
     if IPers.unlitType(item) then return "IGUI_IPers_LitName" end
+    if fullPacketType(item) then return "IGUI_IPers_EmptyName" end
     return IPers.CONTENTS_NAMES[item:getFullType()]
 end
 
@@ -1260,11 +1282,11 @@ function IPers.customName(item)
 end
 
 -- The name the Rename box starts with. For an item that adds to its name, the player's part, or the default
--- name of its unlit or empty type.
+-- name of its unlit or empty type (for an empty seed packet, the full one: its own says "Empty").
 function IPers.nameToEdit(item)
     if not shownNameKey(item) then return item:getName() end
     if item:isCustomName() then return IPers.customName(item) end
-    local plain = IPers.unlitType(item) or IPers.emptyType(item)
+    local plain = IPers.unlitType(item) or fullPacketType(item) or IPers.emptyType(item)
     local script = plain and getScriptManager():getItem(plain)
     return script and script:getDisplayName() or item:getName()
 end
@@ -1317,7 +1339,7 @@ end
 function IPers.relationOf(source, output)
     local from, to = source:getFullType(), output:getFullType()
     if from == to then return IPers.SAME, true end
-    if isSameLight(source, output) then return IPers.SAME end
+    if isSameLight(source, output) or isSamePacket(source, output) then return IPers.SAME end
     if IPers.isUnfired(source) and from:gsub(IPers.UNFIRED_PATTERN, "") == to then return IPers.SAME end
     local fromEmpty, toEmpty = IPers.emptyType(source), IPers.emptyType(output)
     if fromEmpty == to then return IPers.EMPTIED end
