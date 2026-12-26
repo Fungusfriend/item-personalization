@@ -61,6 +61,7 @@ end
 
 function ItemPersonalizationPaintAction:isValid()
     local chr = self.character
+    if IPers.stoppedByDark(chr) then return false end
     if not inInventory(chr, self.item) or not inInventory(chr, self.supply) then return false end
     if self.tool and not inInventory(chr, self.tool) then return false end
     if IPers.isWorn(chr, self.item) or not self:suppliesFit() then return false end

@@ -60,6 +60,7 @@ function ItemPersonalizationEtchAction:perkLevel()
 end
 
 function ItemPersonalizationEtchAction:isValid()
+    if IPers.stoppedByDark(self.character) then return false end
     if not inInventory(self.character, self.item) or not inInventory(self.character, self.tool) then
         return false
     end

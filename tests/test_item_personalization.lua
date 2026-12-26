@@ -36,6 +36,8 @@ Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailori
 Metabolics = { LightDomestic = 1 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
+local halos = {}
+HaloTextHelper = { addBadText = function(_, text) halos[#halos + 1] = text end }
 local rolls = {}
 ZombRandFloat = function(min, max) return table.remove(rolls, 1) or 99.9 end
 local xpGiven = {}
@@ -172,6 +174,7 @@ local function mkChar(inv, carving, maint, tailoring)
     function c:getPerkLevel(p) return self.levels[p] or 0 end
     function c:isTimedActionInstant() return false end
     function c:setMetabolicTarget() end
+    function c:tooDarkToRead() return self.dark == true end
     function c:addDirt(part) self.dirt[#self.dirt + 1] = part end
     return c
 end
@@ -437,6 +440,13 @@ eq("tool worn + synced", tool.cond == 9 and tool.synced == 1, true)
 eq("scratch again invalid", A:new(chr, target, tool, "scratch", "", 1):isValid(), false)
 eq("nil text defaults to empty", A:new(chr, target, tool, "scratch", nil, 1).text, "")
 
+chr.dark = true
+eq("etch in the dark invalid", A:new(chr, target, tool, "text", "x", 0):isValid(), false)
+eq("dark says why, once", #halos .. tostring(halos[1]), "1ContextMenu_TooDarkToSee")
+chr.dark = false
+eq("etch with light again valid", A:new(chr, target, tool, "text", "x", 0):isValid(), true)
+eq("no message with light", #halos, 1)
+
 local outsider = mkItem()
 eq("item not in inventory invalid", A:new(chr, outsider, tool, "text", "x", 0):isValid(), false)
 client = true
@@ -520,6 +530,9 @@ local xpBefore = #xpGiven
 local ea = E:new(tailor, tee, needle, "text", "Bob", 0, thread)
 eq("embroider maxTime", ea.maxTime, 165)
 eq("embroider valid", ea:isValid(), true)
+tailor.dark = true
+eq("embroider in the dark invalid", ea:isValid(), false)
+tailor.dark = false
 tailor.worn[tee] = true
 eq("worn item invalid", ea:isValid(), false)
 tailor.worn[tee] = nil
@@ -726,6 +739,9 @@ eq("spray used", spray.uses, 2)
 eq("marker can't paint over", P:new(painter, sign, "paintover", key(sign, 2), 2, marker, nil):isValid(), false)
 local sc = P:new(painter, sign, "scrub", key(sign, 2), 2, petrol, sponge)
 eq("scrub valid", sc:isValid(), true)
+painter.dark = true
+eq("scrub in the dark invalid", sc:isValid(), false)
+painter.dark = false
 sc:perform()
 eq("scrub: hands clean", #painter.dirt, 2)
 eq("scrub complete", sc:complete(), true)
@@ -2141,6 +2157,31 @@ end)()
     IPers.giveMarks(page, { { method = "paint", kind = "text", text = "Hi" } })
     local scrub = find(open(page), "ScrubOff").sub.options[1]
     eq("menu: no scrubbing paper", tostring(scrub.notAvailable) .. scrub.toolTip.description, "trueTooltip_IPers_Delicate")
+
+    -- Darkness: only markings are greyed out.
+    local awl = mkItem({ tags = { Awl = true } })
+    items[#items + 1] = awl
+    eq("menu: etching with light", find(open(shotgun), "EtchText").notAvailable, false)
+    chr.dark = true
+    local dark = open(shotgun)
+    local function why(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
+    local tooDark = "trueContextMenu_TooDarkToSee"
+    eq("menu: no etching in the dark", why(find(dark, "EtchText")), tooDark)
+    eq("menu: no painting in the dark", why(find(dark, "PaintText").sub.options[1]), tooDark)
+    eq("menu: no scratching out in the dark", why(find(dark, "ScratchOut").sub.options[1]), tooDark)
+    eq("menu: no painting over in the dark", why(find(dark, "PaintOver").sub.options[1]), tooDark)
+    eq("menu: no scrubbing in the dark", why(find(dark, "ScrubOff").sub.options[1]), tooDark)
+    local tee = mkItem({ class = "Clothing", category = "Clothing", loc = "base:tshirt", fabric = "Cotton" })
+    IPers.giveMarks(tee, { { method = "embroider", kind = "text", text = "Hi" } })
+    dark = open(tee)
+    eq("menu: no embroidery in the dark", why(find(dark, "EmbroiderText")), tooDark)
+    eq("menu: no unpicking in the dark", why(find(dark, "Unpick").sub.options[1]), tooDark)
+    eq("menu: renaming works in the dark", find(dark, "Rename").notAvailable, nil)
+    isDebugEnabled = function() return true end
+    eq("menu: admin options work in the dark", find(find(open(shotgun), "Admin").sub, "EtchText").notAvailable, nil)
+    isDebugEnabled = oldDebug
+    chr.dark = false
+    table.remove(items)
 
     -- Admins.
     eq("menu: no admin menu for players", find(open(shotgun), "Admin"), nil)
