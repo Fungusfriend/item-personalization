@@ -29,13 +29,13 @@ Right-click an item → **Personalize**:
 | Restore Original Names (n) | The same for Restore Original Name. |
 | Etch Image... | Hard goods. Player describes the design; tooltip shows `Etched with <description>.` (a period is added if missing). |
 | Etch Text... | Tooltip shows `Etching: <text>`. |
-| Score Image... | Unfired clay, dough, paper, and leather. Tooltip shows `Scored with <description>.` |
+| Score Image... | Unfired clay, dough, paper, leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
 | Score Text... | Tooltip shows `Scoring: <text>`. |
 | Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Embroider Image... | Soft goods. Tooltip shows `Embroidered with <description>.` |
 | Embroider Text... | Tooltip shows `Embroidery: <text>`. |
 | Unpick ▸ | Lists embroideries. The chosen one is pulled out: the line is gone and its slot freed. |
-| Paint Image ▸ | Anything that takes etching or embroidery, and clay, paper, and leather. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
+| Paint Image ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Text ▸ | Pick a paint; tooltip shows `Painted: <text>` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
@@ -44,54 +44,58 @@ Right-click an item → **Personalize**:
 Which items take what (`Core.lua`):
 
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
-  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
-  `isMagazine`), nor anything that can be scored. Jewelry, watches, and glasses
-  (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell wooden
-  items apart.
+  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed: `isMagazine`;
+  so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`), nor anything that can
+  be scored. Jewelry, watches, and glasses (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42
+  has no material field to tell wooden items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
   `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a
-  `LEATHER_*` tag (hides, tanned leather). `SCORING_TYPES` adds other types.
+  `LEATHER_*` tag (hides, tanned leather). Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
+  has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, flashlights, hard hats and other plastic
+  helmets; tires, rubber boots, gas masks). `SCORING_TYPES` adds other types.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
   soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
   no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty, and sterilized), so `SOFT_TYPES`
   lists them.
-- **Both:** other clothing without a `FabricType`: shoes, hard hats, helmets, armor. Etchings and embroidery then share
-  the item's slots. (The vanilla leather belt has a `FabricType`, so it's scored and embroidered.)
-- **Painting:** anything that takes etching or embroidery, plus clay, paper, and leather (`PAINTABLE_SCORING`). Not
-  dough, which is food.
+- **Both:** other clothing without a `FabricType`: shoes, helmets, armor. Etchings and embroidery then share the
+  item's slots. Plastic and rubber ones, such as hard hats and rubber boots, are scored and embroidered, and so is the
+  vanilla leather belt, which has a `FabricType`.
+- **Painting:** anything that takes etching or embroidery, plus clay, paper, leather, plastic, and rubber
+  (`PAINTABLE_SCORING`). Not dough, which is food.
 - **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn, and
   wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
   clips, gold and silver scrap, golf tees, cut gems, and single cigarettes and cigarillos, which are too small
   (`isTiny`: `TINY_TAGS`, `TINY_TYPES`; a list, not a weight limit, so keys and coins stay markable); placeable items
-  (`isPlaceable`: the `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances,
-  curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, and hide rugs; items with a script
-  world sprite, such as generators; and traps, `PLACED_TYPES`); items that have to go through crafting to be used or
-  moved (`isCraftUsed`: a double-click recipe, such as boxes and cartons, or a
-  `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags; not candles and hurricane lanterns, which keep
-  their markings when lit and put out, `isFlameSource`, or seed packets, which keep theirs when opened and
-  filled again, `isSeedPacket`); and bundles, a clump of separate items
-  (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack`, or `Stacks` and a number, such as strip, rag, and twig
-  bundles, rope and wire stacks, log stacks, firewood, and money). This beats every other rule, `SCORING_TYPES`
-  included. Placing and picking up an item, or taking it apart, would lose or hide its markings, and nothing shows
-  them on a placed object.
+  (`isPlaceable`: the `Moveable` class, `Radio` included, with a world sprite, such as furniture, appliances, curtains,
+  TVs, radios, placed tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as
+  generators; and traps, `PLACED_TYPES`; but walkie-talkies can be marked, `isWalkieTalkie`); items that have to go
+  through crafting to be used or moved (`isCraftUsed`: a double-click recipe, such as boxes and cartons, or a
+  `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags; not candles and hurricane lanterns, which keep their
+  markings when lit and put out, `isFlameSource`, or seed packets, which keep theirs when opened and filled again,
+  `isSeedPacket`); and bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack`, or
+  `Stacks` and a number, such as strip, rag, and twig bundles, rope and wire stacks, log stacks, firewood, and money).
+  This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or taking it apart, would lose
+  or hide its markings, and nothing shows them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
 Adding or removing a marking takes enough light to read by, the same check as vanilla's reading and writing
 (`IsoPlayer.tooDarkToRead`, `isTooDark`). In the dark, the options are greyed out, and an action already started stops:
 `Too dark to see.` A light in hand or attached is enough. Renaming works in the dark.
 
-Not paintable, then: food (dough included), loose ammo, animals, animal parts, and corpses. (Wounds, zombie damage, worn
-bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an inventory.)
+Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
+zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
+inventory.)
 
 Etching rules:
 
-- **Tools:** tags `SharpKnife`, `Awl`, and the four chisels count as sharp; `DullKnife` and `Screwdriver` as dull. The
-  best tool in the inventory is picked (sharp first, then condition), never the item being etched. Broken tools don't
-  count.
+- **Tools:** tags `SharpKnife`, `Awl`, `MetalworkingPunch`, and the four chisels count as sharp; `DullKnife` and
+  `Screwdriver` as dull. The best tool in the inventory is picked (sharp first, then condition), never the item being
+  etched. Broken tools don't count. Files (`SCRATCH_TOOL_TAGS`: tag `File`, also on the small file set) scratch markings
+  out, as sharp, but can't etch or score.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 5% per
@@ -100,9 +104,9 @@ Etching rules:
 Scoring rules (same action as etching, `method = "score"`):
 
 - **Tools:** the etching tools, plus per material the tools in `SCORING_TOOL_TAGS` as sharp: the clay tool (tag
-  `ClayTool`) for clay and dough, nothing extra for paper or leather.
-- **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for paper, Tailoring for leather. It takes
-  Carving's place in the etching time and wear formulas.
+  `ClayTool`) for clay and dough, nothing extra for the others.
+- **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for paper, plastic, and
+  rubber, Tailoring for leather. It takes Carving's place in the etching time and wear formulas.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
 - **Firing:** a fired piece keeps the unfired one's name and markings (see [Crafting](#crafting)). Working a piece back
@@ -242,6 +246,9 @@ name. The pot's own name comes back when it's empty.
   text for each type (`%1 of Dirt`), and `NAME_KEY` keeps the player's part. Cooked food keeps vanilla's name, and
   `NAME_KEY` holds the container's own (`carryName`). The key starts with `condition:`, so vanilla copies it to the
   empty container, and `Carry.lua`'s scan turns it back into a name within a game minute (`restoreName`).
+- **Markings on walkie-talkies:** placing one copies its mod data to the world object, and picking it up makes a new
+  item without it. `Radios.lua` wraps `ISMoveableSpriteProps:pickUpMoveableInternal` and `instanceItem` to copy the
+  markings back before vanilla sends the item. Names aren't carried, so walkie-talkies still can't be renamed.
 - **Names on seed packets:** full and empty packets share an icon, so a renamed empty one shows `<name> (Empty)` (text
   `IGUI_IPers_EmptyName`), in the same way.
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
@@ -305,6 +312,7 @@ name. The pot's own name comes back when it's empty.
 | `shared/ItemPersonalization/Magazines.lua` | Keeps a magazine's name and markings while it's in a gun. |
 | `shared/ItemPersonalization/EvolvedRecipes.lua` | Carries the markings of a pot, mug, or bread to the dish made with it. |
 | `shared/ItemPersonalization/LightSources.lua` | Carries the name and markings of a candle or lantern that's put out, dropped, or moved. |
+| `shared/ItemPersonalization/Radios.lua` | Keeps a walkie-talkie's markings when it's placed and picked up. |
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, names back onto emptied containers, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
@@ -317,8 +325,10 @@ name. The pot's own name comes back when it's empty.
 
 ```lua
 ItemPersonalization.getMarks(item)                        -- { {method=, kind=, text=, color=}, ... }, never creates mod data
+ItemPersonalization.MATERIAL_TYPES["MyMod.Jug"] = "plastic" -- score a plastic or rubber item ("plastic", "rubber")
 ItemPersonalization.EXCLUDED_CATEGORIES.Material = true   -- stop etching on a display category
 table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
+table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW") -- another ItemTag constant name that only scratches out
 ItemPersonalization.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another item type
 table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint

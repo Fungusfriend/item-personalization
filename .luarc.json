@@ -39,6 +39,7 @@
         "ISInventoryPane",
         "ISInventoryPaneContextMenu",
         "ISInventoryTransferUtil",
+        "ISMoveableSpriteProps",
         "isServer",
         "ISShovelGround",
         "ISTextBox",

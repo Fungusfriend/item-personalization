@@ -6,9 +6,9 @@
   (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
 - Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
-- Scoring is etching for softer material (unfired clay, dough, paper, leather). It shares `ItemPersonalizationEtchAction`
-  (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is etched or scored, never both
-  (`cutMethod`); wood stays with etching.
+- Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
+  `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is
+  etched or scored, never both (`cutMethod`); wood stays with etching.
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
@@ -21,7 +21,7 @@
 - Removals pass the marking's `markKey` with its index, because unpicking and scrubbing shift later lines up.
 - Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
-  scored and embroidered), `isPaintable` = etchable, embroiderable, or clay, paper, or leather (`PAINTABLE_SCORING`).
+  scored and embroidered), `isPaintable` = etchable, embroiderable, or scorable but not dough (`PAINTABLE_SCORING`).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
   `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or
@@ -32,6 +32,9 @@
   Placeable items can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
   and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
   `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
+- Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`. Bone is etched
+  though its categories are excluded (`isBone`). Walkie-talkies are placeable but markable, not renamable
+  (`isWalkieTalkie`): `Radios.lua` carries their markings through placing and picking up.
 - Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
   the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
@@ -84,6 +87,8 @@
   `sendAddItemToContainer`, and `SyncHandWeaponFieldsPacket` still sends the gun's mod data.
   `ISTextBox:enableColorPicker` still has `colorBtn`, `ISColorPickerHSB` still calls its picked function with a color,
   and `ISInventoryTransferAction` still merges transfers without a callback only.
+  For walkie-talkies: `ISMoveableSpriteProps:placeMoveableInternal` still copies the item's mod data to the object, and
+  `pickUpMoveableInternal` still makes the item with `self:instanceItem`.
   For light sources: `ReplaceOnExtinguish` still set on every lit one, `ISLitCandleExtinguish` and
   `ISHurricaneLanternExtinguish` still call `sendReplaceItemInContainer`, `ISDropWorldItemAction:complete` still calls
   `sendAddItemToContainer` with the unlit item, and `ISTransferAction:transferItem` still returns it.

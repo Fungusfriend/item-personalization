@@ -13,7 +13,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Text cleanup and tooltip line formatting.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
-  constant.
+  constant, and files, which only scratch out.
 - Which items take etching, embroidery, both, or painting:
   - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
@@ -55,6 +55,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - Scratching scorings out under scoring's own sandbox option.
+- Plastic and rubber, clothing included, and a walkie-talkie's markings through placing and picking up.
 
 ### Embroidery
 
@@ -145,7 +146,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   local player = getPlayer()
   for _, names in pairs({
       general = "BaseballBat BaseballBat BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
-      tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool",
+      tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool File SmallFileSet",
       embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
       hardAndSoft = "Shoes_ArmyBoots",
       etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
@@ -162,7 +163,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       bandages = "Bandage BandageDirty AlcoholBandage Bandaid",
       bundles = "LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2",
       moreBundles = "FirewoodBundle MoneyBundle",
-      placeable = "TvBlack WalkieTalkie1 TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
+      placeable = "TvBlack RadioRed TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
       traps = "TrapBox TrapSnare CDplayer",
       fluids = "Milk",
       packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed",
@@ -177,6 +178,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
       craftUsed = "NailsBox BandageBox",
       seeds = "BarleyBagSeed CornBagSeed",
+      sharp = "IcePick MetalworkingPunch SharpedStone",
+      plastic = "Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies NormalTire1 Bucket WalkieTalkie1",
+      bone = "LargeAnimalBone Cow_Skull PigTusk JawboneBovide SmallAnimalBone ChickenFeather",
       lights = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle",
       delicate = "CardDeck",
   }) do
@@ -310,6 +314,12 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 97 | MP | [Admin options on a server](#case-97-admin-options-on-a-server) | | |
 | 98 | SP | [Darkness](#case-98-darkness) | | |
 | 99 | SP | [Seed packets](#case-99-seed-packets) | | |
+| 100 | SP | [Scratch out with a file](#case-100-scratch-out-with-a-file) | | |
+| 101 | SP | [Ice pick, punch, and flint flake](#case-101-ice-pick-punch-and-flint-flake) | | |
+| 102 | SP | [Plastic and rubber](#case-102-plastic-and-rubber) | | |
+| 103 | SP | [Place a marked walkie-talkie](#case-103-place-a-marked-walkie-talkie) | | |
+| 104 | SP | [Bone](#case-104-bone) | | |
+| 105 | MP | [Walkie-talkies sync](#case-105-walkie-talkies-sync) | | |
 
 ### Case 1: Menu
 
@@ -342,7 +352,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 
 1. Open Personalize on the bat.
 
-**Pass:** the Etch options are greyed out, with the tooltip `Needs a knife, awl, screwdriver, or chisel.`
+**Pass:** the Etch options are greyed out, with the tooltip `Needs a knife, awl, screwdriver, chisel, or punch.`
 
 ### Case 5: Etch image
 
@@ -588,9 +598,11 @@ and there's a bat without markings.
 
 ### Case 34: Hard and soft
 
-1. Open Personalize on a hard hat and army boots. Each has both the Etch and Embroider options.
-2. Etch `Unit 7` and embroider `Bob` on the hard hat. Both lines show (tan and light blue) and share the 3 slots.
-3. Open Scratch Out and Unpick. Scratch Out lists only the etching, Unpick only the embroidery.
+1. Open Personalize on a hard hat and army boots. The hard hat has the Score and Embroider options, the boots Etch and
+   Embroider.
+2. Score `Unit 7` and embroider `Bob` on the hard hat. Both lines show (terracotta and light blue) and share the 3
+   slots.
+3. Open Scratch Out and Unpick. Scratch Out lists only the scoring, Unpick only the embroidery.
 4. Wear the hard hat. Every option except Rename... is greyed out with `Take it off first.`
 
 ### Case 35: Etch-only clothing
@@ -727,8 +739,8 @@ and there's a bat without markings.
    belt. Each has Score Image... and Score Text..., and no Etch options. The gloves and belt also have Embroider.
 2. Check the Paint options. They're on the clay, bowl, notebook, leather, gloves, and belt; there are none on the dough.
 3. Open it on a fired clay bowl. It has Etch, not Score.
-4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, or clay tool.` on the clay, bowl, and
-   dough, `Needs a knife, awl, screwdriver, or chisel.` on the notebook, leather, gloves, and belt.
+4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.` on the clay, bowl,
+   and dough, `Needs a knife, awl, screwdriver, chisel, or punch.` on the notebook, leather, gloves, and belt.
 5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on the clay, bowl, and dough, and greyed
    out on the notebook, leather, gloves, and belt. On a bat the Etch options stay greyed out.
 
@@ -851,7 +863,7 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 
 1. Open Personalize on leather strips and dirty leather strips. Each has the Score, Embroider, and Paint options, no
    Etch.
-2. Have only a clay tool. Score is greyed out (`Needs a knife, awl, screwdriver, or chisel.`).
+2. Have only a clay tool. Score is greyed out (`Needs a knife, awl, screwdriver, chisel, or punch.`).
 3. Score one with a fitting tool: Tailoring XP.
 4. Open Personalize on denim strips, dirty denim strips, rags, dirty rags, sterilized rags, bandages, dirty bandages,
    and sterilized bandages. Each has the Embroider and Paint options, no Etch or Score.
@@ -890,10 +902,10 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 ### Case 73: Placeables and traps
 
 1. Pick up a chair, a bookshelf, and a curtain from the world.
-2. Spawn `Base.TvBlack`, `Base.WalkieTalkie1`, `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`,
+2. Spawn `Base.TvBlack`, `Base.RadioRed`, `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`,
    `Base.Generator`, `Base.TrapBox`, and `Base.TrapSnare`.
 3. Right-click each. There's no Personalize option at all (no Rename either).
-4. Open Personalize on `Base.CDplayer`. It still has Rename... and the Etch and Paint options.
+4. Open Personalize on `Base.CDplayer`. It still has Rename... and the Score and Paint options.
 
 ### Case 74: Craft-used items
 
@@ -1194,6 +1206,68 @@ Opening a seed packet gives the seeds and the same packet empty, which can be fi
 5. Put the seeds back in the packet. The full packet is `Amy's Barley`, with the line.
 6. Open it again, then pick Restore Original Name. It's `Empty Seed Packet - Barley`.
 7. Open the corn packet, which was never personalized. The empty packet has vanilla's name and no markings.
+
+### Case 100: Scratch out with a file
+
+Files can scratch markings out, but not add them.
+
+**Setup:** a bat with two etchings, a lump of clay with a scoring, `Base.File`, and `Base.SmallFileSet`. No knife, awl,
+screwdriver, chisel, punch, or clay tool.
+
+1. Put both files down and open Scratch Out on the bat, then on the clay. The markings are greyed out:
+   `Needs a knife, awl, screwdriver, chisel, punch, or file.` on the bat, `Needs a knife, awl, screwdriver, chisel,
+   punch, clay tool, or file.` on the clay.
+2. Pick up the file. Etch on the bat and Score on the clay are still greyed out.
+3. Open Scratch Out on the bat. The tooltip says `Using:` and the file's name, with no note about a dull tool.
+4. Scratch out one etching. The character holds the file, and the line becomes `A scratched-out etching.`
+5. Scratch out the scoring on the clay. It becomes `A scratched-out scoring.`
+6. Swap the file for the small file set and scratch out the bat's other etching. It works the same.
+
+### Case 101: Ice pick, punch, and flint flake
+
+**Setup:** a bat, a notebook, `Base.IcePick`, `Base.MetalworkingPunch`, and `Base.SharpedStone` (Sharp Flint Flake). No
+other tool that etches.
+
+1. With only the ice pick, etch the bat and score the notebook. The tooltip shows no note about a dull tool.
+2. Do the same with only the metalworking punch.
+3. Do the same with only the flint flake.
+
+### Case 102: Plastic and rubber
+
+**Setup:** a knife, paint, a brush, `Base.Bleach`, `Base.PetrolCan`, `Base.HalloweenCandyBucket`, `Base.Rubberducky`,
+`Base.Shoes_Wellies`, `Base.NormalTire1`, and `Base.Bucket` (metal).
+
+1. Open Personalize on each. All have the Score and Paint options and no Etch options, but the metal bucket has Etch and
+   no Score. The rubber boots have Embroider too.
+2. Score the bleach bottle. The line is terracotta, and you get Carving XP.
+3. Empty the bleach bottle and fill it with water. It keeps the line.
+4. Have only a clay tool. Score is greyed out on the gas can.
+
+### Case 103: Place a marked walkie-talkie
+
+**Setup:** a knife, `Base.WalkieTalkie1`, and a table.
+
+1. Open Personalize on the walkie-talkie. It has the Score and Paint options, and no Rename.
+2. Score `Unit 7` on it. Turn it on and set a channel. The line stays.
+3. Place it on the table as furniture, then pick it up. It has the line.
+4. Place it, rotate it, save and reload, and pick it up. It still has the line.
+5. Drop it on the ground and pick it up. It still has the line.
+
+### Case 104: Bone
+
+**Setup:** a knife, paint, a brush, `Base.LargeAnimalBone`, `Base.Cow_Skull`, `Base.PigTusk`, `Base.JawboneBovide`,
+`Base.SmallAnimalBone`, and `Base.ChickenFeather`.
+
+1. Open Personalize on each. The first four have the Etch and Paint options. The bone pieces and the feather have
+   neither.
+2. Etch the skull and the bone. Both show the line.
+
+### Case 105: Walkie-talkies sync
+
+**Setup:** two clients. A has a knife and `Base.WalkieTalkie1`.
+
+1. A scores `Unit 7` on it, places it on a table, and B picks it up. B sees the line.
+2. B relogs. The line is still there.
 
 ## Results
 

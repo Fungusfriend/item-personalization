@@ -493,6 +493,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Placeable items and traps are never markable
 
+- **Status:** Partly superseded 2026-12-26 by
+  [Plastic and rubber are scored, bone is etched](#plastic-and-rubber-are-scored-bone-is-etched): walkie-talkies can be
+  marked. The rest stands.
 - **Date:** 2026-12-15
 - **Decision:** Placeable items (the `Moveable` class, `Radio` included, with a world sprite: furniture, appliances,
   curtains, TVs, radios, walkie-talkies, placed tents, unpacked sleeping bags, hide rugs) and animal traps can't be
@@ -767,3 +770,35 @@ text, so an emoji or added word would break links to the entry.
   would look the same either way.
 - **Rejected:** Showing only the player's name, which is shorter.
 - **By:** Fungusfriend, following Claude's recommendation
+
+### Files scratch markings out
+
+- **Date:** 2026-12-26
+- **Decision:** Files (vanilla's `File` tag: the file and the small file set) can scratch out etchings, scorings, and
+  paintings, but can't etch or score (`SCRATCH_TOOL_TAGS`). They count as sharp, so they're as fast as a knife.
+- **Reason:** Not recorded.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; counting files as sharp was Claude's choice.
+
+### Metalworking punches etch and score
+
+- **Date:** 2026-12-26
+- **Decision:** The metalworking punch counts as a sharp tool. Ice picks and sharp flint flakes already did, by
+  vanilla's `Awl` and `SharpKnife` tags.
+- **Reason:** Not recorded.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; counting it as sharp was Claude's choice.
+
+### Plastic and rubber are scored, bone is etched
+
+- **Date:** 2026-12-26
+- **Decision:** Plastic and rubber items, such as bleach bottles, gas cans, and walkie-talkies, are scored instead of
+  etched, and train Carving. Large animal bones, skulls, tusks, jawbones, and bone clubs can be etched and painted.
+  Walkie-talkies are placeable, so their markings are carried through placing and picking up (`Radios.lua`). They still
+  can't be renamed.
+- **Reason:** Not recorded for the materials. Carrying the markings follows from
+  [Placeable items stay unrenamable](#placeable-items-stay-unrenamable): players should be able to trust that their
+  personalizations stay.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose the lists of items (hard hats, plastic helmets, flashlights, and tires among them),
+  Carving as the skill, and leaving out bone pieces, teeth, and thin plastic.
