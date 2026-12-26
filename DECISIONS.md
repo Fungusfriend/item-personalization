@@ -817,7 +817,8 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Radios, walkie-talkies, ham radios, and TVs can be marked and renamed, though they're placeable. Their
   names and markings are carried through placing and picking up (`Radios.lua`). Radios and newer TVs are scored as
   plastic; ham radios and the antique TV are etched. All other placeable items stay blocked.
-- **Reason:** Not recorded.
+- **Reason:** New code made walkies keep their personalizations, and it turned out the same could be applied to more
+  items (Radios and TVs), so now they do too.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend; which ones are scored and which are etched was Claude's choice.
 
