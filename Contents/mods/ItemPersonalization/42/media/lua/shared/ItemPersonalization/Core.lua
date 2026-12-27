@@ -71,7 +71,6 @@ IPers.DEFAULTS = {
     EmbroideryXp = 3,
     ScoringXp = 5,
     WeldingXp = 5,
-    ConditionLossChance = 20,
     WeldDamageChance = 90,
     CraftSizeThreshold = 60,
 }
@@ -133,8 +132,15 @@ IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, pap
 -- Scratching out takes all of those, and these too, as sharp. They can't etch or score.
 IPers.SCRATCH_TOOL_TAGS = { "FILE" }
 
+-- Dull tools that are neither weapons nor metal, such as the plastic knife, are too weak to etch, or to scratch anything
+-- out of an item that takes etching. They can still score. (hasMetal also counts the script's MetalValue: the butter
+-- knife has no HasMetal tag.)
+local function isSturdy(tool)
+    return instanceof(tool, "HandWeapon") or tool:hasMetal()
+end
+
 -- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score target (not a
--- tool, a scoring tool for another material, or broken). Without a target only the etching tools count.
+-- tool, too weak, a scoring tool for another material, or broken). Without a target only the etching tools count.
 -- scratching: true to scratch a marking out instead.
 function IPers.toolGrade(item, method, target, scratching)
     if not item or item:isBroken() then return nil end
@@ -144,7 +150,7 @@ function IPers.toolGrade(item, method, target, scratching)
         local tags = IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(target) or ""]
         if tags and hasAnyTag(item, tags) then return "sharp" end
     end
-    if hasAnyTag(item, IPers.DULL_TOOL_TAGS) then return "dull" end
+    if hasAnyTag(item, IPers.DULL_TOOL_TAGS) and (method == IPers.METHOD_SCORE or isSturdy(item)) then return "dull" end
     return nil
 end
 
@@ -1092,25 +1098,69 @@ function IPers.tooltipLines(item)
 end
 
 -- Cost ------------------------------------------------------------------------------------------------
--- Skill levels, added together, that bring a chance of losing condition down to 0.
-IPers.NO_LOSS_LEVELS = 10
+-- Etching wears the item and the tool as vanilla's crafting wears a tool: a chance of 1 in (hardness * multiplier +
+-- skill) to lose 1 condition. Hardness is getConditionLowerChance, from the script's ConditionLowerChanceOneIn (10 if it
+-- sets none). The multiplier is that of the MayDegradeLight flag, which most of vanilla's carving recipes have on the
+-- cutting tool.
+IPers.WEAR_MULTIPLIER = 3
 
--- Each level of either skill takes the same share of the starting chance off, until NO_LOSS_LEVELS together leave none.
-local function applySkill(chance, skillLevel, maintenanceLevel)
-    local levels = (skillLevel or 0) + (maintenanceLevel or 0)
-    return chance * math.max(0, IPers.NO_LOSS_LEVELS - levels) / IPers.NO_LOSS_LEVELS
+-- The game gives every item 10 of 10 condition and a hardness of 10 if its script sets nothing else, also those that
+-- never use it, such as a toolbox.
+local UNSET_CONDITION = 10
+
+-- Does the marked item really have condition? If its script sets either value, or the game shows it in the tooltip.
+function IPers.hasCondition(item)
+    local max = item:getConditionMax()
+    if max <= 0 then return false end
+    if max ~= UNSET_CONDITION or item:getConditionLowerChance() ~= UNSET_CONDITION then return true end
+    if hasAnyTag(item, { "SHOW_CONDITION" }) then return true end
+    local script = item:getScriptItem()
+    local bodies = script and script:getLoadedScriptBodies()
+    if not bodies then return false end
+    -- Pairs of a mod ID and the script text loaded from it.
+    for i = 1, bodies:size() - 1, 2 do
+        local text = bodies:get(i):lower()
+        if text:find("conditionmax", 1, true) or text:find("conditionlowerchanceonein", 1, true) then return true end
+    end
+    return false
 end
 
--- Percent chance (0-100) that the etched item, and separately the tool, loses 1 condition.
--- A dull tool adds DULL_TOOL_LOSS to the base, then doubles the chance. Carving and Maintenance lower it
--- (applySkill). A base of 0 turns all of it off.
-IPers.DULL_TOOL_LOSS = 5
+-- The skill part, as in vanilla's crafting: the craft's skill, Maintenance, and for a weapon half its weapon skill.
+local function wearSkill(item, character, skillLevel)
+    return skillLevel + item:getMaintenanceMod(false, character)
+end
 
-function IPers.conditionLossChance(carvingLevel, maintenanceLevel, dull)
-    local chance = IPers.option("ConditionLossChance")
-    if chance <= 0 then return 0 end
-    if dull then chance = (chance + IPers.DULL_TOOL_LOSS) * 2 end
-    return math.max(0, math.min(100, applySkill(chance, carvingLevel, maintenanceLevel)))
+-- The etched item loses 1 condition 1 in this many times.
+local function itemWearOdds(item, character, skillLevel)
+    return math.floor(item:getConditionLowerChance() * IPers.WEAR_MULTIPLIER + wearSkill(item, character, skillLevel))
+end
+
+-- Percent chance (0-100) that the etched item loses condition.
+function IPers.itemWearChance(item, character, skillLevel)
+    return 100 / itemWearOdds(item, character, skillLevel)
+end
+
+-- Percent chance (0-100) that the tool loses condition in InventoryItem.damageCheck.
+-- A blade with no sharpness left loses condition on the sharpness roll too.
+function IPers.toolWearChance(tool, character, skillLevel)
+    local hardness, skill = tool:getConditionLowerChance(), wearSkill(tool, character, skillLevel)
+    local kept = 1 - 1 / math.floor(hardness * IPers.WEAR_MULTIPLIER + skill)
+    if tool:hasSharpness() and tool:getSharpness() <= 0 and not tool:hasHeadCondition() then
+        kept = kept * (1 - 1 / (2 * math.floor(hardness * IPers.WEAR_MULTIPLIER / 2 + math.floor(skill / 2))))
+    end
+    return 100 * (1 - kept)
+end
+
+-- Rolls for the etched item. Returns true if it lost condition.
+function IPers.wearItem(item, character, skillLevel)
+    return ZombRand(itemWearOdds(item, character, skillLevel)) == 0 and IPers.wear(item)
+end
+
+-- Rolls for the tool with vanilla's own check, which also dulls a sharp blade. As in crafting, a tool whose script sets no
+-- condition (the stone chisel) wears too: hasCondition is only for the marked item. Returns true if anything changed.
+function IPers.wearTool(tool, character, skillLevel)
+    if tool:getConditionMax() <= 0 then return false end
+    return tool:damageCheck(wearSkill(tool, character, skillLevel), IPers.WEAR_MULTIPLIER, false)
 end
 
 -- Etching (and scoring) length in ticks. Longer text takes longer; each Carving level (for scoring,
@@ -1160,10 +1210,14 @@ function IPers.weldDuration(kind, textLength, weldingLevel)
     return math.floor(t * (1 - 0.04 * (weldingLevel or 0)))
 end
 
--- Percent chance (0-100) that removing a weld takes 1 condition off the item. Welding and Maintenance lower it
--- (applySkill).
+-- Welding and Maintenance levels, added together, that make removing a weld safe.
+IPers.NO_WELD_DAMAGE_LEVELS = 10
+
+-- Percent chance (0-100) that removing a weld takes 1 condition off the item. Each level takes the same share of the
+-- sandbox chance off.
 function IPers.weldDamageChance(weldingLevel, maintenanceLevel)
-    return math.max(0, math.min(100, applySkill(IPers.option("WeldDamageChance"), weldingLevel, maintenanceLevel)))
+    local levels = (weldingLevel or 0) + (maintenanceLevel or 0)
+    return IPers.option("WeldDamageChance") * math.max(0, 1 - levels / IPers.NO_WELD_DAMAGE_LEVELS)
 end
 
 -- Changes (authoritative side) ----------------------------------------------------------------------
@@ -1350,7 +1404,7 @@ end
 
 -- Takes 1 condition off an item that has condition. Returns true if it did.
 function IPers.wear(item)
-    if item:getConditionMax() > 0 and item:getCondition() > 0 then
+    if IPers.hasCondition(item) and item:getCondition() > 0 then
         item:setCondition(item:getCondition() - 1)
         return true
     end

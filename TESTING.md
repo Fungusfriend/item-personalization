@@ -13,13 +13,15 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Text cleanup and tooltip line formatting, with words in quotes.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
-  constant, and files, which only scratch out.
+  constant, files, which only scratch out, and dull tools that are neither weapons nor metal, which only work on what
+  can be scored.
 - Which items take etching, weld-marking, embroidery, or painting:
   - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
 - Slots by size: each size, higher minimums, contents that don't count, and turned off.
 - The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
-- The time and wear formulas.
+- The time formula, and the wear chances: hardness, skill, blades with no sharpness left, and items (but not tools)
+  without condition.
 - Each action's `isValid` / `complete`.
 
 ### Darkness
@@ -46,8 +48,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Etching
 
-- XP, condition rolls, and syncs.
-- The damage chance in the Etch and Scratch Out tooltips, and none for scoring.
+- XP, condition rolls (the tool's by vanilla's check), and syncs.
+- The damage chances in the Etch and Scratch Out tooltips, and none for scoring.
 
 ### Scoring
 
@@ -352,10 +354,11 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 111 | MP | [Weld-marking syncs](#case-111-weld-marking-syncs) | | |
 | 112 | SP | [Weld-marking fire risk](#case-112-weld-marking-fire-risk) | | |
 | 113 | SP | [Mark spray cans](#case-113-mark-spray-cans) | | |
-| 114 | SP | [Dull tool wear](#case-114-dull-tool-wear) | | |
+| 114 | SP | [Wear by hardness](#case-114-wear-by-hardness) | | |
 | 115 | SP | [Damage chance in tooltips](#case-115-damage-chance-in-tooltips) | | |
 | 116 | SP | [Tools and materials nearby](#case-116-tools-and-materials-nearby) | | |
 | 117 | MP | [Nearby supplies sync](#case-117-nearby-supplies-sync) | | |
+| 118 | SP | [Plastic knife](#case-118-plastic-knife) | | |
 
 ### Case 1: Menu
 
@@ -427,23 +430,22 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 
 ### Case 9: XP and wear
 
-**Setup:** a fresh bat, and a character with no Carving or Maintenance levels: each level lowers the chance to lose
-condition.
+**Setup:** sandbox: Minimum personalization slots at 10. A character with no Carving, Maintenance, or Short Blade
+levels. Ten spoons and several fresh butter knives, no other tools.
 
-1. Etch the bat. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
-2. Set Etching condition loss chance to 100 and restart.
-3. Etch again. The etching takes 1 condition from the bat and the knife.
-4. Set the chance to 0 and restart.
-5. Etch again. Neither loses condition.
+1. Etch a spoon. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
+2. Keep etching the spoons, about 30 etchings in total. The spoons and the butter knives each lose 1 condition in about
+   1 of 3 etchings, not always both at once. Repeat with a kitchen knife: it also gets dull after a while.
+3. Set Carving and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
 
 ### Case 10: Dull knife
 
 **Setup:** a fresh bat.
 
 1. With only a butter knife, open Personalize on the bat. The Etch options are available, with the tooltip `A dull tool
-   is slower and wears things down faster when etching.`
+   is slower.`
 2. Etch. The action is visibly about 1.5× longer.
-3. Do steps 1 and 2 with only a screwdriver: same result. [Case 114](#case-114-dull-tool-wear) checks the wear.
+3. Do steps 1 and 2 with only a screwdriver: same result. [Case 114](#case-114-wear-by-hardness) checks the wear.
 4. Have a screwdriver and a kitchen knife. The tooltip says `Using: Kitchen Knife`.
 
 ### Case 11: Tool in a bag
@@ -499,10 +501,13 @@ goes back into the backpack afterward (not with the Disorganized trait). The bat
 
 ### Case 18: Wear syncs
 
-**Setup:** Etching condition loss chance is 100, and A has no Carving or Maintenance levels.
+**Setup:** Minimum personalization slots is 10. A has no Carving or Maintenance levels, a few spoons, a butter knife,
+and a kitchen knife.
 
-1. A etches the bat. A's bat and knife show 1 less condition.
-2. A relogs.
+1. A etches the spoons with the butter knife until a spoon and the knife have each lost condition. A sees both right
+   away.
+2. A puts the butter knife away and etches with the kitchen knife until its sharpness drops. A sees that too.
+3. A relogs.
 
 **Pass:** the values survive the relog.
 
@@ -631,7 +636,7 @@ and there's a bat without markings.
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow weld-marking`, `Allow embroidery`, and
   `Allow painting` are there.
 - `Carving XP per etching`, `XP per scoring`, `Welding XP per weld-mark`, `Tailoring XP per embroidery`,
-  `Etching condition loss chance (%)`, `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
+  `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
   are there.
 
 ### Case 34: Hard and soft
@@ -787,8 +792,7 @@ and there's a bat without markings.
 1. Pick Score... on the unfired bowl and enter `"Grandma's Bowl"`. The action plays, the line is
    `Scored with "Grandma's Bowl".` in terracotta, and Pottery XP goes up 5.
 2. Score the dough: Cooking XP. The notebook: Carving XP. The leather: Tailoring XP.
-3. Set Etching condition loss chance to 100, restart, and score the bowl again. Neither the tool nor the scored item
-   loses condition.
+3. Score with a butter knife several times. Neither the tool nor the scored items ever lose condition.
 
 ### Case 53: Scratch out scorings
 
@@ -1415,28 +1419,32 @@ Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be w
 2. Etch each one, then paint each one with a spray paint can. The lines show.
 3. Scratch out an etching. It becomes `A scratched-out etching.`
 
-### Case 114: Dull tool wear
+### Case 114: Wear by hardness
 
-**Setup:** sandbox: Etching condition loss chance at 45, and Minimum personalization slots at 10. Carving 0 and
-Maintenance 0. Two bats, a butter knife, and a screwdriver, all in good condition.
+Hardness is the game's own wear value, `ConditionLowerChanceOneIn` in the item's script. The tooltips show the chances.
 
-1. With only the screwdriver, etch a bat five times. The bat and the screwdriver lose 1 condition every time (45% + 5%,
-   doubled).
-2. Do the same with only the butter knife and the other bat: same result.
-3. Set Carving and Maintenance to 5 each. Etch with the screwdriver five times. Nothing loses condition.
-4. Set both back to 0, set the chance to 0, and restart. Etch with the screwdriver. Nothing loses condition.
+**Setup:** sandbox: Minimum personalization slots at 10. Carving, Maintenance, and all weapon skills 0. A bat, a
+crowbar, a circular sawblade, a toolbox, a kitchen knife, a screwdriver, and a butter knife.
+
+1. With only the kitchen knife, hover over Etch... on the bat (2% item, 17% tool), the crowbar (1% item), and the
+   sawblade (3% item: its script sets condition, but no hardness).
+2. Hover over Etch... on the toolbox. It has no condition, so the tooltip gives the tool's chance only.
+3. With only the screwdriver, the tool's chance is 6%. With only the butter knife, it's 33%.
+4. Etch the toolbox ten times. Its condition in the debug item view stays the same.
+5. With only a stone chisel, the tool's chance is 3%. Set its condition to 1 in debug and etch until it breaks. It can't
+   etch anymore.
 
 ### Case 115: Damage chance in tooltips
 
-**Setup:** default sandbox settings. Carving 0 and Maintenance 0. An etched bat, a scored notebook, a kitchen knife, and
-a butter knife.
+**Setup:** default sandbox settings. Carving, Maintenance, and all weapon skills 0. An etched bat, a scored notebook,
+and a kitchen knife with sharpness left.
 
-1. With only the kitchen knife, hover over Etch... on the bat, then over the etching in Scratch Out. Both say
-   `Chance to damage the item, and separately the tool: 20%. Higher Carving and Maintenance skill lower it.`
-2. With only the butter knife, both say 50%, below the note about a dull tool.
-3. Set Carving to 2 and Maintenance to 3. Both say 25%. With only the kitchen knife, 10%.
+1. Hover over Etch... on the bat, then over the etching in Scratch Out. Both say
+   `Chance to damage the item: 2%. Chance to damage the tool: 17%. Higher Carving and Maintenance skill lower both.`
+2. Set Carving to 2 and Maintenance to 3. The tool's chance is 9%.
+3. Set both back to 0, and use up the knife's sharpness (or set it to 0 in debug). The tool's chance is 31%.
 4. Hover over Score... on the notebook, then over the scoring in Scratch Out. Neither gives a chance.
-5. Etch an item without condition, if you have one. Its tooltips give the chance for the tool only.
+5. Etch a toolbox. Its tooltips give the chance for the tool only.
 
 ### Case 116: Tools and materials nearby
 
@@ -1467,6 +1475,19 @@ of those tools. Stand next to the crate.
 3. A picks Etch... and B takes the knife before A enters the text. A is told that a tool is needed.
 4. A relogs. The crate's contents and the markings are as they were.
 
+### Case 118: Plastic knife
+
+A dull tool that's neither a weapon nor metal is too weak to etch with, but can score. In vanilla, that's only the
+plastic knife.
+
+**Setup:** a bat with an etching, a lump of clay with a scoring, and `Base.PlasticKnife`. No other tool.
+
+1. Open Personalize on the bat. Etch and the etching in Scratch Out are greyed out: a tool is needed.
+2. Score the clay. It works. The tooltip says `Using: Plastic Knife` and `A dull tool is slower.`
+3. Scratch out the scoring on the clay. It works, too.
+4. Pick up a butter knife. Etch on the bat uses the butter knife. Do the same with only a Blunt Bone Knife, then with
+   only an improvised screwdriver.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -1476,7 +1497,7 @@ of those tools. Stand next to the crate.
 
 - What counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be weld-marked, and a metal
   item from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
-- Removing a weld-mark can't damage items without condition.
+- Etching, or removing a weld-mark, can't damage items without condition, such as a toolbox.
 - The gasoline check looks at the item's own fluid, not at what's in a bag or toolbox: a toolbox with a full gas can in
   it can be weld-marked.
 - Markings are text only; nothing changes on the item's icon or 3D model.

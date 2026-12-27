@@ -321,28 +321,31 @@ function Menu.onScratch(item, playerNum, index, key)
     queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index, IPers.cutMethod(item))
 end
 
--- A chance as tooltip text, such as "45%".
+-- A chance as tooltip text, such as "45%". A tiny chance shows as 1%, not as none.
 local function percent(chance)
+    if chance > 0 then chance = math.max(1, chance) end
     return math.floor(chance + 0.5) .. "%"
 end
 
--- The chance that etching, or scratching out, costs the item and the tool condition. nil if neither has any.
-local function etchDamageText(playerObj, item, tool, dull)
-    local itemWears, toolWears = item:getConditionMax() > 0, tool:getConditionMax() > 0
+-- The chances that etching, or scratching out, costs the item and the tool condition. nil if neither has any.
+local function etchDamageText(playerObj, item, tool)
+    local itemWears, toolWears = IPers.hasCondition(item), tool:getConditionMax() > 0
     if not itemWears and not toolWears then return nil end
-    local key = "Tooltip_IPers_EtchDamage"
-    if not toolWears then key = "Tooltip_IPers_EtchDamageItem" end
-    if not itemWears then key = "Tooltip_IPers_EtchDamageTool" end
-    return getText(key, percent(IPers.conditionLossChance(playerObj:getPerkLevel(Perks.Carving),
-        playerObj:getPerkLevel(Perks.Maintenance), dull)))
+    local carving = playerObj:getPerkLevel(Perks.Carving)
+    local itemChance = percent(IPers.itemWearChance(item, playerObj, carving))
+    local toolChance = percent(IPers.toolWearChance(tool, playerObj, carving))
+    if not toolWears then return getText("Tooltip_IPers_EtchDamageItem", itemChance) end
+    if not itemWears then return getText("Tooltip_IPers_EtchDamageTool", toolChance) end
+    return getText("Tooltip_IPers_EtchDamage", itemChance, toolChance)
 end
 
 local function toolTooltip(playerObj, item, tool, method, scratching)
     local text = getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
-    local dull = IPers.toolGrade(tool, method, item, scratching) == "dull"
-    if dull then text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool") end
+    if IPers.toolGrade(tool, method, item, scratching) == "dull" then
+        text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool")
+    end
     -- Scoring never costs condition.
-    local damage = method ~= IPers.METHOD_SCORE and etchDamageText(playerObj, item, tool, dull)
+    local damage = method ~= IPers.METHOD_SCORE and etchDamageText(playerObj, item, tool)
     if damage then text = text .. " <LINE> " .. damage end
     return text
 end
@@ -442,7 +445,7 @@ local function addWeldOptions(sub, playerObj, playerNum, item, blocked)
         removeBlocker = missing and getText("Tooltip_IPers_Need" .. missing)
     end
     local hint = getText("Tooltip_IPers_UsesTorch")
-    if item:getConditionMax() > 0 then
+    if IPers.hasCondition(item) then
         local chance = IPers.weldDamageChance(playerObj:getPerkLevel(Perks.MetalWelding),
             playerObj:getPerkLevel(Perks.Maintenance))
         hint = hint .. " <LINE> " .. getText("Tooltip_IPers_WeldDamage", percent(chance))

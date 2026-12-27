@@ -118,20 +118,32 @@ Etching rules:
 - **Tools:** tags `SharpKnife`, `Awl`, `MetalworkingPunch`, and the four chisels count as sharp; `DullKnife` and
   `Screwdriver` as dull. The best tool in reach is picked (sharp first, then carried, then condition), never the item
   being etched. Broken tools don't count. Files (`SCRATCH_TOOL_TAGS`: tag `File`, also on the small file set) scratch
-  markings out, as sharp, but can't etch or score.
+  markings out, as sharp, but can't etch or score. A dull tool that's neither a weapon nor metal
+  (`InventoryItem.hasMetal`), such as the plastic knife, is too weak for etching or for scratching out on an item that
+  takes etching, so it only works on what can be scored.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
-- **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 10% per
-  Carving + Maintenance level), so none at 10 levels total (`NO_LOSS_LEVELS`). A dull tool (dull knife or screwdriver)
-  adds 5 percentage points to the base (`DULL_TOOL_LOSS`), then doubles the chance: 50% without skill. With the base at
-  0, nothing wears. The Etch and Scratch Out tooltips show the chance.
+- **Wear:** the item and the tool each roll separately to lose 1 condition, as a tool does in vanilla's crafting. The
+  chance is 1 in (hardness × 3 + Carving + Maintenance, plus half the weapon skill if it's a weapon), so skill never
+  brings it to 0%.
+  - **Hardness** is the script's `ConditionLowerChanceOneIn`, the value vanilla uses for wear in combat and crafting: 2
+    for a kitchen knife, 6 for a screwdriver, 20 for a baseball bat. Without skill, that's 17%, 6%, and 2%.
+  - **Without that value**, the game's own 10 counts: 3% without skill.
+  - **Items without condition**, such as a toolbox, never wear when they're etched (`IPers.hasCondition`). The
+    game gives every item 10 condition, so one counts as having it only if its script sets `ConditionMax` or
+    `ConditionLowerChanceOneIn`, or if it has the tag `ShowCondition`. Tools wear either way, as in
+    crafting: the stone chisel does.
+  - **The ×3** (`WEAR_MULTIPLIER`) is that of vanilla's `MayDegradeLight` flag, which most carving recipes have.
+  - **The tool** is rolled by vanilla's own check (`InventoryItem.damageCheck`), so sharp blades also get dull, and one
+    with no sharpness left loses condition more often. The etched item doesn't lose sharpness.
+  - The Etch and Scratch Out tooltips show both chances.
 
 Scoring rules (same action as etching, `method = "score"`):
 
-- **Tools:** the etching tools, plus per material the tools in `SCORING_TOOL_TAGS` as sharp: the clay tool (tag
-  `ClayTool`) for clay and dough, nothing extra for the others.
+- **Tools:** the etching tools and weaker dull ones like the plastic knife, plus per material the tools in
+  `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for clay and dough, nothing extra for the others.
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for paper, plastic, and
-  rubber, Tailoring for leather. It takes Carving's place in the etching time and wear formulas.
+  rubber, Tailoring for leather. It takes Carving's place in the etching time formula.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
 - **Firing:** a fired piece keeps the unfired one's name and markings (see [Crafting](#crafting)). Working a piece back
@@ -243,7 +255,6 @@ name. The pot's own name comes back when it's empty.
 | XP per scoring (the material's skill) | 5 | 0–100 |
 | Welding XP per weld-mark | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
-| Etching condition loss chance (%) | 20 | 0–100 |
 | Weld-mark removal damage chance (%) | 90 | 0–100 |
 | Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
 

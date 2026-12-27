@@ -68,6 +68,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Carving can cost condition
 
+- **Status:** Partly superseded 2026-12-27 by
+  [Etching wears things as crafting does](#etching-wears-things-as-crafting-does): a dull tool isn't riskier for being
+  dull. The rest stands.
 - **Date:** Not recorded (2026-12-07 to 2026-12-08)
 - **Decision:** Carving can lower the item's condition. Carving and Maintenance skill lower the chance. A dull knife is
   slower and riskier.
@@ -427,8 +430,8 @@ text, so an emoji or added word would break links to the entry.
 ### Screwdrivers are dull tools
 
 - **Status:** Partly superseded 2026-12-27 by
-  [Dull tools cost more condition](#dull-tools-cost-more-condition): the wear chance is more than double. The rest
-  stands.
+  [Etching wears things as crafting does](#etching-wears-things-as-crafting-does): the wear chance goes by the
+  tool's own hardness, not doubled. The rest stands.
 - **Date:** 2026-12-15
 - **Decision:** Screwdrivers still etch and score, but count as dull (like a dull knife) instead of sharp: half again
   as long, double the etching wear chance, and a sharp tool is picked over one.
@@ -896,8 +899,9 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend. Keeping "Welded with …" in the item tooltip and the names in the code was Claude's choice.
 
-### Dull tools cost more condition
+### ~~Dull tools cost more condition~~
 
+- **Status:** ❌ Superseded 2026-12-27 by [Etching wears things as crafting does](#etching-wears-things-as-crafting-does)
 - **Date:** 2026-12-27
 - **Decision:** Etching with a dull knife or a screwdriver adds 5% to the condition loss chance before it's doubled.
   Skill reduces the 5%, too.
@@ -919,6 +923,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Ten skill levels in total prevent condition loss
 
+- **Status:** Partly superseded 2026-12-27 by [Etching wears things as crafting
+  does](#etching-wears-things-as-crafting-does): it no longer applies to etching. Removing a weld-mark still works this
+  way.
 - **Date:** 2026-12-27
 - **Decision:** Carving and Maintenance levels, added together, bring the chance of losing condition from etching down
   to 0% at 10 levels, each taking off a tenth of the starting chance. Removing a weld-mark works the same way with
@@ -935,8 +942,33 @@ text, so an emoji or added word would break links to the entry.
   vanilla's crafting and vanilla's own item list. Bags that can't be taken from normally are left out: unequipped ones
   in the inventory, and ones inside other bags.
 - **Reason:** Vanilla's crafting counts items near the player as accessible, so personalizing should too. Taking items
-  from inventories that aren't accessible at the moment is unexpected.
+  from inventories that aren't accessible would be unexpected.
 - **Rejected:** Searching the containers with the mod's own code, and every carried bag at any depth, as before (built,
   but never committed for nearby items).
 - **By:** Fungusfriend. Claude chose to put tools and leftover materials back afterward, as vanilla's crafting does, to
   prefer a carried tool over an equally sharp one nearby, and to leave the marked item in the inventory.
+
+### Etching wears things as crafting does
+
+- **Date:** 2026-12-27
+- **Decision:** Tools used for etching lose condition the same way as in vanilla's crafting. The etched item does too,
+  by the same value: its hardness, the script's `ConditionLowerChanceOneIn`. If the script sets none, the game's own
+  fallback counts. Etched items that don't have condition, like toolboxes, never lose any, but tools always wear as in
+  crafting, the stone chisel included. The option for the chance of losing condition is gone.
+- **Reason:** Keeps it close to vanilla. The value represents how resistant something is to losing condition.
+- **Rejected:** Claude's suggestion to use the tool's value as a base chance, with 10 skill levels still bringing it to
+  0%; a sandbox option for the hardness of items without a value (built, but never committed).
+- **By:** Fungusfriend. Claude chose vanilla's `MayDegradeLight` multiplier, which 70 of the 75 cutting-tool inputs in
+  carving recipes that wear the tool have, that the etched item doesn't lose sharpness, to leave the chance for removing
+  weld-marks as it was, and how to tell which items have condition.
+
+### Weak dull tools only score
+
+- **Date:** 2026-12-27
+- **Decision:** A dull tool can only etch if it's a weapon or metal. Others, such as the plastic knife, can still score.
+  Sharp tools aren't checked.
+- **Reason:** A plastic knife is too weak for etching.
+- **Rejected:** A list of item types with only the plastic knife on it (built, but never committed); going by metal
+  alone, which would also block the bone tools.
+- **By:** Fungusfriend, from a rule Claude suggested. Claude chose that a weak tool can't scratch anything out of an
+  item that takes etching either.
