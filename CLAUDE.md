@@ -78,10 +78,11 @@
   display name that isn't the full type (`originalName`).
 - Etching wear follows vanilla's crafting (`CraftRecipeData.processKeepInputItem`): `InventoryItem.damageCheck` rolls for
   the tool, and `itemWearOdds` copies its odds for the etched item. The game gives every item 10 condition and a
-  `getConditionLowerChance` of 10, so check `IPers.hasCondition` for the marked item (not
-  for tools, which wear as in crafting). After a game update, check
-  `damageCheck`, `sharpnessCheck`, and `getMaintenanceMod`, that `getLoadedScriptBodies` still holds pairs of mod ID and
-  text, and that both defaults are still 10 (`Item.conditionMax`, `Item.conditionLowerChance`).
+  `getConditionLowerChance` of 10, so check `IPers.hasCondition` for the marked item (not for tools, which wear as in
+  crafting). After a game update, check `damageCheck`, `sharpnessCheck`, and `getMaintenanceMod`, that
+  `processKeepInputItem` still passes 3 for `MayDegradeLight` (`WEAR_MULTIPLIER`: Lua can't read it), that
+  `getLoadedScriptBodies` still holds pairs of mod ID and text, and that both defaults are still 10
+  (`Item.conditionMax`, `Item.conditionLowerChance`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`,
   `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), `InventoryItem.hasMetal`, vanilla's timed
