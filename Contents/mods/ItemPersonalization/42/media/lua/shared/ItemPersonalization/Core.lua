@@ -95,18 +95,25 @@ local function hasAnyTag(item, names)
     return false
 end
 
--- First item in the inventory (nested bags included) with one of the tags, in the tags' order,
--- that passes ok(item), never the item skip. nil if none.
-local function findFirstByTags(inventory, names, skip, ok)
+-- The find... functions below search items, an ArrayList such as the client's Nearby.items, and never return the item
+-- being marked (skip).
+
+-- First item that passes ok(item), or nil.
+local function findFirst(items, skip, ok)
     local skipId = skip and skip:getID()
+    for i = 0, items:size() - 1 do
+        local item = items:get(i)
+        if item:getID() ~= skipId and ok(item) then return item end
+    end
+    return nil
+end
+
+-- First item with one of the tags, in the tags' order, that passes ok(item), or nil.
+local function findFirstByTags(items, names, skip, ok)
     for _, name in ipairs(names) do
         local tag = ItemTag and ItemTag[name]
-        if tag then
-            local found = inventory:getFirstTagEvalRecurse(tag, function(i)
-                return i:getID() ~= skipId and (ok == nil or ok(i))
-            end)
-            if found then return found end
-        end
+        local found = tag and findFirst(items, skip, function(i) return i:hasTag(tag) and ok(i) end)
+        if found then return found end
     end
     return nil
 end
@@ -147,25 +154,25 @@ local function conditionRatio(item)
     return item:getCondition() / max
 end
 
--- Best etching (or with METHOD_SCORE scoring, or with scratching scratch-out) tool in the inventory (nested
--- bags included), never the item being marked. Sharp beats dull; then the one in better condition.
-function IPers.findTool(inventory, etchedItem, method, scratching)
+-- Best etching (or with METHOD_SCORE scoring, or with scratching scratch-out) tool, or nil. Sharp beats dull, then a
+-- carried one beats one nearby, then the one in better condition wins.
+function IPers.findTool(items, etchedItem, method, scratching)
     local skipId = etchedItem and etchedItem:getID()
-    local found = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.toolGrade(i, method, etchedItem, scratching) ~= nil
-    end, ArrayList.new())
     local best, bestScore
-    for i = 0, found:size() - 1 do
-        local t = found:get(i)
-        local score = (IPers.toolGrade(t, method, etchedItem, scratching) == "sharp" and 10 or 0) + conditionRatio(t)
-        if not best or score > bestScore then best, bestScore = t, score end
+    for i = 0, items:size() - 1 do
+        local t = items:get(i)
+        local grade = t:getID() ~= skipId and IPers.toolGrade(t, method, etchedItem, scratching)
+        if grade then
+            local score = (grade == "sharp" and 10 or 0) + (t:isInPlayerInventory() and 5 or 0) + conditionRatio(t)
+            if not best or score > bestScore then best, bestScore = t, score end
+        end
     end
     return best
 end
 
 -- Embroidery tools ------------------------------------------------------------------------------------
-function IPers.findNeedle(inventory)
-    return findFirstByTags(inventory, { "SEWING_NEEDLE" }, nil, notBroken)
+function IPers.findNeedle(items)
+    return findFirstByTags(items, { "SEWING_NEEDLE" }, nil, notBroken)
 end
 
 function IPers.isNeedle(item)
@@ -179,9 +186,9 @@ function IPers.isUnpickTool(item)
     return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.UNPICK_TOOL_TAGS)
 end
 
--- Tool to unpick embroidery with, never the embroidered item itself, or nil.
-function IPers.findUnpickTool(inventory, item)
-    return findFirstByTags(inventory, IPers.UNPICK_TOOL_TAGS, item, notBroken)
+-- Tool to unpick embroidery with, or nil.
+function IPers.findUnpickTool(items, item)
+    return findFirstByTags(items, IPers.UNPICK_TOOL_TAGS, item, notBroken)
 end
 
 function IPers.isUsableThread(item)
@@ -190,8 +197,8 @@ function IPers.isUsableThread(item)
 end
 
 -- A thread item with at least one use left, or nil. Each embroidery uses one.
-function IPers.findThread(inventory)
-    return findFirstByTags(inventory, { "THREAD" }, nil, function(i) return i:getCurrentUses() > 0 end)
+function IPers.findThread(items)
+    return findFirstByTags(items, { "THREAD" }, nil, function(i) return i:getCurrentUses() > 0 end)
 end
 
 -- Paint -------------------------------------------------------------------------------------------------
@@ -268,19 +275,15 @@ function IPers.canCoverWith(item)
     return IPers.isUsablePaint(item) and IPers.paintStyle(item) ~= "marker"
 end
 
--- Usable paints in the inventory (nested bags included), one per type and color, for the menu.
-function IPers.findPaints(inventory, skip)
+-- Usable paints, one per type and color, for the menu.
+function IPers.findPaints(items, skip)
     local skipId = skip and skip:getID()
-    local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.isUsablePaint(i)
-    end, ArrayList.new())
     local out, seen = {}, {}
-    for i = 0, all:size() - 1 do
-        local p = all:get(i)
-        local c = IPers.paintColor(p)
-        ---@diagnostic disable-next-line: need-check-nil -- all holds only paint, so it has a color
-        local key = p:getFullType() .. ":" .. c.r .. "," .. c.g .. "," .. c.b
-        if not seen[key] then
+    for i = 0, items:size() - 1 do
+        local p = items:get(i)
+        local c = p:getID() ~= skipId and IPers.isUsablePaint(p) and IPers.paintColor(p)
+        local key = c and p:getFullType() .. ":" .. c.r .. "," .. c.g .. "," .. c.b
+        if key and not seen[key] then
             seen[key] = true
             out[#out + 1] = p
         end
@@ -292,8 +295,8 @@ function IPers.isBrush(item)
     return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.BRUSH_TAGS)
 end
 
-function IPers.findBrush(inventory, skip)
-    return findFirstByTags(inventory, IPers.BRUSH_TAGS, skip, notBroken)
+function IPers.findBrush(items, skip)
+    return findFirstByTags(items, IPers.BRUSH_TAGS, skip, notBroken)
 end
 
 -- How paint goes on: "brush", "fingers" (a can without a brush: slower, dirty hands), or "self"
@@ -314,8 +317,8 @@ function IPers.isScrubber(item)
     return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.SCRUBBER_TAGS)
 end
 
-function IPers.findScrubber(inventory, skip)
-    return findFirstByTags(inventory, IPers.SCRUBBER_TAGS, skip, notBroken)
+function IPers.findScrubber(items, skip)
+    return findFirstByTags(items, IPers.SCRUBBER_TAGS, skip, notBroken)
 end
 
 -- A fluid container with gasoline (Fluid.Petrol) in it, and enough fluid to scrub with. Same check as
@@ -327,13 +330,8 @@ function IPers.isGasoline(item)
     return fc:contains(Fluid.Petrol)
 end
 
-function IPers.findGasoline(inventory, skip)
-    local skipId = skip and skip:getID()
-    local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.isGasoline(i)
-    end, ArrayList.new())
-    if all:size() == 0 then return nil end
-    return all:get(0)
+function IPers.findGasoline(items, skip)
+    return findFirst(items, skip, IPers.isGasoline)
 end
 
 -- Welding supplies ---------------------------------------------------------------------------------------
@@ -346,28 +344,23 @@ function IPers.isUsableTorch(item)
     return item ~= nil and hasAnyTag(item, IPers.WELDING_TORCH_TAGS) and item:getCurrentUses() > 0
 end
 
-function IPers.findTorch(inventory, skip)
-    return findFirstByTags(inventory, IPers.WELDING_TORCH_TAGS, skip, IPers.isUsableTorch)
+function IPers.findTorch(items, skip)
+    return findFirstByTags(items, IPers.WELDING_TORCH_TAGS, skip, IPers.isUsableTorch)
 end
 
 function IPers.isUsableRods(item)
     return item ~= nil and IPers.WELDING_ROD_TYPES[item:getFullType()] == true and item:getCurrentUses() > 0
 end
 
-function IPers.findRods(inventory, skip)
-    local skipId = skip and skip:getID()
-    local all = inventory:getAllEvalRecurse(function(i)
-        return i:getID() ~= skipId and IPers.isUsableRods(i)
-    end, ArrayList.new())
-    if all:size() == 0 then return nil end
-    return all:get(0)
+function IPers.findRods(items, skip)
+    return findFirst(items, skip, IPers.isUsableRods)
 end
 
--- The welder mask the character wears, else one they carry, never the item being welded. nil if none.
-function IPers.findWeldingMask(character, skip)
-    local inventory = character:getInventory()
-    return findFirstByTags(inventory, IPers.WELDING_MASK_TAGS, skip, function(i) return IPers.isWorn(character, i) end)
-        or findFirstByTags(inventory, IPers.WELDING_MASK_TAGS, skip, notBroken)
+-- The welder mask the character wears, else one among the items (default: their main inventory), or nil.
+function IPers.findWeldingMask(character, skip, items)
+    items = items or character:getInventory():getItems()
+    return findFirstByTags(items, IPers.WELDING_MASK_TAGS, skip, function(i) return IPers.isWorn(character, i) end)
+        or findFirstByTags(items, IPers.WELDING_MASK_TAGS, skip, notBroken)
 end
 
 -- Which items take which marking ------------------------------------------------------------------

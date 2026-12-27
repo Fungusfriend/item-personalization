@@ -96,6 +96,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Run with stubs for the game's UI.
 - Renaming and restoring a stack: only items of the same type and name, moved first if needed, each one synced.
 - One option per marking type.
+- Tools and materials nearby and in equipped bags: found, fetched, and put back where they were, not found in an
+  unequipped bag, fetched again for a queued second marking, carried ones first, paint that's gone by the time the text
+  is entered, and a mask that's put on.
 - Weld-marking: what's missing, the mask put on first unless it's worn, and turned off.
 - Spray cans listed by color, delicate items greyed out, and the Admin submenu, with its color picker, for admins only.
 
@@ -229,6 +232,9 @@ Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#
 In debug mode, and for admins on a server, every item also has Personalize > Admin. Ignore it where a case says that an
 item has no Personalize option, or Rename... and nothing else.
 
+Tools and materials nearby count, too ([case 116](#case-116-tools-and-materials-nearby)). So where a case says to have
+no tool or material, or to put one down, leave it several tiles away, where the loot window doesn't show it.
+
 Run the cases in daylight or with a light in hand: marking doesn't work in the dark ([case 98](#case-98-darkness)).
 
 | # | Mode | Case | Last run | Last result |
@@ -348,6 +354,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 113 | SP | [Mark spray cans](#case-113-mark-spray-cans) | | |
 | 114 | SP | [Dull tool wear](#case-114-dull-tool-wear) | | |
 | 115 | SP | [Damage chance in tooltips](#case-115-damage-chance-in-tooltips) | | |
+| 116 | SP | [Tools and materials nearby](#case-116-tools-and-materials-nearby) | | |
+| 117 | MP | [Nearby supplies sync](#case-117-nearby-supplies-sync) | | |
 
 ### Case 1: Menu
 
@@ -375,7 +383,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 
 ### Case 4: No tool
 
-**Setup:** no knife or other etching tool in the inventory.
+**Setup:** no knife or other etching tool in the inventory or nearby.
 
 1. Open Personalize on the bat.
 
@@ -440,11 +448,13 @@ condition.
 
 ### Case 11: Tool in a bag
 
-**Setup:** the knife is inside a backpack.
+**Setup:** the only knife is inside a backpack.
 
-1. Etch the bat.
+1. With the backpack in the inventory but not equipped, open Personalize on the bat. Etch is greyed out.
+2. Put the backpack on and etch the bat.
 
-**Pass:** the knife (and the bat, if elsewhere) moves to the main inventory first, then the etching starts.
+**Pass:** the knife (and the bat, if elsewhere) moves to the main inventory first, then the etching starts. The knife
+goes back into the backpack afterward (not with the Disorganized trait). The bat stays in the inventory.
 
 ### Case 12: Interrupt
 
@@ -1329,7 +1339,7 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 
 ### Case 108: Weld-mark and mask
 
-**Setup:** as in case 107, with the mask in a bag and not worn. Note the uses left of the torch and the rods.
+**Setup:** as in case 107, with the mask in an equipped bag and not worn. Note the uses left of the torch and the rods.
 
 1. Pick Weld-mark... on the crowbar and enter `"Unit 7"`. Your character puts the mask on, then plays the welding
    animation and sound.
@@ -1427,6 +1437,35 @@ a butter knife.
 3. Set Carving to 2 and Maintenance to 3. Both say 25%. With only the kitchen knife, 10%.
 4. Hover over Score... on the notebook, then over the scoring in Scratch Out. Neither gives a chance.
 5. Etch an item without condition, if you have one. Its tooltips give the chance for the tool only.
+
+### Case 116: Tools and materials nearby
+
+**Setup:** a character without the Disorganized trait. In a crate: a kitchen knife, a needle, a torch, rods, a mask, a
+paintbrush, and red paint with 1 use left. On the floor: thread. In the inventory: a bat, a T-shirt, a crowbar, and none
+of those tools. Stand next to the crate.
+
+1. Open Personalize on the bat. Etch says `Using: Kitchen Knife`. Etch it. The knife moves to your inventory, the
+   etching plays, and the knife goes back into the crate.
+2. Start another etching, and while it plays, add a third. Both work, and the knife ends up in the crate.
+3. Embroider the T-shirt. The needle goes back into the crate and the thread onto the floor, with one use less.
+4. Weld-mark the crowbar. The mask is put on and stays on. The torch and the rods go back.
+5. Paint the bat. The brush goes back. The paint is used up, and nothing gets stuck.
+6. Carry a worn kitchen knife too. Etch uses yours, not the crate's. Swap yours for a butter knife. It uses the crate's.
+7. Put the crate's knife in a bag in the crate, and have none yourself. Etch is greyed out. Put that bag in an equipped
+   backpack: still greyed out. Put it on the floor: Etch uses the knife, which goes back into the bag.
+8. Put the knife back in the crate, pick Etch..., and start walking away before you enter the text. Enter it several
+   tiles away. It says that you need a tool.
+9. Start an etching and press Esc while it plays. The knife stays in your inventory, as when a craft is canceled.
+10. With a Disorganized character, repeat step 1. The knife stays in your inventory.
+
+### Case 117: Nearby supplies sync
+
+**Setup:** a crate with a kitchen knife, a needle, and thread. A and B next to it. A has a bat and a T-shirt.
+
+1. A etches the bat. B sees the knife leave the crate and come back.
+2. A embroiders the T-shirt. B sees the needle and thread come back, with one use less on the thread.
+3. A picks Etch... and B takes the knife before A enters the text. A is told that a tool is needed.
+4. A relogs. The crate's contents and the markings are as they were.
 
 ## Results
 
