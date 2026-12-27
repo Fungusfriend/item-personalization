@@ -102,6 +102,13 @@ Adding or removing a marking takes enough light to read by, the same check as va
 (`IsoPlayer.tooDarkToRead`, `isTooDark`). In the dark, the options are greyed out, and an action already started stops:
 `Too dark to see.` A light in hand or attached is enough. Renaming works in the dark.
 
+Tools and materials are found as in vanilla's crafting, with its own item list (`Nearby.lua`): in the main inventory and
+in the containers that the inventory and loot windows list, such as equipped bags, key rings, the floor, open
+containers, vehicle parts, and bags on the floor or in a vehicle. What's in a bag that isn't listed there, such as an
+unequipped one or one inside another bag or a crate, doesn't count. Tools and materials are moved to the main inventory
+first and put back afterward, except by characters with the Disorganized trait, as in vanilla. A welder mask is put on
+and stays on. The marked item stays in the inventory.
+
 Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
@@ -109,9 +116,9 @@ inventory.)
 Etching rules:
 
 - **Tools:** tags `SharpKnife`, `Awl`, `MetalworkingPunch`, and the four chisels count as sharp; `DullKnife` and
-  `Screwdriver` as dull. The best tool in the inventory is picked (sharp first, then condition), never the item being
-  etched. Broken tools don't count. Files (`SCRATCH_TOOL_TAGS`: tag `File`, also on the small file set) scratch markings
-  out, as sharp, but can't etch or score.
+  `Screwdriver` as dull. The best tool in reach is picked (sharp first, then carried, then condition), never the item
+  being etched. Broken tools don't count. Files (`SCRATCH_TOOL_TAGS`: tag `File`, also on the small file set) scratch
+  markings out, as sharp, but can't etch or score.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 10% per
@@ -361,6 +368,7 @@ name. The pot's own name comes back when it's empty.
 | `shared/TimedActions/ItemPersonalizationWeldAction.lua` | Weld-mark / remove-weld-mark action; uses the torch and rods, may damage the item. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
 | `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or gasoline, dirties hands. |
+| `client/ItemPersonalization/Nearby.lua` | Tools and materials nearby: finding, fetching, and putting them back. |
 | `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, color picker, rename, admin options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 

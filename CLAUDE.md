@@ -45,6 +45,9 @@
   markable and renamable (`isPlaceableRadio`): `Radios.lua` carries their names and markings through placing and picking
   up. The game adds "(On)" to their names itself, also in `getDisplayName`: read names with `customName` or
   `nameToEdit`.
+- Tools and materials come from vanilla's crafting list, `CraftRecipeManager.getAllItemsFromContainers` (`Nearby.items`,
+  client only), which the menu passes to the `find...` functions. Don't search bags recursively: only what the inventory
+  and loot windows list is in reach. By the time an action runs, everything is in the main inventory.
 - Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
   the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
@@ -98,6 +101,9 @@
   `sendAddItemToContainer`, and `SyncHandWeaponFieldsPacket` still sends the gun's mod data.
   `ISTextBox:enableColorPicker` still has `colorBtn`, `ISColorPickerHSB` still calls its picked function with a color,
   and `ISInventoryTransferAction` still merges transfers without a callback only.
+  `ISInventoryPaneContextMenu.getContainers` still lists what crafting can reach,
+  `CraftRecipeManager.getAllItemsFromContainers` still leaves out items in nested bags, and
+  `ISCraftingUI.ReturnItemToContainer` still puts items back.
   For radios and TVs: `Moveable.getName` still adds "(On)" with `IGUI_ClothingNaming`,
   `ISMoveableSpriteProps:placeMoveableInternal` still copies the item's mod data to the object, and
   `pickUpMoveableInternal` still makes the item with `self:instanceItem`.

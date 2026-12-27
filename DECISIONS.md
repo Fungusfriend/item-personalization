@@ -927,3 +927,16 @@ text, so an emoji or added word would break links to the entry.
   item.
 - **Rejected:** Needing 20 levels in total for etching; Welding skill alone for removing a weld-mark.
 - **By:** Fungusfriend.
+
+### Tools and materials can be nearby
+
+- **Date:** 2026-12-27
+- **Decision:** Markings can use tools and materials near the player, not only carried ones, with the same reach as
+  vanilla's crafting and vanilla's own item list. Bags that can't be taken from normally are left out: unequipped ones
+  in the inventory, and ones inside other bags.
+- **Reason:** Vanilla's crafting counts items near the player as accessible, so personalizing should too. Taking items
+  from inventories that aren't accessible at the moment is unexpected.
+- **Rejected:** Searching the containers with the mod's own code, and every carried bag at any depth, as before (built,
+  but never committed for nearby items).
+- **By:** Fungusfriend. Claude chose to put tools and leftover materials back afterward, as vanilla's crafting does, to
+  prefer a carried tool over an equally sharp one nearby, and to leave the marked item in the inventory.

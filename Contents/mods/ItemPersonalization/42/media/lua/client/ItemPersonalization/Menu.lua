@@ -30,14 +30,16 @@
     Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
     Too dark to read: every marking option but Admin is greyed out. Renaming works in the dark.
 
-    The item (and tools) are moved to the main inventory first, as vanilla does for its actions:
-    the timed action and a client-side syncItemFields both need them there.
+    The item (and tools and materials, which can be nearby: Nearby.lua) are moved to the main inventory first, as
+    vanilla does for its actions: the timed action and a client-side syncItemFields both need them there. Tools and
+    materials are put back afterward. The item stays.
 ]]
 
 require "ISUI/ISInventoryPaneContextMenu"
 require "ISUI/ISTextBox"
 require "ISUI/ISColorPickerHSB"
 require "ItemPersonalization/Core"
+require "ItemPersonalization/Nearby"
 require "TimedActions/ItemPersonalizationEtchAction"
 require "TimedActions/ItemPersonalizationEmbroiderAction"
 require "TimedActions/ItemPersonalizationPaintAction"
@@ -46,6 +48,7 @@ require "TimedActions/ItemPersonalizationWeldAction"
 local IPers = ItemPersonalization
 IPers.Menu = IPers.Menu or {}
 local Menu = IPers.Menu
+local Nearby = IPers.Nearby
 
 local MENU_LABEL_MAX = 40
 
@@ -150,10 +153,16 @@ local function openTextBox(playerNum, title, default, maxChars, onClick, item, e
     return modal
 end
 
-local function transfer(playerObj, ...)
-    for _, i in ipairs({ ... }) do
-        if i then ISInventoryPaneContextMenu.transferIfNeeded(playerObj, i) end
-    end
+-- Queues the action, with the item and the supplies moved to the main inventory before it, and the supplies put back
+-- after it. second: another supply, or nil. before(): queues more to do just before the action, or nil.
+local function queueAction(playerObj, item, action, first, second, before)
+    Nearby.fetch(playerObj, item)
+    local firstHome = Nearby.fetch(playerObj, first)
+    local secondHome = second and Nearby.fetch(playerObj, second)
+    if before then before() end
+    ISTimedActionQueue.add(action)
+    Nearby.putBack(playerObj, first, firstHome)
+    Nearby.putBack(playerObj, second, secondHome)
 end
 
 -- Adds an option per marking at the given indexes; onPick(item, playerNum, index, key[, extra]).
@@ -285,14 +294,13 @@ end
 
 local function queueCut(playerObj, item, kind, text, index, method)
     local scratching = kind == IPers.ACTION_SCRATCH
-    local tool = IPers.findTool(playerObj:getInventory(), item, method, scratching)
+    local tool = IPers.findTool(Nearby.items(playerObj), item, method, scratching)
     if not tool then
         HaloTextHelper.addBadText(playerObj, getText(scratching and "IGUI_IPers_NoScratchTool" or CUT_TEXT[method].noTool))
         return
     end
-    transfer(playerObj, item, tool)
-    ISTimedActionQueue.add(ItemPersonalizationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0,
-        method))
+    queueAction(playerObj, item, ItemPersonalizationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0,
+        method), tool)
 end
 
 function Menu.onCutClick(_, button, playerObj, item, method)
@@ -329,9 +337,7 @@ local function etchDamageText(playerObj, item, tool, dull)
         playerObj:getPerkLevel(Perks.Maintenance), dull)))
 end
 
-local function toolTooltip(playerObj, item, method, scratching)
-    local tool = IPers.findTool(playerObj:getInventory(), item, method, scratching)
-    if not tool then return needToolText(item, method, scratching) end
+local function toolTooltip(playerObj, item, tool, method, scratching)
     local text = getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
     local dull = IPers.toolGrade(tool, method, item, scratching) == "dull"
     if dull then text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool") end
@@ -342,11 +348,11 @@ local function toolTooltip(playerObj, item, method, scratching)
 end
 
 local function addCutOptions(sub, playerObj, playerNum, item, blocked, method)
-    local haveTool = IPers.findTool(playerObj:getInventory(), item, method) ~= nil
+    local tool = IPers.findTool(Nearby.items(playerObj), item, method)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
-    if not blocker and not haveTool then blocker = needToolText(item, method) end
-    local hint = blocker or toolTooltip(playerObj, item, method)
+    if not blocker and not tool then blocker = needToolText(item, method) end
+    local hint = blocker or toolTooltip(playerObj, item, tool, method)
     local opt = sub:addOption(getText(CUT_TEXT[method].label), item, Menu.onCut, playerNum, method)
     opt.notAvailable = blocker ~= nil
     addTooltip(opt, hint)
@@ -358,26 +364,25 @@ local function addScratchOptions(sub, playerObj, playerNum, item, blocked, metho
     local indexes = IPers.targets(item, IPers.ACTION_SCRATCH)
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
-    local blocker = blocked
-    if not blocker and not IPers.findTool(playerObj:getInventory(), item, method, true) then
-        blocker = needToolText(item, method, true)
-    end
-    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker, toolTooltip(playerObj, item, method, true))
+    local tool = IPers.findTool(Nearby.items(playerObj), item, method, true)
+    local blocker = blocked or (not tool and needToolText(item, method, true)) or nil
+    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker,
+        tool and toolTooltip(playerObj, item, tool, method, true))
 end
 
 -- Weld-marking (welding in the code) -----------------------------------------------------------------
 -- The torch, rods, and mask for welding item, or for removing a weld (no rods). If something is missing: nil, nil,
 -- nil, and its name in the texts' keys (Tooltip_IPers_Need..., IGUI_IPers_No...).
 local function weldingSupplies(playerObj, item, removing)
-    local inv = playerObj:getInventory()
-    local torch = IPers.findTorch(inv, item)
+    local items = Nearby.items(playerObj)
+    local torch = IPers.findTorch(items, item)
     if not torch then return nil, nil, nil, "Torch" end
     local rods
     if not removing then
-        rods = IPers.findRods(inv, item)
+        rods = IPers.findRods(items, item)
         if not rods then return nil, nil, nil, "Rods" end
     end
-    local mask = IPers.findWeldingMask(playerObj, item)
+    local mask = IPers.findWeldingMask(playerObj, item, items)
     if not mask then return nil, nil, nil, "WeldingMask" end
     return torch, rods, mask
 end
@@ -388,12 +393,14 @@ local function queueWeld(playerObj, item, kind, text, index)
         HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_No" .. missing))
         return
     end
-    transfer(playerObj, item, torch, rods)
-    -- As before vanilla's welding: put the mask on.
-    if not IPers.isWorn(playerObj, mask) then
-        ISInventoryPaneContextMenu.wearItem(mask, playerObj:getPlayerNum())
-    end
-    ISTimedActionQueue.add(ItemPersonalizationWeldAction:new(playerObj, item, torch, rods, kind, text or "", index or 0))
+    queueAction(playerObj, item,
+        ItemPersonalizationWeldAction:new(playerObj, item, torch, rods, kind, text or "", index or 0), torch, rods,
+        function()
+            -- As before vanilla's welding: put the mask on. It stays on.
+            if not IPers.isWorn(playerObj, mask) then
+                ISInventoryPaneContextMenu.wearItem(mask, playerObj:getPlayerNum())
+            end
+        end)
 end
 
 function Menu.onWeldClick(_, button, playerObj, item)
@@ -445,25 +452,24 @@ end
 
 -- Embroidery ------------------------------------------------------------------------------------------
 local function queueEmbroider(playerObj, item, kind, text, index)
-    local inv = playerObj:getInventory()
+    local items = Nearby.items(playerObj)
     local unpicking = kind == IPers.ACTION_UNPICK
     local tool
-    if unpicking then tool = IPers.findUnpickTool(inv, item) else tool = IPers.findNeedle(inv) end
+    if unpicking then tool = IPers.findUnpickTool(items, item) else tool = IPers.findNeedle(items) end
     if not tool then
         HaloTextHelper.addBadText(playerObj, getText(unpicking and "IGUI_IPers_NoUnpickTool" or "IGUI_IPers_NoNeedle"))
         return
     end
     local thread
     if not unpicking then
-        thread = IPers.findThread(inv)
+        thread = IPers.findThread(items)
         if not thread then
             HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoThread"))
             return
         end
     end
-    transfer(playerObj, thread, item, tool)
-    ISTimedActionQueue.add(ItemPersonalizationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
-        index or 0, thread))
+    queueAction(playerObj, item, ItemPersonalizationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
+        index or 0, thread), tool, thread)
 end
 
 function Menu.onEmbroiderClick(_, button, playerObj, item)
@@ -485,11 +491,11 @@ function Menu.onUnpick(item, playerNum, index, key)
 end
 
 local function addEmbroideryOptions(sub, playerObj, playerNum, item, blocked)
-    local inv = playerObj:getInventory()
+    local items = Nearby.items(playerObj)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
-    if not blocker and not IPers.findNeedle(inv) then blocker = getText("Tooltip_IPers_NeedNeedle") end
-    if not blocker and not IPers.findThread(inv) then blocker = getText("Tooltip_IPers_NeedThread") end
+    if not blocker and not IPers.findNeedle(items) then blocker = getText("Tooltip_IPers_NeedNeedle") end
+    if not blocker and not IPers.findThread(items) then blocker = getText("Tooltip_IPers_NeedThread") end
     local hint = blocker or getText("Tooltip_IPers_UsesThread")
     local opt = sub:addOption(getText("ContextMenu_IPers_Embroider"), item, Menu.onEmbroider, playerNum)
     opt.notAvailable = blocker ~= nil
@@ -498,7 +504,7 @@ local function addEmbroideryOptions(sub, playerObj, playerNum, item, blocked)
     local indexes = IPers.targets(item, IPers.ACTION_UNPICK)
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_IPers_Unpick"))
-    local tool = IPers.findUnpickTool(inv, item)
+    local tool = IPers.findUnpickTool(items, item)
     local unpickBlocker = blocked or (not tool and getText("Tooltip_IPers_NeedUnpickTool")) or nil
     local unpickHint = tool and getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
     addMarkList(menu, item, playerNum, indexes, Menu.onUnpick, unpickBlocker, unpickHint)
@@ -506,16 +512,15 @@ end
 
 -- Painting --------------------------------------------------------------------------------------------
 local function queuePaint(playerObj, item, kind, text, index, paint)
-    local inv = playerObj:getInventory()
-    if not paint or not inv:containsRecursive(paint) or not IPers.isUsablePaint(paint) then
+    local items = Nearby.items(playerObj)
+    if not paint or not items:contains(paint) or not IPers.isUsablePaint(paint) then
         HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoPaint"))
         return
     end
     local brush
-    if IPers.paintStyle(paint) == "can" then brush = IPers.findBrush(inv, item) end
-    transfer(playerObj, item, paint, brush)
-    ISTimedActionQueue.add(ItemPersonalizationPaintAction:new(playerObj, item, kind, text or "", index or 0, paint,
-        brush))
+    if IPers.paintStyle(paint) == "can" then brush = IPers.findBrush(items, item) end
+    queueAction(playerObj, item, ItemPersonalizationPaintAction:new(playerObj, item, kind, text or "", index or 0, paint,
+        brush), paint, brush)
 end
 
 function Menu.onPaintClick(_, button, playerObj, item, paint)
@@ -538,15 +543,14 @@ end
 
 function Menu.onScrub(item, playerNum, index, key)
     local playerObj = getSpecificPlayer(playerNum)
-    local inv = playerObj:getInventory()
-    local scrubber, gasoline = IPers.findScrubber(inv, item), IPers.findGasoline(inv, item)
+    local items = Nearby.items(playerObj)
+    local scrubber, gasoline = IPers.findScrubber(items, item), IPers.findGasoline(items, item)
     if not scrubber or not gasoline then
         HaloTextHelper.addBadText(playerObj, getText(scrubber and "IGUI_IPers_NoGasoline" or "IGUI_IPers_NoScrubber"))
         return
     end
-    transfer(playerObj, item, scrubber, gasoline)
-    ISTimedActionQueue.add(ItemPersonalizationPaintAction:new(playerObj, item, IPers.ACTION_SCRUB, key, index, gasoline,
-        scrubber))
+    queueAction(playerObj, item, ItemPersonalizationPaintAction:new(playerObj, item, IPers.ACTION_SCRUB, key, index,
+        gasoline, scrubber), scrubber, gasoline)
 end
 
 -- Tooltip for painting with this paint: what applies it, and what it costs.
@@ -575,9 +579,9 @@ local function addPaintList(menu, paints, brush, blocker, target, onPick, player
 end
 
 local function addPaintingOptions(sub, playerObj, playerNum, item, blocked)
-    local inv = playerObj:getInventory()
-    local paints = IPers.findPaints(inv, item)
-    local brush = IPers.findBrush(inv, item)
+    local items = Nearby.items(playerObj)
+    local paints = IPers.findPaints(items, item)
+    local brush = IPers.findBrush(items, item)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
 
@@ -615,7 +619,7 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, blocked)
     local scrubIndexes = IPers.targets(item, IPers.ACTION_SCRUB)
     if #scrubIndexes > 0 then
         local menu = subMenu(sub, getText("ContextMenu_IPers_ScrubOff"))
-        local scrubber, gasoline = IPers.findScrubber(inv, item), IPers.findGasoline(inv, item)
+        local scrubber, gasoline = IPers.findScrubber(items, item), IPers.findGasoline(items, item)
         local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or blocked
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
         if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end

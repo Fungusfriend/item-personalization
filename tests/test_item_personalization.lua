@@ -49,6 +49,7 @@ ArrayList = { new = function()
     function l:add(x) self.items[#self.items + 1] = x end
     function l:size() return #self.items end
     function l:get(i) return self.items[i + 1] end
+    function l:contains(x) for _, y in ipairs(self.items) do if y == x then return true end end return false end
     return l
 end }
 
@@ -127,6 +128,7 @@ local function mkItem(opts)
     function it:getColorGreen() return self.color[2] end
     function it:getColorBlue() return self.color[3] end
     function it:getContainer() return self.container end
+    function it:isInPlayerInventory() return not (self.container and self.container.nearby) end
     function it:getWorldItem() return self.world end
     function it:getItemWhenDry() return self.dry end
     function it:getItemAfterCleaning() return self.clean end
@@ -156,18 +158,20 @@ instanceof = function(o, cls)
     return o.class == cls
 end
 
+local function mkList(items)
+    local list = ArrayList.new()
+    list.items = items
+    return list
+end
+
 local function mkInventory(list)
     local inv = { list = list }
     function inv:getAllEvalRecurse(fn, result)
         for _, it in ipairs(self.list) do if fn(it) then result:add(it) end end
         return result
     end
-    function inv:getFirstTagEvalRecurse(tag, fn)
-        for _, it in ipairs(self.list) do if it:hasTag(tag) and fn(it) then return it end end
-        return nil
-    end
+    function inv:getItems() return mkList(self.list) end
     function inv:contains(it) for _, x in ipairs(self.list) do if x == it then return true end end return false end
-    function inv:containsRecursive(it) return self:contains(it) end
     function inv:containsID(id) for _, x in ipairs(self.list) do if x.id == id then return true end end return false end
     function inv:getItemById(id) for _, x in ipairs(self.list) do if x.id == id then return x end end end
     return inv
@@ -259,15 +263,15 @@ do
     local screwdriver = mkItem({ tags = { Screwdriver = true }, cond = 10 })
     eq("screwdriver is dull", IPers.toolGrade(screwdriver), "dull")
     eq("screwdriver scores dull", IPers.toolGrade(screwdriver, "score", mkItem({ fullType = "Base.Clay" })), "dull")
-    eq("findTool prefers a worn knife over a screwdriver", IPers.findTool(mkInventory({ screwdriver, knife })), knife)
+    eq("findTool prefers a worn knife over a screwdriver", IPers.findTool(mkList({ screwdriver, knife })), knife)
 end
 eq("broken -> nil", IPers.toolGrade(brokenAwl), nil)
 eq("missing ItemTag constant skipped", IPers.toolGrade(masons), nil)
 eq("findTool prefers sharp, then condition",
-    IPers.findTool(mkInventory({ butter, knife, knife2, brokenAwl })), knife2)
-eq("findTool falls back to dull", IPers.findTool(mkInventory({ butter, brokenAwl })), butter)
-eq("findTool never picks etched item", IPers.findTool(mkInventory({ knife }), knife), nil)
-eq("findTool none", IPers.findTool(mkInventory({})), nil)
+    IPers.findTool(mkList({ butter, knife, knife2, brokenAwl })), knife2)
+eq("findTool falls back to dull", IPers.findTool(mkList({ butter, brokenAwl })), butter)
+eq("findTool never picks etched item", IPers.findTool(mkList({ knife }), knife), nil)
+eq("findTool none", IPers.findTool(mkList({})), nil)
 
 -- Which items take which marking --------------------------------------------------
 local function clothing(loc, fabric, category)
@@ -496,10 +500,10 @@ eq("etching on ring", IPers.addEtching(ring, "image", "Forever"), true)
 local needle = mkItem({ tags = { SewingNeedle = true }, condMax = 0, cond = 0 })
 local emptySpool = mkItem({ tags = { Thread = true }, uses = 0 })
 local spool = mkItem({ tags = { Thread = true }, uses = 2 })
-eq("findNeedle", IPers.findNeedle(mkInventory({ knife, needle })), needle)
+eq("findNeedle", IPers.findNeedle(mkList({ knife, needle })), needle)
 eq("needle without condition isn't broken", needle:isBroken(), false)
-eq("findThread skips empty", IPers.findThread(mkInventory({ emptySpool, spool })), spool)
-eq("findThread none", IPers.findThread(mkInventory({ emptySpool })), nil)
+eq("findThread skips empty", IPers.findThread(mkList({ emptySpool, spool })), spool)
+eq("findThread none", IPers.findThread(mkList({ emptySpool })), nil)
 eq("usable thread", IPers.isUsableThread(spool), true)
 eq("empty thread unusable", IPers.isUsableThread(emptySpool), false)
 
@@ -584,12 +588,12 @@ end
 eq("dull knife can't unpick", IPers.isUnpickTool(butterKnife), false)
 eq("broken scissors can't unpick", IPers.isUnpickTool(brokenScissors), false)
 eq("only a needle embroiders", IPers.isNeedle(scissors), false)
-eq("findUnpickTool prefers needle", IPers.findUnpickTool(mkInventory({ sharp, scissors, needle }), tee), needle)
-eq("findUnpickTool tag order", IPers.findUnpickTool(mkInventory({ awl, sharp, razor, scissors }), tee), scissors)
+eq("findUnpickTool prefers needle", IPers.findUnpickTool(mkList({ sharp, scissors, needle }), tee), needle)
+eq("findUnpickTool tag order", IPers.findUnpickTool(mkList({ awl, sharp, razor, scissors }), tee), scissors)
 eq("findUnpickTool skips broken and dull",
-    IPers.findUnpickTool(mkInventory({ brokenScissors, butterKnife, awl }), tee), awl)
-eq("findUnpickTool none", IPers.findUnpickTool(mkInventory({ butterKnife }), tee), nil)
-eq("findUnpickTool never the item itself", IPers.findUnpickTool(mkInventory({ scissors }), scissors), nil)
+    IPers.findUnpickTool(mkList({ brokenScissors, butterKnife, awl }), tee), awl)
+eq("findUnpickTool none", IPers.findUnpickTool(mkList({ butterKnife }), tee), nil)
+eq("findUnpickTool never the item itself", IPers.findUnpickTool(mkList({ scissors }), scissors), nil)
 
 local cap = clothing("base:hat", "Cotton")
 local spool2 = mkItem({ tags = { Thread = true }, uses = 5 })
@@ -628,7 +632,7 @@ eq("marker always usable", IPers.isUsablePaint(marker), true)
 eq("marker doesn't use up", IPers.paintUsesUp(marker), false)
 eq("marker can't cover", IPers.canCoverWith(marker), false)
 eq("spray can cover", IPers.canCoverWith(spray), true)
-local paints = IPers.findPaints(mkInventory({ red, emptyRed, mkItem({ fullType = "Base.PaintRed", uses = 1 }), spray,
+local paints = IPers.findPaints(mkList({ red, emptyRed, mkItem({ fullType = "Base.PaintRed", uses = 1 }), spray,
     greenSpray, marker, knife }))
 eq("findPaints: one per type and color, usable only", #paints, 4)
 eq("method brush", IPers.paintMethod(red, brush), "brush")
@@ -656,9 +660,9 @@ eq("too little gasoline", IPers.isGasoline(lowPetrol), false)
 eq("water doesn't scrub", IPers.isGasoline(water), false)
 eq("bleach doesn't scrub", IPers.isGasoline(bleach), false)
 eq("no container", IPers.isGasoline(knife), false)
-eq("findGasoline", IPers.findGasoline(mkInventory({ bleach, water, lowPetrol, petrol })), petrol)
-eq("findGasoline: none", IPers.findGasoline(mkInventory({ bleach, water, lowPetrol })), nil)
-eq("findScrubber", IPers.findScrubber(mkInventory({ knife, sponge })), sponge)
+eq("findGasoline", IPers.findGasoline(mkList({ bleach, water, lowPetrol, petrol })), petrol)
+eq("findGasoline: none", IPers.findGasoline(mkList({ bleach, water, lowPetrol })), nil)
+eq("findScrubber", IPers.findScrubber(mkList({ knife, sponge })), sponge)
 
 -- Painting data -----------------------------------------------------------------------
 local crate = mkItem({ category = "Container", class = "InventoryContainer" })
@@ -843,10 +847,10 @@ painter.worn[sign] = nil
     local mask2 = mkItem({ class = "Clothing", tags = { WeldingMask = true } })
     local inv = mkInventory({ plate, torch, rods, mask, mask2 })
     local welder = mkChar(inv)
-    eq("weld: finds the torch", IPers.findTorch(inv), torch)
-    eq("weld: never the welded torch", IPers.findTorch(inv, torch), nil)
-    eq("weld: finds the rods", IPers.findRods(inv), rods)
-    eq("weld: never the welded rods", IPers.findRods(inv, rods), nil)
+    eq("weld: finds the torch", IPers.findTorch(inv:getItems()), torch)
+    eq("weld: never the welded torch", IPers.findTorch(inv:getItems(), torch), nil)
+    eq("weld: finds the rods", IPers.findRods(inv:getItems()), rods)
+    eq("weld: never the welded rods", IPers.findRods(inv:getItems(), rods), nil)
     eq("weld: a carried mask will do", IPers.findWeldingMask(welder), mask)
     mask.cond = 0
     eq("weld: not a broken one", IPers.findWeldingMask(welder), mask2)
@@ -1022,17 +1026,17 @@ table.remove(IPers.SCORING_TOOL_TAGS.leather)
 eq("knife scores", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score"), "sharp")
 eq("knife scores dough", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score", bread), "sharp")
 eq("butter knife scores dull", IPers.toolGrade(mkItem({ tags = { DullKnife = true } }), "score", bread), "dull")
-eq("find scoring tool", IPers.findTool(mkInventory({ clayTool }), unfiredPot, "score"), clayTool)
-eq("no etching tool", IPers.findTool(mkInventory({ clayTool }), firedPot), nil)
-eq("find scoring tool for dough", IPers.findTool(mkInventory({ clayTool }), bread, "score"), clayTool)
-eq("no scoring tool for paper", IPers.findTool(mkInventory({ clayTool }), notebook, "score"), nil)
-eq("no scoring tool for leather", IPers.findTool(mkInventory({ clayTool }), hide, "score"), nil)
+eq("find scoring tool", IPers.findTool(mkList({ clayTool }), unfiredPot, "score"), clayTool)
+eq("no etching tool", IPers.findTool(mkList({ clayTool }), firedPot), nil)
+eq("find scoring tool for dough", IPers.findTool(mkList({ clayTool }), bread, "score"), clayTool)
+eq("no scoring tool for paper", IPers.findTool(mkList({ clayTool }), notebook, "score"), nil)
+eq("no scoring tool for leather", IPers.findTool(mkList({ clayTool }), hide, "score"), nil)
 do
     local hideKnife = mkItem({ tags = { DullKnife = true } })
     eq("dull knife over clay tool for leather",
-        IPers.findTool(mkInventory({ clayTool, hideKnife }), hide, "score"), hideKnife)
+        IPers.findTool(mkList({ clayTool, hideKnife }), hide, "score"), hideKnife)
     eq("clay tool (sharp) over dull knife for dough",
-        IPers.findTool(mkInventory({ hideKnife, clayTool }), bread, "score"), clayTool)
+        IPers.findTool(mkList({ hideKnife, clayTool }), bread, "score"), clayTool)
 end
 
 eq("score image", IPers.addScoring(notebook, "image", "a spiral"), true)
@@ -1268,9 +1272,9 @@ do -- files scratch out, and do nothing else
     eq("broken file", IPers.toolGrade(mkItem({ tags = { File = true }, cond = 0 }), "etch", firedPot, true), nil)
     eq("knife still scratches out", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "etch", firedPot, true), "sharp")
     local inv = mkInventory({ file })
-    eq("find file to scratch out", IPers.findTool(inv, firedPot, "etch", true), file)
-    eq("don't find file to etch", IPers.findTool(inv, firedPot, "etch"), nil)
-    eq("file never scratches itself", IPers.findTool(inv, file, "etch", true), nil)
+    eq("find file to scratch out", IPers.findTool(inv:getItems(), firedPot, "etch", true), file)
+    eq("don't find file to etch", IPers.findTool(inv:getItems(), firedPot, "etch"), nil)
+    eq("file never scratches itself", IPers.findTool(inv:getItems(), file, "etch", true), nil)
 
     local box = mkItem({ fullType = "Base.Toolbox", category = "Tool", cond = 10 })
     IPers.giveMarks(box, { { method = "etch", kind = "image", text = "Old" } })
@@ -2433,7 +2437,8 @@ end)()
 -- The menu, with stubs for the UI ---------------------------------------------------------------------------
 ;(function()
     local boxes, pickers, queued, syncOrder = {}, {}, {}, {}
-    for _, path in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISTextBox", "ISUI/ISColorPickerHSB" }) do
+    for _, path in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISTextBox", "ISUI/ISColorPickerHSB",
+        "ISUI/ISCraftingUI" }) do
         package.preload[path] = function() end
     end
     local function newMenu()
@@ -2448,8 +2453,22 @@ end)()
     end
     ISContextMenu = { getNew = function(_, _) return newMenu() end }
     local wornNow = {}
-    ISInventoryPaneContextMenu = { addToolTip = function() return {} end, transferIfNeeded = function(_, _) end,
+    -- As in the game: the items in the containers, not those in bags among them.
+    CraftRecipeManager = { getAllItemsFromContainers = function(containers, items)
+        items.items = {}
+        for i = 0, containers:size() - 1 do
+            for _, item in ipairs(containers:get(i).list) do items:add(item) end
+        end
+        return items
+    end }
+    local windows = ArrayList.new() -- the containers the inventory and loot windows show
+    ISInventoryPaneContextMenu = { addToolTip = function() return {} end,
+        getContainers = function(_character) return windows end,
+        transferIfNeeded = function(_, item, _) queued[#queued + 1] = { fetches = item } end,
         wearItem = function(item, _) wornNow[#wornNow + 1] = item end }
+    ISCraftingUI = { ReturnItemToContainer = function(playerObj, item, cont)
+        queued[#queued + 1] = { item = item, srcContainer = playerObj:getInventory(), destContainer = cont }
+    end }
     ISInventoryPane = { getActualItems = function(items) return items end }
     JoypadState = { players = {} }
     getPlayerData = function(_) return nil end
@@ -2482,9 +2501,10 @@ end)()
         pickers[#pickers + 1] = picker
         return picker
     end
-    ISTimedActionQueue = { add = function(action) queued[#queued + 1] = action end }
-    ISInventoryTransferUtil = { newInventoryTransferAction = function(_, item, _, _)
-        local action = { item = item }
+    ISTimedActionQueue = { add = function(action) queued[#queued + 1] = action end,
+        getTimedActionQueue = function(_character) return { queue = queued } end }
+    ISInventoryTransferUtil = { newInventoryTransferAction = function(_, item, srcContainer, destContainer)
+        local action = { item = item, srcContainer = srcContainer, destContainer = destContainer }
         function action:setOnComplete(func, ...) self.done, self.doneArgs = func, { ... } end
         return action
     end }
@@ -2501,6 +2521,7 @@ end)()
     chr.getPlayerNum = function() return 0 end
     chr.getUsername = function() return "me" end
     getSpecificPlayer = function(_) return chr end
+    windows:add(chr:getInventory())
     require "ItemPersonalization/Menu"
 
     local function open(...)
@@ -2635,6 +2656,104 @@ end)()
         .. damage(find(scoredClay, "ScratchOut").sub.options[1]), "none none")
     table.remove(items)
     getText = function(key, ...) return key end
+
+    -- Tools and materials nearby: moved to the inventory, used, and put back.
+    ;(function()
+        local crate, floor = mkInventory({}), mkInventory({})
+        crate.nearby, floor.nearby = true, true
+        windows:add(crate)
+        windows:add(floor)
+        local function put(container, o)
+            local item = mkItem(o)
+            item.container = container
+            container.list[#container.list + 1] = item
+            return item
+        end
+        local function steps()
+            local out = {}
+            for _, a in ipairs(queued) do
+                out[#out + 1] = a.fetches and "fetch" or a.destContainer == crate and "to crate"
+                    or a.destContainer == floor and "to floor" or a.srcContainer and "from home" or "mark"
+            end
+            return table.concat(out, ", ")
+        end
+        local bat = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+        local knife = put(crate, { tags = { SharpKnife = true } })
+        eq("nearby: can etch", find(open(bat), "Etch").notAvailable, false)
+        queued = {}
+        choose(find(open(bat), "Etch"))
+        boxes[#boxes]:ok("Hi")
+        eq("nearby: fetched, used, put back", steps(), "fetch, mark, to crate")
+        eq("nearby: the crate's knife", tostring(queued[1].fetches == knife) .. tostring(queued[2].tool == knife), "truetrue")
+
+        -- A second marking while the first has the knife in the inventory: it has to be fetched again.
+        knife.container = chr:getInventory()
+        table.remove(queued, 1)
+        choose(find(open(bat), "Etch"))
+        boxes[#boxes]:ok("Again")
+        eq("nearby: fetched again after it's put back", steps(), "mark, to crate, from home, mark, to crate")
+        eq("nearby: from the crate", tostring(queued[3].srcContainer == crate) .. tostring(queued[3].item == knife), "truetrue")
+        knife.container = crate
+
+        -- A carried tool beats one nearby, unless only the one nearby is sharp.
+        local mine = mkItem({ tags = { SharpKnife = true }, cond = 1 })
+        items[#items + 1] = mine
+        queued = {}
+        choose(find(open(bat), "Etch"))
+        boxes[#boxes]:ok("Mine")
+        eq("nearby: carried tool first, and it stays", steps() .. tostring(queued[1].tool == mine), "marktrue")
+        items[#items] = mkItem({ tags = { DullKnife = true } })
+        eq("nearby: sharp beats a carried dull one", IPers.findTool(IPers.Nearby.items(chr), bat) == knife, true)
+        table.remove(items)
+
+        -- An equipped bag is listed as a container of its own. One that isn't stays out of reach.
+        local bag = mkInventory({})
+        local bagKnife = mkItem({ tags = { SharpKnife = true } })
+        bagKnife.container = bag
+        bag.list = { bagKnife }
+        crate.list = {}
+        eq("nearby: not from an unequipped bag", hint(find(open(bat), "Etch")), "trueTooltip_IPers_NeedTool")
+        windows:add(bag)
+        eq("nearby: from an equipped bag", IPers.findTool(IPers.Nearby.items(chr), bat) == bagKnife, true)
+        table.remove(windows.items)
+        crate.list = { knife }
+
+        -- Materials from two places.
+        local shirt = mkItem({ class = "Clothing", fabric = "Cotton" })
+        put(crate, { tags = { SewingNeedle = true } })
+        eq("nearby: still no thread", hint(find(open(shirt), "Embroider")), "trueTooltip_IPers_NeedThread")
+        put(floor, { tags = { Thread = true }, uses = 5 })
+        queued = {}
+        choose(find(open(shirt), "Embroider"))
+        boxes[#boxes]:ok("Hi")
+        eq("nearby: needle and thread each go back", steps(), "fetch, fetch, mark, to crate, to floor")
+
+        -- Paint that's out of reach by the time the text is entered.
+        local red = put(floor, { fullType = "Base.MarkerRed" })
+        local entry
+        for _, o in ipairs(find(open(bat), "Paint").sub.options) do if o.itemForTexture == red then entry = o end end
+        eq("nearby: marker on the floor is listed", entry ~= nil, true)
+        choose(entry)
+        table.remove(floor.list)
+        queued = {}
+        local told = #halos
+        boxes[#boxes]:ok("Hi")
+        eq("nearby: paint gone", #queued .. halos[told + 1], "0IGUI_IPers_NoPaint")
+
+        -- Weld-marking: a mask nearby is put on and stays on.
+        local sheet = mkItem({ fullType = "Base.SheetMetal", category = "Material", metal = true, weight = 5 })
+        put(crate, { tags = { BlowTorch = true }, uses = 5 })
+        put(crate, { fullType = "Base.WeldingRods", uses = 5 })
+        local welderMask = put(crate, { class = "Clothing", tags = { WeldingMask = true } })
+        queued = {}
+        choose(find(open(sheet), "Weld"))
+        boxes[#boxes]:ok("Hi")
+        eq("nearby: torch and rods go back", steps(), "fetch, fetch, mark, to crate, to crate")
+        eq("nearby: mask put on", wornNow[#wornNow] == welderMask, true)
+        eq("nearby: the action needs the mask on or carried", IPers.findWeldingMask(chr, sheet), nil)
+        wornNow = {}
+        windows.items = { chr:getInventory() }
+    end)()
 
     -- Welding.
     local plate = mkItem({ fullType = "Base.SheetMetal", category = "Material", metal = true, weight = 5 })

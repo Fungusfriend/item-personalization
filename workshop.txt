@@ -97,6 +97,7 @@ description=[*]Soft items from other mods that aren't clothing, fabric, or bags 
 description=[*]A filled sack, bucket, or crucible shows its name with what's in it: "Amy's Bag of Dirt".
 description=[*]Candles and hurricane lanterns show (Lit) after their name while lit, and renamed seed packets show (Empty) while empty.
 description=[*]Restore Original Name gives the item's base name, so items with generated names (such as cooked food) get the base name back. Items with no name of their own (some modded items) don't offer it.
+description=[*]Tools and materials nearby count, as in crafting, and are put back afterward. Ones in bags you carry count only if the bag is equipped.
 description=[*]Black paintings get a gray band behind them in the tooltip so they stay readable.
 description=[*]Admins can add any marking to any item and remove any marking, without tools or limits (also in debug mode).
 description=[*]Locked literature and ID cards can't be renamed except by whoever locked it (for literature) or an admin.
