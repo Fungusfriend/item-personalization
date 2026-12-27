@@ -175,7 +175,7 @@ function ItemPersonalizationEtchAction:getDuration()
     return IPers.duration(self.kind, len, self:perkLevel(), self:isDull())
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, or IPers.ACTION_SCRATCH.
+-- kind: IPers.KIND_IMAGE or IPers.ACTION_SCRATCH.
 -- text: the marking, or for a scratch the marking's IPers.markKey. index: the marking to scratch out
 -- (0 otherwise). method: IPers.METHOD_ETCH (default) or IPers.METHOD_SCORE.
 function ItemPersonalizationEtchAction:new(character, item, tool, kind, text, index, method)

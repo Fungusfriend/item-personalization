@@ -8,7 +8,7 @@
     fields named like the parameters of new() (see ItemPersonalizationEtchAction for the details).
     Parameter and field names must match. A nil field arrives as nil, so tool can be nil.
 
-      paint (KIND_IMAGE / KIND_TEXT)  supply = paint, tool = brush or nil
+      paint (KIND_IMAGE)              supply = paint, tool = brush or nil
       ACTION_PAINT_OVER               supply = paint (not a marker), tool = brush or nil
       ACTION_SCRUB                    supply = container with gasoline, tool = scrubber
 
@@ -177,7 +177,7 @@ function ItemPersonalizationPaintAction:getDuration()
     return IPers.paintDuration(self.kind, len, self:method(), IPers.paintStyle(self.supply))
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, IPers.ACTION_PAINT_OVER, or IPers.ACTION_SCRUB.
+-- kind: IPers.KIND_IMAGE, IPers.ACTION_PAINT_OVER, or IPers.ACTION_SCRUB.
 -- text: the painting, or for a paint-over or scrub the marking's IPers.markKey. index: the marking to
 -- paint over or scrub (0 otherwise). supply and tool: see the header.
 function ItemPersonalizationPaintAction:new(character, item, kind, text, index, supply, tool)

@@ -4,24 +4,26 @@
 > Work in progress: this mod has not been fully tested yet. Expect bugs.
 
 Project Zomboid (Build 42) mod for roleplay. Players can rename any item and personalize it with etchings, scorings,
-welds, embroidery, and paintings: images or text that show in the item tooltip for every player.
+weld-marks, embroidery, and paintings: images or text that show in the item tooltip for every player.
 
 ```
 Etched with a stylized image of an orchid.
-Etching: Bitch Stick
+Etched with bold text: "Righteous Fury".
 Scored with a wheat sheaf.
-Scoring: Grandma's Bowl
+Scored with "Grandma's Bowl".
 Welded with a jagged lightning bolt.
-Welding: Unit 7
+Welded with "Unit 7".
 Embroidered with a red rose.
-Embroidery: Property of Carl
+Embroidered with "Property of Carl" in red.
 Painted with a skull and crossbones.     (in the paint's color)
-Painted: MINDY EATS BUGS
+Painted with "MINDY EATS BUGS".          (in the paint's color)
 ```
 
 ## What it adds
 
-Right-click an item → **Personalize**:
+Right-click an item → **Personalize**. Each marking type has one option: the player describes the marking, and puts any
+words in double quotes. A period is added unless the description ends with `.`, `!`, or `?` (also inside a closing
+quote).
 
 | Option | What it does |
 |---|---|
@@ -29,19 +31,14 @@ Right-click an item → **Personalize**:
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Rename Stack (n)... | Shown when several items of the same type and name are selected, such as a collapsed stack (`stackOf`). Moves them to the main inventory, then renames all of them. |
 | Restore Original Names (n) | The same for Restore Original Name. |
-| Etch Image... | Hard goods. Player describes the design; tooltip shows `Etched with <description>.` (a period is added if missing). |
-| Etch Text... | Tooltip shows `Etching: <text>`. |
-| Score Image... | Unfired clay, dough, paper, leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
-| Score Text... | Tooltip shows `Scoring: <text>`. |
+| Etch... | Hard goods. Tooltip shows `Etched with <description>.` |
+| Score... | Unfired clay, dough, paper, leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
 | Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
-| Weld Image... | Metal hard goods. Tooltip shows `Welded with <description>.` |
-| Weld Text... | Tooltip shows `Welding: <text>`. |
-| Remove Weld ▸ | Lists welds. The chosen one is taken off with the welding torch: the line is gone and its slot freed. It may damage the item. The only way to remove a weld: it can't be scratched out, painted over, or scrubbed off. |
-| Embroider Image... | Soft goods. Tooltip shows `Embroidered with <description>.` |
-| Embroider Text... | Tooltip shows `Embroidery: <text>`. |
+| Weld-mark... | Metal hard goods. Tooltip shows `Welded with <description>.` |
+| Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch. The line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark. It can't be scratched out, painted over, or scrubbed off. |
+| Embroider... | Soft goods. Tooltip shows `Embroidered with <description>.` |
 | Unpick ▸ | Lists embroideries. The chosen one is pulled out: the line is gone and its slot freed. |
-| Paint Image ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
-| Paint Text ▸ | Pick a paint; tooltip shows `Painted: <text>` in its color. |
+| Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
 | Admin ▸ | Admins only (`canEditMarks`). Adds any marking to any item, and removes any marking for good. |
@@ -61,19 +58,19 @@ Which items take what (`Core.lua`):
   `LEATHER_*` tag (hides, tanned leather). Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
   has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and
   other plastic helmets; tires, rubber boots, gas masks). `SCORING_TYPES` adds other types.
-- **Welding, besides etching (`isWeldable`):** etchable items that vanilla counts as containing metal
-  (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails, blades, or other
-  metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
+- **Weld-marking, besides etching (`isWeldable`; the code calls it welding):** etchable items that vanilla counts as
+  containing metal (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails,
+  blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
   (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TYPES`, `NOT_WELDABLE_PATTERNS`): electronics, cameras, car batteries,
   specimen jars, clay crucibles, electric guitars, lighters, and such.
-  - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and refills, propane and hurricane
-    lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be welded only with no uses left, and
-    any item with gasoline in it not at all, however little and also mixed. Nor can one whose contents are at least 40%
-    alcohol (`FLAMMABLE_ALCOHOL`, by the formula vanilla uses for disinfecting wounds): rubbing alcohol, perfume,
-    cologne, and spirits such as whiskey, vodka, gin, and rum, but not wine, beer, or spirits watered down below that.
-    Aerosol cans (tag `Aerosol`, such as insect repellent) can't be welded at all. That goes for removing welds too. The
-    options are greyed out, and the tooltip says why. Vanilla deletes used-up extinguishers and propane refills, so
-    those can't be welded without a mod that keeps them.
+  - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
+    lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left.
+    Any item with gasoline in it cannot be weld-marked, even if mixed. The same goes for an item whose contents are
+    at least 40% alcohol (`FLAMMABLE_ALCOHOL`, by the formula vanilla uses for disinfecting wounds): rubbing alcohol,
+    perfume, cologne, and spirits such as whiskey, vodka, gin, and rum, but not wine, beer, or spirits watered down
+    below that. Aerosol cans (tag `Aerosol`, such as insect repellent) can't be weld-marked at all. That goes for
+    removing weld-marks too. The options are greyed out, and the tooltip says why. Vanilla deletes used-up
+    extinguishers and propane lantern bottles, so neither can be weld-marked without a mod that changes that.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
@@ -117,8 +114,10 @@ Etching rules:
   out, as sharp, but can't etch or score.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
-- **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 5% per
-  Carving + Maintenance level), ×2 with a dull tool. Carving 10 + Maintenance 10 = no loss.
+- **Wear:** the item and the tool each roll separately to lose 1 condition. Chance = sandbox base (20%) × (1 − 10% per
+  Carving + Maintenance level), so none at 10 levels total (`NO_LOSS_LEVELS`). A dull tool (dull knife or screwdriver)
+  adds 5 percentage points to the base (`DULL_TOOL_LOSS`), then doubles the chance: 50% without skill. With the base at
+  0, nothing wears. The Etch and Scratch Out tooltips show the chance.
 
 Scoring rules (same action as etching, `method = "score"`):
 
@@ -131,16 +130,16 @@ Scoring rules (same action as etching, `method = "score"`):
 - **Firing:** a fired piece keeps the unfired one's name and markings (see [Crafting](#crafting)). Working a piece back
   into clay wipes it. Dough bakes in place (same item), so its scorings stay anyway.
 
-Welding rules:
+Weld-marking rules:
 
 - **Needs:** a welding torch (tag `BlowTorch`) with a use left, a welder mask (tag `WeldingMask`), and welding rods
-  (`WELDING_ROD_TYPES`) with a use left. Removing a weld needs no rods. As before vanilla's welding, a carried mask is
-  put on first, and stays on afterward.
-- **Cost:** one use of the torch and one of the rods per weld. Removing one takes one use of the torch.
-- **Damage:** adding a weld does none. Removing one may cost the item 1 condition: sandbox base (90%) × (1 − 10% per
-  Welding level), so 45% at level 5 and none at level 10. Items without condition can't be damaged.
+  (`WELDING_ROD_TYPES`) with a use left. Removing a weld-mark needs no rods. As before vanilla's welding, a carried mask
+  is put on first, and stays on afterward.
+- **Cost:** one use of the torch and one of the rods per weld-mark. Removing one takes one use of the torch.
+- **Damage:** adding a weld-mark does none. Removing one may cost the item 1 condition: sandbox base (90%) × (1 − 10%
+  per Welding + Maintenance level), so 45% at 5 levels total and none at 10. Items without condition can't be damaged.
 - **Time:** 200 ticks + 5 per character; removing 150. Each Welding level is 4% faster.
-- **XP:** Welding XP per finished weld (sandbox, default 5). None for removing one.
+- **XP:** Welding XP per finished weld-mark (sandbox, default 5). None for removing one.
 
 Embroidery rules:
 
@@ -172,7 +171,7 @@ Painting rules:
 - No condition loss.
 
 All markings share the item's slots. Scratched-out and painted-over markings keep their slot, so a defaced item can't be
-wiped clean for free; unpicking, scrubbing off, and removing a weld free it.
+wiped clean for free; unpicking, scrubbing off, and removing a weld-mark free it.
 
 How many slots an item has depends on its size (`IPers.maxMarks`, `SLOT_WEIGHTS`), going by the item type's own weight,
 so what's in a pot or bag doesn't count:
@@ -226,7 +225,7 @@ name. The pot's own name comes back when it's empty.
 | Allow renaming items | on | |
 | Allow etching | on | |
 | Allow scoring | on | |
-| Allow welding | on | |
+| Allow weld-marking | on | |
 | Allow embroidery | on | |
 | Allow painting | on | |
 | Scale personalization slots by item size | on | |
@@ -235,37 +234,37 @@ name. The pot's own name comes back when it's empty.
 | Item name length (characters) | 32 | 8–100 (vanilla Rename: 28) |
 | Carving XP per etching | 5 | 0–100 |
 | XP per scoring (the material's skill) | 5 | 0–100 |
-| Welding XP per weld | 5 | 0–100 |
+| Welding XP per weld-mark | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
 | Etching condition loss chance (%) | 20 | 0–100 |
-| Weld removal damage chance (%) | 90 | 0–100 |
+| Weld-mark removal damage chance (%) | 90 | 0–100 |
 | Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
 
 ## How it works
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
-  `{ method = "etch"|"score"|"weld"|"embroider"|"paint", kind = "image"|"text"|"scratched"|"paintedover", text = "...",
+  `{ method = "etch"|"score"|"weld"|"embroider"|"paint", kind = "image"|"scratched"|"paintedover", text = "...",
   color = { r, g, b } (paint only) }`. Only the raw text is stored; the prefix is added when drawn, so it follows each
   viewer's language. Mod data is saved with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
   - Rename runs on the client and calls `item:syncItemFields()`, exactly like vanilla's Rename (that packet carries
     name, custom-name flag, condition, and mod data). The Admin options do the same. The game accepts that packet from
     any client, so the admin check is the client's, as for Rename.
-  - Etching and scoring, welding, embroidery, and painting are shared timed actions (`ItemPersonalizationEtchAction`,
-    `...WeldAction`, `...EmbroiderAction`, `...PaintAction`). Their `complete()` runs on the server in MP (on the client
-    in SP), re-checks every rule with the server's sandbox values, then calls `item:syncItemFields()`. Thread, paint,
-    the torch, and rods are used with `UseAndSync()`; gasoline is taken with `adjustAmount` + `sendItemStats`, as
-    vanilla's graffiti cleaning does.
+  - Etching and scoring, weld-marking, embroidery, and painting are shared timed actions
+    (`ItemPersonalizationEtchAction`, `...WeldAction`, `...EmbroiderAction`, `...PaintAction`). Their `complete()` runs
+    on the server in MP (on the client in SP), re-checks every rule with the server's sandbox values, then calls
+    `item:syncItemFields()`. Thread, paint, the torch, and rods are used with `UseAndSync()`; gasoline is taken with
+    `adjustAmount` + `sendItemStats`, as vanilla's graffiti cleaning does.
   - Finger-paint dirt goes on in `perform()`, on the acting client: `addDirt` on the server sends nothing to clients.
   - B42 rebuilds the action on the server by calling `new()` with the fields named like its parameters, so each
     parameter is stored under its own name. A nil field is sent as a null marker and arrives as nil.
   - Removals queued from a menu carry the marking's key (`markKey`: method, kind, and text) as well as its index.
-    Unpicking, scrubbing, or removing a weld shifts later lines up, so a removal queued from an older menu finds its
-    line by key.
+    Unpicking, scrubbing, or removing a weld-mark shifts later lines up, so a removal queued from an older menu finds
+    its line by key.
 - **Tooltip:** the item tooltip is drawn in Java with no Lua hook. Vanilla's one free-text slot (mod data `Tooltip`)
   replaces the item's own script tooltip and holds a single line, so it's not used. `Tooltip.lua` wraps
   `ISToolTipInv.render` and draws a matching box joined below the tooltip (above it near the screen bottom). Etchings
-  are tan, scorings terracotta, welds amber, embroidery light blue, paintings in their paint's color, scratched-out
+  are tan, scorings terracotta, weld-marks amber, embroidery light blue, paintings in their paint's color, scratched-out
   lines grey. Paint too dark to read (brightest channel under `DARK_PAINT_LIMIT`, 0.35: black paint, a black marker,
   dark gray spray paint) gets a grey band (`BACKDROP`) behind its line.
 - **Names and markings on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
@@ -359,7 +358,7 @@ name. The pot's own name comes back when it's empty.
 | `shared/ItemPersonalization/Carry.lua` | Every game minute: markings back onto dried towels and machine-washed strips and rags, carried or not, names back onto emptied containers, multiplayer sync of replaced items. |
 | `shared/ItemPersonalization/Wash.lua` | Carries markings from a dirty strip or rag to the clean one when it's washed by hand. |
 | `shared/TimedActions/ItemPersonalizationEtchAction.lua` | Etch / score / scratch-out action; authoritative changes in `complete()`. |
-| `shared/TimedActions/ItemPersonalizationWeldAction.lua` | Weld / remove-weld action; uses the torch and rods, may damage the item. |
+| `shared/TimedActions/ItemPersonalizationWeldAction.lua` | Weld-mark / remove-weld-mark action; uses the torch and rods, may damage the item. |
 | `shared/TimedActions/ItemPersonalizationEmbroiderAction.lua` | Embroider / unpick action; uses thread. |
 | `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or gasoline, dirties hands. |
 | `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, color picker, rename, admin options. |
