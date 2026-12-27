@@ -10,9 +10,13 @@ weld-marks, embroidery, and paintings: images or text that show in the item tool
 Etched with a stylized image of an orchid.
 Etched with bold text: "Righteous Fury".
 Scored with a wheat sheaf.
+Scored with "Grandma's Bowl".
 Welded with a jagged lightning bolt.
+Welded with "Unit 7".
+Embroidered with a red rose.
 Embroidered with "Property of Carl" in red.
 Painted with a skull and crossbones.     (in the paint's color)
+Painted with "MINDY EATS BUGS".          (in the paint's color)
 ```
 
 ## What it adds
@@ -31,7 +35,7 @@ quote).
 | Score... | Unfired clay, dough, paper, leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
 | Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Weld-mark... | Metal hard goods. Tooltip shows `Welded with <description>.` |
-| Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch: the line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark: it can't be scratched out, painted over, or scrubbed off. |
+| Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch. The line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark. It can't be scratched out, painted over, or scrubbed off. |
 | Embroider... | Soft goods. Tooltip shows `Embroidered with <description>.` |
 | Unpick ▸ | Lists embroideries. The chosen one is pulled out: the line is gone and its slot freed. |
 | Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
@@ -59,14 +63,14 @@ Which items take what (`Core.lua`):
   blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
   (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TYPES`, `NOT_WELDABLE_PATTERNS`): electronics, cameras, car batteries,
   specimen jars, clay crucibles, electric guitars, lighters, and such.
-  - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and refills, propane and hurricane
-    lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left,
-    and any item with gasoline in it not at all, however little and also mixed. Nor can one whose contents are at least
-    40% alcohol (`FLAMMABLE_ALCOHOL`, by the formula vanilla uses for disinfecting wounds): rubbing alcohol, perfume,
-    cologne, and spirits such as whiskey, vodka, gin, and rum, but not wine, beer, or spirits watered down below that.
-    Aerosol cans (tag `Aerosol`, such as insect repellent) can't be weld-marked at all. That goes for removing
-    weld-marks too. The options are greyed out, and the tooltip says why. Vanilla deletes used-up extinguishers and
-    propane refills, so those can't be weld-marked without a mod that keeps them.
+  - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
+    lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left.
+    Any item with gasoline in it cannot be weld-marked, even if mixed. The same goes for an item whose contents are
+    at least 40% alcohol (`FLAMMABLE_ALCOHOL`, by the formula vanilla uses for disinfecting wounds): rubbing alcohol,
+    perfume, cologne, and spirits such as whiskey, vodka, gin, and rum, but not wine, beer, or spirits watered down
+    below that. Aerosol cans (tag `Aerosol`, such as insect repellent) can't be weld-marked at all. That goes for
+    removing weld-marks too. The options are greyed out, and the tooltip says why. Vanilla deletes used-up
+    extinguishers and propane lantern bottles, so neither can be weld-marked without a mod that changes that.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
