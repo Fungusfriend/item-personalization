@@ -901,7 +901,8 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-27
 - **Decision:** Etching with a dull knife or a screwdriver adds 5% to the condition loss chance before it's doubled.
   Skill reduces the 5%, too.
-- **Reason:** Not recorded.
+- **Reason:** It takes more effort and force to etch with a dull tool, which naturally results in a higher chance to
+  cause damage.
 - **Rejected:** Adding it for screwdrivers only; adding it after skill is taken off, so that a screwdriver always has
   some risk (both built, but never committed).
 - **By:** Fungusfriend. Claude chose that setting the sandbox chance to 0 still turns all wear off.
@@ -922,6 +923,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Carving and Maintenance levels, added together, bring the chance of losing condition from etching down
   to 0% at 10 levels, each taking off a tenth of the starting chance. Removing a weld-mark works the same way with
   Welding and Maintenance.
-- **Reason:** Not recorded.
+- **Reason:** Needing to reach level 10 in two skills is too much to ask to avoid causing damage when personalizing an
+  item.
 - **Rejected:** Needing 20 levels in total for etching; Welding skill alone for removing a weld-mark.
 - **By:** Fungusfriend.
