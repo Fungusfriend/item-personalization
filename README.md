@@ -124,10 +124,10 @@ Etching rules:
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
 - **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition, as a tool does in vanilla's crafting. The
-  chance is 1 in (hardness × 3 + Carving + Maintenance, plus half the weapon skill if it's a weapon), so skill never
+  chance is 1 in (resilience × 3 + Carving + Maintenance, plus half the weapon skill if it's a weapon), so skill never
   brings it to 0%.
-  - **Hardness** is the script's `ConditionLowerChanceOneIn`, the value vanilla uses for wear in combat and crafting: 2
-    for a kitchen knife, 6 for a screwdriver, 20 for a baseball bat. Without skill, that's 17%, 6%, and 2%.
+  - **Resilience** is the script's `ConditionLowerChanceOneIn`, the value vanilla uses for wear in combat and crafting:
+    2 for a kitchen knife, 6 for a screwdriver, 20 for a baseball bat. Without skill, that's 17%, 6%, and 2%.
   - **Without that value**, the game's own 10 counts: 3% without skill.
   - **Items without condition**, such as a toolbox, never wear when they're etched (`IPers.hasCondition`). The
     game gives every item 10 condition, so one counts as having it only if its script sets `ConditionMax` or

@@ -135,7 +135,7 @@ IPers.SCRATCH_TOOL_TAGS = { "FILE" }
 -- Dull tools that are neither weapons nor metal, such as the plastic knife, are too weak to etch, or to scratch anything
 -- out of an item that takes etching. They can still score. (hasMetal also counts the script's MetalValue: the butter
 -- knife has no HasMetal tag.)
-local function isSturdy(tool)
+local function isStrongEnough(tool)
     return instanceof(tool, "HandWeapon") or tool:hasMetal()
 end
 
@@ -150,7 +150,9 @@ function IPers.toolGrade(item, method, target, scratching)
         local tags = IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(target) or ""]
         if tags and hasAnyTag(item, tags) then return "sharp" end
     end
-    if hasAnyTag(item, IPers.DULL_TOOL_TAGS) and (method == IPers.METHOD_SCORE or isSturdy(item)) then return "dull" end
+    if hasAnyTag(item, IPers.DULL_TOOL_TAGS) and (method == IPers.METHOD_SCORE or isStrongEnough(item)) then
+        return "dull"
+    end
     return nil
 end
 
@@ -1098,13 +1100,13 @@ function IPers.tooltipLines(item)
 end
 
 -- Cost ------------------------------------------------------------------------------------------------
--- Etching wears the item and the tool as vanilla's crafting wears a tool: a chance of 1 in (hardness * multiplier +
--- skill) to lose 1 condition. Hardness is getConditionLowerChance, from the script's ConditionLowerChanceOneIn (10 if it
--- sets none). The multiplier is that of the MayDegradeLight flag, which most of vanilla's carving recipes have on the
+-- Etching wears the item and the tool as vanilla's crafting wears a tool: a chance of 1 in (resilience * multiplier +
+-- skill) to lose 1 condition. Resilience is getConditionLowerChance, from the script's ConditionLowerChanceOneIn (10 if
+-- it sets none). The multiplier is that of the MayDegradeLight flag, which most of vanilla's carving recipes have on the
 -- cutting tool.
 IPers.WEAR_MULTIPLIER = 3
 
--- The game gives every item 10 of 10 condition and a hardness of 10 if its script sets nothing else, also those that
+-- The game gives every item 10 of 10 condition and a resilience of 10 if its script sets nothing else, also those that
 -- never use it, such as a toolbox.
 local UNSET_CONDITION = 10
 
@@ -1143,10 +1145,10 @@ end
 -- Percent chance (0-100) that the tool loses condition in InventoryItem.damageCheck.
 -- A blade with no sharpness left loses condition on the sharpness roll too.
 function IPers.toolWearChance(tool, character, skillLevel)
-    local hardness, skill = tool:getConditionLowerChance(), wearSkill(tool, character, skillLevel)
-    local kept = 1 - 1 / math.floor(hardness * IPers.WEAR_MULTIPLIER + skill)
+    local resilience, skill = tool:getConditionLowerChance(), wearSkill(tool, character, skillLevel)
+    local kept = 1 - 1 / math.floor(resilience * IPers.WEAR_MULTIPLIER + skill)
     if tool:hasSharpness() and tool:getSharpness() <= 0 and not tool:hasHeadCondition() then
-        kept = kept * (1 - 1 / (2 * math.floor(hardness * IPers.WEAR_MULTIPLIER / 2 + math.floor(skill / 2))))
+        kept = kept * (1 - 1 / (2 * math.floor(resilience * IPers.WEAR_MULTIPLIER / 2 + math.floor(skill / 2))))
     end
     return 100 * (1 - kept)
 end

@@ -105,7 +105,7 @@ local function mkItem(opts)
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
-                 wos = opts.wos, dcr = opts.dcr, hardness = opts.hardness or 10, weaponLevel = opts.weaponLevel,
+                 wos = opts.wos, dcr = opts.dcr, resilience = opts.resilience or 10, weaponLevel = opts.weaponLevel,
                  sharpness = opts.sharpness, head = opts.head or false,
                  unlit = opts.unlit, customName = opts.customName or false,
                  rou = opts.rou, rod = opts.rod, weight = opts.weight or 1, metal = opts.metal or false }
@@ -158,7 +158,7 @@ local function mkItem(opts)
             return bodies
         end }
     end
-    function it:getConditionLowerChance() return self.hardness end
+    function it:getConditionLowerChance() return self.resilience end
     function it:hasSharpness() return self.sharpness ~= nil end
     function it:getSharpness() return self.sharpness or 0 end
     function it:hasHeadCondition() return self.head end
@@ -168,7 +168,7 @@ local function mkItem(opts)
     -- Only the condition roll. checks keeps what the mod asked for.
     function it:damageCheck(skill, multiplier, maintenance)
         self.checks = table.concat({ skill, multiplier, tostring(maintenance) }, " ")
-        if ZombRand(math.floor(self.hardness * multiplier + skill)) ~= 0 then return false end
+        if ZombRand(math.floor(self.resilience * multiplier + skill)) ~= 0 then return false end
         self:setCondition(self.cond - 1)
         return true
     end
@@ -444,28 +444,28 @@ do
         local it = mkItem(o)
         return string.format("%.2f %.2f", IPers.itemWearChance(it, maker, skillLevel), IPers.toolWearChance(it, maker, skillLevel))
     end
-    eq("wear: 1 in 3 times the hardness", chances({ hardness = 2 }, 0), "16.67 16.67")
-    eq("wear: skill adds to the odds", chances({ hardness = 2 }, 4), "10.00 10.00")
+    eq("wear: 1 in 3 times the resilience", chances({ resilience = 2 }, 0), "16.67 16.67")
+    eq("wear: skill adds to the odds", chances({ resilience = 2 }, 4), "10.00 10.00")
     maker.levels.Maintenance = 5
-    eq("wear: so does Maintenance", chances({ hardness = 2 }, 5), "6.25 6.25")
-    eq("wear: and half the weapon skill", chances({ hardness = 2, weaponLevel = 8 }, 5), "5.00 5.00")
+    eq("wear: so does Maintenance", chances({ resilience = 2 }, 5), "6.25 6.25")
+    eq("wear: and half the weapon skill", chances({ resilience = 2, weaponLevel = 8 }, 5), "5.00 5.00")
     maker.levels.Maintenance = 0
-    eq("wear: a blade with sharpness left", chances({ hardness = 2, sharpness = 0.1 }, 0), "16.67 16.67")
-    eq("wear: a blade with none left", chances({ hardness = 2, sharpness = 0 }, 0), "16.67 30.56")
-    eq("wear: not if the head takes it", chances({ hardness = 2, sharpness = 0, head = true }, 0), "16.67 16.67")
+    eq("wear: a blade with sharpness left", chances({ resilience = 2, sharpness = 0.1 }, 0), "16.67 16.67")
+    eq("wear: a blade with none left", chances({ resilience = 2, sharpness = 0 }, 0), "16.67 30.56")
+    eq("wear: not if the head takes it", chances({ resilience = 2, sharpness = 0, head = true }, 0), "16.67 16.67")
 
     -- Condition that the game only fills in doesn't count.
     local function has(o) return IPers.hasCondition(mkItem(o)) end
     eq("condition: none in the script", has({ script = "Weight = 1" }), false)
     eq("condition: a maximum", has({ script = "ConditionMax = 10" }), true)
-    eq("condition: only a hardness", has({ script = "ConditionLowerChanceOneIn = 10" }), true)
+    eq("condition: only a resilience", has({ script = "ConditionLowerChanceOneIn = 10" }), true)
     eq("condition: shown by the game", has({ script = "Weight = 1", tags = { ShowCondition = true } }), true)
     eq("condition: set outside the script", has({ script = "Weight = 1", condMax = 5 }), true)
     eq("condition: a maximum of 0", has({ script = "ConditionMax = 0", condMax = 0 }), false)
     local scriptless = mkItem()
     function scriptless:getScriptItem() return nil end
     eq("condition: no script", IPers.hasCondition(scriptless), false)
-    eq("wear: the game's hardness if the script sets none", chances({}, 0), "3.33 3.33")
+    eq("wear: the game's resilience if the script sets none", chances({}, 0), "3.33 3.33")
     local toolbox = mkItem({ script = "Weight = 1" })
     wearRolls = { 0 }
     eq("wear: not without condition", tostring(IPers.wearItem(toolbox, maker, 0)) .. toolbox.cond, "false10")
@@ -2705,21 +2705,21 @@ end)()
         IPers.giveMarks(item, { { method = "etch", kind = "image", text = "Hi" } })
         return item
     end
-    local solid = etched({ fullType = "Base.Toolbox", category = "Tool", hardness = 5 })
+    local solid = etched({ fullType = "Base.Toolbox", category = "Tool", resilience = 5 })
     local unbreakable = etched({ fullType = "Base.Toolbox", category = "Tool", script = "Weight = 1" })
-    items[#items + 1] = mkItem({ tags = { SharpKnife = true }, hardness = 2 })
+    items[#items + 1] = mkItem({ tags = { SharpKnife = true }, resilience = 2 })
     eq("menu: damage chances", etchAndScratch(solid), "=7%/17% =7%/17%")
     eq("menu: only the tool has condition", etchAndScratch(unbreakable), "Tool=17% Tool=17%")
     chr.levels.Carving, chr.levels.Maintenance = 2, 3
     eq("menu: skill lowers the damage chances", etchAndScratch(solid), "=5%/9% =5%/9%")
     chr.levels.Carving, chr.levels.Maintenance = 0, 0
-    eq("menu: a tiny chance isn't 0%", etchAndScratch(etched({ fullType = "Base.Toolbox", category = "Tool", hardness = 200 })),
+    eq("menu: a tiny chance isn't 0%", etchAndScratch(etched({ fullType = "Base.Toolbox", category = "Tool", resilience = 200 })),
         "=1%/17% =1%/17%")
     items[#items] = mkItem({ tags = { SharpKnife = true }, condMax = 0, cond = 0 })
     eq("menu: only the item has condition", etchAndScratch(solid), "Item=7% Item=7%")
     eq("menu: neither has condition", etchAndScratch(unbreakable), "none none")
-    items[#items] = mkItem({ class = "HandWeapon", tags = { DullKnife = true }, hardness = 6 })
-    eq("menu: a dull tool goes by its own hardness", etchAndScratch(solid), "=7%/6% =7%/6%")
+    items[#items] = mkItem({ class = "HandWeapon", tags = { DullKnife = true }, resilience = 6 })
+    eq("menu: a dull tool goes by its own resilience", etchAndScratch(solid), "=7%/6% =7%/6%")
     local scoredClay = open(pot)
     eq("menu: scoring has no damage chance", damage(find(scoredClay, "Score")) .. " "
         .. damage(find(scoredClay, "ScratchOut").sub.options[1]), "none none")

@@ -20,7 +20,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
 - Slots by size: each size, higher minimums, contents that don't count, and turned off.
 - The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
-- The time formula, and the wear chances: hardness, skill, blades with no sharpness left, and items (but not tools)
+- The time formula, and the wear chances: resilience, skill, blades with no sharpness left, and items (but not tools)
   without condition.
 - Each action's `isValid` / `complete`.
 
@@ -354,7 +354,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 111 | MP | [Weld-marking syncs](#case-111-weld-marking-syncs) | | |
 | 112 | SP | [Weld-marking fire risk](#case-112-weld-marking-fire-risk) | | |
 | 113 | SP | [Mark spray cans](#case-113-mark-spray-cans) | | |
-| 114 | SP | [Wear by hardness](#case-114-wear-by-hardness) | | |
+| 114 | SP | [Wear by resilience](#case-114-wear-by-resilience) | | |
 | 115 | SP | [Damage chance in tooltips](#case-115-damage-chance-in-tooltips) | | |
 | 116 | SP | [Tools and materials nearby](#case-116-tools-and-materials-nearby) | | |
 | 117 | MP | [Nearby supplies sync](#case-117-nearby-supplies-sync) | | |
@@ -445,7 +445,7 @@ levels. Ten spoons and several fresh butter knives, no other tools.
 1. With only a butter knife, open Personalize on the bat. The Etch options are available, with the tooltip `A dull tool
    is slower.`
 2. Etch. The action is visibly about 1.5× longer.
-3. Do steps 1 and 2 with only a screwdriver: same result. [Case 114](#case-114-wear-by-hardness) checks the wear.
+3. Do steps 1 and 2 with only a screwdriver: same result. [Case 114](#case-114-wear-by-resilience) checks the wear.
 4. Have a screwdriver and a kitchen knife. The tooltip says `Using: Kitchen Knife`.
 
 ### Case 11: Tool in a bag
@@ -1419,15 +1419,16 @@ Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be w
 2. Etch each one, then paint each one with a spray paint can. The lines show.
 3. Scratch out an etching. It becomes `A scratched-out etching.`
 
-### Case 114: Wear by hardness
+### Case 114: Wear by resilience
 
-Hardness is the game's own wear value, `ConditionLowerChanceOneIn` in the item's script. The tooltips show the chances.
+Resilience is the game's own wear value, `ConditionLowerChanceOneIn` in the item's script. The tooltips show the
+chances.
 
 **Setup:** sandbox: Minimum personalization slots at 10. Carving, Maintenance, and all weapon skills 0. A bat, a
 crowbar, a circular sawblade, a toolbox, a kitchen knife, a screwdriver, and a butter knife.
 
 1. With only the kitchen knife, hover over Etch... on the bat (2% item, 17% tool), the crowbar (1% item), and the
-   sawblade (3% item: its script sets condition, but no hardness).
+   sawblade (3% item: its script sets condition, but no resilience).
 2. Hover over Etch... on the toolbox. It has no condition, so the tooltip gives the tool's chance only.
 3. With only the screwdriver, the tool's chance is 6%. With only the butter knife, it's 33%.
 4. Etch the toolbox ten times. Its condition in the debug item view stays the same.
