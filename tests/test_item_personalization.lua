@@ -23,7 +23,8 @@ getText = function(key, a, ...)
     return t
 end
 SandboxVars = { ItemPersonalization = {} }
-ItemTag = { CHARCOAL = "Charcoal", SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife", FILE = "File",
+ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal",
+            SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife", FILE = "File",
   METALWORKING_PUNCH = "MetalworkingPunch", ANIMAL_BONE = "AnimalBone", ANIMAL_SKULL = "AnimalSkull",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
             SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
@@ -39,6 +40,12 @@ local halos = {}
 HaloTextHelper = { addBadText = function(_, text) halos[#halos + 1] = text end }
 local rolls = {}
 ZombRandFloat = function(min, max) return table.remove(rolls, 1) or 99.9 end
+-- The next results of ZombRand, which has to be called with a whole number. Without any left, nothing is worn.
+local wearRolls = {}
+ZombRand = function(max)
+    assert(max >= 1 and max == math.floor(max), "ZombRand: " .. tostring(max))
+    return table.remove(wearRolls, 1) or max - 1
+end
 local xpGiven = {}
 addXp = function(chr, perk, n) xpGiven[#xpGiven + 1] = { perk, n } end
 local statsSent = {}
@@ -98,7 +105,8 @@ local function mkItem(opts)
                  fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
-                 wos = opts.wos, dcr = opts.dcr,
+                 wos = opts.wos, dcr = opts.dcr, resilience = opts.resilience or 10, weaponLevel = opts.weaponLevel,
+                 sharpness = opts.sharpness, head = opts.head or false,
                  unlit = opts.unlit, customName = opts.customName or false,
                  rou = opts.rou, rod = opts.rod, weight = opts.weight or 1, metal = opts.metal or false }
     nextId = nextId + 1
@@ -143,7 +151,26 @@ local function mkItem(opts)
     -- typeWeight: the script's weight, where the item's own differs from it.
     function it:getScriptItem()
         local weight = self.typeWeight or self.weight
-        return { getActualWeight = function() return weight end }
+        return { getActualWeight = function() return weight end, getLoadedScriptBodies = function()
+            local bodies = ArrayList.new()
+            bodies:add("pz-vanilla")
+            bodies:add(opts.script or ("ConditionMax = " .. self.condMax))
+            return bodies
+        end }
+    end
+    function it:getConditionLowerChance() return self.resilience end
+    function it:hasSharpness() return self.sharpness ~= nil end
+    function it:getSharpness() return self.sharpness or 0 end
+    function it:hasHeadCondition() return self.head end
+    function it:getMaintenanceMod(_isEquipped, character)
+        return character:getPerkLevel("Maintenance") + math.floor((self.weaponLevel or 0) / 2)
+    end
+    -- Only the condition roll. checks keeps what the mod asked for.
+    function it:damageCheck(skill, multiplier, maintenance)
+        self.checks = table.concat({ skill, multiplier, tostring(maintenance) }, " ")
+        if ZombRand(math.floor(self.resilience * multiplier + skill)) ~= 0 then return false end
+        self:setCondition(self.cond - 1)
+        return true
     end
     function it:isCustomName() return self.customName end
     function it:setCustomName(customName) self.customName = customName end
@@ -254,13 +281,13 @@ eq("scratched painting", IPers.formatMark({ method = "paint", kind = "scratched"
 -- Etching tools ---------------------------------------------------------------------
 local knife = mkItem({ tags = { SharpKnife = true }, cond = 5 })
 local knife2 = mkItem({ tags = { SharpKnife = true }, cond = 9 })
-local butter = mkItem({ tags = { DullKnife = true }, cond = 10 })
+local butter = mkItem({ class = "HandWeapon", tags = { DullKnife = true }, cond = 10 })
 local brokenAwl = mkItem({ tags = { Awl = true }, cond = 0 })
 local masons = mkItem({ tags = { MasonsChisel = true } })
 eq("sharp grade", IPers.toolGrade(knife), "sharp")
 eq("dull grade", IPers.toolGrade(butter), "dull")
 do
-    local screwdriver = mkItem({ tags = { Screwdriver = true }, cond = 10 })
+    local screwdriver = mkItem({ class = "HandWeapon", tags = { Screwdriver = true }, cond = 10 })
     eq("screwdriver is dull", IPers.toolGrade(screwdriver), "dull")
     eq("screwdriver scores dull", IPers.toolGrade(screwdriver, "score", mkItem({ fullType = "Base.Clay" })), "dull")
     eq("findTool prefers a worn knife over a screwdriver", IPers.findTool(mkList({ screwdriver, knife })), knife)
@@ -411,18 +438,42 @@ eq("scratch disabled", IPers.canRemove(bat, "scratch", 1, ""), nil)
 SandboxVars.ItemPersonalization.EnableEtching = nil
 
 -- Cost ----------------------------------------------------------------------------
-eq("chance base", IPers.conditionLossChance(0, 0, false), 20)
-eq("chance skill", IPers.conditionLossChance(4, 2, false), 8)
-eq("chance 10 levels", IPers.conditionLossChance(7, 3, false), 0)
-eq("chance max skill", IPers.conditionLossChance(10, 10, false), 0)
-eq("chance dull", IPers.conditionLossChance(0, 0, true), 50)
-eq("chance dull skill", IPers.conditionLossChance(4, 2, true), 20)
-eq("chance dull max skill", IPers.conditionLossChance(10, 10, true), 0)
-SandboxVars.ItemPersonalization.ConditionLossChance = 0
-eq("chance off, dull too", IPers.conditionLossChance(0, 0, true), 0)
-SandboxVars.ItemPersonalization.ConditionLossChance = 80
-eq("chance dull clamps 100", IPers.conditionLossChance(0, 0, true), 100)
-SandboxVars.ItemPersonalization.ConditionLossChance = nil
+do
+    local maker = mkChar(mkInventory({}), 0, 0)
+    local function chances(o, skillLevel)
+        local it = mkItem(o)
+        return string.format("%.2f %.2f", IPers.itemWearChance(it, maker, skillLevel), IPers.toolWearChance(it, maker, skillLevel))
+    end
+    eq("wear: 1 in 3 times the resilience", chances({ resilience = 2 }, 0), "16.67 16.67")
+    eq("wear: skill adds to the odds", chances({ resilience = 2 }, 4), "10.00 10.00")
+    maker.levels.Maintenance = 5
+    eq("wear: so does Maintenance", chances({ resilience = 2 }, 5), "6.25 6.25")
+    eq("wear: and half the weapon skill", chances({ resilience = 2, weaponLevel = 8 }, 5), "5.00 5.00")
+    maker.levels.Maintenance = 0
+    eq("wear: a blade with sharpness left", chances({ resilience = 2, sharpness = 0.1 }, 0), "16.67 16.67")
+    eq("wear: a blade with none left", chances({ resilience = 2, sharpness = 0 }, 0), "16.67 30.56")
+    eq("wear: not if the head takes it", chances({ resilience = 2, sharpness = 0, head = true }, 0), "16.67 16.67")
+
+    -- Condition that the game only fills in doesn't count.
+    local function has(o) return IPers.hasCondition(mkItem(o)) end
+    eq("condition: none in the script", has({ script = "Weight = 1" }), false)
+    eq("condition: a maximum", has({ script = "ConditionMax = 10" }), true)
+    eq("condition: only a resilience", has({ script = "ConditionLowerChanceOneIn = 10" }), true)
+    eq("condition: shown by the game", has({ script = "Weight = 1", tags = { ShowCondition = true } }), true)
+    eq("condition: set outside the script", has({ script = "Weight = 1", condMax = 5 }), true)
+    eq("condition: a maximum of 0", has({ script = "ConditionMax = 0", condMax = 0 }), false)
+    local scriptless = mkItem()
+    function scriptless:getScriptItem() return nil end
+    eq("condition: no script", IPers.hasCondition(scriptless), false)
+    eq("wear: the game's resilience if the script sets none", chances({}, 0), "3.33 3.33")
+    local toolbox = mkItem({ script = "Weight = 1" })
+    wearRolls = { 0 }
+    eq("wear: not without condition", tostring(IPers.wearItem(toolbox, maker, 0)) .. toolbox.cond, "false10")
+    wearRolls = {}
+    local chisel = mkItem({ script = "Weight = 1", tags = { CarpentryChisel = true } })
+    wearRolls = { 0 }
+    eq("wear: but a tool does, as in crafting", tostring(IPers.wearTool(chisel, maker, 0)) .. chisel.cond, "true9")
+end
 eq("duration text", IPers.duration("image", 10, 0, false), 170)
 eq("duration skill", IPers.duration("image", 10, 10, false), 102)
 eq("duration dull", IPers.duration("image", 10, 0, true), 255)
@@ -440,7 +491,7 @@ local A = ItemPersonalizationEtchAction
 local act = A:new(chr, target, tool, "image", "Mine", 0)
 eq("action maxTime", act.maxTime, 140)
 eq("action valid", act:isValid(), true)
-rolls = { 5, 50 } -- item loses condition (5 < 20), tool doesn't (50)
+wearRolls = { 0, 1 } -- the item loses condition, the tool doesn't
 eq("action complete", act:complete(), true)
 eq("etching added", IPers.getMarks(target)[1].text, "Mine")
 eq("xp to Carving", xpGiven[1] and xpGiven[1][1] == "Carving" and xpGiven[1][2] == 5, true)
@@ -451,12 +502,18 @@ eq("tool not synced", tool.synced, 0)
 
 local scratch = A:new(chr, target, tool, "scratch", key(target, 1), 1)
 eq("scratch maxTime ignores key length", scratch.maxTime, 100)
-rolls = { 99, 1 }
+wearRolls = { 1, 0 }
 eq("scratch valid", scratch:isValid(), true)
 eq("scratch complete", scratch:complete(), true)
 eq("scratched", IPers.getMarks(target)[1].kind, "scratched")
 eq("no xp for scratch", #xpGiven, 1)
 eq("tool worn + synced", tool.cond == 9 and tool.synced == 1, true)
+eq("item kept", target.cond, 9)
+eq("tool checked as in crafting", tool.checks, "0 3 false")
+do
+    local flimsy = mkItem({ tags = { SharpKnife = true }, condMax = 0, cond = 0 })
+    eq("tool without condition not checked", tostring(IPers.wearTool(flimsy, chr, 0)) .. tostring(flimsy.checks), "falsenil")
+end
 eq("scratch again invalid", A:new(chr, target, tool, "scratch", "", 1):isValid(), false)
 eq("nil text defaults to empty", A:new(chr, target, tool, "scratch", nil, 1).text, "")
 
@@ -472,7 +529,7 @@ eq("item not in inventory invalid", A:new(chr, outsider, tool, "image", "x", 0):
 client = true
 eq("client checks by id", A:new(chr, target, tool, "image", "x", 0):isValid(), true)
 client = false
-local dullTool = mkItem({ tags = { DullKnife = true } })
+local dullTool = mkItem({ class = "HandWeapon", tags = { DullKnife = true } })
 local chr2 = mkChar(mkInventory({ target, dullTool }), 0, 0)
 eq("dull action slower", A:new(chr2, target, dullTool, "image", "Mine", 0).maxTime, 210)
 tool.cond = 0
@@ -580,7 +637,7 @@ local scissors = mkItem({ tags = { Scissors = true } })
 local razor = mkItem({ tags = { Razor = true } })
 local awl = mkItem({ tags = { Awl = true } })
 local sharp = mkItem({ tags = { SharpKnife = true } })
-local butterKnife = mkItem({ tags = { DullKnife = true } })
+local butterKnife = mkItem({ class = "HandWeapon", tags = { DullKnife = true } })
 local brokenScissors = mkItem({ tags = { Scissors = true }, cond = 0 })
 for name, t in pairs({ needle = needle, scissors = scissors, razor = razor, awl = awl, knife = sharp }) do
     eq("unpick tool: " .. name, IPers.isUnpickTool(t), true)
@@ -1025,14 +1082,29 @@ eq("other mod's leather scoring tool", IPers.toolGrade(clayTool, "score", hide),
 table.remove(IPers.SCORING_TOOL_TAGS.leather)
 eq("knife scores", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score"), "sharp")
 eq("knife scores dough", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score", bread), "sharp")
-eq("butter knife scores dull", IPers.toolGrade(mkItem({ tags = { DullKnife = true } }), "score", bread), "dull")
+do
+    local plastic = mkItem({ fullType = "Base.PlasticKnife", tags = { DullKnife = true } })
+    eq("plastic knife can't etch", IPers.toolGrade(plastic, "etch", firedPot), nil)
+    eq("plastic knife can't etch by default", IPers.toolGrade(plastic), nil)
+    eq("plastic knife can't scratch out an etching", IPers.toolGrade(plastic, "etch", firedPot, true), nil)
+    eq("plastic knife scores", IPers.toolGrade(plastic, "score", bread), "dull")
+    eq("plastic knife scratches out a scoring", IPers.toolGrade(plastic, "score", bread, true), "dull")
+    local function etches(o) return IPers.toolGrade(mkItem(o), "etch", firedPot) end
+    eq("bone dull knife (a weapon) etches", etches({ class = "HandWeapon", tags = { DullKnife = true } }), "dull")
+    eq("metal dull knife that's no weapon etches", etches({ metal = true, tags = { DullKnife = true } }), "dull")
+    eq("weak screwdriver can't etch", etches({ tags = { Screwdriver = true } }), nil)
+    eq("sharp tools aren't checked", etches({ tags = { Awl = true } }), "sharp")
+    eq("plastic knife never picked to etch", IPers.findTool(mkList({ plastic }), firedPot, "etch"), nil)
+    eq("plastic knife picked to score", IPers.findTool(mkList({ plastic }), bread, "score"), plastic)
+end
+eq("butter knife scores dull", IPers.toolGrade(mkItem({ class = "HandWeapon", tags = { DullKnife = true } }), "score", bread), "dull")
 eq("find scoring tool", IPers.findTool(mkList({ clayTool }), unfiredPot, "score"), clayTool)
 eq("no etching tool", IPers.findTool(mkList({ clayTool }), firedPot), nil)
 eq("find scoring tool for dough", IPers.findTool(mkList({ clayTool }), bread, "score"), clayTool)
 eq("no scoring tool for paper", IPers.findTool(mkList({ clayTool }), notebook, "score"), nil)
 eq("no scoring tool for leather", IPers.findTool(mkList({ clayTool }), hide, "score"), nil)
 do
-    local hideKnife = mkItem({ tags = { DullKnife = true } })
+    local hideKnife = mkItem({ class = "HandWeapon", tags = { DullKnife = true } })
     eq("dull knife over clay tool for leather",
         IPers.findTool(mkList({ clayTool, hideKnife }), hide, "score"), hideKnife)
     eq("clay tool (sharp) over dull knife for dough",
@@ -1065,10 +1137,10 @@ eq("score duration uses Pottery", sa.maxTime, IPers.duration("image", 4, 5, fals
 eq("etch action with clay tool invalid", A:new(potter, unfiredPot, clayTool, "image", "x", 0, "etch"):isValid(),
     false)
 local potCond, toolCond = unfiredPot.cond, clayTool.cond
-rolls = { 0, 0 }
-SandboxVars.ItemPersonalization.ConditionLossChance = 100
+wearRolls = { 0, 0 }
 eq("score complete", sa:complete(), true)
-SandboxVars.ItemPersonalization.ConditionLossChance = nil
+eq("scoring never rolls", #wearRolls, 2)
+wearRolls = {}
 eq("scored item never wears", unfiredPot.cond, potCond)
 eq("scoring tool never wears", clayTool.cond, toolCond)
 eq("score xp to Pottery", xpGiven[#xpGiven] and xpGiven[#xpGiven][1], "Pottery")
@@ -1286,7 +1358,6 @@ do -- files scratch out, and do nothing else
         local action = A:new(filer, c[1], file, "scratch", key(c[1], 1), 1, c[2])
         eq("file: not slower, " .. c[2], action.maxTime, 100)
         eq("file: scratch valid, " .. c[2], action:isValid(), true)
-        rolls = { 99, 99 }
         eq("file: scratch complete, " .. c[2], action:complete(), true)
         eq("file: scratched out, " .. c[2], IPers.getMarks(c[1])[1].kind, "scratched")
     end
@@ -2621,9 +2692,9 @@ end)()
     table.remove(items)
 
     -- The chance to lose condition, in the Etch and Scratch Out tooltips.
-    getText = function(key, ...) return select("#", ...) > 0 and key .. "=" .. tostring((...)) or key end
+    getText = function(key, ...) return select("#", ...) > 0 and key .. "=" .. table.concat({ ... }, "/") or key end
     local function damage(option)
-        return option.toolTip.description:match("Tooltip_IPers_EtchDamage%a*=%d+%%") or "none"
+        return option.toolTip.description:match("IPers_EtchDamage(%a*=[%d%%/]+)") or "none"
     end
     local function etchAndScratch(item)
         local menu = open(item)
@@ -2634,23 +2705,21 @@ end)()
         IPers.giveMarks(item, { { method = "etch", kind = "image", text = "Hi" } })
         return item
     end
-    local solid = etched({ fullType = "Base.Toolbox", category = "Tool" })
-    local unbreakable = etched({ fullType = "Base.Toolbox", category = "Tool", condMax = 0, cond = 0 })
-    items[#items + 1] = mkItem({ tags = { SharpKnife = true } })
-    eq("menu: damage chance", etchAndScratch(solid), "Tooltip_IPers_EtchDamage=20% Tooltip_IPers_EtchDamage=20%")
-    eq("menu: only the tool has condition", etchAndScratch(unbreakable),
-        "Tooltip_IPers_EtchDamageTool=20% Tooltip_IPers_EtchDamageTool=20%")
+    local solid = etched({ fullType = "Base.Toolbox", category = "Tool", resilience = 5 })
+    local unbreakable = etched({ fullType = "Base.Toolbox", category = "Tool", script = "Weight = 1" })
+    items[#items + 1] = mkItem({ tags = { SharpKnife = true }, resilience = 2 })
+    eq("menu: damage chances", etchAndScratch(solid), "=7%/17% =7%/17%")
+    eq("menu: only the tool has condition", etchAndScratch(unbreakable), "Tool=17% Tool=17%")
     chr.levels.Carving, chr.levels.Maintenance = 2, 3
-    eq("menu: skill lowers the damage chance", etchAndScratch(solid),
-        "Tooltip_IPers_EtchDamage=10% Tooltip_IPers_EtchDamage=10%")
+    eq("menu: skill lowers the damage chances", etchAndScratch(solid), "=5%/9% =5%/9%")
     chr.levels.Carving, chr.levels.Maintenance = 0, 0
+    eq("menu: a tiny chance isn't 0%", etchAndScratch(etched({ fullType = "Base.Toolbox", category = "Tool", resilience = 200 })),
+        "=1%/17% =1%/17%")
     items[#items] = mkItem({ tags = { SharpKnife = true }, condMax = 0, cond = 0 })
-    eq("menu: only the item has condition", etchAndScratch(solid),
-        "Tooltip_IPers_EtchDamageItem=20% Tooltip_IPers_EtchDamageItem=20%")
+    eq("menu: only the item has condition", etchAndScratch(solid), "Item=7% Item=7%")
     eq("menu: neither has condition", etchAndScratch(unbreakable), "none none")
-    items[#items] = mkItem({ tags = { DullKnife = true } })
-    eq("menu: dull tool damage chance", etchAndScratch(solid),
-        "Tooltip_IPers_EtchDamage=50% Tooltip_IPers_EtchDamage=50%")
+    items[#items] = mkItem({ class = "HandWeapon", tags = { DullKnife = true }, resilience = 6 })
+    eq("menu: a dull tool goes by its own resilience", etchAndScratch(solid), "=7%/6% =7%/6%")
     local scoredClay = open(pot)
     eq("menu: scoring has no damage chance", damage(find(scoredClay, "Score")) .. " "
         .. damage(find(scoredClay, "ScratchOut").sub.options[1]), "none none")
@@ -2702,7 +2771,7 @@ end)()
         choose(find(open(bat), "Etch"))
         boxes[#boxes]:ok("Mine")
         eq("nearby: carried tool first, and it stays", steps() .. tostring(queued[1].tool == mine), "marktrue")
-        items[#items] = mkItem({ tags = { DullKnife = true } })
+        items[#items] = mkItem({ class = "HandWeapon", tags = { DullKnife = true } })
         eq("nearby: sharp beats a carried dull one", IPers.findTool(IPers.Nearby.items(chr), bat) == knife, true)
         table.remove(items)
 

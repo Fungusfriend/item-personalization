@@ -112,15 +112,6 @@ option ItemPersonalization.EmbroideryXp = {
 	translation = ItemPersonalization_EmbroideryXp,
 }
 
-option ItemPersonalization.ConditionLossChance = {
-	type = integer,
-	default = 20,
-	min = 0,
-	max = 100,
-	page = ItemPersonalization,
-	translation = ItemPersonalization_ConditionLossChance,
-}
-
 option ItemPersonalization.WeldDamageChance = {
 	type = integer,
 	default = 90,

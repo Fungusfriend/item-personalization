@@ -153,15 +153,10 @@ function ItemPersonalizationEtchAction:complete()
         item:syncItemFields()
         return true
     end
-    local chance = IPers.conditionLossChance(self:perkLevel(), chr:getPerkLevel(Perks.Maintenance), self:isDull())
-    if chance > 0 then
-        if ZombRandFloat(0, 100) < chance and IPers.wear(item) then
-            IPers.log("etched item lost condition")
-        end
-        if ZombRandFloat(0, 100) < chance and IPers.wear(tool) then
-            IPers.log("tool lost condition")
-            tool:syncItemFields()
-        end
+    if IPers.wearItem(item, chr, self:perkLevel()) then IPers.log("etched item lost condition") end
+    if IPers.wearTool(tool, chr, self:perkLevel()) then
+        IPers.log("tool lost condition or sharpness")
+        tool:syncItemFields()
     end
     item:syncItemFields()
     return true
