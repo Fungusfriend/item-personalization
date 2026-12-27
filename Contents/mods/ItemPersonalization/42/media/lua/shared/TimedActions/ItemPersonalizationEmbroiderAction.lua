@@ -129,7 +129,7 @@ function ItemPersonalizationEmbroiderAction:getDuration()
     return IPers.embroideryDuration(self.kind, len, self.character:getPerkLevel(Perks.Tailoring))
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, or IPers.ACTION_UNPICK.
+-- kind: IPers.KIND_IMAGE or IPers.ACTION_UNPICK.
 -- text: the embroidery to sew, or for an unpick the IPers.markKey of the one to remove.
 -- index: the embroidery to unpick (0 otherwise). tool: a needle to embroider, any unpick tool
 -- (IPers.UNPICK_TOOL_TAGS) to unpick. thread: nil only for an unpick.

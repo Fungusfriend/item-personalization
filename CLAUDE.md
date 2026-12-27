@@ -1,19 +1,21 @@
 # Item Personalization
 
 ## Scope
-- Roleplay item personalization: rename any item; etch, score, weld, embroider, or paint image descriptions or text onto
-  items; scratch out, unpick, paint over, scrub off, or (welds) take off markings. Markings live in item mod data
+- Roleplay item personalization: rename any item; etch, score, weld-mark, embroider, or paint image descriptions or text
+  onto items; scratch out, unpick, paint over, scrub off, or (welds) take off markings. Markings live in item mod data
   (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
 - Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
+- One menu option per marking type: the player describes the marking, with words in double quotes. All are stored as
+  `KIND_IMAGE`.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
 - Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is
   etched or scored, never both (`cutMethod`); wood stays with etching.
-- Welding is for etchable items with metal (`isWeldable`: vanilla's `hasMetal`, minus the `NOT_WELDABLE_` lists), next
-  to etching. Only welding removes a weld (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu
-  puts the welder mask on; `ItemPersonalizationWeldAction` only checks that the character has one, since worn state may
-  reach the client late. No welding or removing welds on aerosol cans, filled tanks, or items holding gasoline or strong
-  alcohol (`weldRisk`).
+- Weld-marking (what players see; the code says weld) is for etchable items with metal (`isWeldable`: vanilla's
+  `hasMetal`, minus the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld (`ACTION_UNWELD`): keep it
+  out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
+  that the character has one, since worn state may reach the client late. No welding or removing welds on aerosol cans,
+  filled tanks, or items holding gasoline or strong alcohol (`weldRisk`).
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`

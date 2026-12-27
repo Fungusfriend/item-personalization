@@ -11,10 +11,10 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### General rules
 
-- Text cleanup and tooltip line formatting.
+- Text cleanup and tooltip line formatting, with words in quotes.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant, and files, which only scratch out.
-- Which items take etching, welding, embroidery, or painting:
+- Which items take etching, weld-marking, embroidery, or painting:
   - Clothing: jewelry, soft-only garments, pseudo-clothing, costume ears and tails.
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
 - Slots by size: each size, higher minimums, contents that don't count, and turned off.
@@ -47,6 +47,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ### Etching
 
 - XP, condition rolls, and syncs.
+- The damage chance in the Etch and Scratch Out tooltips, and none for scoring.
 
 ### Scoring
 
@@ -58,13 +59,13 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Plastic and rubber, clothing included.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
 
-### Welding
+### Weld-marking
 
 - Which items take it: metal hard goods, not soft goods, food, plastic, tiny items, electronics, or the listed types.
 - Torch, rods, and mask picking: the worn mask first, not a broken one, never the welded item itself.
-- Torch and rods used and synced, Welding XP, and no damage from adding a weld.
-- Removing: torch and mask only, slot freed, and the damage chance by Welding level.
-- No other removal works on a weld.
+- Torch and rods used and synced, Welding XP, and no damage from adding a weld-mark.
+- Removing: torch and mask only, slot freed, and the damage chance by Welding and Maintenance level.
+- No other removal works on a weld-mark.
 - Fire and explosion risk: aerosol cans, filled and empty tanks, torches, and lanterns, and containers with gasoline,
   strong or weak alcohol, mixtures, water, or nothing, for adding and removing.
 
@@ -94,7 +95,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Run with stubs for the game's UI.
 - Renaming and restoring a stack: only items of the same type and name, moved first if needed, each one synced.
-- Welding: what's missing, the mask put on first unless it's worn, and turned off.
+- One option per marking type.
+- Weld-marking: what's missing, the mask put on first unless it's worn, and turned off.
 - Spray cans listed by color, delicate items greyed out, and the Admin submenu, with its color picker, for admins only.
 
 ### Strips, rags, and bundles
@@ -236,7 +238,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 3 | SP | [Rename from a container](#case-3-rename-from-a-container) | | |
 | 4 | SP | [No tool](#case-4-no-tool) | | |
 | 5 | SP | [Etch image](#case-5-etch-image) | | |
-| 6 | SP | [Etch text](#case-6-etch-text) | | |
+| 6 | SP | [Etch quoted words](#case-6-etch-quoted-words) | | |
 | 7 | SP | [Limit](#case-7-limit) | | |
 | 8 | SP | [Scratch out](#case-8-scratch-out) | | |
 | 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
@@ -256,7 +258,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 23 | SP | [No needle or thread](#case-23-no-needle-or-thread) | | |
 | 24 | SP | [Worn](#case-24-worn) | | |
 | 25 | SP | [Embroider image](#case-25-embroider-image) | | |
-| 26 | SP | [Embroider text](#case-26-embroider-text) | | |
+| 26 | SP | [Embroider quoted words](#case-26-embroider-quoted-words) | | |
 | 27 | SP | [Limit and unpick](#case-27-limit-and-unpick) | | |
 | 28 | SP | [Queued unpicks](#case-28-queued-unpicks) | | |
 | 29 | SP | [Sandbox off](#case-29-sandbox-off) | | |
@@ -337,23 +339,24 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 104 | SP | [Bone](#case-104-bone) | | |
 | 105 | MP | [Radios sync](#case-105-radios-sync) | | |
 | 106 | SP | [Rename while on](#case-106-rename-while-on) | | |
-| 107 | SP | [Welding menu](#case-107-welding-menu) | | |
-| 108 | SP | [Weld and mask](#case-108-weld-and-mask) | | |
-| 109 | SP | [Remove a weld](#case-109-remove-a-weld) | | |
-| 110 | SP | [Weld sandbox options](#case-110-weld-sandbox-options) | | |
-| 111 | MP | [Welding syncs](#case-111-welding-syncs) | | |
-| 112 | SP | [Weld fire risk](#case-112-weld-fire-risk) | | |
+| 107 | SP | [Weld-marking menu](#case-107-weld-marking-menu) | | |
+| 108 | SP | [Weld-mark and mask](#case-108-weld-mark-and-mask) | | |
+| 109 | SP | [Remove a weld-mark](#case-109-remove-a-weld-mark) | | |
+| 110 | SP | [Weld-mark sandbox options](#case-110-weld-mark-sandbox-options) | | |
+| 111 | MP | [Weld-marking syncs](#case-111-weld-marking-syncs) | | |
+| 112 | SP | [Weld-marking fire risk](#case-112-weld-marking-fire-risk) | | |
 | 113 | SP | [Mark spray cans](#case-113-mark-spray-cans) | | |
+| 114 | SP | [Dull tool wear](#case-114-dull-tool-wear) | | |
+| 115 | SP | [Damage chance in tooltips](#case-115-damage-chance-in-tooltips) | | |
 
 ### Case 1: Menu
 
-**Setup:** paint in the inventory. Without any, Paint Image and Paint Text are greyed out and have no ▸.
+**Setup:** paint in the inventory. Without any, Paint is greyed out and has no ▸.
 
-1. Right-click a bat → Personalize. It has Rename..., Etch Image..., Etch Text..., Paint Image ▸, and Paint Text ▸. No
-   Scratch Out yet.
+1. Right-click a bat → Personalize. It has Rename..., Etch..., and Paint ▸. No Scratch Out yet.
 2. Do the same on an apple: Rename... only.
-3. On a book: Rename..., Score Image..., Score Text..., Paint Image ▸, and Paint Text ▸.
-4. On a T-shirt and a school bag: Rename..., the Embroider options, and the Paint options, no Etch options.
+3. On a book: Rename..., Score..., and Paint ▸.
+4. On a T-shirt and a school bag: Rename..., Embroider..., and Paint ▸, no Etch.
 
 ### Case 2: Rename
 
@@ -382,18 +385,18 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 
 **Setup:** a kitchen knife, and no other etching tool, in the inventory.
 
-1. Hover Etch Image... on the bat. The option's tooltip says `Using: Kitchen Knife`.
+1. Hover Etch... on the bat. The option's tooltip says `Using: Kitchen Knife`.
 2. Pick it and enter `a stylized image of an orchid`. The action plays (etching animation, sound, progress bar on the
    bat).
 3. Hover the bat.
 
 **Pass:** the tooltip shows `Etched with a stylized image of an orchid.` in a joined box under the tooltip.
 
-### Case 6: Etch text
+### Case 6: Etch quoted words
 
-1. Pick Etch Text... on the bat and enter `Bitch Stick`.
-
-**Pass:** the line is `Etching: Bitch Stick`, with no period added.
+1. Pick Etch... on the bat and enter `bold text: "Righteous Fury"`. The line is
+   `Etched with bold text: "Righteous Fury".`
+2. Pick it on another item and enter `"KEEP OUT!"`. The line is `Etched with "KEEP OUT!"`, with no period added.
 
 ### Case 7: Limit
 
@@ -432,7 +435,7 @@ condition.
 1. With only a butter knife, open Personalize on the bat. The Etch options are available, with the tooltip `A dull tool
    is slower and wears things down faster when etching.`
 2. Etch. The action is visibly about 1.5× longer.
-3. Do steps 1 and 2 with only a screwdriver: same result.
+3. Do steps 1 and 2 with only a screwdriver: same result. [Case 114](#case-114-dull-tool-wear) checks the wear.
 4. Have a screwdriver and a kitchen knife. The tooltip says `Using: Kitchen Knife`.
 
 ### Case 11: Tool in a bag
@@ -519,8 +522,8 @@ and there's a bat without markings.
 
 ### Case 22: Embroidery menu
 
-1. Open Personalize on a T-shirt, rags, a school bag, and a Spiffo plush. Each has Embroider Image... and Embroider
-   Text..., and no Etch options.
+1. Open Personalize on a T-shirt, rags, a school bag, and a Spiffo plush. Each has Embroider..., and no
+   Etch.
 2. Open it on the blue fox keyring and the toolbox. Each has the Etch options and no Embroider options.
 
 ### Case 23: No needle or thread
@@ -539,7 +542,7 @@ and there's a bat without markings.
 
 **Setup:** needle and thread in the inventory.
 
-1. Pick Embroider Image... on the T-shirt and enter `a red rose`. The sewing animation and sound play, with a progress
+1. Pick Embroider... on the T-shirt and enter `a red rose`. The sewing animation and sound play, with a progress
    bar on the shirt.
 
 **Pass:**
@@ -549,11 +552,11 @@ and there's a bat without markings.
 - Tailoring XP is up by 3.
 - The shirt's condition is unchanged.
 
-### Case 26: Embroider text
+### Case 26: Embroider quoted words
 
-1. Pick Embroider Text... on the T-shirt and enter `Property of Bob`.
+1. Pick Embroider... on the T-shirt and enter `"Property of Bob" in red`.
 
-**Pass:** the line is `Embroidery: Property of Bob`, with no period added.
+**Pass:** the line is `Embroidered with "Property of Bob" in red.`
 
 ### Case 27: Limit and unpick
 
@@ -613,13 +616,13 @@ and there's a bat without markings.
 **Pass:**
 
 - It shows `Scale personalization slots by item size`, then `Minimum personalization slots`, and
-  `Personalization length (characters)`, with tooltips covering etching, scoring, welding, embroidery, and
-  painting, and `Item name length (characters)`.
-- `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow welding`, `Allow embroidery`, and
+  `Personalization length (characters)`, with tooltips covering etching, scoring, weld-marking, embroidery,
+  and painting, and `Item name length (characters)`.
+- `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow weld-marking`, `Allow embroidery`, and
   `Allow painting` are there.
-- `Carving XP per etching`, `XP per scoring`, `Welding XP per weld`, `Tailoring XP per embroidery`,
-  `Etching condition loss chance (%)`, `Weld removal damage chance (%)`, and `Marking preservation threshold (%)` are
-  there.
+- `Carving XP per etching`, `XP per scoring`, `Welding XP per weld-mark`, `Tailoring XP per embroidery`,
+  `Etching condition loss chance (%)`, `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
+  are there.
 
 ### Case 34: Hard and soft
 
@@ -638,20 +641,20 @@ and there's a bat without markings.
 
 ### Case 36: Paint menu
 
-1. Have red paint, white paint, black paint, spray paint, and a blue marker. Paint Image ▸ and Paint Text ▸ list each
+1. Have red paint, white paint, black paint, spray paint, and a blue marker. Paint ▸ lists each
    once (two cans of red show once).
-2. Have no paint at all. Both are greyed out: `Needs paint, spray paint, or a marker.`
+2. Have no paint at all. Paint is greyed out: `Needs paint, spray paint, or a marker.`
 
 ### Case 37: Paint with a brush
 
 **Setup:** a paintbrush and red paint in the inventory.
 
-1. Hover Paint Text ▸ Paint - Red. The tooltip says `Using: Paintbrush` and `Uses 1 paint.`
-2. Pick it and enter `KEEP OUT`. The painting sound and progress bar play.
+1. Hover Paint ▸ Paint - Red. The tooltip says `Using: Paintbrush` and `Uses 1 paint.`
+2. Pick it and enter `"KEEP OUT"`. The painting sound and progress bar play.
 
 **Pass:**
 
-- The line is `Painted: KEEP OUT` in dark red.
+- The line is `Painted with "KEEP OUT".` in dark red.
 - The can has one use less.
 - Hands stay clean.
 - No XP and no condition loss.
@@ -660,7 +663,7 @@ and there's a bat without markings.
 
 **Setup:** red paint, and no brush: drop it.
 
-1. Hover Paint Image ▸ Paint - Red. The tooltip says painting with fingers takes twice as long and dirties hands.
+1. Hover Paint ▸ Paint - Red. The tooltip says painting with fingers takes twice as long and dirties hands.
 2. Paint. The action takes about twice as long. Afterwards both hands show dirt (Health panel or character model).
 3. Wash. The dirt goes away.
 4. Paint again wearing leather gloves. The gloves get dirty instead.
@@ -761,7 +764,7 @@ and there's a bat without markings.
 ### Case 51: Scoring menu
 
 1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, leather gloves, and a leather
-   belt. Each has Score Image... and Score Text..., and no Etch options. The gloves and belt also have Embroider.
+   belt. Each has Score..., and no Etch. The gloves and belt also have Embroider.
 2. Check the Paint options. They're on the clay, bowl, notebook, leather, gloves, and belt; there are none on the dough.
 3. Open it on a fired clay bowl. It has Etch, not Score.
 4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.` on the clay, bowl,
@@ -771,8 +774,8 @@ and there's a bat without markings.
 
 ### Case 52: Score and XP
 
-1. Pick Score Text... on the unfired bowl and enter `Grandma's Bowl`. The action plays, the line is `Scoring: Grandma's
-   Bowl` in terracotta, and Pottery XP goes up 5.
+1. Pick Score... on the unfired bowl and enter `"Grandma's Bowl"`. The action plays, the line is
+   `Scored with "Grandma's Bowl".` in terracotta, and Pottery XP goes up 5.
 2. Score the dough: Cooking XP. The notebook: Carving XP. The leather: Tailoring XP.
 3. Set Etching condition loss chance to 100, restart, and score the bowl again. Neither the tool nor the scored item
    loses condition.
@@ -1136,7 +1139,7 @@ a second lantern, also without the mod.
 
 **Setup:** spray paint in two colors (the icon shows the color; spawn more cans until you have two), and a bat.
 
-1. Open Paint Text ▸ on the bat. Each spray color is listed once, with the can's icon in its color.
+1. Open Paint ▸ on the bat. Each spray color is listed once, with the can's icon in its color.
 2. Pick one, type `Hi`, and click OK. The box has no color button, and the line is in the can's color.
 3. Pick Paint Over ▸, that line, and the other can. The line is `A painted-over marking.` in the other can's color, and
    that can lost 1 use.
@@ -1196,7 +1199,7 @@ and a fired clay bowl.
 2. A opens it on the same bat. There is. A adds a painting to it and drops it. B picks it up and sees the line.
 3. A removes the line and drops the bat. B sees no line.
 4. A adds an embroidery to a shirt A is wearing. A relogs. The line is still there, and B still sees the shirt on A.
-5. A picks Admin ▸ Paint Text, and loses the admin role while the text box is open. OK adds nothing.
+5. A picks Admin ▸ Paint, and loses the admin role while the text box is open. OK adds nothing.
 
 ### Case 98: Darkness
 
@@ -1213,7 +1216,7 @@ embroidery.
 4. Hold the flashlight and turn it on. Read and the marking options work again. Etch a line on the bat.
 5. Start another etching and turn the flashlight off during the action. The action stops, `Too dark to see.` shows over
    your character, and no line is added.
-6. Turn it on, pick Etch Text, turn it off while the text box is open, and click OK. No line is added, and the same
+6. Turn it on, pick Etch..., turn it off while the text box is open, and click OK. No line is added, and the same
    message shows.
 7. Hold a lit candle instead of the flashlight. Marking works.
 
@@ -1312,90 +1315,118 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 4. Do steps 1 and 2 with the Manpack radio and the flashlight.
 5. Open Rename... on a worn-out or dull tool. The box has the name without `(Worn)` or `(Dull)`.
 
-### Case 107: Welding menu
+### Case 107: Weld-marking menu
 
 **Setup:** a crowbar, a sheet of metal, `Base.Hat_MetalHelmet`, `Base.MetalCup`, `Base.Lighter`, a bat, a T-shirt,
 `Base.HandTorch`, `Base.BlowTorch`, `Base.WeldingRods`, and `Base.WeldingMask`.
 
-1. Open Personalize on the crowbar, sheet of metal, helmet, and cup. Each has Weld Image... and Weld Text...
-2. Open it on the lighter, bat, T-shirt, and flashlight. None has the Weld options.
-3. Put the torch down. The Weld options are greyed out: `Needs a welding torch with fuel left.`
+1. Open Personalize on the crowbar, sheet of metal, helmet, and cup. Each has Weld-mark...
+2. Open it on the lighter, bat, T-shirt, and flashlight. None has it.
+3. Put the torch down. Weld-mark is greyed out: `Needs a welding torch with fuel left.`
 4. Pick it up and put the rods down: `Needs welding rods.`
 5. Pick them up and put the mask down: `Needs a welder mask.`
-6. Pick it up. The options work, with the tooltip `Uses 1 torch fuel and 1 welding rod.`
+6. Pick it up. The option works, with the tooltip `Uses 1 torch fuel and 1 welding rod.`
 
-### Case 108: Weld and mask
+### Case 108: Weld-mark and mask
 
 **Setup:** as in case 107, with the mask in a bag and not worn. Note the uses left of the torch and the rods.
 
-1. Pick Weld Text... on the crowbar and enter `Unit 7`. Your character puts the mask on, then welds with the welding
+1. Pick Weld-mark... on the crowbar and enter `"Unit 7"`. Your character puts the mask on, then plays the welding
    animation and sound.
-2. The tooltip shows `Welding: Unit 7` in amber. The torch and the rods each lost one use, you got Welding XP, and the
-   crowbar's condition is the same.
-3. Weld an image on it. The mask is already on, so the action starts at once.
+2. The tooltip shows `Welded with "Unit 7".` in amber. The torch and the rods each lost one use, you got Welding XP, and
+   the crowbar's condition is the same.
+3. Weld-mark it again. The mask is already on, so the action starts at once.
 4. Etch the crowbar too. It holds both kinds of marking.
-5. Weld with one use of rods left. The rods are gone afterward, and the weld is there.
+5. Weld-mark with one use of rods left. The rods are gone afterward, and the weld-mark is there.
 6. Save and reload. The markings are still there.
 
-### Case 109: Remove a weld
+### Case 109: Remove a weld-mark
 
-**Setup:** a crowbar with an etching and two welds, an awl, a torch, and a mask. No rods. Welding skill 0.
+**Setup:** a crowbar with an etching and two weld-marks, an awl, a torch, and a mask. No rods. Welding 0 and
+Maintenance 0.
 
-1. Open Scratch Out on the crowbar. It lists the etching, not the welds.
-2. Open Remove Weld. It lists the welds, and the tooltip gives a 90% chance to damage the item.
-3. Put the mask down. The welds are greyed out: `Needs a welder mask.` Pick it up again.
-4. Remove a weld. The line is gone, its slot is free, and the torch lost one use. You get no XP, and the crowbar most
-   likely lost 1 condition.
-5. Set Welding to 10. The tooltip gives 0%. Remove the other weld. The crowbar keeps its condition.
-6. Weld the metal cup, then open Remove Weld on it. If the cup has no condition, the tooltip gives no damage chance.
+1. Open Scratch Out on the crowbar. It lists the etching, not the weld-marks.
+2. Open Remove Weld-mark. It lists the weld-marks, and the tooltip gives a 90% chance to damage the item.
+3. Put the mask down. The weld-marks are greyed out: `Needs a welder mask.` Pick it up again.
+4. Remove a weld-mark. The line is gone, its slot is free, and the torch lost one use. You get no XP, and the crowbar
+   most likely lost 1 condition.
+5. Set Maintenance to 5. The tooltip gives 45%. Set Welding to 5 as well: 0%. Remove the other weld-mark. The crowbar
+   keeps its condition.
+6. Weld-mark the metal cup, then open Remove Weld-mark on it. If the cup has no condition, the tooltip gives no damage
+   chance.
 
-### Case 110: Weld sandbox options
+### Case 110: Weld-mark sandbox options
 
-1. Turn Allow welding off and restart. A welded crowbar has no Weld or Remove Weld options, and its weld still shows.
-2. Turn it on, set Weld removal damage chance to 0 and Welding XP per weld to 0, and restart. Welding gives no XP, and
-   removing a weld at Welding 0 never damages the item.
+1. Turn Allow weld-marking off and restart. A weld-marked crowbar has no Weld-mark or Remove Weld-mark option, and its
+   line still shows.
+2. Turn it on, set Weld-mark removal damage chance to 0 and Welding XP per weld-mark to 0, and restart. Weld-marking
+   gives no XP, and removing a weld-mark at Welding 0 and Maintenance 0 never damages the item.
 
-### Case 111: Welding syncs
+### Case 111: Weld-marking syncs
 
 **Setup:** two clients. A has a crowbar, a torch, rods, and a mask that isn't worn.
 
-1. A welds `Unit 7` on the crowbar. B sees the mask on A during the action. A sees the line, and one use less on the
+1. A weld-marks the crowbar. B sees the mask on A during the action. A sees the line, and one use less on the
    torch and the rods.
 2. A drops the crowbar, and B hovers over it. B sees the line.
-3. A picks it up and removes the weld at Welding 0. A drops it again. B sees no line, and the same condition as A.
+3. A picks it up and removes the weld-mark at Welding 0 and Maintenance 0. A drops it again. B sees no line, and the
+   same condition as A.
 4. A relogs. The torch, the rods, and the crowbar are as they were.
 
-### Case 112: Weld fire risk
+### Case 112: Weld-marking fire risk
 
-Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be welded.
+Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be weld-marked.
 
 **Setup:** two `Base.BlowTorch`, rods, a mask, `Base.PropaneTank`, `Base.Oxygen_Tank`, `Base.Lantern_Hurricane`,
 `Base.JerryCan`, `Base.Flask`, `Base.Whiskey`, `Base.Wine`, `Base.Perfume`, `Base.InsectRepellent`, and
 `Base.Hairspray2`. Use the debug menu's Edit Item to set how full an item is.
 
-1. Open Personalize on a full propane tank, oxygen tank, lantern, and torch. The Weld options are greyed out:
-   `Can't be welded while it's filled: risk of fire or explosion.` Etch and Paint don't mention it.
-2. Empty all four, but keep one torch full. All four can be welded. Weld the propane tank and the empty torch.
-3. Fill both again. Remove Weld is greyed out with the same tooltip.
-4. Open it on the jerrycan with gasoline in it: `Can't be welded with gasoline in it: risk of fire or explosion.`
-5. Pour most of it out: still greyed out. Pour out the rest: it can be welded.
-6. Fill it with water. It can still be welded.
-7. Refill the empty torch from a propane tank. It keeps its weld.
-8. Empty the flask and pour whiskey in: `Can't be welded with strong alcohol in it: risk of fire or explosion.`
-9. Top the flask up with at least as much water as whiskey. It can be welded.
-10. Empty it and pour wine in. It can be welded. Empty it and pour perfume in. It can't.
-11. Open Personalize on the insect repellent. The Weld options are greyed out:
-    `Aerosol cans can't be welded: risk of fire or explosion.`
+1. Open Personalize on a full propane tank, oxygen tank, lantern, and torch. Weld-mark is greyed out:
+   `Can't be weld-marked while it's filled: risk of fire or explosion.` Etch and Paint don't mention it.
+2. Empty all four, but keep one torch full. All four can be weld-marked. Weld-mark the propane tank and the empty torch.
+3. Fill both again. Remove Weld-mark is greyed out with the same tooltip.
+4. Open it on the jerrycan with gasoline in it: `Can't be weld-marked with gasoline in it: risk of fire or explosion.`
+5. Pour most of it out: still greyed out. Pour out the rest: it can be weld-marked.
+6. Fill it with water. It can still be weld-marked.
+7. Refill the empty torch from a propane tank. It keeps its weld-mark.
+8. Empty the flask and pour whiskey in: `Can't be weld-marked with strong alcohol in it: risk of fire or explosion.`
+9. Top the flask up with at least as much water as whiskey. It can be weld-marked.
+10. Empty it and pour wine in. It can be weld-marked. Empty it and pour perfume in. It can't.
+11. Open Personalize on the insect repellent. Weld-mark is greyed out:
+    `Aerosol cans can't be weld-marked: risk of fire or explosion.`
 12. Open it on the hairspray. It's the same.
 
 ### Case 113: Mark spray cans
 
 **Setup:** `Base.InsectRepellent`, `Base.Hairspray2`, two `Base.SprayPaint`, and an awl.
 
-1. Open Personalize on each. All have the Etch and Paint options. The spray paint has no Weld options; on the others,
-   they're greyed out.
+1. Open Personalize on each. All have the Etch and Paint options. The spray paint has no Weld-mark; on the others, it's
+   greyed out.
 2. Etch each one, then paint each one with a spray paint can. The lines show.
 3. Scratch out an etching. It becomes `A scratched-out etching.`
+
+### Case 114: Dull tool wear
+
+**Setup:** sandbox: Etching condition loss chance at 45, and Minimum personalization slots at 10. Carving 0 and
+Maintenance 0. Two bats, a butter knife, and a screwdriver, all in good condition.
+
+1. With only the screwdriver, etch a bat five times. The bat and the screwdriver lose 1 condition every time (45% + 5%,
+   doubled).
+2. Do the same with only the butter knife and the other bat: same result.
+3. Set Carving and Maintenance to 5 each. Etch with the screwdriver five times. Nothing loses condition.
+4. Set both back to 0, set the chance to 0, and restart. Etch with the screwdriver. Nothing loses condition.
+
+### Case 115: Damage chance in tooltips
+
+**Setup:** default sandbox settings. Carving 0 and Maintenance 0. An etched bat, a scored notebook, a kitchen knife, and
+a butter knife.
+
+1. With only the kitchen knife, hover over Etch... on the bat, then over the etching in Scratch Out. Both say
+   `Chance to damage the item, and separately the tool: 20%. Higher Carving and Maintenance skill lower it.`
+2. With only the butter knife, both say 50%, below the note about a dull tool.
+3. Set Carving to 2 and Maintenance to 3. Both say 25%. With only the kitchen knife, 10%.
+4. Hover over Score... on the notebook, then over the scoring in Scratch Out. Neither gives a chance.
+5. Etch an item without condition, if you have one. Its tooltips give the chance for the tool only.
 
 ## Results
 
@@ -1404,11 +1435,11 @@ Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be w
 
 ## Known limits
 
-- What counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be welded, and a metal item
-  from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
-- Removing a weld can't damage items without condition.
+- What counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be weld-marked, and a metal
+  item from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
+- Removing a weld-mark can't damage items without condition.
 - The gasoline check looks at the item's own fluid, not at what's in a bag or toolbox: a toolbox with a full gas can in
-  it can be welded.
+  it can be weld-marked.
 - Markings are text only; nothing changes on the item's icon or 3D model.
 - Scratched-out and painted-over markings keep their slot for good. Raise Minimum personalization slots if that's too
   strict.

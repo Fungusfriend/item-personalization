@@ -12,14 +12,14 @@
     DATA_KEY, and one limit (IPers.maxMarks: MinimumSlots, plus the item's size):
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
           { method = "etch",      kind = "scratched" },
-          { method = "weld",      kind = "text",  text = "Unit 7" },
-          { method = "embroider", kind = "text",  text = "Property of Bob" },
-          { method = "paint",     kind = "text",  text = "KEEP OUT", color = { r = 0.63, g = 0.1, b = 0.1 } },
+          { method = "weld",      kind = "image", text = "the number 7" },
+          { method = "embroider", kind = "image", text = '"Property of Bob" in red' },
+          { method = "paint",     kind = "image", text = '"KEEP OUT"', color = { r = 0.63, g = 0.1, b = 0.1 } },
           { method = "paint",     kind = "paintedover", color = { r = 0.92, g = 0.92, b = 0.92 } } }
     Hard goods take etching, soft goods embroidery, items with both hard and soft parts (shoes, hard
     hats) both; anything that takes either can be painted. Metal hard goods can be welded too.
-    The prefix ("Etched with ", "Embroidery: ", "Painted: ", ...) is added when the tooltip is drawn,
-    so it follows the viewer's language. Mod data is saved with the item and travels with it between
+    The prefix ("Etched with ", "Painted with ", ...) is added when the tooltip is drawn, so it follows the
+    viewer's language. Mod data is saved with the item and travels with it between
     containers and players. Renames use vanilla's own name field (setName + setCustomName).
 
     Sync (Build 42 multiplayer): syncItemModData() only sends from the server, and a client's
@@ -44,11 +44,11 @@ IPers.METHOD_PAINT = "paint"
 IPers.METHOD_SCORE = "score"
 IPers.METHOD_WELD = "weld"
 
+-- What the player described: an image, or words in double quotes.
 IPers.KIND_IMAGE = "image"
-IPers.KIND_TEXT = "text"
 IPers.KIND_SCRATCHED = "scratched"
 IPers.KIND_PAINTED_OVER = "paintedover"
--- Action kinds besides adding an image or text (the KIND_ values).
+-- Action kinds besides adding a marking (KIND_IMAGE).
 IPers.ACTION_SCRATCH = "scratch"
 IPers.ACTION_UNPICK = "unpick"
 IPers.ACTION_PAINT_OVER = "paintover"
@@ -979,7 +979,8 @@ local PREDICATES = {
     end,
     [IPers.ACTION_UNPICK] = function(c) return IPers.methodOf(c) == IPers.METHOD_EMBROIDER end,
     [IPers.ACTION_PAINT_OVER] = function(c)
-        return IPers.methodOf(c) == IPers.METHOD_PAINT and (c.kind == IPers.KIND_IMAGE or c.kind == IPers.KIND_TEXT)
+        return IPers.methodOf(c) == IPers.METHOD_PAINT and c.kind ~= IPers.KIND_SCRATCHED
+            and c.kind ~= IPers.KIND_PAINTED_OVER
     end,
     [IPers.ACTION_SCRUB] = function(c)
         return IPers.methodOf(c) == IPers.METHOD_PAINT and c.kind ~= IPers.KIND_SCRATCHED
@@ -1034,40 +1035,31 @@ function IPers.cleanText(text, maxLen)
     return text
 end
 
+-- Also with a closing quote after it: "KEEP OUT!"
 local function endsSentence(s)
-    return s:match("[%.!%?]$") ~= nil
+    return s:match("[%.!%?]\"?$") ~= nil
 end
 
-local IMAGE_KEYS = {
+local MARK_KEYS = {
     [IPers.METHOD_ETCH] = "Tooltip_IPers_EtchedWith",
     [IPers.METHOD_EMBROIDER] = "Tooltip_IPers_EmbroideredWith",
     [IPers.METHOD_PAINT] = "Tooltip_IPers_PaintedWith",
     [IPers.METHOD_SCORE] = "Tooltip_IPers_ScoredWith",
     [IPers.METHOD_WELD] = "Tooltip_IPers_WeldedWith",
 }
-local TEXT_KEYS = {
-    [IPers.METHOD_ETCH] = "Tooltip_IPers_Etching",
-    [IPers.METHOD_EMBROIDER] = "Tooltip_IPers_Embroidery",
-    [IPers.METHOD_PAINT] = "Tooltip_IPers_Painted",
-    [IPers.METHOD_SCORE] = "Tooltip_IPers_Scoring",
-    [IPers.METHOD_WELD] = "Tooltip_IPers_Welding",
-}
 
 -- Tooltip line for one marking.
 function IPers.formatMark(c)
     local m = IPers.methodOf(c)
-    if c.kind == IPers.KIND_IMAGE then
-        local t = tostring(c.text or "")
-        if not endsSentence(t) then t = t .. "." end
-        return getText(IMAGE_KEYS[m] or IMAGE_KEYS[IPers.METHOD_ETCH], t)
-    elseif c.kind == IPers.KIND_TEXT then
-        return getText(TEXT_KEYS[m] or TEXT_KEYS[IPers.METHOD_ETCH], tostring(c.text or ""))
-    elseif c.kind == IPers.KIND_PAINTED_OVER then
-        return getText("Tooltip_IPers_PaintedOver")
+    if c.kind == IPers.KIND_PAINTED_OVER then return getText("Tooltip_IPers_PaintedOver") end
+    if c.kind == IPers.KIND_SCRATCHED then
+        if m == IPers.METHOD_PAINT then return getText("Tooltip_IPers_ScratchedOutPainting") end
+        if m == IPers.METHOD_SCORE then return getText("Tooltip_IPers_ScratchedOutScoring") end
+        return getText("Tooltip_IPers_ScratchedOut")
     end
-    if m == IPers.METHOD_PAINT then return getText("Tooltip_IPers_ScratchedOutPainting") end
-    if m == IPers.METHOD_SCORE then return getText("Tooltip_IPers_ScratchedOutScoring") end
-    return getText("Tooltip_IPers_ScratchedOut")
+    local t = tostring(c.text or "")
+    if not endsSentence(t) then t = t .. "." end
+    return getText(MARK_KEYS[m] or MARK_KEYS[IPers.METHOD_ETCH], t)
 end
 
 -- Paint too dark to read on the dark tooltip (black paint, spray paint, and marker) gets a grey band
@@ -1107,15 +1099,25 @@ function IPers.tooltipLines(item)
 end
 
 -- Cost ------------------------------------------------------------------------------------------------
+-- Skill levels, added together, that bring a chance of losing condition down to 0.
+IPers.NO_LOSS_LEVELS = 10
+
+-- Each level of either skill takes the same share of the starting chance off, until NO_LOSS_LEVELS together leave none.
+local function applySkill(chance, skillLevel, maintenanceLevel)
+    local levels = (skillLevel or 0) + (maintenanceLevel or 0)
+    return chance * math.max(0, IPers.NO_LOSS_LEVELS - levels) / IPers.NO_LOSS_LEVELS
+end
+
 -- Percent chance (0-100) that the etched item, and separately the tool, loses 1 condition.
--- Each Carving and Maintenance level takes 5% of the base off (levels 10 + 10 = no loss);
--- a dull tool doubles it. Scoring rolls it for the tool only, with the material's skill in place of
--- Carving.
+-- A dull tool adds DULL_TOOL_LOSS to the base, then doubles the chance. Carving and Maintenance lower it
+-- (applySkill). A base of 0 turns all of it off.
+IPers.DULL_TOOL_LOSS = 5
+
 function IPers.conditionLossChance(carvingLevel, maintenanceLevel, dull)
     local chance = IPers.option("ConditionLossChance")
-    chance = chance * math.max(0, 1 - 0.05 * ((carvingLevel or 0) + (maintenanceLevel or 0)))
-    if dull then chance = chance * 2 end
-    return math.max(0, math.min(100, chance))
+    if chance <= 0 then return 0 end
+    if dull then chance = (chance + IPers.DULL_TOOL_LOSS) * 2 end
+    return math.max(0, math.min(100, applySkill(chance, carvingLevel, maintenanceLevel)))
 end
 
 -- Etching (and scoring) length in ticks. Longer text takes longer; each Carving level (for scoring,
@@ -1165,11 +1167,10 @@ function IPers.weldDuration(kind, textLength, weldingLevel)
     return math.floor(t * (1 - 0.04 * (weldingLevel or 0)))
 end
 
--- Percent chance (0-100) that removing a weld takes 1 condition off the item. Each Welding level takes 10% of the
--- base off (level 10 = no loss).
-function IPers.weldDamageChance(weldingLevel)
-    local chance = IPers.option("WeldDamageChance") * (1 - 0.1 * (weldingLevel or 0))
-    return math.max(0, math.min(100, chance))
+-- Percent chance (0-100) that removing a weld takes 1 condition off the item. Welding and Maintenance lower it
+-- (applySkill).
+function IPers.weldDamageChance(weldingLevel, maintenanceLevel)
+    return math.max(0, math.min(100, applySkill(IPers.option("WeldDamageChance"), weldingLevel, maintenanceLevel)))
 end
 
 -- Changes (authoritative side) ----------------------------------------------------------------------
@@ -1221,7 +1222,7 @@ function IPers.canRemove(item, action, index, expectKey)
 end
 
 local function addMark(item, method, kind, text, color)
-    if kind ~= IPers.KIND_IMAGE and kind ~= IPers.KIND_TEXT then return false end
+    if kind ~= IPers.KIND_IMAGE then return false end
     text = IPers.cleanText(text, IPers.option("PersonalizationLength"))
     if not text then return false end
     local list = IPers.getMarks(item)

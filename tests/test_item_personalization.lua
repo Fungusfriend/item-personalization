@@ -13,12 +13,9 @@ isDebugEnabled = function() return false end
 getText = function(key, a, ...)
     local t = ({
         Tooltip_IPers_EtchedWith = "Etched with %1",
-        Tooltip_IPers_Etching = "Etching: %1",
         Tooltip_IPers_ScratchedOut = "A scratched-out etching.",
         Tooltip_IPers_EmbroideredWith = "Embroidered with %1",
-        Tooltip_IPers_Embroidery = "Embroidery: %1",
         Tooltip_IPers_PaintedWith = "Painted with %1",
-        Tooltip_IPers_Painted = "Painted: %1",
         Tooltip_IPers_PaintedOver = "A painted-over marking.",
         Tooltip_IPers_ScratchedOutPainting = "A scratched-out painting.",
     })[key] or key
@@ -236,14 +233,17 @@ eq("image adds period", IPers.formatMark({ method = "etch", kind = "image", text
 eq("image keeps own period", IPers.formatMark({ method = "etch", kind = "image", text = "Spiffo eating a brain." }),
     "Etched with Spiffo eating a brain.")
 eq("image keeps !", IPers.formatMark({ method = "etch", kind = "image", text = "a skull!" }), "Etched with a skull!")
-eq("text no period", IPers.formatMark({ method = "etch", kind = "text", text = "Bitch Stick" }), "Etching: Bitch Stick")
-eq("text with % survives", IPers.formatMark({ method = "etch", kind = "text", text = "100% mine" }),
-    "Etching: 100% mine")
+eq("quoted words", IPers.formatMark({ method = "etch", kind = "image", text = 'bold text: "Righteous Fury"' }),
+    'Etched with bold text: "Righteous Fury".')
+eq("quoted words end the sentence", IPers.formatMark({ method = "etch", kind = "image", text = '"KEEP OUT!"' }),
+    'Etched with "KEEP OUT!"')
+eq("clean keeps quotes", IPers.cleanText('"Righteous  Fury"', 60), '"Righteous Fury"')
+eq("text with % survives", IPers.formatMark({ method = "etch", kind = "image", text = "100% mine" }),
+    "Etched with 100% mine.")
 eq("scratched etching", IPers.formatMark({ method = "etch", kind = "scratched" }), "A scratched-out etching.")
-eq("no method = etching", IPers.formatMark({ kind = "text", text = "x" }), "Etching: x")
+eq("no method = etching", IPers.formatMark({ kind = "image", text = "x" }), "Etched with x.")
 eq("painted image", IPers.formatMark({ method = "paint", kind = "image", text = "a red star" }),
     "Painted with a red star.")
-eq("painted text", IPers.formatMark({ method = "paint", kind = "text", text = "KEEP OUT" }), "Painted: KEEP OUT")
 eq("painted over", IPers.formatMark({ method = "paint", kind = "paintedover" }), "A painted-over marking.")
 eq("scratched painting", IPers.formatMark({ method = "paint", kind = "scratched" }), "A scratched-out painting.")
 
@@ -345,11 +345,11 @@ eq("no mod data read doesn't create it", (function() IPers.getMarks(bat); return
 eq("add image", IPers.addEtching(bat, "image", "  an orchid "), true)
 eq("stored trimmed", IPers.getMarks(bat)[1].text, "an orchid")
 eq("stored with method", IPers.getMarks(bat)[1].method, "etch")
-eq("add text", IPers.addEtching(bat, "text", "Bitch Stick"), true)
+eq("add text", IPers.addEtching(bat, "image", "Bitch Stick"), true)
 eq("bad kind refused", IPers.addEtching(bat, "scratched", "x"), false)
-eq("empty refused", IPers.addEtching(bat, "text", "  "), false)
-eq("add third", IPers.addEtching(bat, "text", "3"), true)
-eq("full", IPers.addEtching(bat, "text", "4"), false)
+eq("empty refused", IPers.addEtching(bat, "image", "  "), false)
+eq("add third", IPers.addEtching(bat, "image", "3"), true)
+eq("full", IPers.addEtching(bat, "image", "4"), false)
 eq("count 3", #IPers.getMarks(bat), 3)
 eq("scratch targets 3", #IPers.targets(bat, "scratch"), 3)
 eq("scratch 2", IPers.scratchOut(bat, 2, key(bat, 2)), true)
@@ -361,7 +361,7 @@ local lines = IPers.tooltipLines(bat)
 eq("tooltip line 1", lines[1].text, "Etched with an orchid.")
 eq("tooltip line 1 style", lines[1].style, "etched")
 eq("tooltip line 2 scratched", lines[2].style, "scratched")
-eq("tooltip line 3", lines[3].text, "Etching: 3")
+eq("tooltip line 3", lines[3].text, "Etched with 3.")
 SandboxVars.ItemPersonalization.MinimumSlots = 3
 eq("sandbox raises limit", IPers.hasRoom(bat), true)
 SandboxVars.ItemPersonalization.MinimumSlots = nil
@@ -390,32 +390,37 @@ do
     fullPot.typeWeight = 1
     eq("slots: contents don't count", IPers.maxMarks(fullPot), 3)
     local mug = mkItem({ weight = 0.2 })
-    IPers.addEtching(mug, "text", "1")
+    IPers.addEtching(mug, "image", "1")
     eq("slots: mug full after one", IPers.hasRoom(mug), false)
-    IPers.addEtching(mug, "text", "2")
+    IPers.addEtching(mug, "image", "2")
     eq("slots: second refused", #IPers.getMarks(mug), 1)
 end
 
 SandboxVars.ItemPersonalization.PersonalizationLength = 4
 local rock = mkItem()
-IPers.addEtching(rock, "text", "abcdefgh")
+IPers.addEtching(rock, "image", "abcdefgh")
 eq("server truncates to sandbox length", IPers.getMarks(rock)[1].text, "abcd")
 SandboxVars.ItemPersonalization.PersonalizationLength = nil
 SandboxVars.ItemPersonalization.EnableEtching = false
-eq("etching disabled", IPers.addEtching(mkItem(), "text", "x"), false)
+eq("etching disabled", IPers.addEtching(mkItem(), "image", "x"), false)
 eq("scratch disabled", IPers.canRemove(bat, "scratch", 1, ""), nil)
 SandboxVars.ItemPersonalization.EnableEtching = nil
 
 -- Cost ----------------------------------------------------------------------------
 eq("chance base", IPers.conditionLossChance(0, 0, false), 20)
-eq("chance skill", IPers.conditionLossChance(4, 2, false), 14)
+eq("chance skill", IPers.conditionLossChance(4, 2, false), 8)
+eq("chance 10 levels", IPers.conditionLossChance(7, 3, false), 0)
 eq("chance max skill", IPers.conditionLossChance(10, 10, false), 0)
-eq("chance dull", IPers.conditionLossChance(0, 0, true), 40)
+eq("chance dull", IPers.conditionLossChance(0, 0, true), 50)
+eq("chance dull skill", IPers.conditionLossChance(4, 2, true), 20)
+eq("chance dull max skill", IPers.conditionLossChance(10, 10, true), 0)
+SandboxVars.ItemPersonalization.ConditionLossChance = 0
+eq("chance off, dull too", IPers.conditionLossChance(0, 0, true), 0)
 SandboxVars.ItemPersonalization.ConditionLossChance = 80
 eq("chance dull clamps 100", IPers.conditionLossChance(0, 0, true), 100)
 SandboxVars.ItemPersonalization.ConditionLossChance = nil
-eq("duration text", IPers.duration("text", 10, 0, false), 170)
-eq("duration skill", IPers.duration("text", 10, 10, false), 102)
+eq("duration text", IPers.duration("image", 10, 0, false), 170)
+eq("duration skill", IPers.duration("image", 10, 10, false), 102)
 eq("duration dull", IPers.duration("image", 10, 0, true), 255)
 eq("duration scratch", IPers.duration("scratch", 0, 0, false), 100)
 local worn = mkItem({ cond = 1 })
@@ -428,7 +433,7 @@ local target = mkItem({ class = "HandWeapon", category = "Weapon", cond = 10 })
 local tool = mkItem({ tags = { SharpKnife = true }, cond = 10 })
 local chr = mkChar(mkInventory({ target, tool }), 0, 0)
 local A = ItemPersonalizationEtchAction
-local act = A:new(chr, target, tool, "text", "Mine", 0)
+local act = A:new(chr, target, tool, "image", "Mine", 0)
 eq("action maxTime", act.maxTime, 140)
 eq("action valid", act:isValid(), true)
 rolls = { 5, 50 } -- item loses condition (5 < 20), tool doesn't (50)
@@ -452,30 +457,30 @@ eq("scratch again invalid", A:new(chr, target, tool, "scratch", "", 1):isValid()
 eq("nil text defaults to empty", A:new(chr, target, tool, "scratch", nil, 1).text, "")
 
 chr.dark = true
-eq("etch in the dark invalid", A:new(chr, target, tool, "text", "x", 0):isValid(), false)
+eq("etch in the dark invalid", A:new(chr, target, tool, "image", "x", 0):isValid(), false)
 eq("dark says why, once", #halos .. tostring(halos[1]), "1ContextMenu_TooDarkToSee")
 chr.dark = false
-eq("etch with light again valid", A:new(chr, target, tool, "text", "x", 0):isValid(), true)
+eq("etch with light again valid", A:new(chr, target, tool, "image", "x", 0):isValid(), true)
 eq("no message with light", #halos, 1)
 
 local outsider = mkItem()
-eq("item not in inventory invalid", A:new(chr, outsider, tool, "text", "x", 0):isValid(), false)
+eq("item not in inventory invalid", A:new(chr, outsider, tool, "image", "x", 0):isValid(), false)
 client = true
-eq("client checks by id", A:new(chr, target, tool, "text", "x", 0):isValid(), true)
+eq("client checks by id", A:new(chr, target, tool, "image", "x", 0):isValid(), true)
 client = false
 local dullTool = mkItem({ tags = { DullKnife = true } })
 local chr2 = mkChar(mkInventory({ target, dullTool }), 0, 0)
-eq("dull action slower", A:new(chr2, target, dullTool, "text", "Mine", 0).maxTime, 210)
+eq("dull action slower", A:new(chr2, target, dullTool, "image", "Mine", 0).maxTime, 210)
 tool.cond = 0
-eq("broken tool invalid", A:new(chr, target, tool, "text", "x", 0):isValid(), false)
-eq("broken tool complete refused", A:new(chr, target, tool, "text", "x", 0):complete(), false)
+eq("broken tool invalid", A:new(chr, target, tool, "image", "x", 0):isValid(), false)
+eq("broken tool complete refused", A:new(chr, target, tool, "image", "x", 0):complete(), false)
 
 -- Hard and soft on one item -------------------------------------------------------
 local helmet = clothing("base:hat", nil, "ProtectiveGear")
-eq("etch helmet", IPers.addEtching(helmet, "text", "Unit 7"), true)
-eq("embroider helmet strap", IPers.addEmbroidery(helmet, "text", "Bob"), true)
-eq("both share the limit", IPers.addPainting(helmet, "text", "x", { r = 1, g = 1, b = 1 }), true)
-eq("then full", IPers.addEtching(helmet, "text", "4"), false)
+eq("etch helmet", IPers.addEtching(helmet, "image", "Unit 7"), true)
+eq("embroider helmet strap", IPers.addEmbroidery(helmet, "image", "Bob"), true)
+eq("both share the limit", IPers.addPainting(helmet, "image", "x", { r = 1, g = 1, b = 1 }), true)
+eq("then full", IPers.addEtching(helmet, "image", "4"), false)
 eq("etching and painting are scratchable", #IPers.targets(helmet, "scratch"), 2)
 eq("only the embroidery unpicks", #IPers.targets(helmet, "unpick"), 1)
 local smith = mkChar(mkInventory({ helmet, knife2 }))
@@ -483,9 +488,9 @@ smith.worn[helmet] = true
 eq("worn helmet can't be etched", A:new(smith, helmet, knife2, "scratch", key(helmet, 1), 1):isValid(), false)
 smith.worn[helmet] = nil
 eq("taken off: scratch valid", A:new(smith, helmet, knife2, "scratch", key(helmet, 1), 1):isValid(), true)
-eq("etching refused on soft-only shirt", IPers.addEtching(shirt, "text", "x"), false)
-eq("embroidery refused on ring", IPers.addEmbroidery(ring, "text", "x"), false)
-eq("etching on ring", IPers.addEtching(ring, "text", "Forever"), true)
+eq("etching refused on soft-only shirt", IPers.addEtching(shirt, "image", "x"), false)
+eq("embroidery refused on ring", IPers.addEmbroidery(ring, "image", "x"), false)
+eq("etching on ring", IPers.addEtching(ring, "image", "Forever"), true)
 
 -- Embroidery: needle and thread ---------------------------------------------------
 local needle = mkItem({ tags = { SewingNeedle = true }, condMax = 0, cond = 0 })
@@ -501,18 +506,18 @@ eq("empty thread unusable", IPers.isUsableThread(emptySpool), false)
 -- Embroidery: data ------------------------------------------------------------------
 local jacket = clothing("base:jacket", "Denim")
 eq("embroider image", IPers.addEmbroidery(jacket, "image", "a red rose"), true)
-eq("etching refused on jacket", IPers.addEtching(jacket, "text", "x"), false)
+eq("etching refused on jacket", IPers.addEtching(jacket, "image", "x"), false)
 eq("embroidery refused on bat",
-    IPers.addEmbroidery(mkItem({ class = "HandWeapon", category = "Weapon" }), "text", "x"), false)
-eq("embroider text", IPers.addEmbroidery(jacket, "text", "Property of Bob"), true)
+    IPers.addEmbroidery(mkItem({ class = "HandWeapon", category = "Weapon" }), "image", "x"), false)
+eq("embroider text", IPers.addEmbroidery(jacket, "image", "Property of Bob"), true)
 local jl = IPers.tooltipLines(jacket)
 eq("embroidered image line", jl[1].text, "Embroidered with a red rose.")
-eq("embroidery text line", jl[2].text, "Embroidery: Property of Bob")
+eq("embroidery text line", jl[2].text, "Embroidered with Property of Bob.")
 eq("line style embroidered", jl[2].style, "embroidered")
 eq("embroidery not scratchable", #IPers.targets(jacket, "scratch"), 0)
 eq("etching not unpickable", #IPers.targets(bat, "unpick"), 0)
-eq("third embroidery", IPers.addEmbroidery(jacket, "text", "3rd"), true)
-eq("embroidery shares limit", IPers.addEmbroidery(jacket, "text", "4th"), false)
+eq("third embroidery", IPers.addEmbroidery(jacket, "image", "3rd"), true)
+eq("embroidery shares limit", IPers.addEmbroidery(jacket, "image", "4th"), false)
 local bobKey = key(jacket, 2)
 eq("unpick frees slot", IPers.unpick(jacket, 1, key(jacket, 1)) and IPers.hasRoom(jacket), true)
 eq("entries shift up", IPers.getMarks(jacket)[1].text, "Property of Bob")
@@ -523,13 +528,13 @@ eq("unpick by stale index", IPers.unpick(jacket, 2, bobKey), true)
 eq("one left", #IPers.getMarks(jacket), 1)
 eq("unpick refuses etching", IPers.unpick(bat, 1, ""), false)
 SandboxVars.ItemPersonalization.EnableEmbroidery = false
-eq("embroidery disabled", IPers.addEmbroidery(shirt, "text", "x"), false)
+eq("embroidery disabled", IPers.addEmbroidery(shirt, "image", "x"), false)
 eq("unpick disabled", IPers.unpick(jacket, 1, ""), false)
 SandboxVars.ItemPersonalization.EnableEmbroidery = nil
 
 -- Embroidery: time ------------------------------------------------------------------
-eq("embroidery duration", IPers.embroideryDuration("text", 10, 0), 200)
-eq("embroidery duration tailoring", IPers.embroideryDuration("text", 10, 5), 160)
+eq("embroidery duration", IPers.embroideryDuration("image", 10, 0), 200)
+eq("embroidery duration tailoring", IPers.embroideryDuration("image", 10, 5), 160)
 eq("unpick duration", IPers.embroideryDuration("unpick", 0, 0), 80)
 
 -- Embroidery: action ----------------------------------------------------------------
@@ -538,7 +543,7 @@ local tee = clothing("base:tshirt", "Cotton")
 local thread = mkItem({ tags = { Thread = true }, uses = 1 })
 local tailor = mkChar(mkInventory({ tee, needle, thread }), 0, 0, 0)
 local xpBefore = #xpGiven
-local ea = E:new(tailor, tee, needle, "text", "Bob", 0, thread)
+local ea = E:new(tailor, tee, needle, "image", "Bob", 0, thread)
 eq("embroider maxTime", ea.maxTime, 165)
 eq("embroider valid", ea:isValid(), true)
 tailor.dark = true
@@ -553,9 +558,9 @@ eq("thread used + synced", thread.uses == 0 and thread.usedSynced == 1, true)
 eq("tailoring xp", xpGiven[#xpGiven][1] == "Tailoring" and xpGiven[#xpGiven][2] == 3 and #xpGiven == xpBefore + 1, true)
 eq("item synced", tee.synced, 1)
 eq("no condition loss", tee.cond, 10)
-eq("empty thread invalid", E:new(tailor, tee, needle, "text", "x", 0, thread):isValid(), false)
-eq("empty thread complete refused", E:new(tailor, tee, needle, "text", "x", 0, thread):complete(), false)
-eq("no thread invalid", E:new(tailor, tee, needle, "text", "x", 0, nil):isValid(), false)
+eq("empty thread invalid", E:new(tailor, tee, needle, "image", "x", 0, thread):isValid(), false)
+eq("empty thread complete refused", E:new(tailor, tee, needle, "image", "x", 0, thread):complete(), false)
+eq("no thread invalid", E:new(tailor, tee, needle, "image", "x", 0, nil):isValid(), false)
 local up = E:new(tailor, tee, needle, "unpick", key(tee, 1), 1, nil)
 eq("unpick without thread valid", up:isValid(), true)
 eq("unpick maxTime", up.maxTime, 80)
@@ -564,7 +569,7 @@ eq("unpicked", #IPers.getMarks(tee), 0)
 eq("no xp for unpick", #xpGiven, xpBefore + 1)
 eq("unpick again invalid", E:new(tailor, tee, needle, "unpick", "", 1, nil):isValid(), false)
 eq("needle not in inventory invalid",
-    E:new(mkChar(mkInventory({ tee, thread })), tee, needle, "text", "x", 0, thread):isValid(), false)
+    E:new(mkChar(mkInventory({ tee, thread })), tee, needle, "image", "x", 0, thread):isValid(), false)
 
 -- Unpick tools ------------------------------------------------------------------------
 local scissors = mkItem({ tags = { Scissors = true } })
@@ -589,13 +594,13 @@ eq("findUnpickTool never the item itself", IPers.findUnpickTool(mkInventory({ sc
 local cap = clothing("base:hat", "Cotton")
 local spool2 = mkItem({ tags = { Thread = true }, uses = 5 })
 local cutter = mkChar(mkInventory({ cap, scissors, spool2, needle }))
-eq("embroider with scissors invalid", E:new(cutter, cap, scissors, "text", "x", 0, spool2):isValid(), false)
-eq("embroider with scissors refused", E:new(cutter, cap, scissors, "text", "x", 0, spool2):complete(), false)
-IPers.addEmbroidery(cap, "text", "Cap")
+eq("embroider with scissors invalid", E:new(cutter, cap, scissors, "image", "x", 0, spool2):isValid(), false)
+eq("embroider with scissors refused", E:new(cutter, cap, scissors, "image", "x", 0, spool2):complete(), false)
+IPers.addEmbroidery(cap, "image", "Cap")
 eq("unpick with scissors valid", E:new(cutter, cap, scissors, "unpick", key(cap, 1), 1, nil):isValid(), true)
 eq("unpick with scissors complete", E:new(cutter, cap, scissors, "unpick", key(cap, 1), 1, nil):complete(), true)
 eq("unpicked by scissors", #IPers.getMarks(cap), 0)
-IPers.addEmbroidery(cap, "text", "Cap")
+IPers.addEmbroidery(cap, "image", "Cap")
 eq("unpick with dull knife invalid",
     E:new(mkChar(mkInventory({ cap, butterKnife })), cap, butterKnife, "unpick", key(cap, 1), 1, nil):isValid(), false)
 
@@ -632,9 +637,9 @@ eq("method broken brush = fingers",
     IPers.paintMethod(red, mkItem({ tags = { Paintbrush = true }, cond = 0 })), "fingers")
 eq("method spray self", IPers.paintMethod(spray, brush), "self")
 eq("method marker self", IPers.paintMethod(marker, nil), "self")
-eq("paint duration brush", IPers.paintDuration("text", 10, "brush", "can"), 140)
-eq("paint duration fingers", IPers.paintDuration("text", 10, "fingers", "can"), 280)
-eq("paint duration spray", IPers.paintDuration("text", 10, "self", "spray"), 105)
+eq("paint duration brush", IPers.paintDuration("image", 10, "brush", "can"), 140)
+eq("paint duration fingers", IPers.paintDuration("image", 10, "fingers", "can"), 280)
+eq("paint duration spray", IPers.paintDuration("image", 10, "self", "spray"), 105)
 eq("paint over duration", IPers.paintDuration("paintover", 0, "brush", "can"), 80)
 eq("scrub duration", IPers.paintDuration("scrub", 0, nil, nil), 150)
 
@@ -657,15 +662,15 @@ eq("findScrubber", IPers.findScrubber(mkInventory({ knife, sponge })), sponge)
 
 -- Painting data -----------------------------------------------------------------------
 local crate = mkItem({ category = "Container", class = "InventoryContainer" })
-eq("paint on hard good", IPers.addPainting(crate, "text", "KEEP OUT", IPers.paintColor(red)), true)
-eq("paint needs a color", IPers.addPainting(crate, "text", "x", nil), false)
+eq("paint on hard good", IPers.addPainting(crate, "image", "KEEP OUT", IPers.paintColor(red)), true)
+eq("paint needs a color", IPers.addPainting(crate, "image", "x", nil), false)
 eq("paint on soft good",
     IPers.addPainting(mkItem({ category = "Raccoon", fullType = "Base.Spiffo" }), "image", "a heart",
     IPers.paintColor(red)), true)
-eq("paint refused on food", IPers.addPainting(mkItem({ class = "Food", category = "Food" }), "text", "x",
+eq("paint refused on food", IPers.addPainting(mkItem({ class = "Food", category = "Food" }), "image", "x",
     IPers.paintColor(red)), false)
 local cl = IPers.tooltipLines(crate)[1]
-eq("painted line", cl.text, "Painted: KEEP OUT")
+eq("painted line", cl.text, "Painted with KEEP OUT.")
 eq("painted style", cl.style, "painted")
 eq("painted line in paint color", cl.color and cl.color.r, 0.63)
 eq("etched line has no color", IPers.tooltipLines(bat)[1].color, nil)
@@ -681,7 +686,7 @@ for _, t in ipairs({ "Base.PaintRed", "Base.PaintBrown", "Base.PaintBlue", "Base
 end
 eq("no backdrop without color", IPers.needsBackdrop(nil), false)
 local dark = mkItem({ category = "Junk" })
-IPers.addPainting(dark, "text", "x", IPers.paintColor(blackPaint))
+IPers.addPainting(dark, "image", "x", IPers.paintColor(blackPaint))
 eq("black painted line has backdrop", IPers.tooltipLines(dark)[1].backdrop, true)
 IPers.paintOver(dark, 1, key(dark, 1), IPers.paintColor(blackPaint))
 eq("black painted-over line has backdrop", IPers.tooltipLines(dark)[1].backdrop, true)
@@ -692,7 +697,7 @@ eq("painting can be painted over", #IPers.targets(crate, "paintover"), 1)
 eq("painting can be scrubbed", #IPers.targets(crate, "scrub"), 1)
 eq("painting on etchable item can be scratched", #IPers.targets(crate, "scratch"), 1)
 local teddy = mkItem({ category = "Raccoon", fullType = "Base.Spiffo" })
-IPers.addPainting(teddy, "text", "x", IPers.paintColor(red))
+IPers.addPainting(teddy, "image", "x", IPers.paintColor(red))
 eq("painting on soft-only item can't be scratched", #IPers.targets(teddy, "scratch"), 0)
 eq("etching isn't painted over", #IPers.targets(bat, "paintover"), 0)
 eq("embroidery isn't scrubbed", #IPers.targets(jacket, "scrub"), 0)
@@ -709,7 +714,7 @@ eq("scratched painting line", IPers.tooltipLines(crate)[1].text, "A scratched-ou
 eq("scratched painting grey (no color)", IPers.tooltipLines(crate)[1].color, nil)
 eq("scratched painting can't be scrubbed", #IPers.targets(crate, "scrub"), 0)
 SandboxVars.ItemPersonalization.EnablePainting = false
-eq("painting disabled", IPers.addPainting(mkItem(), "text", "x", IPers.paintColor(red)), false)
+eq("painting disabled", IPers.addPainting(mkItem(), "image", "x", IPers.paintColor(red)), false)
 eq("scrub disabled", IPers.canRemove(teddy, "scrub", 1, ""), nil)
 SandboxVars.ItemPersonalization.EnablePainting = nil
 
@@ -717,7 +722,7 @@ SandboxVars.ItemPersonalization.EnablePainting = nil
 local P = ItemPersonalizationPaintAction
 local sign = mkItem({ category = "Junk" })
 local painter = mkChar(mkInventory({ sign, red, brush, marker, spray, sponge, petrol }))
-local pa = P:new(painter, sign, "text", "KEEP OUT", 0, red, brush)
+local pa = P:new(painter, sign, "image", "KEEP OUT", 0, red, brush)
 eq("brush paint maxTime", pa.maxTime, 132)
 eq("brush paint valid", pa:isValid(), true)
 pa:perform()
@@ -734,8 +739,8 @@ fa:perform()
 eq("fingers: both hands dirty", #painter.dirt == 2 and painter.dirt[1] == "Hand_L" and painter.dirt[2] == "Hand_R", true)
 eq("finger paint complete", fa:complete(), true)
 eq("can now empty", red.uses, 0)
-eq("empty can invalid", P:new(painter, sign, "text", "x", 0, red, brush):isValid(), false)
-local ma = P:new(painter, sign, "text", "Bob", 0, marker, nil)
+eq("empty can invalid", P:new(painter, sign, "image", "x", 0, red, brush):isValid(), false)
+local ma = P:new(painter, sign, "image", "Bob", 0, marker, nil)
 eq("marker valid", ma:isValid(), true)
 ma:perform()
 eq("marker: hands clean", #painter.dirt, 2)
@@ -765,7 +770,7 @@ eq("scrub with water invalid", P:new(mkChar(mkInventory({ sign, sponge, water })
 eq("scrub with bleach invalid", P:new(mkChar(mkInventory({ sign, sponge, bleach })), sign, "scrub", key(sign, 1), 1,
     bleach, sponge):isValid(), false)
 painter.worn[sign] = true
-eq("worn item can't be painted", P:new(painter, sign, "text", "x", 0, marker, nil):isValid(), false)
+eq("worn item can't be painted", P:new(painter, sign, "image", "x", 0, marker, nil):isValid(), false)
 painter.worn[sign] = nil
 
 -- Welding ---------------------------------------------------------------------------------------------
@@ -792,20 +797,20 @@ painter.worn[sign] = nil
     for _, name in ipairs({ "PropaneTank", "BlowTorch", "Oxygen_Tank", "Extinguisher", "Lantern_Propane",
         "Lantern_Hurricane", "Lantern_Hurricane_CopperLit" }) do
         local tank = mkItem({ fullType = "Base." .. name, metal = true, uses = 1 })
-        eq("weld risk: filled " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "text", "x")),
+        eq("weld risk: filled " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "image", "x")),
             "Filledfalse")
         tank.uses = 0
-        eq("weld risk: empty " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "text", "x")),
+        eq("weld risk: empty " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "image", "x")),
             "niltrue")
         tank.uses = 1
-        eq("weld risk: no removing from filled " .. name, IPers.unweld(tank, 1, "weld|text|x"), false)
+        eq("weld risk: no removing from filled " .. name, IPers.unweld(tank, 1, "weld|image|x"), false)
     end
     for _, uses in ipairs({ 5, 0 }) do
         local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true, uses = uses })
-        eq("weld risk: aerosol, uses " .. uses, tostring(IPers.weldRisk(spray)) .. tostring(IPers.addWeld(spray, "text", "x")),
+        eq("weld risk: aerosol, uses " .. uses, tostring(IPers.weldRisk(spray)) .. tostring(IPers.addWeld(spray, "image", "x")),
             "Aerosolfalse")
-        IPers.adminAddMark(spray, "weld", "text", "x")
-        eq("weld risk: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|text|x"), false)
+        IPers.adminAddMark(spray, "weld", "image", "x")
+        eq("weld risk: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|image|x"), false)
     end
     for _, c in ipairs({
         { "hairspray", { fullType = "Base.Hairspray2", category = "Appearance", metal = true, tags = { Aerosol = true } } },
@@ -815,10 +820,10 @@ painter.worn[sign] = nil
     }) do
         c[2].weight, c[2].uses = 1, 3
         local can = mkItem(c[2])
-        eq("spray cans: etch " .. c[1], IPers.addEtching(can, "text", "x"), true)
-        eq("spray cans: paint " .. c[1], IPers.addPainting(can, "text", "x", { r = 1, g = 0, b = 0 }), true)
-        eq("spray cans: scratch out " .. c[1], IPers.scratchOut(can, 1, "etch|text|x"), true)
-        eq("spray cans: no welding " .. c[1], IPers.addWeld(can, "text", "x"), false)
+        eq("spray cans: etch " .. c[1], IPers.addEtching(can, "image", "x"), true)
+        eq("spray cans: paint " .. c[1], IPers.addPainting(can, "image", "x", { r = 1, g = 0, b = 0 }), true)
+        eq("spray cans: scratch out " .. c[1], IPers.scratchOut(can, 1, "etch|image|x"), true)
+        eq("spray cans: no welding " .. c[1], IPers.addWeld(can, "image", "x"), false)
     end
     eq("weld risk: uses don't matter on others", IPers.weldRisk(mkItem({ metal = true, uses = 5 })), nil)
     for _, c in ipairs({ { "gasoline", { Petrol = 0.01 }, "Gasoline" }, { "mixture", { Water = 5, Petrol = 1 }, "Gasoline" },
@@ -828,7 +833,7 @@ painter.worn[sign] = nil
         { "whiskey and gasoline", { Whiskey = 1, Petrol = 1 }, "Gasoline" }, { "nothing", {}, nil } }) do
         local can = mkItem({ fullType = "Base.JerryCan", metal = true, fluid = mkFluid(c[2]) })
         eq("weld risk: can with " .. c[1], IPers.weldRisk(can), c[3])
-        eq("weld risk: welding a can with " .. c[1], IPers.addWeld(can, "text", "x"), c[3] == nil)
+        eq("weld risk: welding a can with " .. c[1], IPers.addWeld(can, "image", "x"), c[3] == nil)
     end
 
     local plate = mkItem({ metal = true, weight = 1 })
@@ -850,12 +855,14 @@ painter.worn[sign] = nil
     eq("weld: the worn mask first", IPers.findWeldingMask(welder), mask2)
     eq("weld: never the welded mask", IPers.findWeldingMask(welder, mask2), mask)
 
-    eq("weld: time", IPers.weldDuration("text", 10, 0) .. " " .. IPers.weldDuration("unweld", 0, 5), "250 120")
+    eq("weld: time", IPers.weldDuration("image", 10, 0) .. " " .. IPers.weldDuration("unweld", 0, 5), "250 120")
     eq("weld: damage chance by level", IPers.weldDamageChance(0) .. " " .. IPers.weldDamageChance(5) .. " "
         .. IPers.weldDamageChance(10), "90 45 0")
+    eq("weld: Maintenance lowers the damage chance", IPers.weldDamageChance(0, 5) .. " " .. IPers.weldDamageChance(3, 2)
+        .. " " .. IPers.weldDamageChance(5, 5) .. " " .. IPers.weldDamageChance(10, 10), "45 45 0 0")
 
     local given = #xpGiven
-    local add = W:new(welder, plate, torch, rods, "text", "Unit 7", 0)
+    local add = W:new(welder, plate, torch, rods, "image", "Unit 7", 0)
     eq("weld: valid", add:isValid(), true)
     welder.dark = true
     eq("weld: not in the dark", add:isValid(), false)
@@ -868,12 +875,12 @@ painter.worn[sign] = nil
     eq("weld: XP", #xpGiven == given + 1 and xpGiven[#xpGiven][1] .. xpGiven[#xpGiven][2], "MetalWelding5")
     eq("weld: synced", plate.synced, 1)
     eq("weld: tooltip style", IPers.tooltipLines(plate)[1].style, "welded")
-    eq("weld: tooltip text", IPers.tooltipLines(plate)[1].text, "Tooltip_IPers_Welding")
+    eq("weld: tooltip text", IPers.tooltipLines(plate)[1].text, "Tooltip_IPers_WeldedWith")
     for _, action in ipairs({ "scratch", "unpick", "paintover", "scrub" }) do
-        eq("weld: not removed by " .. action, IPers.canRemove(plate, action, 1, "weld|text|Unit 7"), nil)
+        eq("weld: not removed by " .. action, IPers.canRemove(plate, action, 1, "weld|image|Unit 7"), nil)
     end
 
-    local W2 = W:new(welder, plate, torch, nil, "unweld", "weld|text|Unit 7", 1)
+    local W2 = W:new(welder, plate, torch, nil, "unweld", "weld|image|Unit 7", 1)
     eq("unweld: valid without rods", W2:isValid(), true)
     rolls = { 89 }
     eq("unweld: complete", W2:complete(), true)
@@ -888,17 +895,24 @@ painter.worn[sign] = nil
     rolls = { 9.5 }
     W:new(welder, plate, torch, nil, "unweld", "weld|image|a star", 1):complete()
     eq("unweld: skill protects the item", plate.cond, 9)
-    eq("weld: empty torch", W:new(welder, plate, torch, rods, "text", "x", 0):isValid(), false)
+    IPers.addWeld(plate, "image", "a star")
+    welder.levels.MetalWelding, welder.levels.Maintenance = 0, 9
     torch.uses = 1
-    eq("weld: rods needed", W:new(welder, plate, torch, nil, "text", "x", 0):isValid(), false)
+    rolls = { 9.5 }
+    W:new(welder, plate, torch, nil, "unweld", "weld|image|a star", 1):complete()
+    eq("unweld: Maintenance protects the item, too", #IPers.getMarks(plate) .. " " .. plate.cond, "0 9")
+    welder.levels.MetalWelding, welder.levels.Maintenance = 9, 0
+    eq("weld: empty torch", W:new(welder, plate, torch, rods, "image", "x", 0):isValid(), false)
+    torch.uses = 1
+    eq("weld: rods needed", W:new(welder, plate, torch, nil, "image", "x", 0):isValid(), false)
     rods.uses = 0
-    eq("weld: used-up rods", W:new(welder, plate, torch, rods, "text", "x", 0):isValid(), false)
+    eq("weld: used-up rods", W:new(welder, plate, torch, rods, "image", "x", 0):isValid(), false)
     rods.uses = 1
     inv.list = { plate, torch, rods }
-    local noMask = W:new(welder, plate, torch, rods, "text", "x", 0)
+    local noMask = W:new(welder, plate, torch, rods, "image", "x", 0)
     eq("weld: mask needed", tostring(noMask:isValid()) .. tostring(noMask:complete()), "falsefalse")
     SandboxVars.ItemPersonalization.EnableWelding = false
-    eq("weld: turned off", IPers.addWeld(plate, "text", "x"), false)
+    eq("weld: turned off", IPers.addWeld(plate, "image", "x"), false)
     SandboxVars.ItemPersonalization.EnableWelding = nil
 end)()
 
@@ -1025,14 +1039,13 @@ eq("score image", IPers.addScoring(notebook, "image", "a spiral"), true)
 eq("score stored with method", IPers.getMarks(notebook)[1].method, "score")
 eq("score line", IPers.formatMark(IPers.getMarks(notebook)[1]), "Tooltip_IPers_ScoredWith")
 eq("score style", IPers.tooltipLines(notebook)[1].style, "scored")
-eq("score text line", IPers.formatMark({ method = "score", kind = "text", text = "x" }), "Tooltip_IPers_Scoring")
 eq("scratched scoring line", IPers.formatMark({ method = "score", kind = "scratched" }),
     "Tooltip_IPers_ScratchedOutScoring")
-eq("can't etch paper", IPers.addEtching(notebook, "text", "x"), false)
-eq("can't score a bat", IPers.addScoring(mkItem({ class = "HandWeapon", category = "Weapon" }), "text", "x"), false)
+eq("can't etch paper", IPers.addEtching(notebook, "image", "x"), false)
+eq("can't score a bat", IPers.addScoring(mkItem({ class = "HandWeapon", category = "Weapon" }), "image", "x"), false)
 eq("scratch targets the scoring", #IPers.targets(notebook, "scratch"), 1)
 SandboxVars.ItemPersonalization.EnableScoring = false
-eq("scoring disabled", IPers.addScoring(mkItem({ fullType = "Base.Clay" }), "text", "x"), false)
+eq("scoring disabled", IPers.addScoring(mkItem({ fullType = "Base.Clay" }), "image", "x"), false)
 eq("scratching scorings disabled", IPers.canRemove(notebook, "scratch", 1, ""), nil)
 SandboxVars.ItemPersonalization.EnableEtching = false
 SandboxVars.ItemPersonalization.EnableScoring = nil
@@ -1042,10 +1055,10 @@ SandboxVars.ItemPersonalization.EnableEtching = nil
 xpGiven = {}
 local potter = mkChar(mkInventory({ unfiredPot, clayTool }), 0, 0, 0)
 potter.levels.Pottery = 5
-local sa = A:new(potter, unfiredPot, clayTool, "text", "Mine", 0, "score")
+local sa = A:new(potter, unfiredPot, clayTool, "image", "Mine", 0, "score")
 eq("score action valid", sa:isValid(), true)
-eq("score duration uses Pottery", sa.maxTime, IPers.duration("text", 4, 5, false))
-eq("etch action with clay tool invalid", A:new(potter, unfiredPot, clayTool, "text", "x", 0, "etch"):isValid(),
+eq("score duration uses Pottery", sa.maxTime, IPers.duration("image", 4, 5, false))
+eq("etch action with clay tool invalid", A:new(potter, unfiredPot, clayTool, "image", "x", 0, "etch"):isValid(),
     false)
 local potCond, toolCond = unfiredPot.cond, clayTool.cond
 rolls = { 0, 0 }
@@ -1062,14 +1075,14 @@ eq("scratch scoring valid", sx:isValid(), true)
 eq("scratch scoring complete", sx:complete(), true)
 eq("scratched scoring", IPers.getMarks(unfiredPot)[1].kind, "scratched")
 eq("scratched keeps score method", IPers.getMarks(unfiredPot)[1].method, "score")
-eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "text", "x", 0).method, "etch")
+eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "image", "x", 0).method, "etch")
 
 do -- the clay tool scores clay and dough only
     local baker = mkChar(mkInventory({ bread, clayTool }), 0, 0, 0)
-    eq("score dough with clay tool valid", A:new(baker, bread, clayTool, "text", "x", 0, "score"):isValid(), true)
+    eq("score dough with clay tool valid", A:new(baker, bread, clayTool, "image", "x", 0, "score"):isValid(), true)
     local tanner = mkChar(mkInventory({ hide, clayTool }), 0, 0, 0)
     local hideMarks = #IPers.getMarks(hide)
-    local ta = A:new(tanner, hide, clayTool, "text", "x", 0, "score")
+    local ta = A:new(tanner, hide, clayTool, "image", "x", 0, "score")
     eq("score leather with clay tool invalid", ta:isValid(), false)
     eq("score leather with clay tool: complete refuses", ta:complete(), false)
     eq("leather not scored by clay tool", #IPers.getMarks(hide), hideMarks)
@@ -1174,7 +1187,7 @@ do -- radios and TVs keep their name and markings through placing and picking up
 
     for _, name in ipairs({ "WalkieTalkie4", "RadioRed", "HamRadio1", "TvBlack", "TvAntique" }) do
         local it = radio(name, true)
-        IPers.giveMarks(it, { { method = "score", kind = "text", text = "Unit 7" } })
+        IPers.giveMarks(it, { { method = "score", kind = "image", text = "Unit 7" } })
         IPers.setCustomName(it, "Amy's Set")
         local object = props:placeMoveableInternal(nil, nil, it, "s")
         local back = pickUp(object, radio(name, true))
@@ -1260,11 +1273,11 @@ do -- files scratch out, and do nothing else
     eq("file never scratches itself", IPers.findTool(inv, file, "etch", true), nil)
 
     local box = mkItem({ fullType = "Base.Toolbox", category = "Tool", cond = 10 })
-    IPers.giveMarks(box, { { method = "etch", kind = "text", text = "Old" } })
-    IPers.giveMarks(clay, { { method = "score", kind = "text", text = "Old" } })
+    IPers.giveMarks(box, { { method = "etch", kind = "image", text = "Old" } })
+    IPers.giveMarks(clay, { { method = "score", kind = "image", text = "Old" } })
     local filer = mkChar(mkInventory({ file, box, clay }), 0, 0, 0)
-    eq("etching with a file is invalid", A:new(filer, box, file, "text", "x", 0):isValid(), false)
-    eq("etching with a file: complete refuses", A:new(filer, box, file, "text", "x", 0):complete(), false)
+    eq("etching with a file is invalid", A:new(filer, box, file, "image", "x", 0):isValid(), false)
+    eq("etching with a file: complete refuses", A:new(filer, box, file, "image", "x", 0):complete(), false)
     for _, c in ipairs({ { box, "etch" }, { clay, "score" } }) do
         local action = A:new(filer, c[1], file, "scratch", key(c[1], 1), 1, c[2])
         eq("file: not slower, " .. c[2], action.maxTime, 100)
@@ -1291,11 +1304,11 @@ local function vanillaReplace(old, new)
     end
 end
 local paintCan = mkItem({ fullType = "Base.PaintRed", category = "Paint" })
-IPers.addEtching(paintCan, "text", "Shed")
+IPers.addEtching(paintCan, "image", "Shed")
 local emptyCan = mkItem({ fullType = "Base.PaintbucketEmpty", category = "Paint" })
 vanillaReplace(paintCan, emptyCan)
 eq("empty can keeps etching", (IPers.getMarks(emptyCan)[1] or {}).text, "Shed")
-IPers.addEtching(emptyCan, "text", "Empty")
+IPers.addEtching(emptyCan, "image", "Empty")
 eq("writing the new item leaves the old one", #IPers.getMarks(paintCan), 1)
 eq("new item has both", #IPers.getMarks(emptyCan), 2)
 
@@ -1305,7 +1318,7 @@ eq("no dry type", IPers.dryType(mkItem()), nil)
 
 local bag = {}
 local wetTowel = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
-IPers.addEmbroidery(wetTowel, "text", "Bob")
+IPers.addEmbroidery(wetTowel, "image", "Bob")
 local oldTowel = mkItem({ fullType = "Base.BathTowel", container = bag })
 local cs = IPers.newCarryState()
 local synced = IPers.carryScan(cs, { wetTowel, oldTowel })
@@ -1322,7 +1335,7 @@ eq("dried towel not synced twice", #IPers.carryScan(cs, { oldTowel, dryTowel }),
 
 -- A wet towel that was moved, not dried, leaves no markings behind.
 local cloth = mkItem({ fullType = "Base.DishClothWet", dry = "Base.DishCloth", container = bag })
-IPers.addEmbroidery(cloth, "text", "Kitchen")
+IPers.addEmbroidery(cloth, "image", "Kitchen")
 IPers.carryScan(cs, { cloth })
 cloth.container = {}
 local strayCloth = mkItem({ fullType = "Base.DishCloth", container = bag })
@@ -1337,8 +1350,8 @@ eq("dropped wet cloth: no copy", #IPers.getMarks(floorCloth), 0)
 -- Two marked towels dry in the same scan: each new towel gets one set.
 local w1 = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
 local w2 = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
-IPers.addEmbroidery(w1, "text", "One")
-IPers.addEmbroidery(w2, "text", "Two")
+IPers.addEmbroidery(w1, "image", "One")
+IPers.addEmbroidery(w2, "image", "Two")
 local cs2 = IPers.newCarryState()
 IPers.carryScan(cs2, { w1, w2 })
 w1.container, w2.container = nil, nil
@@ -1351,7 +1364,7 @@ eq("two dried towels different marks", IPers.getMarks(d1)[1].text ~= IPers.getMa
 -- Drying away from players: carryScan hands over marked wet items that were put down.
 local cs3 = IPers.newCarryState()
 local handTowel = mkItem({ fullType = "Base.BathTowelWet", dry = "Base.BathTowel", container = bag })
-IPers.addPainting(handTowel, "text", "Red", { r = 1, g = 0, b = 0 })
+IPers.addPainting(handTowel, "image", "Red", { r = 1, g = 0, b = 0 })
 local _, left = IPers.carryScan(cs3, { handTowel })
 eq("nothing left while carried", #left, 0)
 local crate = {}
@@ -1392,7 +1405,7 @@ eq("container: entry dropped", entries[key], nil)
 
 -- Drying on the floor: the dry towel keeps the wet one's ID.
 local floorWet = towelAt(nil, nil, true)
-IPers.addEmbroidery(floorWet, "text", "Floor")
+IPers.addEmbroidery(floorWet, "image", "Floor")
 entries, key = newEntries(floorWet)
 local floorDry = towelAt(nil, floorWet:getID())
 local floorOther = towelAt(nil)
@@ -1402,7 +1415,7 @@ eq("floor: other new towel untouched", #IPers.getMarks(floorOther), 0)
 
 -- After a reload (or an unloaded area) the entry waits, keeping what was known before.
 local saveWet = towelAt(crate, nil, true)
-IPers.addEmbroidery(saveWet, "text", "Saved")
+IPers.addEmbroidery(saveWet, "image", "Saved")
 entries, key = newEntries(saveWet)
 local saveOld = towelAt(crate)
 IPers.awayUpdate(entries, { [key] = { present = true, items = { saveWet, saveOld }, x = 1, y = 2, z = 0 } }, 0)
@@ -1416,7 +1429,7 @@ eq("reloaded: known towel untouched", #IPers.getMarks(saveOld), 0)
 
 -- Marks read back from saved mod data: copied, never shared with the entry.
 local savedMarks = towelAt(crate, nil, true)
-IPers.addEmbroidery(savedMarks, "text", "Copy")
+IPers.addEmbroidery(savedMarks, "image", "Copy")
 entries, key = newEntries(savedMarks)
 local entryMarks = entries[key].marks
 local copyDry = towelAt(crate)
@@ -1425,7 +1438,7 @@ eq("restored list is a copy", IPers.getMarks(copyDry)[1] ~= entryMarks[1], true)
 
 -- Expiry: an entry never seen again is dropped after AWAY_MAX_HOURS.
 local oldWet = towelAt(crate, nil, true)
-IPers.addEmbroidery(oldWet, "text", "Old")
+IPers.addEmbroidery(oldWet, "image", "Old")
 entries, key = newEntries(oldWet, 0)
 IPers.awayUpdate(entries, {}, IPers.AWAY_MAX_HOURS)
 eq("not expired at the limit", entries[key] ~= nil, true)
@@ -1434,7 +1447,7 @@ eq("expired after the limit", entries[key], nil)
 
 -- Picked up again: the carry scan takes over, nothing restored.
 local pickWet = towelAt(crate, nil, true)
-IPers.addEmbroidery(pickWet, "text", "Pick")
+IPers.addEmbroidery(pickWet, "image", "Pick")
 entries, key = newEntries(pickWet)
 local pickDry = towelAt(crate)
 restored = IPers.awayUpdate(entries, { [key] = { carried = true } }, 1)
@@ -1443,7 +1456,7 @@ eq("carried: nothing restored", #restored + #IPers.getMarks(pickDry), 0)
 
 -- Destroyed: gone with nothing new there.
 local burnWet = towelAt(crate, nil, true)
-IPers.addEmbroidery(burnWet, "text", "Burnt")
+IPers.addEmbroidery(burnWet, "image", "Burnt")
 entries, key = newEntries(burnWet)
 local burnOld = towelAt(crate)
 IPers.awayUpdate(entries, { [key] = { present = true, items = { burnWet, burnOld } } }, 0)
@@ -1453,10 +1466,10 @@ eq("destroyed: nothing restored", #restored + #IPers.getMarks(burnOld), 0)
 
 -- A towel with its own markings, or of another type, isn't taken.
 local skipWet = towelAt(crate, nil, true)
-IPers.addEmbroidery(skipWet, "text", "Skip")
+IPers.addEmbroidery(skipWet, "image", "Skip")
 entries, key = newEntries(skipWet)
 local markedDry = towelAt(crate)
-IPers.addEmbroidery(markedDry, "text", "Mine")
+IPers.addEmbroidery(markedDry, "image", "Mine")
 local cloth2 = mkItem({ fullType = "Base.DishCloth", container = crate })
 IPers.awayUpdate(entries, { [key] = { present = false, items = { markedDry, cloth2 } } }, 1)
 eq("marked dry towel keeps its own", #IPers.getMarks(markedDry) == 1 and IPers.getMarks(markedDry)[1].text, "Mine")
@@ -1465,8 +1478,8 @@ eq("other dry type untouched", #IPers.getMarks(cloth2), 0)
 -- Two marked towels dry in one spot in the same minute: each new towel gets one set.
 local twoA = towelAt(crate, nil, true)
 local twoB = towelAt(crate, nil, true)
-IPers.addEmbroidery(twoA, "text", "A")
-IPers.addEmbroidery(twoB, "text", "B")
+IPers.addEmbroidery(twoA, "image", "A")
+IPers.addEmbroidery(twoB, "image", "B")
 entries = {}
 for _, t in ipairs({ twoA, twoB }) do
     entries[IPers.awayKey(t:getID())] = IPers.newAwayEntry(t, "Base.BathTowel", IPers.getMarks(t), 0)
@@ -1482,8 +1495,8 @@ eq("two in one spot: different sets", IPers.getMarks(newA)[1].text ~= IPers.getM
 -- One dried on the floor (same ID) next to one dried in a crate on that square: the floor towel
 -- goes to its own entry, never to the other.
 local fWet, cWet = towelAt(nil, nil, true), towelAt(crate, nil, true)
-IPers.addEmbroidery(fWet, "text", "FloorOne")
-IPers.addEmbroidery(cWet, "text", "CrateOne")
+IPers.addEmbroidery(fWet, "image", "FloorOne")
+IPers.addEmbroidery(cWet, "image", "CrateOne")
 entries = {}
 -- Make the crate towel's key sort first, so it would see the floor towel first.
 fWet.id, cWet.id = 9002, 9001
@@ -1645,7 +1658,7 @@ end)()
         return mkItem({ fullType = "Base." .. t, clean = "Base." .. clean, container = container })
     end
     local src = dirty("LeatherStripsDirty", "LeatherStrips")
-    IPers.addScoring(src, "text", "Belt")
+    IPers.addScoring(src, "image", "Belt")
     local out = mkItem({ fullType = "Base.LeatherStrips" })
     eq("wash: wrong type no carry", IPers.carryWashMarks(src, mkItem({ fullType = "Base.DenimStrips" })), false)
     eq("wash: unmarked source no carry",
@@ -1659,7 +1672,7 @@ end)()
     -- Machine washing: the carry scan treats a dirty strip like a wet towel.
     local bin = {}
     local rag = dirty("RippedSheetsDirty", "RippedSheets", bin)
-    IPers.addEmbroidery(rag, "text", "Ma")
+    IPers.addEmbroidery(rag, "image", "Ma")
     local cs = IPers.newCarryState()
     IPers.carryScan(cs, { rag })
     rag.container = nil
@@ -1668,7 +1681,7 @@ end)()
     eq("washed rag gets markings", (IPers.getMarks(cleanRag)[1] or {}).text, "Ma")
     eq("washed rag synced", #synced == 1 and synced[1] == cleanRag, true)
     local denim = dirty("DenimStripsDirty", "DenimStrips", bin)
-    IPers.addEmbroidery(denim, "text", "Jo")
+    IPers.addEmbroidery(denim, "image", "Jo")
     IPers.carryScan(cs, { denim })
     denim.container = {}
     local _, left = IPers.carryScan(cs, {})
@@ -1709,7 +1722,7 @@ end)()
     eq("send outside washing untouched", sent[#sent][3], 0)
     -- Vanilla throws before taking the item out: the note can't mark a later item.
     local stuck = dirty("RippedSheetsDirty", "RippedSheets")
-    IPers.addEmbroidery(stuck, "text", "Stuck")
+    IPers.addEmbroidery(stuck, "image", "Stuck")
     throwNext = true
     eq("hand wash: vanilla error passes through", pcall(wash, stuck), false)
     throwNext = false
@@ -1786,7 +1799,7 @@ end
         eq("refill lantern" .. kind, IPers.carryLight(lantern(kind, "Old Glow"), out) and nameOf(out), "Old Glow")
     end
     local marked, dark = litLantern(""), lantern("")
-    IPers.giveMarks(marked, { { method = "etch", kind = "text", text = "Glow" } })
+    IPers.giveMarks(marked, { { method = "etch", kind = "image", text = "Glow" } })
     eq("put out: markings alone carry", IPers.carryLight(marked, dark), true)
     eq("put out: marking", IPers.getMarks(dark)[1].text, "Glow")
     eq("another lantern", IPers.carryLight(lantern("_Gold", "Old Glow"), litLantern("_Copper")), false)
@@ -1851,7 +1864,7 @@ end
     eq("craft: light a candle, named before it's sent", craft(litCandle(), candle("Wick"), lighter), "Wick (Lit)")
     eq("craft: put out a candle", craft(candle(), litCandle("Wick")), "Wick")
     local lit, wick = litCandle(), candle()
-    IPers.giveMarks(wick, { { method = "etch", kind = "text", text = "Glow" } })
+    IPers.giveMarks(wick, { { method = "etch", kind = "image", text = "Glow" } })
     craft(lit, wick, lighter)
     eq("craft: light a marked candle", #IPers.getMarks(lit), 1)
     local out = candle()
@@ -1893,7 +1906,7 @@ end
     eq("put out: default name", sent[#sent], "default")
     local function waxed()
         local lit = litCandle()
-        IPers.giveMarks(lit, { { method = "paint", kind = "text", text = "Wax" } })
+        IPers.giveMarks(lit, { { method = "paint", kind = "image", text = "Wax" } })
         return lit
     end
     local function waxOf(it)
@@ -1989,7 +2002,7 @@ end)()
     end
     local function mark(it, ...)
         local marks = {}
-        for i, text in ipairs({ ... }) do marks[i] = { method = "paint", kind = "text", text = text } end
+        for i, text in ipairs({ ... }) do marks[i] = { method = "paint", kind = "image", text = text } end
         IPers.giveMarks(it, marks)
         return it
     end
@@ -2300,7 +2313,7 @@ end)()
 ;(function()
     local function painted(opts)
         local it = mkItem(opts)
-        IPers.giveMarks(it, { { method = "paint", kind = "text", text = "P" } })
+        IPers.giveMarks(it, { { method = "paint", kind = "image", text = "P" } })
         return it
     end
     for _, c in ipairs({
@@ -2315,10 +2328,10 @@ end)()
     }) do
         local it = painted(c[2])
         eq("delicate: " .. c[1], IPers.isDelicate(it), c[3])
-        eq("scrub off: " .. c[1], IPers.scrubOff(it, 1, "paint|text|P"), not c[3])
+        eq("scrub off: " .. c[1], IPers.scrubOff(it, 1, "paint|image|P"), not c[3])
     end
     local page = painted({ class = "Literature", category = "Literature" })
-    eq("delicate: can be painted over", IPers.paintOver(page, 1, "paint|text|P", { r = 1, g = 1, b = 1 }), true)
+    eq("delicate: can be painted over", IPers.paintOver(page, 1, "paint|image|P", { r = 1, g = 1, b = 1 }), true)
 end)()
 
 -- Admins --------------------------------------------------------------------------------------------------
@@ -2341,12 +2354,12 @@ end)()
 
     local box = mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100", weight = 0.1 })
     SandboxVars.ItemPersonalization.EnableEmbroidery = false
-    eq("admin: embroiders an unmarkable item", IPers.adminAddMark(box, "embroider", "text", "One"), true)
+    eq("admin: embroiders an unmarkable item", IPers.adminAddMark(box, "embroider", "image", "One"), true)
     SandboxVars.ItemPersonalization.EnableEmbroidery = nil
     eq("admin: past the slots", IPers.adminAddMark(box, "paint", "image", "Two", { r = 1, g = 0, b = 0 }), true)
-    eq("admin: painting needs a color", IPers.adminAddMark(box, "paint", "text", "Three"), false)
-    eq("admin: empty text", IPers.adminAddMark(box, "etch", "text", "  "), false)
-    eq("admin: text limit", IPers.adminAddMark(box, "etch", "text", ("x"):rep(99)) and #IPers.getMarks(box)[3].text, 60)
+    eq("admin: painting needs a color", IPers.adminAddMark(box, "paint", "image", "Three"), false)
+    eq("admin: empty text", IPers.adminAddMark(box, "etch", "image", "  "), false)
+    eq("admin: text limit", IPers.adminAddMark(box, "etch", "image", ("x"):rep(99)) and #IPers.getMarks(box)[3].text, 60)
     eq("admin: remove, list has moved", IPers.adminRemoveMark(box, 3, "paint|image|Two"), true)
     eq("admin: removed the right one", IPers.getMarks(box)[1].text .. #IPers.getMarks(box), "One2")
     eq("admin: remove, gone", IPers.adminRemoveMark(box, 1, "paint|image|Two"), false)
@@ -2372,7 +2385,7 @@ end)()
         return all
     end
     local full = packet("Base.CarrotBagSeed2", "Seed Packet - Carrot")
-    IPers.adminAddMark(full, "score", "text", "Plant in May")
+    IPers.adminAddMark(full, "score", "image", "Plant in May")
     IPers.setCustomName(full, "Amy's Carrots")
 
     local empty = packet("Base.CarrotBagSeed2_Empty", "Empty Seed Packet - Carrot")
@@ -2546,7 +2559,10 @@ end)()
     items[#items + 1] = blue
     items[#items + 1] = shotgun
     queued = {}
-    local cans = find(open(shotgun), "PaintText").sub.options
+    local names = {}
+    for _, o in ipairs(open(shotgun).options) do names[#names + 1] = o.label:gsub("ContextMenu_IPers_", "") end
+    eq("menu: one option per method", table.concat(names, " "), "Rename Etch Paint")
+    local cans = find(open(shotgun), "Paint").sub.options
     eq("menu: one entry per spray color", #cans, 2)
     eq("menu: with the can's icon", tostring(cans[1].itemForTexture == can) .. tostring(cans[2].itemForTexture == blue), "truetrue")
     choose(cans[2])
@@ -2561,43 +2577,80 @@ end)()
     -- Delicate items.
     local page = mkItem({ class = "Literature", category = "Literature" })
     page.getLockedBy = function() return nil end
-    IPers.giveMarks(page, { { method = "paint", kind = "text", text = "Hi" } })
+    IPers.giveMarks(page, { { method = "paint", kind = "image", text = "Hi" } })
     local scrub = find(open(page), "ScrubOff").sub.options[1]
     eq("menu: no scrubbing paper", tostring(scrub.notAvailable) .. scrub.toolTip.description, "trueTooltip_IPers_Delicate")
 
     -- Files: for scratching out only.
     local function hint(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
     local scratchable = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
-    IPers.giveMarks(scratchable, { { method = "etch", kind = "text", text = "Hi" } })
+    IPers.giveMarks(scratchable, { { method = "etch", kind = "image", text = "Hi" } })
     eq("menu: no tool to scratch out with", hint(find(open(scratchable), "ScratchOut").sub.options[1]),
         "trueTooltip_IPers_NeedScratchTool")
     local pot = mkItem({ fullType = "Base.Clay" })
-    IPers.giveMarks(pot, { { method = "score", kind = "text", text = "Hi" } })
+    IPers.giveMarks(pot, { { method = "score", kind = "image", text = "Hi" } })
     eq("menu: no tool to scratch clay out with", hint(find(open(pot), "ScratchOut").sub.options[1]),
         "trueTooltip_IPers_NeedScratchClayTool")
     items[#items + 1] = mkItem({ tags = { File = true } })
     eq("menu: scratch out with a file", find(open(scratchable), "ScratchOut").sub.options[1].notAvailable, false)
-    eq("menu: no etching with a file", hint(find(open(scratchable), "EtchText")), "trueTooltip_IPers_NeedTool")
+    eq("menu: no etching with a file", hint(find(open(scratchable), "Etch")), "trueTooltip_IPers_NeedTool")
     queued = {}
     choose(find(open(scratchable), "ScratchOut").sub.options[1])
     eq("menu: scratches out with the file", queued[1].tool == items[#items], true)
     table.remove(items)
+
+    -- The chance to lose condition, in the Etch and Scratch Out tooltips.
+    getText = function(key, ...) return select("#", ...) > 0 and key .. "=" .. tostring((...)) or key end
+    local function damage(option)
+        return option.toolTip.description:match("Tooltip_IPers_EtchDamage%a*=%d+%%") or "none"
+    end
+    local function etchAndScratch(item)
+        local menu = open(item)
+        return damage(find(menu, "Etch")) .. " " .. damage(find(menu, "ScratchOut").sub.options[1])
+    end
+    local function etched(o)
+        local item = mkItem(o)
+        IPers.giveMarks(item, { { method = "etch", kind = "image", text = "Hi" } })
+        return item
+    end
+    local solid = etched({ fullType = "Base.Toolbox", category = "Tool" })
+    local unbreakable = etched({ fullType = "Base.Toolbox", category = "Tool", condMax = 0, cond = 0 })
+    items[#items + 1] = mkItem({ tags = { SharpKnife = true } })
+    eq("menu: damage chance", etchAndScratch(solid), "Tooltip_IPers_EtchDamage=20% Tooltip_IPers_EtchDamage=20%")
+    eq("menu: only the tool has condition", etchAndScratch(unbreakable),
+        "Tooltip_IPers_EtchDamageTool=20% Tooltip_IPers_EtchDamageTool=20%")
+    chr.levels.Carving, chr.levels.Maintenance = 2, 3
+    eq("menu: skill lowers the damage chance", etchAndScratch(solid),
+        "Tooltip_IPers_EtchDamage=10% Tooltip_IPers_EtchDamage=10%")
+    chr.levels.Carving, chr.levels.Maintenance = 0, 0
+    items[#items] = mkItem({ tags = { SharpKnife = true }, condMax = 0, cond = 0 })
+    eq("menu: only the item has condition", etchAndScratch(solid),
+        "Tooltip_IPers_EtchDamageItem=20% Tooltip_IPers_EtchDamageItem=20%")
+    eq("menu: neither has condition", etchAndScratch(unbreakable), "none none")
+    items[#items] = mkItem({ tags = { DullKnife = true } })
+    eq("menu: dull tool damage chance", etchAndScratch(solid),
+        "Tooltip_IPers_EtchDamage=50% Tooltip_IPers_EtchDamage=50%")
+    local scoredClay = open(pot)
+    eq("menu: scoring has no damage chance", damage(find(scoredClay, "Score")) .. " "
+        .. damage(find(scoredClay, "ScratchOut").sub.options[1]), "none none")
+    table.remove(items)
+    getText = function(key, ...) return key end
 
     -- Welding.
     local plate = mkItem({ fullType = "Base.SheetMetal", category = "Material", metal = true, weight = 5 })
     local torch = mkItem({ tags = { BlowTorch = true }, uses = 5 })
     local rods = mkItem({ fullType = "Base.WeldingRods", uses = 5 })
     local mask = mkItem({ class = "Clothing", tags = { WeldingMask = true } })
-    eq("menu: no welding on other items", find(open(mkItem()), "WeldText"), nil)
-    eq("menu: welding needs a torch", hint(find(open(plate), "WeldText")), "trueTooltip_IPers_NeedTorch")
+    eq("menu: no welding on other items", find(open(mkItem()), "Weld"), nil)
+    eq("menu: welding needs a torch", hint(find(open(plate), "Weld")), "trueTooltip_IPers_NeedTorch")
     items[#items + 1] = torch
-    eq("menu: welding needs rods", hint(find(open(plate), "WeldText")), "trueTooltip_IPers_NeedRods")
+    eq("menu: welding needs rods", hint(find(open(plate), "Weld")), "trueTooltip_IPers_NeedRods")
     items[#items + 1] = rods
-    eq("menu: welding needs a mask", hint(find(open(plate), "WeldText")), "trueTooltip_IPers_NeedWeldingMask")
+    eq("menu: welding needs a mask", hint(find(open(plate), "Weld")), "trueTooltip_IPers_NeedWeldingMask")
     items[#items + 1] = mask
-    eq("menu: can weld", hint(find(open(plate), "WeldText")), "falseTooltip_IPers_UsesTorchAndRods")
+    eq("menu: can weld", hint(find(open(plate), "Weld")), "falseTooltip_IPers_UsesTorchAndRods")
     queued = {}
-    choose(find(open(plate), "WeldText"))
+    choose(find(open(plate), "Weld"))
     boxes[#boxes]:ok("Unit 7")
     eq("menu: puts the mask on, then welds", tostring(wornNow[1] == mask) .. queued[1].Type,
         "trueItemPersonalizationWeldAction")
@@ -2612,25 +2665,25 @@ end)()
     choose(remove)
     eq("menu: a worn mask stays on", #wornNow, 1)
     eq("menu: removes the weld", queued[2]:complete() and #IPers.getMarks(plate), 0)
-    IPers.adminAddMark(plate, "weld", "text", "Hi")
+    IPers.adminAddMark(plate, "weld", "image", "Hi")
     chr.dark = true
-    eq("menu: no welding in the dark", hint(find(open(plate), "WeldText")), "trueContextMenu_TooDarkToSee")
+    eq("menu: no welding in the dark", hint(find(open(plate), "Weld")), "trueContextMenu_TooDarkToSee")
     eq("menu: no removing welds in the dark", hint(find(open(plate), "RemoveWeld").sub.options[1]),
         "trueContextMenu_TooDarkToSee")
     chr.dark = false
     local tank = mkItem({ fullType = "Base.PropaneTank", metal = true, uses = 1 })
-    IPers.adminAddMark(tank, "weld", "text", "Hi")
-    eq("menu: filled tank", hint(find(open(tank), "WeldText")), "trueTooltip_IPers_WeldRiskFilled")
+    IPers.adminAddMark(tank, "weld", "image", "Hi")
+    eq("menu: filled tank", hint(find(open(tank), "Weld")), "trueTooltip_IPers_WeldRiskFilled")
     eq("menu: removing from a filled tank", hint(find(open(tank), "RemoveWeld").sub.options[1]),
         "trueTooltip_IPers_WeldRiskFilled")
     local jerry = mkItem({ fullType = "Base.JerryCan", metal = true, fluid = mkFluid({ Petrol = 1 }) })
     local flask = mkItem({ fullType = "Base.Flask", metal = true, fluid = mkFluid({ Whiskey = 1 }) })
-    eq("menu: strong alcohol inside", hint(find(open(flask), "WeldText")), "trueTooltip_IPers_WeldRiskAlcohol")
+    eq("menu: strong alcohol inside", hint(find(open(flask), "Weld")), "trueTooltip_IPers_WeldRiskAlcohol")
     local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true })
-    eq("menu: aerosol can", hint(find(open(spray), "WeldText")), "trueTooltip_IPers_WeldRiskAerosol")
-    eq("menu: gasoline inside", hint(find(open(jerry), "WeldImage")), "trueTooltip_IPers_WeldRiskGasoline")
+    eq("menu: aerosol can", hint(find(open(spray), "Weld")), "trueTooltip_IPers_WeldRiskAerosol")
+    eq("menu: gasoline inside", hint(find(open(jerry), "Weld")), "trueTooltip_IPers_WeldRiskGasoline")
     SandboxVars.ItemPersonalization.EnableWelding = false
-    eq("menu: welding turned off", tostring((find(open(plate), "WeldText"))) .. tostring((find(open(plate), "RemoveWeld"))),
+    eq("menu: welding turned off", tostring((find(open(plate), "Weld"))) .. tostring((find(open(plate), "RemoveWeld"))),
         "nilnil")
     SandboxVars.ItemPersonalization.EnableWelding = nil
     for _ = 1, 4 do table.remove(items) end
@@ -2638,24 +2691,24 @@ end)()
     -- Darkness: only markings are greyed out.
     local awl = mkItem({ tags = { Awl = true } })
     items[#items + 1] = awl
-    eq("menu: etching with light", find(open(shotgun), "EtchText").notAvailable, false)
+    eq("menu: etching with light", find(open(shotgun), "Etch").notAvailable, false)
     chr.dark = true
     local dark = open(shotgun)
     local function why(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
     local tooDark = "trueContextMenu_TooDarkToSee"
-    eq("menu: no etching in the dark", why(find(dark, "EtchText")), tooDark)
-    eq("menu: no painting in the dark", why(find(dark, "PaintText").sub.options[1]), tooDark)
+    eq("menu: no etching in the dark", why(find(dark, "Etch")), tooDark)
+    eq("menu: no painting in the dark", why(find(dark, "Paint").sub.options[1]), tooDark)
     eq("menu: no scratching out in the dark", why(find(dark, "ScratchOut").sub.options[1]), tooDark)
     eq("menu: no painting over in the dark", why(find(dark, "PaintOver").sub.options[1]), tooDark)
     eq("menu: no scrubbing in the dark", why(find(dark, "ScrubOff").sub.options[1]), tooDark)
     local tee = mkItem({ class = "Clothing", category = "Clothing", loc = "base:tshirt", fabric = "Cotton" })
-    IPers.giveMarks(tee, { { method = "embroider", kind = "text", text = "Hi" } })
+    IPers.giveMarks(tee, { { method = "embroider", kind = "image", text = "Hi" } })
     dark = open(tee)
-    eq("menu: no embroidery in the dark", why(find(dark, "EmbroiderText")), tooDark)
+    eq("menu: no embroidery in the dark", why(find(dark, "Embroider")), tooDark)
     eq("menu: no unpicking in the dark", why(find(dark, "Unpick").sub.options[1]), tooDark)
     eq("menu: renaming works in the dark", find(dark, "Rename").notAvailable, nil)
     isDebugEnabled = function() return true end
-    eq("menu: admin options work in the dark", find(find(open(shotgun), "Admin").sub, "EtchText").notAvailable, nil)
+    eq("menu: admin options work in the dark", find(find(open(shotgun), "Admin").sub, "Etch").notAvailable, nil)
     isDebugEnabled = oldDebug
     chr.dark = false
     table.remove(items)
@@ -2665,23 +2718,23 @@ end)()
     isDebugEnabled = function() return true end
     local crate = mkItem({ fullType = "Base.NailsBox", dcr = "OpenBox100" })
     items[#items + 1] = crate
-    choose(find(find(open(crate), "Admin").sub, "PaintText"))
+    choose(find(find(open(crate), "Admin").sub, "Paint"))
     local modal = boxes[#boxes]
     modal.colorBtn.click()
     pickers[#pickers].pick({ r = 1, g = 0.5, b = 0 })
     eq("menu: picker closes", pickers[#pickers].closed, true)
     modal:ok("Mine")
     eq("menu: admin picks the color", IPers.getMarks(crate)[1].color.g, 0.5)
-    choose(find(find(open(crate), "Admin").sub, "EtchImage"))
+    choose(find(find(open(crate), "Admin").sub, "Etch"))
     boxes[#boxes]:ok("a skull")
     eq("menu: admin markings on a box", #IPers.getMarks(crate) .. IPers.getMarks(crate)[2].text, "2a skull")
     choose(find(find(open(crate), "Admin").sub, "AdminRemove").sub.options[1])
     eq("menu: admin removes one", IPers.getMarks(crate)[1].text, "a skull")
-    choose(find(find(open(crate), "Admin").sub, "EtchText"))
+    choose(find(find(open(crate), "Admin").sub, "Etch"))
     table.remove(items)
     boxes[#boxes]:ok("gone")
     eq("menu: item dropped before the box closes", #IPers.getMarks(crate), 1)
-    choose(find(find(open(shotgun), "Admin").sub, "ScoreText"))
+    choose(find(find(open(shotgun), "Admin").sub, "Score"))
     isDebugEnabled = oldDebug
     boxes[#boxes]:ok("late")
     eq("menu: no longer an admin when the box closes", #IPers.getMarks(shotgun), 1)

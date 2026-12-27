@@ -122,6 +122,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Embroidery wording, Tailoring XP, no condition loss
 
+- **Status:** Partly superseded 2026-12-27 by [One option per marking type](#one-option-per-marking-type): no
+  more "Embroidery: …" lines. The rest stands.
 - **Date:** 2026-12-10
 - **Decision:** Tooltip lines read "Embroidered with …" and "Embroidery: …". Embroidery gives Tailoring XP, and
   Tailoring speeds it up. It never costs the item condition.
@@ -165,6 +167,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Carving becomes etching
 
+- **Status:** Partly superseded 2026-12-27 by [One option per marking type](#one-option-per-marking-type): no
+  more "Etching: …" lines. The rest stands.
 - **Date:** 2026-12-10
 - **Decision:** Carving is renamed etching in every form (Carve → Etch, Carving → Etching, carved → etched). Tooltip
   lines read "Etched with …" and "Etching: …". XP still goes to vanilla's Carving skill.
@@ -422,6 +426,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Screwdrivers are dull tools
 
+- **Status:** Partly superseded 2026-12-27 by
+  [Dull tools cost more condition](#dull-tools-cost-more-condition): the wear chance is more than double. The rest
+  stands.
 - **Date:** 2026-12-15
 - **Decision:** Screwdrivers still etch and score, but count as dull (like a dull knife) instead of sharp: half again
   as long, double the etching wear chance, and a sharp tool is picked over one.
@@ -844,6 +851,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Metal items can be welded
 
+- **Status:** Partly superseded 2026-12-27 by
+  [Ten skill levels in total prevent condition loss](#ten-skill-levels-in-total-prevent-condition-loss): Maintenance
+  lowers the damage chance, too. The rest stands.
 - **Date:** 2026-12-26
 - **Decision:** Welding is a marking type of its own. A weld takes one use of a welding torch and one of welding rods.
   It can't be scratched out: only welding removes it, which takes one use of the torch and will likely damage the item
@@ -876,3 +886,42 @@ text, so an emoji or added word would break links to the entry.
   of the game, since used-up ones are deleted.
 - **Rejected:** Making them weldable while empty.
 - **By:** Fungusfriend; going by vanilla's aerosol tag was Claude's choice.
+
+### Welding is called weld-marking
+
+- **Date:** 2026-12-27
+- **Decision:** What players see calls this marking type "weld-marking" and a marking a "weld-mark". The code keeps
+  "weld", and so do the sandbox options' internal names.
+- **Reason:** To tell it apart from the base game's welding mechanics.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Keeping "Welded with …" in the item tooltip and the names in the code was Claude's choice.
+
+### Dull tools cost more condition
+
+- **Date:** 2026-12-27
+- **Decision:** Etching with a dull knife or a screwdriver adds 5% to the condition loss chance before it's doubled.
+  Skill reduces the 5%, too.
+- **Reason:** Not recorded.
+- **Rejected:** Adding it for screwdrivers only; adding it after skill is taken off, so that a screwdriver always has
+  some risk (both built, but never committed).
+- **By:** Fungusfriend. Claude chose that setting the sandbox chance to 0 still turns all wear off.
+
+### One option per marking type
+
+- **Date:** 2026-12-27
+- **Decision:** Each marking type has one menu option instead of an Image and a Text one. Its line reads "Etched with …"
+  (or "Scored with …", and so on). Players put words in double quotes: `Etched with bold text: "Righteous Fury".`
+- **Reason:** The two options were barely different, so having both added bulk with little benefit.
+- **Rejected:** Keeping both options.
+- **By:** Fungusfriend. Claude chose that no period is added when the words in quotes already end in one, or in `!` or
+  `?`.
+
+### Ten skill levels in total prevent condition loss
+
+- **Date:** 2026-12-27
+- **Decision:** Carving and Maintenance levels, added together, bring the chance of losing condition from etching down
+  to 0% at 10 levels, each taking off a tenth of the starting chance. Removing a weld-mark works the same way with
+  Welding and Maintenance.
+- **Reason:** Not recorded.
+- **Rejected:** Needing 20 levels in total for etching; Welding skill alone for removing a weld-mark.
+- **By:** Fungusfriend.

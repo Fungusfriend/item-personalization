@@ -8,7 +8,7 @@
     fields named like the parameters of new() (see ItemPersonalizationEtchAction for the details).
     Parameter and field names must match. A nil field arrives as nil, so rods can be nil.
 
-      weld (KIND_IMAGE / KIND_TEXT)  uses 1 of the torch and 1 of the rods, gives Welding XP
+      weld (KIND_IMAGE)              uses 1 of the torch and 1 of the rods, gives Welding XP
       ACTION_UNWELD                  uses 1 of the torch, rods = nil, may cost the item 1 condition
 
     Both need a welder mask. The menu puts it on first, as vanilla does. Like vanilla's welding, the
@@ -113,7 +113,8 @@ function ItemPersonalizationWeldAction:complete()
 
     self.torch:UseAndSync()
     if self:isRemoval() then
-        if ZombRandFloat(0, 100) < IPers.weldDamageChance(self:perkLevel()) and IPers.wear(item) then
+        local chance = IPers.weldDamageChance(self:perkLevel(), chr:getPerkLevel(Perks.Maintenance))
+        if ZombRandFloat(0, 100) < chance and IPers.wear(item) then
             IPers.log("item lost condition from weld removal")
         end
     else
@@ -132,7 +133,7 @@ function ItemPersonalizationWeldAction:getDuration()
     return IPers.weldDuration(self.kind, self:isRemoval() and 0 or #self.text, self:perkLevel())
 end
 
--- kind: IPers.KIND_IMAGE, IPers.KIND_TEXT, or IPers.ACTION_UNWELD.
+-- kind: IPers.KIND_IMAGE or IPers.ACTION_UNWELD.
 -- text: the weld, or for a removal the marking's IPers.markKey. index: the marking to remove (0 otherwise).
 function ItemPersonalizationWeldAction:new(character, item, torch, rods, kind, text, index)
     local o = ISBaseTimedAction.new(self, character)
