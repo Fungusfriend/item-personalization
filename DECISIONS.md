@@ -1018,3 +1018,12 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Many cases repeated the same setup, restarts, or waits.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend, from Claude's suggestion. Claude chose which cases to merge.
+
+### Tooltips don't repeat the item the option names
+
+- **Date:** 2026-12-27
+- **Decision:** An option that is itself the item to be used, such as a thread or a spray can in a list, has no "Using:"
+  line in its tooltip.
+- **Reason:** The line is redundant there.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend

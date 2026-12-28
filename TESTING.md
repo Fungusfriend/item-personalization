@@ -603,7 +603,7 @@ bats. Spray paint in two colors (the icon shows the color; spawn more cans until
 you can.
 
 1. Open Paint ▸ on a bat. It lists each paint once (two cans of red show once), and each spray color once, with the
-   can's icon in its color.
+   can's icon in its color. The spray cans' tooltips only say `Uses 1 paint.`, and the markers have none.
 2. Paint one line each in red, white, and black, and with the blue marker, on two bats, since one holds 3. Each shows in
    its color. The marker never runs out, and hands stay clean.
 3. Look at the black line. It sits on a grey band across the box and is easy to read; the others have no band. Paint a
@@ -1294,7 +1294,7 @@ tools, paint, or gasoline in reach.
    `Uses 1 thread.`
 4. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now Embroider
    ▸, which lists the spools first, each in its color and with its name, such as `Thread (Navy)`, then Dental Floss,
-   then Aramid Thread, both without one.
+   then Aramid Thread, both without one. Their tooltips only say `Uses 1 thread.`
 5. Pick the second spool. That one has one use less, and the others are unchanged.
 6. Put the first spool in a crate next to you. It's still listed. Pick it: it's fetched, used, and put back.
 7. Pick it again, and walk away from the crate before you enter the text. It says `Need some thread.`

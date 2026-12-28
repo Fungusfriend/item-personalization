@@ -517,8 +517,10 @@ local function addEmbroideryOptions(sub, playerNum, item, blocked, items)
             local opt = menu:addOption(label, item, Menu.onEmbroider, playerNum, thread)
             opt.itemForTexture = thread -- the icon shows a spool's color
             opt.notAvailable = false
-            addTooltip(opt, getText("Tooltip_IPers_UsingTool", name) .. " <LINE> "
-                .. getText("Tooltip_IPers_UsesThread"))
+            local hint = getText("Tooltip_IPers_UsesThread")
+            -- In the list, the option itself names the thread.
+            if not several then hint = getText("Tooltip_IPers_UsingTool", name) .. " <LINE> " .. hint end
+            addTooltip(opt, hint)
         end
     end
 
@@ -574,19 +576,19 @@ function Menu.onScrub(item, playerNum, index, key)
         gasoline, scrubber), scrubber, gasoline)
 end
 
--- Tooltip for painting with this paint: what applies it, and what it costs.
+-- Tooltip for painting with this paint: what applies it, unless that's the paint itself, which the option names, and
+-- what it costs. Nil if there's nothing to say (markers).
 local function paintHint(paint, brush)
     local method = IPers.paintMethod(paint, brush)
+    local cost = IPers.paintUsesUp(paint) and getText("Tooltip_IPers_UsesPaint") or nil
     local text
     if method == "brush" then
         text = getText("Tooltip_IPers_UsingTool", brush:getDisplayName())
     elseif method == "fingers" then
         text = getText("Tooltip_IPers_FingerPaint")
-    else
-        text = getText("Tooltip_IPers_UsingTool", paint:getDisplayName())
     end
-    if IPers.paintUsesUp(paint) then text = text .. " <LINE> " .. getText("Tooltip_IPers_UsesPaint") end
-    return text
+    if text and cost then return text .. " <LINE> " .. cost end
+    return text or cost
 end
 
 -- One option per paint under menu; onPick(target, playerNum, paint, index, key).
@@ -595,7 +597,8 @@ local function addPaintList(menu, paints, brush, blocker, target, onPick, player
         local o = menu:addOption(paint:getDisplayName(), target, onPick, playerNum, paint, index, key)
         o.itemForTexture = paint -- the icon tells spray cans of different colors apart
         o.notAvailable = blocker ~= nil
-        addTooltip(o, blocker or paintHint(paint, brush))
+        local hint = blocker or paintHint(paint, brush)
+        if hint then addTooltip(o, hint) end
     end
 end
 
