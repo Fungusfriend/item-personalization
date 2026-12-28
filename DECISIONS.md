@@ -972,3 +972,15 @@ text, so an emoji or added word would break links to the entry.
   alone, which would also block the bone tools.
 - **By:** Fungusfriend, from a rule Claude suggested. Claude chose that a weak tool can't scratch anything out of an
   item that takes etching either.
+
+### The menu filters nearby items first
+
+- **Date:** 2026-12-27
+- **Decision:** The menu goes through the items in reach once and keeps only those that could be a tool or material. The
+  searches for tools and materials run on that short list.
+- **Reason:** With thousands of items nearby, right-clicking an item caused a noticeable hitch: small with 6,100 nails,
+  about half a second with 18,000.
+- **Rejected:** Only listing the items once per menu, which would save little, since the time goes into the checks on
+  each item.
+- **By:** Fungusfriend, from a fix Claude suggested. Claude chose to remember the answer per item type, except for fluid
+  containers, which picked-up furniture can bring along.

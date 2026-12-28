@@ -48,6 +48,10 @@
 - Tools and materials come from vanilla's crafting list, `CraftRecipeManager.getAllItemsFromContainers` (`Nearby.items`,
   client only), which the menu passes to the `find...` functions. Don't search bags recursively: only what the inventory
   and loot windows list is in reach. By the time an action runs, everything is in the main inventory.
+- `Nearby.items` keeps only what passes `IPers.maybeSupply`, and `Menu.fill` calls it once, since Lua checks on thousands
+  of items make the menu hitch. A new tool or material has to pass it too: add its tag list to `supplyTagLists`, or its
+  type to the check. The answer is remembered per type, but not for fluid containers: picking up furniture moves its
+  container to the item (`GameEntityFactory.TransferComponents`).
 - Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
   the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins

@@ -179,12 +179,15 @@ function IPers.findTool(items, etchedItem, method, scratching)
 end
 
 -- Embroidery tools ------------------------------------------------------------------------------------
+IPers.NEEDLE_TAGS = { "SEWING_NEEDLE" }
+IPers.THREAD_TAGS = { "THREAD" }
+
 function IPers.findNeedle(items)
-    return findFirstByTags(items, { "SEWING_NEEDLE" }, nil, notBroken)
+    return findFirstByTags(items, IPers.NEEDLE_TAGS, nil, notBroken)
 end
 
 function IPers.isNeedle(item)
-    return item ~= nil and not item:isBroken() and hasAnyTag(item, { "SEWING_NEEDLE" })
+    return item ~= nil and not item:isBroken() and hasAnyTag(item, IPers.NEEDLE_TAGS)
 end
 
 -- Anything that can pick or cut stitches out. In order of preference: the first found is used.
@@ -200,13 +203,12 @@ function IPers.findUnpickTool(items, item)
 end
 
 function IPers.isUsableThread(item)
-    local tag = ItemTag and ItemTag.THREAD
-    return item ~= nil and tag ~= nil and item:hasTag(tag) and item:getCurrentUses() > 0
+    return item ~= nil and hasAnyTag(item, IPers.THREAD_TAGS) and item:getCurrentUses() > 0
 end
 
 -- A thread item with at least one use left, or nil. Each embroidery uses one.
 function IPers.findThread(items)
-    return findFirstByTags(items, { "THREAD" }, nil, function(i) return i:getCurrentUses() > 0 end)
+    return findFirstByTags(items, IPers.THREAD_TAGS, nil, function(i) return i:getCurrentUses() > 0 end)
 end
 
 -- Paint -------------------------------------------------------------------------------------------------
@@ -369,6 +371,33 @@ function IPers.findWeldingMask(character, skip, items)
     items = items or character:getInventory():getItems()
     return findFirstByTags(items, IPers.WELDING_MASK_TAGS, skip, function(i) return IPers.isWorn(character, i) end)
         or findFirstByTags(items, IPers.WELDING_MASK_TAGS, skip, notBroken)
+end
+
+-- Items worth searching ------------------------------------------------------------------------------------
+-- Every tag that the find... functions above look for. A new list of tags for them has to be added here too.
+local function supplyTagLists()
+    local lists = { IPers.SHARP_TOOL_TAGS, IPers.DULL_TOOL_TAGS, IPers.SCRATCH_TOOL_TAGS, IPers.NEEDLE_TAGS,
+        IPers.THREAD_TAGS, IPers.UNPICK_TOOL_TAGS, IPers.OTHER_PAINT_TAGS, IPers.BRUSH_TAGS, IPers.SCRUBBER_TAGS,
+        IPers.WELDING_TORCH_TAGS, IPers.WELDING_MASK_TAGS }
+    for _, tags in pairs(IPers.SCORING_TOOL_TAGS) do lists[#lists + 1] = tags end
+    return lists
+end
+
+-- Full type -> could an item of that type be a tool or material? Tags belong to the type, so one check each is enough.
+local supplyTypes = {}
+
+-- Could a find... function pick the item? A quick check, so that thousands of nails nearby don't slow down the menu.
+-- Broken or empty ones pass: the find... functions still decide.
+function IPers.maybeSupply(item)
+    local fullType = item:getFullType()
+    local known = supplyTypes[fullType]
+    if known == nil then
+        known = IPers.PAINTS[fullType] ~= nil or IPers.WELDING_ROD_TYPES[fullType] == true
+        for _, tags in ipairs(supplyTagLists()) do known = known or hasAnyTag(item, tags) end
+        supplyTypes[fullType] = known
+    end
+    -- Not by type: furniture that's picked up brings its fluid container along.
+    return known or item:getFluidContainer() ~= nil
 end
 
 -- Which items take which marking ------------------------------------------------------------------

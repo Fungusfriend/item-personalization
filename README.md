@@ -109,6 +109,10 @@ unequipped one or one inside another bag or a crate, doesn't count. Tools and ma
 first and put back afterward, except by characters with the Disorganized trait, as in vanilla. A welder mask is put on
 and stays on. The marked item stays in the inventory.
 
+So that thousands of items nearby don't slow down the menu, it goes through them once and keeps only what could be a
+tool or material (`IPers.maybeSupply`). Whether a type could be one is remembered. Fluid containers are checked per
+item.
+
 Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
