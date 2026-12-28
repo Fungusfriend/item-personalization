@@ -2801,6 +2801,30 @@ end)()
     choose(find(open(shotgun), "PaintOver").sub.options[1].sub.options[1])
     eq("menu: paint over needs no color", queued[2].kind .. #pickers, "paintover0")
 
+    -- Paint tooltips don't name the paint: the option already does.
+    do
+        local extra = { mkItem({ fullType = "Base.MarkerBlue" }), mkItem({ fullType = "Base.PaintRed", uses = 3 }),
+            mkItem({ tags = { Paintbrush = true }, name = "Brush" }) }
+        for _, item in ipairs(extra) do items[#items + 1] = item end
+        getText = function(key, ...) return table.concat({ key, ... }, "=") end
+        local function paintHint(paint)
+            local box = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+            for _, o in ipairs(find(open(box), "Paint").sub.options) do
+                if o.itemForTexture == paint then return o.toolTip and o.toolTip.description or "none" end
+            end
+        end
+        eq("menu: spray paint's tooltip gives only the cost", paintHint(blue), "Tooltip_IPers_UsesPaint")
+        eq("menu: no tooltip for a marker", paintHint(extra[1]), "none")
+        eq("menu: paint names the brush", paintHint(extra[2]),
+            "Tooltip_IPers_UsingTool=Brush <LINE> Tooltip_IPers_UsesPaint")
+        table.remove(items)
+        eq("menu: painting with fingers", paintHint(extra[2]),
+            "Tooltip_IPers_FingerPaint <LINE> Tooltip_IPers_UsesPaint")
+        table.remove(items)
+        table.remove(items)
+        getText = function(key, ...) return key end
+    end
+
     -- Delicate items.
     local page = mkItem({ class = "Literature", category = "Literature" })
     page.getLockedBy = function() return nil end
@@ -2979,6 +3003,7 @@ end)()
         list = find(open(shirt), "EmbroiderWith").sub.options
         eq("menu: names the spool's color", list[1].label, "ContextMenu_IPers_ThreadColor=Red=Red")
         eq("menu: no color name without a color", list[2].label, "Spool")
+        eq("menu: a listed thread's tooltip doesn't repeat it", hint(list[2]), "falseTooltip_IPers_UsesThread")
         getText = function(key, ...) return key end
         queued = {}
         choose(list[1])
