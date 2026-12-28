@@ -625,7 +625,8 @@ local function addPaintingOptions(sub, playerNum, item, blocked, items)
         local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or blocked
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
         if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end
-        local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName())
+        local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName()) .. " <LINE> "
+            .. getText("Tooltip_IPers_UsesGasoline", FluidUtil.getAmountFormatted(IPers.SCRUB_GASOLINE))
         addMarkList(menu, item, playerNum, scrubIndexes, Menu.onScrub, scrubBlocker, hint)
     end
 end

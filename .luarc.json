@@ -10,6 +10,7 @@
         "CraftRecipeManager",
         "Events",
         "Fluid",
+        "FluidUtil",
         "getCore",
         "getGameTime",
         "getMouseX",

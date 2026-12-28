@@ -86,7 +86,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Brush, fingers, or the paint itself (spray and markers), and finger dirt on both hands.
 - Paint used (markers never).
 - Paint Over: no markers.
-- Scrub Off: scrubber, gasoline, amount needed and used, not water or bleach.
+- Scrub Off: scrubber, gasoline, amount needed, used, and shown in the tooltip, not water or bleach.
 - Which removals apply to which markings.
 - Delicate items: which ones, no scrubbing, painting over still works.
 
@@ -712,7 +712,8 @@ and there's a bat without markings.
 
 **Setup:** an item with a painting and a painted-over line, a sponge, and a gas can with gas.
 
-1. Open Scrub Off ▸. It lists paintings and painted-over lines.
+1. Open Scrub Off ▸. It lists paintings and painted-over lines. Their tooltip says `Using: Sponge` and
+   `Uses 250 mL of gasoline.`
 2. With the sponge and the gas can, pick one. The scrubbing animation and sound play; the line is gone, the slot is
    freed, and the can is 0.25 L lower.
 3. Have no sponge or other scrubber (bath towels, dish cloths, brooms, mops, and grill and toilet brushes count too):

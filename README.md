@@ -186,7 +186,8 @@ Painting rules:
   takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers apply themselves.
 - **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill or XP.
 - **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of gasoline (`isGasoline`),
-  which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
+  which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). The tooltip shows the amount as the game
+  does (`FluidUtil.getAmountFormatted`). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
 - **Delicate items (`isDelicate`):** gasoline and scrubbing would ruin them, so paint can't be scrubbed off: paper,
   unfired clay and pottery (`DELICATE_SCORING`), and `DELICATE_TYPES` and `DELICATE_PATTERNS` (paper goods that aren't
   literature, such as money, playing cards, gifts, and wallpaper; candles; and soap). It can still be painted over or,

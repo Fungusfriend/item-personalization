@@ -35,6 +35,8 @@ Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailori
           Cooking = "Cooking", MetalWelding = "MetalWelding" }
 Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
+-- As in the game for less than 1 L: whole milliliters.
+FluidUtil = { getAmountFormatted = function(amount) return math.floor(amount * 1000 + 0.5) .. " mL" end }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local halos = {}
 HaloTextHelper = { addBadText = function(_, text) halos[#halos + 1] = text end }
@@ -2711,6 +2713,20 @@ end)()
     IPers.giveMarks(page, { { method = "paint", kind = "image", text = "Hi" } })
     local scrub = find(open(page), "ScrubOff").sub.options[1]
     eq("menu: no scrubbing paper", tostring(scrub.notAvailable) .. scrub.toolTip.description, "trueTooltip_IPers_Delicate")
+
+    -- The Scrub Off tooltip: the scrubber, and how much gasoline it takes.
+    local painted = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+    IPers.giveMarks(painted, { { method = "paint", kind = "image", text = "Hi" } })
+    local function scrubHint() return find(open(painted), "ScrubOff").sub.options[1].toolTip.description end
+    getText = function(key, ...) return table.concat({ key, ... }, "=") end
+    items[#items + 1] = mkItem({ tags = { CleanStains = true }, name = "Sponge" })
+    eq("menu: scrubbing without gasoline", scrubHint(), "Tooltip_IPers_NeedGasoline")
+    items[#items + 1] = mkItem({ fluid = mkFluid({ Petrol = 1 }) })
+    eq("menu: scrubbing says how much gasoline", scrubHint(),
+        "Tooltip_IPers_UsingTool=Sponge <LINE> Tooltip_IPers_UsesGasoline=250 mL")
+    table.remove(items)
+    table.remove(items)
+    getText = function(key, ...) return key end
 
     -- Files: for scratching out only.
     local function hint(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
