@@ -991,11 +991,13 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** Embroidered lines show in the color of the thread. If threads of several types or colors are in reach,
   the player picks one from a list, with ordinary thread first and heavy thread (aramid, sinew, and premium fishing
   line) last. Aramid thread, sinew thread, dental floss, and fishing lines sew in the color of their icons.
+  In the list, a spool has its color's name in parentheses, such as "Thread (Navy)".
 - **Reason:** Spools of thread have a color in vanilla.
 - **Rejected:** Using the first thread found, without a choice (built, but never committed).
 - **By:** Fungusfriend. Claude suggested the list and putting heavy thread last, and chose to put plain Thread before
   other light thread, as vanilla's clothing repair does, to skip the list when there's nothing to pick, and light blue,
-  as before, for thread without a color.
+  as before, for thread without a color. Claude also chose the game's own color names ("Ecru" for flax), the closest one
+  since saving rounds an item's color, and to list spools with the same name once.
 
 ### The grey band goes by how bright a color looks
 

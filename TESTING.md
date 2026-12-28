@@ -1524,8 +1524,9 @@ tools, paint, or gasoline in reach.
 
 1. Open Personalize on the T-shirt. There's one Embroider... option, with the spool's icon. Its tooltip says
    `Using: Thread` and `Uses 1 thread.`
-2. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now
-   Embroider ▸, which lists the spools first, each in its color, then Dental Floss, then Aramid Thread.
+2. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now Embroider
+   ▸, which lists the spools first, each in its color and with its name, such as `Thread (Navy)`, then Dental Floss,
+   then Aramid Thread, both without one.
 3. Pick the second spool. That one has one use less, and the others are unchanged.
 4. Put the first spool in a crate next to you. It's still listed. Pick it: it's fetched, used, and put back.
 5. Pick it again, and walk away from the crate before you enter the text. It says `Need some thread.`
@@ -1538,7 +1539,8 @@ tools, paint, or gasoline in reach.
 1. Embroider with each spool. The tooltip lines are in the spools' colors.
 2. Embroider with the others. The lines are yellowish (aramid), a paler yellowish (sinew), light green (floss), green
    (fishing line), and gold (premium fishing line).
-3. Save, quit, and load. The colors are the same.
+3. Save, quit, and load. The colors are the same, and so are the spools' color names in the list. Two spools with the
+   same color name are still listed once.
 4. If you have an item embroidered with a version before 0.15.0: its line is still light blue.
 5. Embroider with a dark spool, such as navy or maroon. To make one, run this in the debug console (navy):
 

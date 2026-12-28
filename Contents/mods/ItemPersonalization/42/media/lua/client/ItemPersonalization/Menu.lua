@@ -509,9 +509,13 @@ local function addEmbroideryOptions(sub, playerNum, item, blocked, items)
         local menu = several and subMenu(sub, getText("ContextMenu_IPers_EmbroiderWith")) or sub
         for _, thread in ipairs(threads) do
             local name = thread:getDisplayName()
-            local opt = menu:addOption(several and name or getText("ContextMenu_IPers_Embroider"), item,
-                Menu.onEmbroider, playerNum, thread)
-            opt.itemForTexture = thread -- the icon tells spools of different colors apart
+            local label = getText("ContextMenu_IPers_Embroider")
+            if several then
+                local color = IPers.threadColorName(thread)
+                label = color and getText("ContextMenu_IPers_ThreadColor", name, color) or name
+            end
+            local opt = menu:addOption(label, item, Menu.onEmbroider, playerNum, thread)
+            opt.itemForTexture = thread -- the icon shows a spool's color
             opt.notAvailable = false
             addTooltip(opt, getText("Tooltip_IPers_UsingTool", name) .. " <LINE> "
                 .. getText("Tooltip_IPers_UsesThread"))

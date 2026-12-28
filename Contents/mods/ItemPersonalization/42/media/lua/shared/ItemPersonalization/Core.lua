@@ -127,15 +127,14 @@ local function ownColor(item)
     return { r = round2(item:getColorRed()), g = round2(item:getColorGreen()), b = round2(item:getColorBlue()) }
 end
 
--- The items that pass ok(item), only the first of each type and color. colorOf(item) may return nil.
-local function onePerColor(items, skip, ok, colorOf)
+-- The items that pass ok(item), only the first of each type and color. colorKey(item) returns a string.
+local function onePerColor(items, skip, ok, colorKey)
     local skipId = skip and skip:getID()
     local out, seen = {}, {}
     for i = 0, items:size() - 1 do
         local item = items:get(i)
         if item:getID() ~= skipId and ok(item) then
-            local c = colorOf(item)
-            local key = item:getFullType() .. ":" .. (c and c.r .. "," .. c.g .. "," .. c.b or "")
+            local key = item:getFullType() .. ":" .. colorKey(item)
             if not seen[key] then
                 seen[key] = true
                 out[#out + 1] = item
@@ -248,16 +247,49 @@ function IPers.threadColor(item)
     return ownColor(item) or IPers.THREAD_COLORS[item:getFullType()]
 end
 
+-- The game's named colors, which spools get at random: { name, r, g, b }, with the name in words ("Dark Red").
+local namedColors
+local function getNamedColors()
+    if namedColors then return namedColors end
+    namedColors = {
+        { name = "Black", r = 0, g = 0, b = 0 },
+        { name = "Ecru", r = 0.76, g = 0.7, b = 0.5 }, -- thread spun from flax; the game has no name for it
+    }
+    local names = Colors.GetColorNames()
+    for i = 0, names:size() - 1 do
+        local info = Colors.GetColorInfo(names:get(i))
+        if info and info:getColorSetIndex() == 1 then -- the standard set; 0 has colors of the game's UI
+            local words = info:getName():gsub("(%l)(%u)", "%1 %2")
+            namedColors[#namedColors + 1] = { name = words, r = info:getR(), g = info:getG(), b = info:getB() }
+        end
+    end
+    return namedColors
+end
+
+-- The name of the thread's own color, or nil if it has none. The closest one, since saving an item rounds its color.
+function IPers.threadColorName(item)
+    local c = ownColor(item)
+    if not c then return nil end
+    local best, bestDistance
+    for _, named in ipairs(getNamedColors()) do
+        local distance = (c.r - named.r) ^ 2 + (c.g - named.g) ^ 2 + (c.b - named.b) ^ 2
+        if not best or distance < bestDistance then best, bestDistance = named.name, distance end
+    end
+    return best
+end
+
 -- 1 for plain thread, 2 for other light thread, 3 for heavy thread.
 local function threadRank(item)
     if item:getFullType() == "Base.Thread" then return 1 end
     return hasAnyTag(item, IPers.HEAVY_THREAD_TAGS) and 3 or 2
 end
 
--- Usable threads (each embroidery uses one use), one per type and color. Plain thread first, as in vanilla's clothing
--- repair, then others such as dental floss, and heavy thread last.
+-- Usable threads (each embroidery uses one use), one per type and color name. Plain thread first, as in vanilla's
+-- clothing repair, then others such as dental floss, and heavy thread last.
 function IPers.findThreads(items)
-    local usable = onePerColor(items, nil, IPers.isUsableThread, IPers.threadColor)
+    local usable = onePerColor(items, nil, IPers.isUsableThread, function(thread)
+        return IPers.threadColorName(thread) or ""
+    end)
     local out = {}
     for rank = 1, 3 do
         for _, thread in ipairs(usable) do
@@ -338,7 +370,10 @@ end
 
 -- Usable paints, one per type and color, for the menu.
 function IPers.findPaints(items, skip)
-    return onePerColor(items, skip, IPers.isUsablePaint, IPers.paintColor)
+    return onePerColor(items, skip, IPers.isUsablePaint, function(paint)
+        local c = IPers.paintColor(paint)
+        return c and c.r .. "," .. c.g .. "," .. c.b or ""
+    end)
 end
 
 function IPers.isBrush(item)

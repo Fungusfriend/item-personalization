@@ -7,6 +7,7 @@
         "BloodBodyPartType",
         "Capability",
         "ColorInfo",
+        "Colors",
         "CraftRecipeManager",
         "Events",
         "Fluid",

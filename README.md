@@ -171,7 +171,8 @@ Embroidery rules:
   in that order (`UNPICK_TOOL_TAGS`), never the embroidered item itself. Broken tools don't count.
 - **Which thread:** with one type and color in reach, that one. With more, the menu lists one of each: plain Thread
   first, as in vanilla's clothing repair, then others such as dental floss and fishing line, and heavy thread last (tag
-  `HeavyThread`: aramid, sinew, and premium fishing line).
+  `HeavyThread`: aramid, sinew, and premium fishing line). Spools have their color's name behind them, such as
+  `Thread (Navy)`: the closest of the game's named colors (`threadColorName`), always in English, or Ecru for flax.
 - **Color:** the text takes the thread's color (`threadColor`). Spools have their own: vanilla gives most a random one,
   thread spun from wool is white, and from flax ecru. The others have none in vanilla, so `THREAD_COLORS` sets one:
   aramid yellowish, sinew a paler yellowish, dental floss light green, fishing line green, and premium fishing line

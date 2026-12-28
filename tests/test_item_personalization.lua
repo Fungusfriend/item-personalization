@@ -37,6 +37,28 @@ Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailori
 Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
 -- As in the game for less than 1 L: whole milliliters.
+do -- some of the game's named colors: name, set (0 UI, 1 standard), r, g, b
+    local names, infos = {}, {}
+    for i, c in ipairs({ { "UI_Background", 0, 0, 0, 0 }, { "Black", 0, 0, 0, 0 }, { "UI_Pink", 0, 0.8, 0.1, 0.1 },
+        { "Red", 1, 1, 0, 0 }, { "FireBrick", 1, 0.698, 0.133, 0.133 }, { "MediumBlue", 1, 0, 0, 0.804 },
+        { "Chartreuse", 1, 0.498, 1, 0 }, { "LawnGreen", 1, 0.486, 0.988, 0 }, { "Tan", 1, 0.824, 0.706, 0.549 },
+        { "LightYellow", 1, 1, 1, 0.878 } }) do
+        names[i] = c[1]
+        infos[c[1]] = {
+            getName = function() return c[1] end,
+            getColorSetIndex = function() return c[2] end,
+            getR = function() return c[3] end,
+            getG = function() return c[4] end,
+            getB = function() return c[5] end,
+        }
+    end
+    Colors = {
+        GetColorNames = function()
+            return { size = function() return #names end, get = function(_, i) return names[i + 1] end }
+        end,
+        GetColorInfo = function(name) return infos[name] end,
+    }
+end
 FluidUtil = { getAmountFormatted = function(amount) return math.floor(amount * 1000 + 0.5) .. " mL" end }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local halos = {}
@@ -608,6 +630,17 @@ do
             or color(mk(fullType)) == nil, false)
     end
 
+    local function colorName(c) return IPers.threadColorName(mk("Thread", { color = c })) end
+    eq("threadColorName: in words, UI colors left out", colorName({ 0.7, 0.13, 0.13 }), "Fire Brick")
+    eq("threadColorName: one word", colorName({ 1, 0, 0 }), "Red")
+    eq("threadColorName: black", colorName({ 0, 0, 0 }), "Black")
+    eq("threadColorName: thread spun from flax", colorName({ 0.76, 0.7, 0.5 }), "Ecru")
+    eq("threadColorName: rounded by saving", colorName({ 123 / 255, 251 / 255, 0 }) .. colorName({ 126 / 255, 1, 0 }),
+        "Lawn GreenChartreuse")
+    eq("threadColorName: none without its own color", IPers.threadColorName(aramid), nil)
+    eq("findThreads: a new and a saved spool of one color", #IPers.findThreads(mkList({
+        mk("Thread", { color = { 1, 1, 0.878 } }), mk("Thread", { color = { 1, 1, 223 / 255 } }) })), 1)
+
     -- Embroidering stores the thread's color, also when it takes the last use.
     local top = mkItem({ class = "Clothing", loc = "base:shirt", fabric = "Cotton" })
     local pin = mkItem({ tags = { SewingNeedle = true } })
@@ -807,9 +840,9 @@ for _, t in ipairs({ "Base.PaintRed", "Base.PaintBlue", "Base.PaintWhite", "Base
 end
 eq("no backdrop without color", IPers.needsBackdrop(nil), false)
 -- By how bright a color looks, not by its strongest channel. Most are from vanilla's list, which spools and spray cans
--- use.
+-- get theirs from.
 for name, c in pairs({ Navy = { 0, 0, 0.502 }, Blue = { 0, 0, 1 }, Maroon = { 0.502, 0, 0 }, Indigo = { 0.294, 0, 0.51 },
-    SherwoodGreen = { 0, 0.239, 0.188 }, Cola = { 0.235, 0.184, 0.137 }, PaintBrown = { 0.45, 0.23, 0.11 } }) do
+    Cola = { 0.235, 0.184, 0.137 }, PaintBrown = { 0.45, 0.23, 0.11 } }) do
     eq("backdrop: " .. name, IPers.needsBackdrop({ r = c[1], g = c[2], b = c[3] }), true)
 end
 for name, c in pairs({ DarkGreen = { 0, 0.392, 0 }, Brown = { 0.647, 0.165, 0.165 },
@@ -2942,6 +2975,11 @@ end)()
         eq("menu: one entry per thread", #list .. list[1].itemForTexture.name .. list[2].itemForTexture.name,
             "2RedSpool")
         eq("menu: with its icon", list[1].itemForTexture == red, true)
+        getText = function(key, ...) return table.concat({ key, ... }, "=") end
+        list = find(open(shirt), "EmbroiderWith").sub.options
+        eq("menu: names the spool's color", list[1].label, "ContextMenu_IPers_ThreadColor=Red=Red")
+        eq("menu: no color name without a color", list[2].label, "Spool")
+        getText = function(key, ...) return key end
         queued = {}
         choose(list[1])
         boxes[#boxes]:ok("Hi")
