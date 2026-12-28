@@ -20,6 +20,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   - Items whose category or class doesn't settle it: plushes, bug items, dish cloths, and sacks.
 - Slots by size: each size, higher minimums, contents that don't count, and turned off.
 - The markings list: shared limit, scratch-out keeps its slot, sandbox overrides, server-side truncation.
+- The menu's filter for tools and materials: it passes everything that a search ever picks, checks a type's tags once,
+  and runs once per menu.
 - The time formula, and the wear chances: resilience, skill, blades with no sharpness left, and items (but not tools)
   without condition.
 - Each action's `isValid` / `complete`.
@@ -84,7 +86,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Brush, fingers, or the paint itself (spray and markers), and finger dirt on both hands.
 - Paint used (markers never).
 - Paint Over: no markers.
-- Scrub Off: scrubber, gasoline, amount needed and used, not water or bleach.
+- Scrub Off: scrubber, gasoline, amount needed, used, and shown in the tooltip, not water or bleach.
 - Which removals apply to which markings.
 - Delicate items: which ones, no scrubbing, painting over still works.
 
@@ -359,6 +361,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 116 | SP | [Tools and materials nearby](#case-116-tools-and-materials-nearby) | | |
 | 117 | MP | [Nearby supplies sync](#case-117-nearby-supplies-sync) | | |
 | 118 | SP | [Plastic knife](#case-118-plastic-knife) | | |
+| 119 | SP | [Menu speed near many items](#case-119-menu-speed-near-many-items) | 2026-12-27 | pass |
 
 ### Case 1: Menu
 
@@ -709,7 +712,8 @@ and there's a bat without markings.
 
 **Setup:** an item with a painting and a painted-over line, a sponge, and a gas can with gas.
 
-1. Open Scrub Off ▸. It lists paintings and painted-over lines.
+1. Open Scrub Off ▸. It lists paintings and painted-over lines. Their tooltip says `Using: Sponge` and
+   `Uses 250 mL of gasoline.`
 2. With the sponge and the gas can, pick one. The scrubbing animation and sound play; the line is gone, the slot is
    freed, and the can is 0.25 L lower.
 3. Have no sponge or other scrubber (bath towels, dish cloths, brooms, mops, and grill and toilet brushes count too):
@@ -1489,10 +1493,32 @@ plastic knife.
 4. Pick up a butter knife. Etch on the bat uses the butter knife. Do the same with only a Blunt Bone Knife, then with
    only an improvised screwdriver.
 
+### Case 119: Menu speed near many items
+
+The menu goes through every item in reach. In 0.14.0, there was a small hitch with 6,100 nails and a delay of about half
+a second with 18,000. Vanilla has no noticeable delay.
+
+**Setup:** a bat with an etching and a painted marking. Crates with about 6,000 nails in all, and room for more. No
+tools, paint, or gasoline in reach.
+
+1. Stand where the loot window lists all the crates, and right-click the bat. The menu opens without a hitch.
+2. Fill up to about 18,000 nails and right-click the bat again. Note how long the menu takes.
+3. Put the nails in your inventory instead of the crates. It takes about the same time. (The framerate drops while you
+   walk with that many. That's vanilla: it happens without the mod, too.)
+4. Put a kitchen knife, a paintbrush, red paint, a sponge, and a gas can with gasoline in any of the crates, with all the
+   nails still in reach. Etch, Scratch Out, Paint, and Scrub Off all work, and the menu opens as fast as before.
+
+**Results:**
+
+- **2026-12-27, pass** (42.23.0, mod 0.14.1): no perceptible delay with 18,000 nails nearby, or with the nails in the
+  inventory. The tools in the crate can be used, and the menu opens just as fast. Step 1 wasn't run on its own: step 2
+  covers it.
+
 ## Results
 
 | Build | Date | Case | Result |
 |---|---|---|---|
+| 42.23.0 (Steam build 27379912) | 2026-12-27 | 119 | pass |
 
 ## Known limits
 

@@ -35,6 +35,8 @@ Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailori
           Cooking = "Cooking", MetalWelding = "MetalWelding" }
 Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
+-- As in the game for less than 1 L: whole milliliters.
+FluidUtil = { getAmountFormatted = function(amount) return math.floor(amount * 1000 + 0.5) .. " mL" end }
 BloodBodyPartType = { Hand_L = "Hand_L", Hand_R = "Hand_R" }
 local halos = {}
 HaloTextHelper = { addBadText = function(_, text) halos[#halos + 1] = text end }
@@ -97,12 +99,19 @@ local function mkFluid(parts)
 end
 
 local nextId = 1
+-- In the game, tags belong to the item's type. So items with other tags get another type, unless opts names one.
+local function typeForTags(tags)
+    local names = {}
+    for name in pairs(tags or {}) do names[#names + 1] = name end
+    table.sort(names)
+    return "Base.Thing" .. table.concat(names)
+end
 local function mkItem(opts)
     opts = opts or {}
     local it = { id = nextId, class = opts.class or "InventoryItem", category = opts.category or "Junk",
                  tags = opts.tags or {}, cond = opts.cond or 10, condMax = opts.condMax or 10,
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
-                 fabric = opts.fabric, fullType = opts.fullType or "Base.Thing", uses = opts.uses or 0,
+                 fabric = opts.fabric, fullType = opts.fullType or typeForTags(opts.tags), uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
                  wos = opts.wos, dcr = opts.dcr, resilience = opts.resilience or 10, weaponLevel = opts.weaponLevel,
@@ -1094,6 +1103,36 @@ do
     eq("metal dull knife that's no weapon etches", etches({ metal = true, tags = { DullKnife = true } }), "dull")
     eq("weak screwdriver can't etch", etches({ tags = { Screwdriver = true } }), nil)
     eq("sharp tools aren't checked", etches({ tags = { Awl = true } }), "sharp")
+    -- Everything a find... function picks has to pass the menu's filter, whatever its tag.
+    local function picks(item)
+        local list = mkList({ item })
+        local paper = mkItem({ fullType = "Base.SheetPaper2" })
+        local found = IPers.findTool(list, nil, "etch") or IPers.findTool(list, nil, "etch", true)
+            or IPers.findTool(list, bread, "score") or IPers.findTool(list, firedPot, "etch")
+            or IPers.findTool(list, paper, "score", true) or IPers.findNeedle(list) or IPers.findThread(list)
+            or IPers.findUnpickTool(list) or IPers.findPaints(list)[1] or IPers.findBrush(list)
+            or IPers.findScrubber(list) or IPers.findGasoline(list) or IPers.findTorch(list) or IPers.findRods(list)
+            or IPers.findWeldingMask({ isEquippedClothing = function() return false end }, nil, list)
+        return found ~= nil
+    end
+    local picked, missed = 0, {}
+    local function check(name, item)
+        if picks(item) then
+            picked = picked + 1
+            if not IPers.maybeSupply(item) then missed[#missed + 1] = name end
+        end
+    end
+    for name, tag in pairs(ItemTag) do
+        check(name, mkItem({ fullType = "Filter." .. name, class = "HandWeapon", tags = { [tag] = true }, uses = 5 }))
+    end
+    for fullType in pairs(IPers.PAINTS) do check(fullType, mkItem({ fullType = fullType, uses = 5 })) end
+    check("rods", mkItem({ fullType = "Base.WeldingRods", uses = 5 }))
+    eq("filter: passes all that's ever picked", table.concat(missed, " "), "")
+    eq("filter: that's all the tags", picked >= 38, true)
+    eq("filter: not a nail", IPers.maybeSupply(mkItem({ fullType = "Base.Nails" })), false)
+    local barrel = "Base.Moveable"
+    eq("filter: not dry furniture", IPers.maybeSupply(mkItem({ fullType = barrel })), false)
+    eq("filter: the same type with a fluid container", IPers.maybeSupply(mkItem({ fullType = barrel, fluid = {} })), true)
     eq("plastic knife never picked to etch", IPers.findTool(mkList({ plastic }), firedPot, "etch"), nil)
     eq("plastic knife picked to score", IPers.findTool(mkList({ plastic }), bread, "score"), plastic)
 end
@@ -2525,7 +2564,9 @@ end)()
     ISContextMenu = { getNew = function(_, _) return newMenu() end }
     local wornNow = {}
     -- As in the game: the items in the containers, not those in bags among them.
+    local listings = 0
     CraftRecipeManager = { getAllItemsFromContainers = function(containers, items)
+        listings = listings + 1
         items.items = {}
         for i = 0, containers:size() - 1 do
             for _, item in ipairs(containers:get(i).list) do items:add(item) end
@@ -2673,6 +2714,20 @@ end)()
     local scrub = find(open(page), "ScrubOff").sub.options[1]
     eq("menu: no scrubbing paper", tostring(scrub.notAvailable) .. scrub.toolTip.description, "trueTooltip_IPers_Delicate")
 
+    -- The Scrub Off tooltip: the scrubber, and how much gasoline it takes.
+    local painted = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+    IPers.giveMarks(painted, { { method = "paint", kind = "image", text = "Hi" } })
+    local function scrubHint() return find(open(painted), "ScrubOff").sub.options[1].toolTip.description end
+    getText = function(key, ...) return table.concat({ key, ... }, "=") end
+    items[#items + 1] = mkItem({ tags = { CleanStains = true }, name = "Sponge" })
+    eq("menu: scrubbing without gasoline", scrubHint(), "Tooltip_IPers_NeedGasoline")
+    items[#items + 1] = mkItem({ fluid = mkFluid({ Petrol = 1 }) })
+    eq("menu: scrubbing says how much gasoline", scrubHint(),
+        "Tooltip_IPers_UsingTool=Sponge <LINE> Tooltip_IPers_UsesGasoline=250 mL")
+    table.remove(items)
+    table.remove(items)
+    getText = function(key, ...) return key end
+
     -- Files: for scratching out only.
     local function hint(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
     local scratchable = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
@@ -2785,6 +2840,28 @@ end)()
         windows:add(bag)
         eq("nearby: from an equipped bag", IPers.findTool(IPers.Nearby.items(chr), bat) == bagKnife, true)
         table.remove(windows.items)
+        crate.list = { knife }
+
+        -- Thousands of nails: gone through once per menu, with the tags checked once for all of them.
+        local tagChecks, nails = 0, {}
+        for i = 1, 50 do
+            nails[i] = put(crate, { fullType = "Base.NailsInACrate" })
+            nails[i].hasTag = function() tagChecks = tagChecks + 1; return false end
+        end
+        local marked = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+        IPers.adminAddMark(marked, "etch", "image", "Hi")
+        IPers.adminAddMark(marked, "paint", "image", "Hi", { r = 1, g = 0, b = 0 })
+        listings = 0
+        eq("nearby: finds the knife among nails", find(open(marked), "Etch").notAvailable, false)
+        eq("nearby: one listing per menu", listings, 1)
+        local firstMenu = tagChecks
+        open(marked)
+        eq("nearby: nails' tags are checked once", tostring(firstMenu > 0 and firstMenu < 50) .. tagChecks - firstMenu,
+            "true0")
+        eq("nearby: nails aren't searched", IPers.Nearby.items(chr):contains(nails[1]), false)
+        listings = 0
+        open(mkItem({ fullType = "Base.Bullets9mm", category = "Ammo" }))
+        eq("nearby: no listing for an item that can't be marked", listings, 0)
         crate.list = { knife }
 
         -- Materials from two places.

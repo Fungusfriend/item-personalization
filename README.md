@@ -109,6 +109,10 @@ unequipped one or one inside another bag or a crate, doesn't count. Tools and ma
 first and put back afterward, except by characters with the Disorganized trait, as in vanilla. A welder mask is put on
 and stays on. The marked item stays in the inventory.
 
+So that thousands of items nearby don't slow down the menu, it goes through them once and keeps only what could be a
+tool or material (`IPers.maybeSupply`). Whether a type could be one is remembered. Fluid containers are checked per
+item.
+
 Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
@@ -182,7 +186,8 @@ Painting rules:
   takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers apply themselves.
 - **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill or XP.
 - **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of gasoline (`isGasoline`),
-  which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
+  which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). The tooltip shows the amount as the game
+  does (`FluidUtil.getAmountFormatted`). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
 - **Delicate items (`isDelicate`):** gasoline and scrubbing would ruin them, so paint can't be scrubbed off: paper,
   unfired clay and pottery (`DELICATE_SCORING`), and `DELICATE_TYPES` and `DELICATE_PATTERNS` (paper goods that aren't
   literature, such as money, playing cards, gifts, and wallpaper; candles; and soap). It can still be painted over or,

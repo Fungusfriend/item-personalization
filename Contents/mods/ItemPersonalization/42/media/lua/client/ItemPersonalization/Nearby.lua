@@ -18,10 +18,17 @@ local IPers = ItemPersonalization
 IPers.Nearby = IPers.Nearby or {}
 local Nearby = IPers.Nearby
 
--- Every item in reach (an ArrayList), the character's own first. For the IPers.find... functions.
+-- Every item in reach that could be a tool or material (an ArrayList), the character's own first. For the IPers.find...
+-- functions. It goes through everything in reach, so call it once and pass the list on.
 function Nearby.items(playerObj)
-    return CraftRecipeManager.getAllItemsFromContainers(ISInventoryPaneContextMenu.getContainers(playerObj),
+    local all = CraftRecipeManager.getAllItemsFromContainers(ISInventoryPaneContextMenu.getContainers(playerObj),
         ArrayList.new())
+    local supplies = ArrayList.new()
+    for i = 0, all:size() - 1 do
+        local item = all:get(i)
+        if IPers.maybeSupply(item) then supplies:add(item) end
+    end
+    return supplies
 end
 
 -- Where a queued action will put an item that's in the main inventory now, or nil.

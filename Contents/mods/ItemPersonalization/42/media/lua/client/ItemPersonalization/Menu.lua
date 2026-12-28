@@ -350,8 +350,9 @@ local function toolTooltip(playerObj, item, tool, method, scratching)
     return text
 end
 
-local function addCutOptions(sub, playerObj, playerNum, item, blocked, method)
-    local tool = IPers.findTool(Nearby.items(playerObj), item, method)
+-- supplies: Nearby.items, from Menu.fill. The same for the other marking options below.
+local function addCutOptions(sub, playerObj, playerNum, item, blocked, method, supplies)
+    local tool = IPers.findTool(supplies, item, method)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not tool then blocker = needToolText(item, method) end
@@ -363,11 +364,11 @@ end
 
 -- Scratch Out covers etchings or scorings and, on items that can be etched or scored, paintings.
 -- method: the item's IPers.cutMethod.
-local function addScratchOptions(sub, playerObj, playerNum, item, blocked, method)
+local function addScratchOptions(sub, playerObj, playerNum, item, blocked, method, supplies)
     local indexes = IPers.targets(item, IPers.ACTION_SCRATCH)
     if #indexes == 0 then return end
     local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
-    local tool = IPers.findTool(Nearby.items(playerObj), item, method, true)
+    local tool = IPers.findTool(supplies, item, method, true)
     local blocker = blocked or (not tool and needToolText(item, method, true)) or nil
     addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker,
         tool and toolTooltip(playerObj, item, tool, method, true))
@@ -376,8 +377,7 @@ end
 -- Weld-marking (welding in the code) -----------------------------------------------------------------
 -- The torch, rods, and mask for welding item, or for removing a weld (no rods). If something is missing: nil, nil,
 -- nil, and its name in the texts' keys (Tooltip_IPers_Need..., IGUI_IPers_No...).
-local function weldingSupplies(playerObj, item, removing)
-    local items = Nearby.items(playerObj)
+local function weldingSupplies(playerObj, items, item, removing)
     local torch = IPers.findTorch(items, item)
     if not torch then return nil, nil, nil, "Torch" end
     local rods
@@ -391,7 +391,8 @@ local function weldingSupplies(playerObj, item, removing)
 end
 
 local function queueWeld(playerObj, item, kind, text, index)
-    local torch, rods, mask, missing = weldingSupplies(playerObj, item, kind == IPers.ACTION_UNWELD)
+    local torch, rods, mask, missing = weldingSupplies(playerObj, Nearby.items(playerObj), item,
+        kind == IPers.ACTION_UNWELD)
     if missing then
         HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_No" .. missing))
         return
@@ -423,13 +424,13 @@ function Menu.onUnweld(item, playerNum, index, key)
     queueWeld(getSpecificPlayer(playerNum), item, IPers.ACTION_UNWELD, key, index)
 end
 
-local function addWeldOptions(sub, playerObj, playerNum, item, blocked)
+local function addWeldOptions(sub, playerObj, playerNum, item, blocked, supplies)
     local risk = IPers.weldRisk(item)
     if risk then blocked = getText("Tooltip_IPers_WeldRisk" .. risk) end
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker then
-        local _, _, _, missing = weldingSupplies(playerObj, item, false)
+        local _, _, _, missing = weldingSupplies(playerObj, supplies, item, false)
         blocker = missing and getText("Tooltip_IPers_Need" .. missing)
     end
     local opt = sub:addOption(getText("ContextMenu_IPers_Weld"), item, Menu.onWeld, playerNum)
@@ -441,7 +442,7 @@ local function addWeldOptions(sub, playerObj, playerNum, item, blocked)
     local menu = subMenu(sub, getText("ContextMenu_IPers_RemoveWeld"))
     local removeBlocker = blocked
     if not removeBlocker then
-        local _, _, _, missing = weldingSupplies(playerObj, item, true)
+        local _, _, _, missing = weldingSupplies(playerObj, supplies, item, true)
         removeBlocker = missing and getText("Tooltip_IPers_Need" .. missing)
     end
     local hint = getText("Tooltip_IPers_UsesTorch")
@@ -493,8 +494,7 @@ function Menu.onUnpick(item, playerNum, index, key)
     queueEmbroider(getSpecificPlayer(playerNum), item, IPers.ACTION_UNPICK, key, index)
 end
 
-local function addEmbroideryOptions(sub, playerObj, playerNum, item, blocked)
-    local items = Nearby.items(playerObj)
+local function addEmbroideryOptions(sub, playerNum, item, blocked, items)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not IPers.findNeedle(items) then blocker = getText("Tooltip_IPers_NeedNeedle") end
@@ -581,8 +581,7 @@ local function addPaintList(menu, paints, brush, blocker, target, onPick, player
     end
 end
 
-local function addPaintingOptions(sub, playerObj, playerNum, item, blocked)
-    local items = Nearby.items(playerObj)
+local function addPaintingOptions(sub, playerNum, item, blocked, items)
     local paints = IPers.findPaints(items, item)
     local brush = IPers.findBrush(items, item)
     local blocker = blocked
@@ -626,7 +625,8 @@ local function addPaintingOptions(sub, playerObj, playerNum, item, blocked)
         local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or blocked
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
         if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end
-        local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName())
+        local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName()) .. " <LINE> "
+            .. getText("Tooltip_IPers_UsesGasoline", FluidUtil.getAmountFormatted(IPers.SCRUB_GASOLINE))
         addMarkList(menu, item, playerNum, scrubIndexes, Menu.onScrub, scrubBlocker, hint)
     end
 end
@@ -748,13 +748,16 @@ function Menu.fill(playerNum, context, items)
     elseif IPers.isWorn(playerObj, item) then
         blocked = getText("Tooltip_IPers_TakeOffFirst")
     end
-    if etchable or scorable then
-        addCutOptions(sub, playerObj, playerNum, item, blocked, cut)
-        addScratchOptions(sub, playerObj, playerNum, item, blocked, cut)
+    if etchable or scorable or weldable or embroiderable or paintable then
+        local supplies = Nearby.items(playerObj)
+        if etchable or scorable then
+            addCutOptions(sub, playerObj, playerNum, item, blocked, cut, supplies)
+            addScratchOptions(sub, playerObj, playerNum, item, blocked, cut, supplies)
+        end
+        if weldable then addWeldOptions(sub, playerObj, playerNum, item, blocked, supplies) end
+        if embroiderable then addEmbroideryOptions(sub, playerNum, item, blocked, supplies) end
+        if paintable then addPaintingOptions(sub, playerNum, item, blocked, supplies) end
     end
-    if weldable then addWeldOptions(sub, playerObj, playerNum, item, blocked) end
-    if embroiderable then addEmbroideryOptions(sub, playerObj, playerNum, item, blocked) end
-    if paintable then addPaintingOptions(sub, playerObj, playerNum, item, blocked) end
     if admin then addAdminOptions(sub, playerNum, item) end
 end
 
