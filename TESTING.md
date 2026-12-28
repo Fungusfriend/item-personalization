@@ -169,10 +169,13 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   for _, names in pairs({
       general = "BaseballBat BaseballBat BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
       tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool File SmallFileSet",
+      dullTools = "PlasticKnife DullBoneKnife Screwdriver_Improvised",
       embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
+      threads = "Thread_Aramid Thread_Sinew DentalFloss PremiumFishingLine",
       hardAndSoft = "Shoes_ArmyBoots",
       etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
-      paint = "PaintRed PaintRed PaintWhite PaintBlack SprayPaint SprayPaint MarkerBlue MarkerBlack Paintbrush",
+      paint = "PaintRed PaintRed PaintWhite PaintBlack PaintBrown Paintbrush",
+      sprayAndMarkers = "SprayPaint SprayPaint MarkerBlue MarkerBlack",
       scrub = "Sponge Bleach WaterBottle PetrolCan Gloves_LeatherGloves",
       scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
       leather = "Leather_Crude_Small_Tan Belt2",
@@ -200,9 +203,10 @@ They run with the game API stubbed out, so they don't prove the game calls behav
       tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
       craftUsed = "NailsBox BandageBox",
       seeds = "BarleyBagSeed CornBagSeed",
-      sharp = "IcePick MetalworkingPunch SharpedStone",
+      sharp = "IcePick MetalworkingPunch SharpedStone StoneChisel",
       plastic = "Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies NormalTire1 Bucket",
       radios = "WalkieTalkie1 RadioRed HamRadio1 TvBlack TvAntique ManPackRadio HandTorch",
+      wear = "CircularSawblade Spoon",
       welding = "Crowbar SheetMetal BlowTorch BlowTorch WeldingRods WeldingMask Hat_MetalHelmet MetalCup",
       weldRisk = "PropaneTank Oxygen_Tank Lantern_Hurricane JerryCan Flask Whiskey Wine Perfume",
       aerosols = "InsectRepellent Hairspray2",
@@ -246,51 +250,27 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 |---|---|---|---|---|
 | 1 | SP | [Menu](#case-1-menu) | | |
 | 2 | SP | [Rename](#case-2-rename) | | |
-| 3 | SP | [Rename from a container](#case-3-rename-from-a-container) | | |
-| 4 | SP | [No tool](#case-4-no-tool) | | |
-| 5 | SP | [Etch image](#case-5-etch-image) | | |
-| 6 | SP | [Etch quoted words](#case-6-etch-quoted-words) | | |
-| 7 | SP | [Limit](#case-7-limit) | | |
-| 8 | SP | [Scratch out](#case-8-scratch-out) | | |
+| 5 | SP | [Etch, scratch out, and save](#case-5-etch-scratch-out-and-save) | | |
 | 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
-| 10 | SP | [Dull knife](#case-10-dull-knife) | | |
-| 11 | SP | [Tool in a bag](#case-11-tool-in-a-bag) | | |
-| 12 | SP | [Interrupt](#case-12-interrupt) | | |
-| 13 | SP | [Save/load](#case-13-saveload) | | |
+| 10 | SP | [Etching tools](#case-10-etching-tools) | | |
 | 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | | |
-| 15 | SP | [Sandbox off](#case-15-sandbox-off) | | |
-| 16 | MP | [Etch syncs](#case-16-etch-syncs) | | |
-| 17 | MP | [Rename syncs](#case-17-rename-syncs) | | |
+| 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | | |
+| 16 | MP | [Etch and rename sync](#case-16-etch-and-rename-sync) | | |
 | 18 | MP | [Wear syncs](#case-18-wear-syncs) | | |
-| 19 | MP | [Trade](#case-19-trade) | | |
 | 20 | MP | [Server rules win](#case-20-server-rules-win) | | |
 | 21 | both | [No errors](#case-21-no-errors) | | |
-| 22 | SP | [Embroidery menu](#case-22-embroidery-menu) | | |
-| 23 | SP | [No needle or thread](#case-23-no-needle-or-thread) | | |
-| 24 | SP | [Worn](#case-24-worn) | | |
-| 25 | SP | [Embroider image](#case-25-embroider-image) | | |
-| 26 | SP | [Embroider quoted words](#case-26-embroider-quoted-words) | | |
-| 27 | SP | [Limit and unpick](#case-27-limit-and-unpick) | | |
-| 28 | SP | [Queued unpicks](#case-28-queued-unpicks) | | |
-| 29 | SP | [Sandbox off](#case-29-sandbox-off) | | |
+| 22 | SP | [Options by item](#case-22-options-by-item) | | |
+| 25 | SP | [Embroider and unpick](#case-25-embroider-and-unpick) | | |
 | 30 | MP | [Embroidery syncs](#case-30-embroidery-syncs) | | |
-| 31 | MP | [Unpick syncs](#case-31-unpick-syncs) | | |
 | 32 | SP | [Unpick tools](#case-32-unpick-tools) | | |
 | 33 | SP | [Sandbox labels](#case-33-sandbox-labels) | | |
-| 34 | SP | [Hard and soft](#case-34-hard-and-soft) | | |
-| 35 | SP | [Etch-only clothing](#case-35-etch-only-clothing) | | |
-| 36 | SP | [Paint menu](#case-36-paint-menu) | | |
+| 34 | SP | [Hard and soft, and worn items](#case-34-hard-and-soft-and-worn-items) | | |
+| 36 | SP | [Paint menu and colors](#case-36-paint-menu-and-colors) | | |
 | 37 | SP | [Paint with a brush](#case-37-paint-with-a-brush) | | |
 | 38 | SP | [Finger paint](#case-38-finger-paint) | | |
-| 39 | SP | [Spray and marker](#case-39-spray-and-marker) | | |
-| 40 | SP | [Colors](#case-40-colors) | | |
-| 41 | SP | [Paint over](#case-41-paint-over) | | |
+| 41 | SP | [Paint over and scratch out paintings](#case-41-paint-over-and-scratch-out-paintings) | | |
 | 42 | SP | [Scrub off](#case-42-scrub-off) | | |
-| 43 | SP | [Scratch paintings](#case-43-scratch-paintings) | | |
-| 44 | SP | [Paint sandbox off](#case-44-paint-sandbox-off) | | |
 | 45 | MP | [Painting syncs](#case-45-painting-syncs) | | |
-| 46 | MP | [Finger dirt syncs](#case-46-finger-dirt-syncs) | | |
-| 47 | MP | [Gasoline syncs](#case-47-gasoline-syncs) | | |
 | 48 | SP | [Locked ID card](#case-48-locked-id-card) | | |
 | 49 | MP | [Journal lock](#case-49-journal-lock) | | |
 | 50 | SP | [Restore needs a name](#case-50-restore-needs-a-name) | | |
@@ -298,29 +278,18 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 52 | SP | [Score and XP](#case-52-score-and-xp) | | |
 | 53 | SP | [Scratch out scorings](#case-53-scratch-out-scorings) | | |
 | 54 | SP | [Kiln firing](#case-54-kiln-firing) | | |
-| 55 | SP | [Baking](#case-55-baking) | | |
 | 56 | MP | [Firing syncs](#case-56-firing-syncs) | | |
 | 57 | SP | [Clothing variants keep markings](#case-57-clothing-variants-keep-markings) | | |
 | 58 | SP | [Used up keeps markings](#case-58-used-up-keeps-markings) | | |
 | 59 | SP | [Towel drying](#case-59-towel-drying) | | |
 | 60 | MP | [Replaced items sync](#case-60-replaced-items-sync) | | |
-| 61 | SP | [Item types](#case-61-item-types) | | |
-| 62 | SP | [Floor drying](#case-62-floor-drying) | | |
-| 63 | SP | [Container drying](#case-63-container-drying) | | |
-| 64 | SP | [Clothes dryer](#case-64-clothes-dryer) | | |
+| 62 | SP | [Drying away from you](#case-62-drying-away-from-you) | | |
 | 65 | SP | [Save, reload, and unload](#case-65-save-reload-and-unload) | | |
-| 66 | SP | [Vehicle](#case-66-vehicle) | | |
-| 67 | MP | [Drying away from players syncs](#case-67-drying-away-from-players-syncs) | | |
-| 68 | SP | [Strips and rags](#case-68-strips-and-rags) | | |
-| 69 | SP | [Bundles](#case-69-bundles) | | |
 | 70 | SP | [Hand washing](#case-70-hand-washing) | | |
 | 71 | SP | [Washing machine](#case-71-washing-machine) | | |
-| 72 | MP | [Washing syncs](#case-72-washing-syncs) | | |
-| 73 | SP | [Placeables and traps](#case-73-placeables-and-traps) | | |
-| 74 | SP | [Craft-used items](#case-74-craft-used-items) | | |
 | 75 | SP | [Rename a fluid container](#case-75-rename-a-fluid-container) | | |
-| 76 | SP | [Light sources keep their name](#case-76-light-sources-keep-their-name) | | |
-| 77 | MP | [Light source names sync](#case-77-light-source-names-sync) | | |
+| 76 | SP | [Light sources keep names and markings](#case-76-light-sources-keep-names-and-markings) | | |
+| 77 | MP | [Light sources sync](#case-77-light-sources-sync) | | |
 | 78 | SP | [Fill and empty a sack](#case-78-fill-and-empty-a-sack) | | |
 | 79 | SP | [Cook in a marked pot](#case-79-cook-in-a-marked-pot) | | |
 | 80 | SP | [Hot drinks](#case-80-hot-drinks) | | |
@@ -328,44 +297,63 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 82 | SP | [Merge markings](#case-82-merge-markings) | | |
 | 83 | SP | [Marking preservation threshold](#case-83-marking-preservation-threshold) | | |
 | 84 | SP | [Crucible](#case-84-crucible) | | |
-| 85 | SP | [Thin and tiny items](#case-85-thin-and-tiny-items) | | |
 | 86 | MP | [Crafting, sacks, and cooking sync](#case-86-crafting-sacks-and-cooking-sync) | | |
 | 87 | SP | [Slots by size](#case-87-slots-by-size) | | |
 | 88 | SP | [Magazines](#case-88-magazines) | | |
 | 89 | MP | [Magazines sync](#case-89-magazines-sync) | | |
 | 90 | SP | [Buckets and other containers](#case-90-buckets-and-other-containers) | | |
-| 91 | SP | [Marked candles and lanterns](#case-91-marked-candles-and-lanterns) | | |
-| 92 | SP | [Spray paint colors](#case-92-spray-paint-colors) | | |
 | 93 | SP | [Delicate items](#case-93-delicate-items) | | |
 | 94 | SP | [Rename a stack](#case-94-rename-a-stack) | | |
 | 95 | SP | [Admin options in debug mode](#case-95-admin-options-in-debug-mode) | | |
-| 96 | MP | [Colors, light sources, and stacks sync](#case-96-colors-light-sources-and-stacks-sync) | | |
 | 97 | MP | [Admin options on a server](#case-97-admin-options-on-a-server) | | |
 | 98 | SP | [Darkness](#case-98-darkness) | | |
 | 99 | SP | [Seed packets](#case-99-seed-packets) | | |
 | 100 | SP | [Scratch out with a file](#case-100-scratch-out-with-a-file) | | |
-| 101 | SP | [Ice pick, punch, and flint flake](#case-101-ice-pick-punch-and-flint-flake) | | |
 | 102 | SP | [Plastic and rubber](#case-102-plastic-and-rubber) | | |
 | 103 | SP | [Place a marked radio](#case-103-place-a-marked-radio) | | |
-| 104 | SP | [Bone](#case-104-bone) | | |
 | 105 | MP | [Radios sync](#case-105-radios-sync) | | |
 | 106 | SP | [Rename while on](#case-106-rename-while-on) | | |
 | 107 | SP | [Weld-marking menu](#case-107-weld-marking-menu) | | |
 | 108 | SP | [Weld-mark and mask](#case-108-weld-mark-and-mask) | | |
 | 109 | SP | [Remove a weld-mark](#case-109-remove-a-weld-mark) | | |
-| 110 | SP | [Weld-mark sandbox options](#case-110-weld-mark-sandbox-options) | | |
 | 111 | MP | [Weld-marking syncs](#case-111-weld-marking-syncs) | | |
 | 112 | SP | [Weld-marking fire risk](#case-112-weld-marking-fire-risk) | | |
-| 113 | SP | [Mark spray cans](#case-113-mark-spray-cans) | | |
-| 114 | SP | [Wear by resilience](#case-114-wear-by-resilience) | | |
-| 115 | SP | [Damage chance in tooltips](#case-115-damage-chance-in-tooltips) | | |
+| 114 | SP | [Wear and damage chances](#case-114-wear-and-damage-chances) | | |
 | 116 | SP | [Tools and materials nearby](#case-116-tools-and-materials-nearby) | | |
 | 117 | MP | [Nearby supplies sync](#case-117-nearby-supplies-sync) | | |
-| 118 | SP | [Plastic knife](#case-118-plastic-knife) | | |
 | 119 | SP | [Menu speed near many items](#case-119-menu-speed-near-many-items) | 2026-12-27 | pass |
 | 120 | SP | [Which thread is used](#case-120-which-thread-is-used) | | |
 | 121 | SP | [Thread colors](#case-121-thread-colors) | | |
-| 122 | MP | [Thread colors sync](#case-122-thread-colors-sync) | | |
+
+### Merged cases
+
+On December 27, 2026, cases that overlapped were merged. Their numbers aren't used again.
+
+| Old case | Now in |
+|---|---|
+| 3 | [2](#case-2-rename) |
+| 6, 7, 8, 13 | [5](#case-5-etch-scratch-out-and-save) |
+| 4, 101, 118 | [10](#case-10-etching-tools) |
+| 29, 44, 110 | [15](#case-15-sandbox-options-off) |
+| 17, 19, 96 | [16](#case-16-etch-and-rename-sync) |
+| 35, 61, 68, 69, 73, 74, 85, 104, 113 | [22](#case-22-options-by-item) |
+| 26, 27, 28 | [25](#case-25-embroider-and-unpick) |
+| 31, 122 | [30](#case-30-embroidery-syncs) |
+| 24 | [34](#case-34-hard-and-soft-and-worn-items) |
+| 39, 40, 92 | [36](#case-36-paint-menu-and-colors) |
+| 43 | [41](#case-41-paint-over-and-scratch-out-paintings) |
+| 46, 47, 96 | [45](#case-45-painting-syncs) |
+| 67, 72 | [60](#case-60-replaced-items-sync) |
+| 63, 64, 66 | [62](#case-62-drying-away-from-you) |
+| 91 | [76](#case-76-light-sources-keep-names-and-markings) |
+| 96 | [77](#case-77-light-sources-sync) |
+| 55 | [79](#case-79-cook-in-a-marked-pot) |
+| 115 | [114](#case-114-wear-and-damage-chances) |
+| 11, 12 | [116](#case-116-tools-and-materials-nearby) |
+| 23 | [120](#case-120-which-thread-is-used) |
+
+Parts of three more went elsewhere, too: the clay tool and XP checks of 68 to cases 51 and 52, and the sandbox steps of
+53 and 95 to case 15.
 
 ### Case 1: Menu
 
@@ -382,58 +370,23 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 2. Open Personalize again. Restore Original Name appears.
 3. Pick it. It puts `Baseball Bat` back.
 4. Try empty text, then text over 32 characters, in the text box. It refuses both.
+5. Put the bat on the floor or in a crate, and pick Rename... on it there. Your character walks to it and moves it to
+   the inventory first, then the box opens.
 
-### Case 3: Rename from a container
+### Case 5: Etch, scratch out, and save
 
-**Setup:** the bat is on the floor or in a crate.
-
-1. Pick Rename... on the bat.
-
-**Pass:** the bat is walked to and transferred to the inventory first, then the box opens.
-
-### Case 4: No tool
-
-**Setup:** no knife or other etching tool in the inventory or nearby.
-
-1. Open Personalize on the bat.
-
-**Pass:** the Etch options are greyed out, with the tooltip `Needs a knife, awl, screwdriver, chisel, or punch.`
-
-### Case 5: Etch image
-
-**Setup:** a kitchen knife, and no other etching tool, in the inventory.
+**Setup:** a bat without markings. A kitchen knife, and no other etching tool, in the inventory.
 
 1. Hover Etch... on the bat. The option's tooltip says `Using: Kitchen Knife`.
 2. Pick it and enter `a stylized image of an orchid`. The action plays (etching animation, sound, progress bar on the
-   bat).
-3. Hover the bat.
-
-**Pass:** the tooltip shows `Etched with a stylized image of an orchid.` in a joined box under the tooltip.
-
-### Case 6: Etch quoted words
-
-1. Pick Etch... on the bat and enter `bold text: "Righteous Fury"`. The line is
-   `Etched with bold text: "Righteous Fury".`
-2. Pick it on another item and enter `"KEEP OUT!"`. The line is `Etched with "KEEP OUT!"`, with no period added.
-
-### Case 7: Limit
-
-**Setup:** the bat has two etchings (cases 5 and 6).
-
-1. Add a third etching. It works.
-2. Open Personalize again.
-
-**Pass:** the Etch options are greyed out with `No room for more (3 at most).`
-
-### Case 8: Scratch out
-
-**Setup:** the bat is full (case 7).
-
-1. Open Scratch Out. It lists the readable etchings (long ones cut with `...`).
-2. Pick one. Its line becomes grey: `A scratched-out etching.`
-3. Open Personalize again.
-
-**Pass:** the scratched-out etching is gone from the Scratch Out list, and etching is still full.
+   bat). The bat's tooltip shows `Etched with a stylized image of an orchid.` in a joined box under the tooltip.
+3. Etch `bold text: "Righteous Fury"`. The line is `Etched with bold text: "Righteous Fury".`
+4. Etch `"KEEP OUT!"`. The line is `Etched with "KEEP OUT!"`, with no period added.
+5. Open Personalize again. The bat is full: the Etch options are greyed out with `No room for more (3 at most).`
+6. Open Scratch Out. It lists the readable etchings (long ones cut with `...`). Pick one. Its line becomes grey:
+   `A scratched-out etching.`
+7. Open Personalize again. The scratched-out etching is gone from the Scratch Out list, and etching is still full.
+8. Rename the bat, then quit and reload. The name and the lines still show.
 
 ### Case 9: XP and wear
 
@@ -445,39 +398,30 @@ levels. Ten spoons and several fresh butter knives, no other tools.
    1 of 3 etchings, not always both at once. Repeat with a kitchen knife: it also gets dull after a while.
 3. Set Carving and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
 
-### Case 10: Dull knife
+### Case 10: Etching tools
 
-**Setup:** a fresh bat.
+A dull tool that's neither a weapon nor metal is too weak to etch with, but can score. In vanilla, that's only the
+plastic knife.
 
-1. With only a butter knife, open Personalize on the bat. The Etch options are available, with the tooltip `A dull tool
-   is slower.`
-2. Etch. The action is visibly about 1.5× longer.
-3. Do steps 1 and 2 with only a screwdriver: same result. [Case 114](#case-114-wear-by-resilience) checks the wear.
+**Setup:** sandbox: Minimum personalization slots at 10. A bat with an etching, a notebook, and a lump of clay with a
+scoring. Have only the tools that a step names, in the inventory or nearby.
+
+1. With no tool, open Personalize on the bat. The Etch options are greyed out, with the tooltip `Needs a knife, awl,
+   screwdriver, chisel, or punch.`
+2. With only a butter knife, the Etch options are available, with the tooltip `A dull tool is slower.` Etch. The action
+   is visibly about 1.5× longer.
+3. Do step 2 with only a screwdriver: same result. [Case 114](#case-114-wear-and-damage-chances) checks the wear.
 4. Have a screwdriver and a kitchen knife. The tooltip says `Using: Kitchen Knife`.
-
-### Case 11: Tool in a bag
-
-**Setup:** the only knife is inside a backpack.
-
-1. With the backpack in the inventory but not equipped, open Personalize on the bat. Etch is greyed out.
-2. Put the backpack on and etch the bat.
-
-**Pass:** the knife (and the bat, if elsewhere) moves to the main inventory first, then the etching starts. The knife
-goes back into the backpack afterward (not with the Disorganized trait). The bat stays in the inventory.
-
-### Case 12: Interrupt
-
-1. Start an etching and press Esc during the action.
-
-**Pass:** no etching is added, the sound stops, and the progress bar clears.
-
-### Case 13: Save/load
-
-**Setup:** items with custom names and etchings.
-
-1. Quit and reload.
-
-**Pass:** names and etchings still show.
+5. With only the ice pick (`Base.IcePick`), etch the bat and score the notebook. The tooltip shows no note about a dull
+   tool.
+6. Do step 5 with only the metalworking punch (`Base.MetalworkingPunch`), then with only the flint flake
+   (`Base.SharpedStone`, Sharp Flint Flake).
+7. With only a plastic knife (`Base.PlasticKnife`), open Personalize on the bat. Etch and the etching in Scratch Out are
+   greyed out: a tool is needed.
+8. Score the clay with it. It works. The tooltip says `Using: Plastic Knife` and `A dull tool is slower.` Scratch out
+   the scoring on the clay. It works, too.
+9. Pick up a butter knife. Etch on the bat uses the butter knife. Do the same with only a Blunt Bone Knife, then with
+   only an improvised screwdriver.
 
 ### Case 14: Tooltip placement
 
@@ -485,26 +429,39 @@ goes back into the backpack afterward (not with the Disorganized trait). The bat
 2. Hover an item with a long etching near the right edge. The box shifts left.
 3. Open a context menu. No extra box is drawn.
 
-### Case 15: Sandbox off
+### Case 15: Sandbox options off
 
-1. Turn Allow etching off and restart. There are no Etch or Scratch options; existing etchings still show.
-2. Turn Allow renaming off too and restart. There's no Rename... or Restore Original Name either. The bat's Personalize
-   menu still has the Paint options, and an apple has no Personalize menu at all.
+**Setup:** a renamed bat with an etching and a painting, a T-shirt with an embroidery and a painting, an unfired clay
+bowl with a scoring, a crowbar with two weld-marks, and an apple. Etching, embroidery, and paint tools, and a torch,
+rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game after each change of the options.
 
-### Case 16: Etch syncs
+1. Turn off Allow renaming, Allow etching, and Allow embroidery. Set Weld-mark removal damage chance and Welding XP per
+   weld-mark to 0. Restart.
+   - Bat: no Rename..., Restore Original Name, Etch, or Scratch Out. The Paint options are there, and its name and lines
+     still show.
+   - Apple: no Personalize menu at all.
+   - T-shirt: no Embroider or Unpick. The Paint options are there, and the embroidery still shows.
+   - Bowl: score it again, and scratch that scoring out. Both still work.
+   - Crowbar: add a weld-mark and remove it again, a few times. You get no XP, and it's never damaged. Keep the others.
+   - With `-debug`, Admin ▸ still etches the bat.
+2. Turn those three back on, and turn off Allow scoring, Allow painting, and Allow weld-marking. Restart.
+   - Bowl: no Score or Scratch Out.
+   - Bat: the Etch options are back. There's no Paint, Paint Over, or Scrub Off, and its painting still shows in color.
+   - T-shirt: the Embroider options are back.
+   - Crowbar: no Weld-mark or Remove Weld-mark. Its lines still show.
+3. Turn all six Allow options off and restart. No item has a Personalize menu (in debug mode, only Admin).
+
+### Case 16: Etch and rename sync
+
+**Setup:** A has a bat and 20 nails.
 
 1. A etches the bat. A's tooltip shows it after the action (from the server's sync).
 2. A drops the bat, and B hovers it on the floor. B sees the same line.
-3. B picks it up. The line is still there.
-
-### Case 17: Rename syncs
-
-**Setup:** the bat is etched.
-
-1. A renames the bat and drops it. B sees the new name.
-2. Restart the server.
-
-**Pass:** the name and etching are still there.
+3. B picks it up. The line is still there. B drops it again.
+4. A renames the bat and drops it. B sees the new name.
+5. A picks it up and trades it to B. B's tooltip shows the etching.
+6. A renames the stack of 20 nails and drops it. B sees the new name on all 20.
+7. Restart the server. The bat's name and etching are still there.
 
 ### Case 18: Wear syncs
 
@@ -517,12 +474,6 @@ and a kitchen knife.
 3. A relogs.
 
 **Pass:** the values survive the relog.
-
-### Case 19: Trade
-
-1. A trades the etched bat to B.
-
-**Pass:** B's tooltip shows the etchings.
 
 ### Case 20: Server rules win
 
@@ -542,81 +493,67 @@ and there's a bat without markings.
 
 **Pass:** no errors from the mod.
 
-### Case 22: Embroidery menu
+### Case 22: Options by item
 
-1. Open Personalize on a T-shirt, rags, a school bag, and a Spiffo plush. Each has Embroider..., and no
-   Etch.
-2. Open it on the blue fox keyring and the toolbox. Each has the Etch options and no Embroider options.
+**Setup:** paint and tools for etching, scoring, and embroidery. Pick up a chair, a bookshelf, and a curtain from the
+world.
 
-### Case 23: No needle or thread
+1. Open Personalize on these. Each has Rename... and the options named here. Metal items may have a Weld-mark option,
+   too ([case 107](#case-107-weld-marking-menu)).
+   - **Etch and Paint, no Embroider:** toolbox, blue fox keyring, bug keyring, insect specimen case, gold ring,
+     wristwatch, glasses, key, large bone (`Base.LargeAnimalBone`), cow skull, pig tusk, and bovid jawbone.
+   - **Etch and Paint, with Weld-mark greyed out:** insect repellent and hairspray. Spray paint has Etch and Paint, but
+     no Weld-mark at all.
+   - **Embroider and Paint, no Etch or Score:** T-shirt, school bag, Spiffo plush, bunny ears, bunny tail, Plumpabug,
+     Eye of Cthulhu, dish cloth, sandbag, empty sack, denim strips and rags (clean and dirty), sterilized rags, and
+     bandages (clean, dirty, and sterilized).
+   - **Score, Embroider, and Paint, no Etch:** leather strips (clean and dirty).
+   - **Score and Paint:** CD player (`Base.CDplayer`).
+   - **No Etch or Paint:** small bone pieces (`Base.SmallAnimalBone`) and chicken feather.
+2. Open it on these. Each has Rename... and nothing else.
+   - Adhesive bandage and loose round.
+   - Bundles: leather strips, rags, twigs, rope stack, wire stack, two-log stack, firewood, and money.
+   - Boxes: `Base.NailsBox` and `Base.BandageBox`.
+   - Thin items: thread, fishing line, twine, wire, electrical wire, and yarn.
+   - Tiny items: nails, screws, a paper clip, a needle, a fishing hook, carrot seeds, gold scrap, a golf tee, a ruby,
+     and a single cigarette.
+3. Right-click these. There's no Personalize option at all (no Rename either).
+   - Placeable items: the chair, bookshelf, and curtain, `Base.TentBlue`, `Base.SleepingBag_Spiffo`,
+     `Base.DeerLeather_Fur_Tan`, and `Base.Generator`.
+   - Traps: `Base.TrapBox` and `Base.TrapSnare`.
+   - Packed items, which unpack into placeable ones: `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`,
+     `Base.SleepingBag_Spiffo_Packed`, and `Base.SleepingBag_Hide_Packed`.
+4. Etch the skull and the large bone. Both show the line.
+5. Etch the insect repellent, the hairspray, and a can of spray paint, then paint each one with another spray paint can.
+   The lines show. Scratch out an etching. It becomes `A scratched-out etching.`
 
-1. With no needle, open Personalize on the T-shirt. The Embroider options are greyed out: `Needs a sewing needle.`
-2. Have a needle but no thread. They're greyed out: `Needs thread.`
+### Case 25: Embroider and unpick
 
-### Case 24: Worn
+**Setup:** a T-shirt without markings, and a needle and thread in the inventory.
 
-**Setup:** needle and thread in the inventory.
-
-1. Wear the T-shirt and open Personalize on it. The Embroider options are greyed out: `Take it off first.`
-2. Take it off. They're available.
-
-### Case 25: Embroider image
-
-**Setup:** needle and thread in the inventory.
-
-1. Pick Embroider... on the T-shirt and enter `a red rose`. The sewing animation and sound play, with a progress
-   bar on the shirt.
-
-**Pass:**
-
-- The tooltip shows `Embroidered with a red rose.` in the thread's color.
-- The thread has one use less.
-- Tailoring XP is up by 3.
-- The shirt's condition is unchanged.
-
-### Case 26: Embroider quoted words
-
-1. Pick Embroider... on the T-shirt and enter `"Property of Bob" in red`.
-
-**Pass:** the line is `Embroidered with "Property of Bob" in red.`
-
-### Case 27: Limit and unpick
-
-**Setup:** the T-shirt has two embroideries (cases 25 and 26).
-
-1. Add a third embroidery. It works, then the options are greyed out (`No room for more (3 at most).`).
-2. Drop the thread: unpicking needs none.
-3. Open Unpick ▸. It lists all three.
-4. Pick the first. Its line disappears and the others move up.
-
-**Pass:** there's room for the Embroider options again (they need thread), and unpicking gave no XP.
-
-### Case 28: Queued unpicks
-
-**Setup:** an item with three embroideries.
-
-1. Open Unpick and pick line 1.
-2. Before it finishes, open Unpick again and pick (old) line 2.
-
-**Pass:** both lines you picked are gone; the third stays.
-
-### Case 29: Sandbox off
-
-1. Turn Allow embroidery off and restart. There are no Embroider or Unpick options; existing embroidery still shows.
-2. Turn all five Allow options off (renaming, etching, scoring, embroidery, and painting) and restart. No item has a
-   Personalize menu.
+1. Pick Embroider... on the T-shirt and enter `a red rose`. The sewing animation and sound play, with a progress bar on
+   the shirt. Then:
+   - The tooltip shows `Embroidered with a red rose.` in the thread's color.
+   - The thread has one use less.
+   - Tailoring XP is up by 3.
+   - The shirt's condition is unchanged.
+2. Embroider `"Property of Bob" in red`. The line is `Embroidered with "Property of Bob" in red.`
+3. Add a third embroidery. It works, then the options are greyed out (`No room for more (3 at most).`).
+4. Drop the thread: unpicking needs none. Open Unpick ▸. It lists all three.
+5. Pick the first. Its line disappears and the others move up. You get no XP, and there's room for the Embroider options
+   again (they need thread).
+6. Pick the thread up and add a third embroidery again. Open Unpick and pick line 1. Before it finishes, open Unpick
+   again and pick (old) line 2. Both lines you picked are gone; the third stays.
 
 ### Case 30: Embroidery syncs
 
-1. A embroiders a shirt. A sees the line after the action, and A's thread shows one use less.
-2. A relogs. The thread still shows one use less.
-3. A drops the shirt, and B hovers it. B sees the same line.
-4. B picks it up and wears it. The line is still there.
-
-### Case 31: Unpick syncs
-
-1. A unpicks a line. It's gone for A.
-2. A drops the item. The line is gone for B too.
+1. A embroiders a shirt with a colored spool. A sees the line after the action, in the spool's color, and A's thread
+   shows one use less.
+2. A drops the shirt, and B hovers it. B sees the same line in the same color.
+3. B picks it up and wears it. The line is still there.
+4. Both relog. The line and its color are still there, and A's thread still shows one use less.
+5. B takes the shirt off and hands it back. A unpicks the line. It's gone for A.
+6. A drops the shirt. The line is gone for B too.
 
 **Pass:** also, the server log has no `nothing to unpick`.
 
@@ -646,7 +583,9 @@ and there's a bat without markings.
   `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
   are there.
 
-### Case 34: Hard and soft
+### Case 34: Hard and soft, and worn items
+
+**Setup:** needle, thread, and a knife in the inventory.
 
 1. Open Personalize on a hard hat and army boots. The hard hat has the Score and Embroider options, the boots Etch and
    Embroider.
@@ -654,18 +593,29 @@ and there's a bat without markings.
    3 slots.
 3. Open Scratch Out and Unpick. Scratch Out lists only the scoring, Unpick only the embroidery.
 4. Wear the hard hat. Every option except Rename... is greyed out with `Take it off first.`
+5. Wear a T-shirt and open Personalize on it. The Embroider options are greyed out: `Take it off first.` Take it off.
+   They're available.
 
-### Case 35: Etch-only clothing
+### Case 36: Paint menu and colors
 
-1. Open Personalize on a gold ring, a wristwatch, and glasses.
+**Setup:** two cans of red paint, white, black, and brown paint, a blue and a black marker, a paintbrush, and three
+bats. Spray paint in two colors (the icon shows the color; spawn more cans until you have two), one of them dark gray if
+you can.
 
-**Pass:** each has the Etch options (and Paint), and no Embroider options.
-
-### Case 36: Paint menu
-
-1. Have red paint, white paint, black paint, spray paint, and a blue marker. Paint ▸ lists each
-   once (two cans of red show once).
-2. Have no paint at all. Paint is greyed out: `Needs paint, spray paint, or a marker.`
+1. Open Paint ▸ on a bat. It lists each paint once (two cans of red show once), and each spray color once, with the
+   can's icon in its color.
+2. Paint one line each in red, white, and black, and with the blue marker, on two bats, since one holds 3. Each shows in
+   its color. The marker never runs out, and hands stay clean.
+3. Look at the black line. It sits on a grey band across the box and is easy to read; the others have no band. Paint a
+   line with the black marker and one with brown paint. Both have the band, too.
+4. Paint over the black line in white. The band goes away.
+5. Spray a line: pick a spray color, type `Hi`, and click OK. The box has no color button. It needs no brush, is a bit
+   quicker, and uses 1 spray. The line is in the can's color.
+6. Pick Paint Over ▸, that line, and the other can. The line is `A painted-over marking.` in the other can's color, and
+   that can lost 1 use.
+7. Spray a line with a dark gray can. It has a grey band behind it.
+8. In debug mode, change a can's color with vanilla's Edit Item, then spray a line with it. The line has the new color.
+9. Have no paint at all. Paint is greyed out: `Needs paint, spray paint, or a marker.`
 
 ### Case 37: Paint with a brush
 
@@ -690,27 +640,17 @@ and there's a bat without markings.
 3. Wash. The dirt goes away.
 4. Paint again wearing leather gloves. The gloves get dirty instead.
 
-### Case 39: Spray and marker
+### Case 41: Paint over and scratch out paintings
 
-1. Paint with spray paint. It needs no brush, is a bit quicker, and uses 1 spray. The line has the can's color
-   ([case 92](#case-92-spray-paint-colors)).
-2. Paint with the blue marker. The line is blue, the marker never runs out, and hands stay clean.
+**Setup:** an item with paintings and other markings, a painted toolbox (etchable), and a painted plush (not etchable).
 
-### Case 40: Colors
-
-1. Paint one line each in red, white, black, and blue, on two items, since one holds 3. Each shows in its color.
-2. Look at the black line (and a black marker line). It sits on a grey band across the box and is easy to
-   read; the others have no band.
-3. Paint over the black line in white. The band goes away.
-
-### Case 41: Paint over
-
-**Setup:** an item with paintings and other markings.
-
-1. Open Paint Over ▸. It lists paintings only (not etchings or embroidery), and each opens a paint list without the
-   marker.
+1. Open Paint Over ▸ on the item. It lists paintings only (not etchings or embroidery), and each opens a paint list
+   without the marker.
 2. Pick white. The line becomes `A painted-over marking.` in white, keeps its slot, and uses 1 paint.
 3. Have only markers. The entries are greyed out: `Needs paint or spray paint (a marker can't cover it).`
+4. Open Scratch Out on the toolbox. It lists the painting. Pick it. The result is `A scratched-out painting.` in grey,
+   and it's gone from Scrub Off.
+5. Open Personalize on the plush. There's no Scratch Out.
 
 ### Case 42: Scrub off
 
@@ -724,37 +664,16 @@ and there's a bat without markings.
    `Needs something to scrub with, such as a sponge.`
 4. Have only water and bleach: `Needs gasoline.` The same with less than 0.25 L of gasoline.
 
-### Case 43: Scratch paintings
-
-1. Open Scratch Out on a painted toolbox (etchable). It lists the painting.
-2. Pick it. The result is `A scratched-out painting.` in grey, and it's gone from Scrub Off.
-3. Open Personalize on a painted plush (not etchable). There's no Scratch Out.
-
-### Case 44: Paint sandbox off
-
-**Setup:** an item with paintings.
-
-1. Turn Allow painting off and restart.
-
-**Pass:** there's no Paint, Paint Over, or Scrub Off; existing paintings still show in color.
-
 ### Case 45: Painting syncs
 
-1. A paints a toolbox red and drops it. A and B see the red line.
-2. A relogs. A's can shows one use less.
-3. A picks the toolbox up, paints over the line, and drops it. B sees the change.
-4. A picks it up, scrubs the line off, and drops it. B sees the change.
+**Setup:** A has a toolbox, red paint, spray paint in two colors, a sponge, and a gas can with gas, and no brush.
 
-### Case 46: Finger dirt syncs
-
-1. A finger-paints.
-
-**Pass:** B sees dirt on A's hands.
-
-### Case 47: Gasoline syncs
-
-1. A scrubs a painting off. A's gas can shows 0.25 L less.
-2. A relogs. It still does.
+1. A paints the toolbox red with fingers and drops it. A and B see the red line, and B sees dirt on A's hands.
+2. A picks it up, sprays a line on it, and drops it. B picks it up and sees the line in the color of A's can.
+3. B hands it back. A paints over that line with the other can. A sees that color without a relog, and so does B after
+   picking it up.
+4. A scrubs the red line off. A's gas can shows 0.25 L less. A drops the toolbox. B sees the change.
+5. A relogs. The red can still shows one use less, and the gas can 0.25 L less.
 
 ### Case 48: Locked ID card
 
@@ -764,7 +683,6 @@ and there's a bat without markings.
 2. Write on it with a pencil and press OK. Vanilla locks it.
 3. Open Personalize on it. Rename... and Restore Original Name are greyed out with `Locked.`
 4. Do step 1 on a fresh blank ID card. Both are available.
-
 
 ### Case 49: Journal lock
 
@@ -793,13 +711,13 @@ and there's a bat without markings.
 4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.` on the clay, bowl,
    and dough, `Needs a knife, awl, screwdriver, chisel, or punch.` on the notebook, leather, gloves, and belt.
 5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on the clay, bowl, and dough, and greyed
-   out on the notebook, leather, gloves, and belt. On a bat the Etch options stay greyed out.
+   out on the notebook, leather, gloves, and belt, and on leather strips. On a bat the Etch options stay greyed out.
 
 ### Case 52: Score and XP
 
 1. Pick Score... on the unfired bowl and enter `"Grandma's Bowl"`. The action plays, the line is
    `Scored with "Grandma's Bowl".` in terracotta, and Pottery XP goes up 5.
-2. Score the dough: Cooking XP. The notebook: Carving XP. The leather: Tailoring XP.
+2. Score the dough: Cooking XP. The notebook: Carving XP. The leather and leather strips: Tailoring XP.
 3. Score with a butter knife several times. Neither the tool nor the scored items ever lose condition.
 
 ### Case 53: Scratch out scorings
@@ -808,9 +726,6 @@ and there's a bat without markings.
 
 1. Open Scratch Out on the bowl. It lists the scoring.
 2. Pick it. The result is `A scratched-out scoring.` in grey, and the slot is kept.
-3. Turn Allow etching off and restart. Score the bowl again, and scratch that scoring out: both still work.
-4. Turn Allow scoring off, turn etching back on, and restart. There's no Score or Scratch Out on the bowl; the bat still
-   has its Etch options.
 
 ### Case 54: Kiln firing
 
@@ -818,12 +733,6 @@ and there's a bat without markings.
    lines, the painting in its color.
 2. Fire an unmarked unfired bowl. It has no lines.
 3. Fire two marked pieces one after another. Each keeps its own lines.
-
-### Case 55: Baking
-
-1. Score `Happy Birthday` on bread dough and bake it.
-
-**Pass:** the bread still shows the line.
 
 ### Case 56: Firing syncs
 
@@ -847,7 +756,7 @@ and there's a bat without markings.
 
 ### Case 59: Towel drying
 
-Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-drying-away-from-players-syncs).
+Drying away from you is in cases [62](#case-62-drying-away-from-you) and [65](#case-65-save-reload-and-unload).
 
 1. Embroider `Bob` on a bath towel.
 2. Get wet, then Dry Yourself with it until it turns wet. The wet towel shows the line.
@@ -857,37 +766,36 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 
 1. A dries off with an embroidered towel. A sees the line on the wet towel within a few seconds, without a relog.
 2. A drops it. B sees the line.
-3. Search the server's `console.txt` for `carry scan failed`. It isn't there.
+3. A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate. B sees the line without a relog.
+4. A drops a wet towel embroidered `Floor`. When it has dried, B picks it up. B sees the line within a game minute.
+5. A washes dirty rags embroidered `Sink` by hand. A sees the line on the clean rag without a relog. A drops it. B sees
+   the line.
+6. A puts dirty strips embroidered `Washer` in a washing machine. After the cycle, B opens it. B sees the line on the
+   clean strips without a relog.
+7. Restart the server while a marked wet towel is in a crate, then wait until it dries. It shows the line.
+8. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. Neither is there.
 
-### Case 61: Item types
+### Case 62: Drying away from you
 
-1. Open Personalize on bunny ears, a bunny tail, a Plumpabug, an Eye of Cthulhu, a dish cloth, a sandbag, and an empty
-   sack. Each has the Embroider options, no Etch.
-2. Open it on a bug keyring and an insect specimen case. Each has the Etch options.
+**Setup:** a powered dryer (generator or debug power), a car, a crate, a school bag, two unmarked dry bath towels, wet
+towels embroidered `Floor`, `Crate`, `Dryer`, and `Trunk`, another marked wet towel, and a wet dish cloth embroidered
+`Bag` ([case 59](#case-59-towel-drying) says how to get wet ones). Put them all out, then wait once.
 
-### Case 62: Floor drying
+1. Drop an unmarked dry towel, then `Floor` on the same square.
+2. Put the other unmarked dry towel and `Crate` in the crate.
+3. Put `Bag` in the school bag and drop the bag.
+4. Put `Dryer` in the dryer and turn it on.
+5. Put `Trunk` and the other marked wet towel in the car's trunk. Take the other one out before it dries. It keeps its
+   line in your inventory.
+6. Stay nearby and wait until all of them dry, without picking them up.
 
-1. Drop an unmarked dry bath towel, then a wet towel embroidered `Floor` ([case 59](#case-59-towel-drying)) on the same
-   square.
-2. Wait until it dries without picking it up.
+**Pass:**
 
-**Pass:** the dry towel from it shows `Floor`; the other towel shows nothing.
-
-### Case 63: Container drying
-
-1. Put an unmarked dry bath towel and a wet towel embroidered `Crate` in a crate.
-2. Put a wet dish cloth embroidered `Bag` in a school bag and drop the bag.
-3. Wait until both dry.
-
-**Pass:** the new towel in the crate shows `Crate`, the old one nothing; the dish cloth in the bag shows `Bag`.
-
-### Case 64: Clothes dryer
-
-**Setup:** a powered dryer (generator or debug power).
-
-1. Put a wet towel embroidered `Dryer` in it and turn it on.
-
-**Pass:** the dry towel shows `Dryer` within a game minute of drying.
+- Floor: the dry towel from it shows `Floor`; the other towel shows nothing.
+- Crate: the new towel shows `Crate`, the old one nothing.
+- Bag: the dish cloth shows `Bag`.
+- Dryer: the dry towel shows `Dryer` within a game minute of drying.
+- Trunk: the towel shows `Trunk`.
 
 ### Case 65: Save, reload, and unload
 
@@ -896,35 +804,6 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 3. Put a new wet embroidered towel in the crate.
 4. Walk or teleport far enough away for the area to unload (well over 100 squares), come back, and wait. It shows the
    line.
-
-### Case 66: Vehicle
-
-1. Put a wet towel embroidered `Trunk` in a car's trunk and stay nearby until it dries. It shows `Trunk`.
-2. Put a wet marked towel in the trunk and take it out before it dries. It keeps the line in your inventory.
-
-### Case 67: Drying away from players syncs
-
-1. A puts a wet towel embroidered `Crate` in a crate. When it dries, B opens the crate. B sees the line without a relog.
-2. A drops a wet towel embroidered `Floor`. When it has dried, B picks it up. B sees the line within a game minute.
-3. Restart the server while a marked wet towel is in a crate, then wait until it dries. It shows the line.
-4. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. Neither is there.
-
-### Case 68: Strips and rags
-
-1. Open Personalize on leather strips and dirty leather strips. Each has the Score, Embroider, and Paint options, no
-   Etch.
-2. Have only a clay tool. Score is greyed out (`Needs a knife, awl, screwdriver, chisel, or punch.`).
-3. Score one with a fitting tool: Tailoring XP.
-4. Open Personalize on denim strips, dirty denim strips, rags, dirty rags, sterilized rags, bandages, dirty bandages,
-   and sterilized bandages. Each has the Embroider and Paint options, no Etch or Score.
-5. Open it on an adhesive bandage: Rename... only.
-
-### Case 69: Bundles
-
-1. Open Personalize on a leather strip bundle, a rag bundle, a twigs bundle, a rope stack, a wire stack, a two-log
-   stack, a firewood bundle, and a money bundle.
-
-**Pass:** each has Rename... and nothing else.
 
 ### Case 70: Hand washing
 
@@ -942,29 +821,6 @@ Drying away from you is in cases [62](#case-62-floor-drying) to [67](#case-67-dr
 2. Wait for the cycle to end (and up to a game minute more). One clean rag shows `Machine`, the other none.
 3. Do it again, but save and reload during the cycle: same result.
 
-### Case 72: Washing syncs
-
-1. A washes dirty rags embroidered `Sink` by hand. A sees the line on the clean rag without a relog.
-2. A drops it. B sees the line.
-3. A puts dirty strips embroidered `Washer` in a washing machine. After the cycle, B opens it. B sees the line on the
-   clean strips without a relog.
-
-### Case 73: Placeables and traps
-
-1. Pick up a chair, a bookshelf, and a curtain from the world.
-2. Spawn `Base.TentBlue`, `Base.SleepingBag_Spiffo`, `Base.DeerLeather_Fur_Tan`,
-   `Base.Generator`, `Base.TrapBox`, and `Base.TrapSnare`.
-3. Right-click each. There's no Personalize option at all (no Rename either).
-4. Open Personalize on `Base.CDplayer`. It still has Rename... and the Score and Paint options.
-
-### Case 74: Craft-used items
-
-1. Spawn `Base.NailsBox` and `Base.BandageBox`.
-2. Open Personalize on each. Each has Rename... and nothing else.
-3. Spawn `Base.TentBlue_Packed`, `Base.ImprovisedTentKit_Packed`, `Base.SleepingBag_Spiffo_Packed`, and
-   `Base.SleepingBag_Hide_Packed`, and right-click each. There's no Personalize option at all: they unpack into
-   placeable items ([case 73](#case-73-placeables-and-traps)).
-
 ### Case 75: Rename a fluid container
 
 The game names an item that holds fluid after the fluid, with the container in parentheses. Renaming the item should
@@ -979,41 +835,48 @@ replace only the container part.
 **Known limit:** expected to fail for now. In the game's code (build 27379912), an item that holds fluid ignores its
 custom name, so the name most likely stays `Cow's Milk (Carton)`.
 
-### Case 76: Light sources keep their name
+### Case 76: Light sources keep names and markings
 
-**Setup:** a lighter, a gas can with gas, two candles, a hurricane lantern (`Base.Lantern_Hurricane`), and a copper one
-(`Base.Lantern_Hurricane_Copper`).
+**Setup:** a lighter, a gas can with gas, a knife, white paint, two candles, a hurricane lantern
+(`Base.Lantern_Hurricane`), and a copper one (`Base.Lantern_Hurricane_Copper`). Check the name and the lines in every
+step.
 
-1. Rename a candle `Wick`, the lantern `Old Glow`, and the copper lantern `Penny`.
-2. Refill both lanterns with gas. They keep their names.
-3. Light `Wick`. Its name is `Wick (Lit)`. Put it out with a double-click. It's `Wick` again.
-4. Light it again, and unequip it. It goes out, and it's `Wick` again.
-5. Light it again, and drop it from your hands. The candle on the floor is still `Wick`.
-6. Do steps 3 to 5 with `Old Glow` and `Penny`.
-7. Light `Wick` and drag it into a bag. It goes out, and it's `Wick`. Do the same with `Old Glow`, and note any error.
-8. Light the other candle and put it out. It has its default name throughout.
-9. Pick Restore Original Name on `Wick`, and light it. It has its default name.
-10. Light `Penny` and pick Rename.... The box shows `Penny`, without `(Lit)`. Enter `Copper Top`. The name is
+1. Rename a candle `Wick`, the lantern `Old Glow`, and the copper lantern `Penny`. Etch `Wax` on the candle, and etch
+   and paint both lanterns.
+2. Refill both lanterns with gas. They keep their names and lines.
+3. Light `Wick`. Its name is `Wick (Lit)`, and it shows the line. Put it out with a double-click. It's `Wick` again,
+   with the line.
+4. Light it again, and unequip it. It goes out, and it's `Wick` again, with the line.
+5. Light it again, and drop it from your hands. The candle on the floor is still `Wick`, and has the line once picked
+   up.
+6. Light it again and drag it into a bag. It goes out, and it's `Wick`, with the line.
+7. Do steps 3 to 6 with `Old Glow` and `Penny`. Note any error with `Old Glow` in step 6.
+8. Light the other candle and put it out. It has its default name and no line throughout.
+9. Light `Old Glow`, etch it while it's lit, and put it out. It has the new line. (`Wick` is full: a candle holds 1.)
+10. Pick Restore Original Name on `Wick`, and light it. It has its default name.
+11. Light `Penny` and pick Rename.... The box shows `Penny`, without `(Lit)`. Enter `Copper Top`. The name is
     `Copper Top (Lit)`. Put it out. It's `Copper Top`.
-11. Light the unnamed candle and pick Rename.... The box shows `Candle`. Cancel, and put it out.
-12. Light `Old Glow`, then pick Restore Original Name. It's `Hurricane Lantern (Lit)`. Put it out. It's
+12. Light the unnamed candle and pick Rename.... The box shows `Candle`. Cancel, and put it out.
+13. Light `Old Glow`, then pick Restore Original Name. It's `Hurricane Lantern (Lit)`. Put it out. It's
     `Hurricane Lantern`.
-13. Light `Copper Top`, then save and reload. It's still `Copper Top (Lit)`. Put it out. It's `Copper Top`.
+14. Light `Copper Top`, then save and reload. It's still `Copper Top (Lit)`, with its lines. Put it out. It's `Copper
+    Top`, and still has them.
 
-**If it fails:** in step 7 with `Old Glow`, check that it isn't vanilla's own bug. `ISTransferAction:transferItem` reads
-`self.item`, which isn't set there, when a lit regular lantern is moved to a container. That may raise an error or leave
-a second lantern, also without the mod.
+**If it fails:** in step 7 with `Old Glow` dragged into a bag, check that it isn't vanilla's own bug.
+`ISTransferAction:transferItem` reads `self.item`, which isn't set there, when a lit regular lantern is moved to a
+container. That may raise an error or leave a second lantern, also without the mod.
 
-### Case 77: Light source names sync
+### Case 77: Light sources sync
 
-**Setup:** A has a lighter, a candle, and a hurricane lantern with gas.
+**Setup:** A has a lighter, a knife, a candle, and a hurricane lantern with gas.
 
-1. A renames the candle `Wick` and the lantern `Old Glow`.
-2. A lights each and puts it out, by double-click and by unequipping it. A sees the names the
-   whole time, with `(Lit)` only while they're lit.
-3. A drops each while it's lit. B sees the names on the floor, and still does after picking them up.
+1. A renames the candle `Wick` and the lantern `Old Glow`, and etches both.
+2. A lights each and puts it out, by double-click and by unequipping it. A sees the names and the lines the whole time,
+   with `(Lit)` only while they're lit.
+3. A drops each while it's lit. B sees the names on the floor, and the names and lines after picking them up.
 4. A lights the lantern and renames it `New Glow`. It's `New Glow (Lit)`. A puts it out. It's `New Glow`.
-5. A lights it and relogs. It's `New Glow (Lit)`. A puts it out. It's `New Glow`.
+5. A lights it and relogs. It's `New Glow (Lit)`, with its line. A puts it out. It's `New Glow`, and the line is still
+   there.
 
 **Pass:** also, the server log has no `ItemPersonalization` or `LightSources.lua` errors.
 
@@ -1040,7 +903,8 @@ a second lantern, also without the mod.
    it while the pot holds a fluid ([case 75](#case-75-rename-a-fluid-container)).
 5. Make another soup and pour it out (vanilla's empty option). The pot keeps the line again.
 6. Do steps 1 to 4 with a frying pan or a roasting pan.
-7. Score a line on baguette dough, bake it, and make a sandwich of the baguette. The sandwich shows the line.
+7. Score a line on bread dough and one on baguette dough, and bake both. The bread and the baguette still show them.
+   Make a sandwich of the baguette. The sandwich shows the line.
 
 ### Case 80: Hot drinks
 
@@ -1079,15 +943,6 @@ a second lantern, also without the mod.
 2. Melt the iron bar in the crucible. It's `Hot Stuff with Iron`, with `Hot` and without `Bar`.
 3. Melt another iron bar in it. Nothing changes.
 4. Cast bars until it's empty. Within a game minute, it's `Hot Stuff`, with its line. The bars have none.
-
-### Case 85: Thin and tiny items
-
-1. Open Personalize on thread, fishing line, twine, wire, electrical wire, and yarn.
-2. Open it on nails, screws, a paper clip, a needle, a fishing hook, carrot seeds, gold scrap, a golf tee, a ruby, and
-   a single cigarette.
-3. Open it on a key.
-
-**Pass:** everything in steps 1 and 2 has Rename... and nothing else. The key can be etched and painted.
 
 ### Case 86: Crafting, sacks, and cooking sync
 
@@ -1140,34 +995,6 @@ a second lantern, also without the mod.
 7. Rename a smoking pipe `Puffer` and fill it with tobacco. It's `Puffer with Tobacco`. Smoke it. Within a game minute,
    it's `Puffer`.
 
-### Case 91: Marked candles and lanterns
-
-**Setup:** a lighter, a gas can with gas, a knife, white paint, two candles, a hurricane lantern
-(`Base.Lantern_Hurricane`), and a copper one (`Base.Lantern_Hurricane_Copper`).
-
-1. Etch `Wax` on a candle, and etch and paint both lanterns.
-2. Refill both lanterns with gas. They keep their lines.
-3. Light the candle and put it out with a double-click. It shows the line lit and unlit.
-4. Light it again, and unequip it. The unlit candle has the line.
-5. Light it again, and drop it from your hands. The candle on the floor has the line once picked up.
-6. Light it again, and drag it into a bag. It goes out and has the line.
-7. Do steps 3 to 6 with both lanterns. For the regular one in step 6, see "If it fails" in
-   [case 76](#case-76-light-sources-keep-their-name).
-8. Light the candle, etch it while it's lit, and put it out. It has the new line, if it had room.
-9. Light and put out the other candle. It has no line.
-10. Light a marked lantern, save, and reload. It has its lines. Put it out. It still has them.
-
-### Case 92: Spray paint colors
-
-**Setup:** spray paint in two colors (the icon shows the color; spawn more cans until you have two), and a bat.
-
-1. Open Paint ▸ on the bat. Each spray color is listed once, with the can's icon in its color.
-2. Pick one, type `Hi`, and click OK. The box has no color button, and the line is in the can's color.
-3. Pick Paint Over ▸, that line, and the other can. The line is `A painted-over marking.` in the other can's color, and
-   that can lost 1 use.
-4. Spray a line with a dark gray can. It has a grey band behind it.
-5. In debug mode, change a can's color with vanilla's Edit Item, then spray a line with it. The line has the new color.
-
 ### Case 93: Delicate items
 
 **Setup:** a sponge, a gas can with gas, paint, a brush, a book, an unfired clay bowl, a playing card deck, a candle,
@@ -1200,18 +1027,6 @@ and a fired clay bowl.
 4. Admin ▸ Remove ▸ lists them all. Remove one, then pick All Markings. They're gone.
 5. Scratch out an etching on a bat the normal way, then remove it with Admin. The slot is free again.
 6. Wear a shirt and embroider it with Admin. The line shows, and the shirt stays on and looks the same.
-7. Turn off Allow etching and restart. Admin ▸ still etches.
-
-### Case 96: Colors, light sources, and stacks sync
-
-1. A sprays a line on a bat and drops it. B picks it up and sees the line in the color of A's can.
-2. A paints over it with a can of another color. A sees that color without a relog, and so does B after picking it up.
-3. A etches a candle and a lantern, lights each, and puts it out by double-click, unequipping, and dropping it. A sees
-   the line the whole time. B sees it after picking them up.
-4. A lights the marked lantern and relogs. The line is still there, and after putting it out too.
-5. A renames a stack of 20 nails and drops it. B sees the new name on all 20.
-
-**Pass:** also, the server log has no `ItemPersonalization` errors.
 
 ### Case 97: Admin options on a server
 
@@ -1228,16 +1043,17 @@ and a fired clay bowl.
 Adding and removing markings follows the same rule as vanilla's reading and writing.
 
 **Setup:** a game without `-debug`, at night, in an unlit building. A flashlight with a battery, an awl, a needle,
-thread, paint, a brush, a sponge, a gas can with gas, a book, a bat with an etching and a painting, and a shirt with an
-embroidery.
+thread, paint, a brush, a sponge, a gas can with gas, a book, a bat with an etching and a painting, a bat without
+markings, and a shirt with an embroidery.
 
 1. With the flashlight off, right-click the book. Vanilla's Read is greyed out: `Too dark to read.`
 2. Open Personalize on the bat and the shirt. Every option that adds or removes a marking is greyed out:
    `Too dark to see.`
 3. Rename the bat, then restore its name. Both work.
-4. Hold the flashlight and turn it on. Read and the marking options work again. Etch a line on the bat.
-5. Start another etching and turn the flashlight off during the action. The action stops, `Too dark to see.` shows over
-   your character, and no line is added.
+4. Hold the flashlight and turn it on. Read and the marking options work again. Etch a line on
+   the unmarked bat.
+5. Start another etching on it and turn the flashlight off during the action. The action stops, `Too dark to see.` shows
+   over your character, and no line is added.
 6. Turn it on, pick Etch..., turn it off while the text box is open, and click OK. No line is added, and the same
    message shows.
 7. Hold a lit candle instead of the flashlight. Marking works.
@@ -1273,15 +1089,6 @@ screwdriver, chisel, punch, or clay tool.
 5. Scratch out the scoring on the clay. It becomes `A scratched-out scoring.`
 6. Swap the file for the small file set and scratch out the bat's other etching. It works the same.
 
-### Case 101: Ice pick, punch, and flint flake
-
-**Setup:** a bat, a notebook, `Base.IcePick`, `Base.MetalworkingPunch`, and `Base.SharpedStone` (Sharp Flint Flake). No
-other tool that etches.
-
-1. With only the ice pick, etch the bat and score the notebook. The tooltip shows no note about a dull tool.
-2. Do the same with only the metalworking punch.
-3. Do the same with only the flint flake.
-
 ### Case 102: Plastic and rubber
 
 **Setup:** a knife, paint, a brush, `Base.Bleach`, `Base.PetrolCan`, `Base.HalloweenCandyBucket`, `Base.Rubberducky`,
@@ -1307,15 +1114,6 @@ other tool that etches.
 5. Put it on the floor as an item, use its Device Options there, and pick it up. It still has all three.
 6. Do steps 2 to 4 with the radio, the ham radio, and a TV, and step 5 with the radio and the Manpack radio.
 7. Pick Restore Original Name on the walkie-talkie, place it as furniture, and pick it up. It has its original name.
-
-### Case 104: Bone
-
-**Setup:** a knife, paint, a brush, `Base.LargeAnimalBone`, `Base.Cow_Skull`, `Base.PigTusk`, `Base.JawboneBovide`,
-`Base.SmallAnimalBone`, and `Base.ChickenFeather`.
-
-1. Open Personalize on each. The first four have the Etch and Paint options. The bone pieces and the feather have
-   neither.
-2. Etch the skull and the bone. Both show the line.
 
 ### Case 105: Radios sync
 
@@ -1359,7 +1157,7 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
    the crowbar's condition is the same.
 3. Weld-mark it again. The mask is already on, so the action starts at once.
 4. Etch the crowbar too. It holds both kinds of marking.
-5. Weld-mark with one use of rods left. The rods are gone afterward, and the weld-mark is there.
+5. Weld-mark the sheet of metal with one use of rods left. The rods are gone afterward, and the weld-mark is there.
 6. Save and reload. The markings are still there.
 
 ### Case 109: Remove a weld-mark
@@ -1376,13 +1174,6 @@ Maintenance 0.
    keeps its condition.
 6. Weld-mark the metal cup, then open Remove Weld-mark on it. If the cup has no condition, the tooltip gives no damage
    chance.
-
-### Case 110: Weld-mark sandbox options
-
-1. Turn Allow weld-marking off and restart. A weld-marked crowbar has no Weld-mark or Remove Weld-mark option, and its
-   line still shows.
-2. Turn it on, set Weld-mark removal damage chance to 0 and Welding XP per weld-mark to 0, and restart. Weld-marking
-   gives no XP, and removing a weld-mark at Welding 0 and Maintenance 0 never damages the item.
 
 ### Case 111: Weld-marking syncs
 
@@ -1418,48 +1209,32 @@ Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be w
     `Aerosol cans can't be weld-marked: risk of fire or explosion.`
 12. Open it on the hairspray. It's the same.
 
-### Case 113: Mark spray cans
-
-**Setup:** `Base.InsectRepellent`, `Base.Hairspray2`, two `Base.SprayPaint`, and an awl.
-
-1. Open Personalize on each. All have the Etch and Paint options. The spray paint has no Weld-mark; on the others, it's
-   greyed out.
-2. Etch each one, then paint each one with a spray paint can. The lines show.
-3. Scratch out an etching. It becomes `A scratched-out etching.`
-
-### Case 114: Wear by resilience
+### Case 114: Wear and damage chances
 
 Resilience is the game's own wear value, `ConditionLowerChanceOneIn` in the item's script. The tooltips show the
 chances.
 
-**Setup:** sandbox: Minimum personalization slots at 10. Carving, Maintenance, and all weapon skills 0. A bat, a
-crowbar, a circular sawblade, a toolbox, a kitchen knife, a screwdriver, and a butter knife.
+**Setup:** sandbox: Minimum personalization slots at 10. Carving, Maintenance, and all weapon skills 0. An etched bat, a
+scored notebook, a crowbar, a circular sawblade, a toolbox, a kitchen knife with sharpness left, a screwdriver, a butter
+knife, and a stone chisel.
 
-1. With only the kitchen knife, hover over Etch... on the bat (2% item, 17% tool), the crowbar (1% item), and the
-   sawblade (3% item: its script sets condition, but no resilience).
-2. Hover over Etch... on the toolbox. It has no condition, so the tooltip gives the tool's chance only.
-3. With only the screwdriver, the tool's chance is 6%. With only the butter knife, it's 33%.
-4. Etch the toolbox ten times. Its condition in the debug item view stays the same.
-5. With only a stone chisel, the tool's chance is 3%. Set its condition to 1 in debug and etch until it breaks. It can't
-   etch anymore.
-
-### Case 115: Damage chance in tooltips
-
-**Setup:** default sandbox settings. Carving, Maintenance, and all weapon skills 0. An etched bat, a scored notebook,
-and a kitchen knife with sharpness left.
-
-1. Hover over Etch... on the bat, then over the etching in Scratch Out. Both say
+1. With only the kitchen knife, hover over Etch... on the bat, then over the etching in Scratch Out. Both say
    `Chance to damage the item: 2%. Chance to damage the tool: 17%. Higher Carving and Maintenance skill lower both.`
-2. Set Carving to 2 and Maintenance to 3. The tool's chance is 9%.
-3. Set both back to 0, and use up the knife's sharpness (or set it to 0 in debug). The tool's chance is 31%.
+2. Hover over Etch... on the crowbar (1% item) and the sawblade (3% item: its script sets condition, but no resilience).
+3. Hover over Etch... on the toolbox. It has no condition, so the tooltip gives the tool's chance only.
 4. Hover over Score... on the notebook, then over the scoring in Scratch Out. Neither gives a chance.
-5. Etch a toolbox. Its tooltips give the chance for the tool only.
+5. Set Carving to 2 and Maintenance to 3. The knife's chance is 9%.
+6. Set both back to 0, and use up the knife's sharpness (or set it to 0 in debug). Its chance is 31%.
+7. With only the screwdriver, the tool's chance is 6%. With only the butter knife, it's 33%.
+8. Etch the toolbox ten times. Its condition in the debug item view stays the same.
+9. With only the stone chisel, the tool's chance is 3%. Set its condition to 1 in debug and etch until it breaks. It
+   can't etch anymore.
 
 ### Case 116: Tools and materials nearby
 
-**Setup:** a character without the Disorganized trait. In a crate: a kitchen knife, a needle, a torch, rods, a mask, a
-paintbrush, and red paint with 1 use left. On the floor: thread. In the inventory: a bat, a T-shirt, a crowbar, and none
-of those tools. Stand next to the crate.
+**Setup:** sandbox: Minimum personalization slots at 10. A character without the Disorganized trait. In a crate: a
+kitchen knife, a needle, a torch, rods, a mask, a paintbrush, and red paint with 1 use left. On the floor: thread. In
+the inventory: a bat, a T-shirt, a crowbar, and none of those tools. Stand next to the crate.
 
 1. Open Personalize on the bat. Etch says `Using: Kitchen Knife`. Etch it. The knife moves to your inventory, the
    etching plays, and the knife goes back into the crate.
@@ -1468,12 +1243,16 @@ of those tools. Stand next to the crate.
 4. Weld-mark the crowbar. The mask is put on and stays on. The torch and the rods go back.
 5. Paint the bat. The brush goes back. The paint is used up, and nothing gets stuck.
 6. Carry a worn kitchen knife too. Etch uses yours, not the crate's. Swap yours for a butter knife. It uses the crate's.
-7. Put the crate's knife in a bag in the crate, and have none yourself. Etch is greyed out. Put that bag in an equipped
+7. Put the crate's knife in a backpack in your inventory that isn't equipped. Etch is greyed out. Equip the backpack and
+   etch the bat. The knife moves to the main inventory, then goes back into the backpack. The bat stays in the
+   inventory.
+8. Put the crate's knife in a bag in the crate, and have none yourself. Etch is greyed out. Put that bag in an equipped
    backpack: still greyed out. Put it on the floor: Etch uses the knife, which goes back into the bag.
-8. Put the knife back in the crate, pick Etch..., and start walking away before you enter the text. Enter it several
+9. Put the knife back in the crate, pick Etch..., and start walking away before you enter the text. Enter it several
    tiles away. It says that you need a tool.
-9. Start an etching and press Esc while it plays. The knife stays in your inventory, as when a craft is canceled.
-10. With a Disorganized character, repeat step 1. The knife stays in your inventory.
+10. Start an etching and press Esc while it plays. No etching is added, the sound stops, and the progress bar clears.
+    The knife stays in your inventory, as when a craft is canceled.
+11. With a Disorganized character, repeat step 1. The knife stays in your inventory.
 
 ### Case 117: Nearby supplies sync
 
@@ -1483,19 +1262,6 @@ of those tools. Stand next to the crate.
 2. A embroiders the T-shirt. B sees the needle and thread come back, with one use less on the thread.
 3. A picks Etch... and B takes the knife before A enters the text. A is told that a tool is needed.
 4. A relogs. The crate's contents and the markings are as they were.
-
-### Case 118: Plastic knife
-
-A dull tool that's neither a weapon nor metal is too weak to etch with, but can score. In vanilla, that's only the
-plastic knife.
-
-**Setup:** a bat with an etching, a lump of clay with a scoring, and `Base.PlasticKnife`. No other tool.
-
-1. Open Personalize on the bat. Etch and the etching in Scratch Out are greyed out: a tool is needed.
-2. Score the clay. It works. The tooltip says `Using: Plastic Knife` and `A dull tool is slower.`
-3. Scratch out the scoring on the clay. It works, too.
-4. Pick up a butter knife. Etch on the bat uses the butter knife. Do the same with only a Blunt Bone Knife, then with
-   only an improvised screwdriver.
 
 ### Case 119: Menu speed near many items
 
@@ -1520,16 +1286,18 @@ tools, paint, or gasoline in reach.
 
 ### Case 120: Which thread is used
 
-**Setup:** a T-shirt, a needle, and 1 `Base.Thread` in the inventory.
+**Setup:** a T-shirt in the inventory, and no needle or thread.
 
-1. Open Personalize on the T-shirt. There's one Embroider... option, with the spool's icon. Its tooltip says
-   `Using: Thread` and `Uses 1 thread.`
-2. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now Embroider
+1. Open Personalize on the T-shirt. The Embroider options are greyed out: `Needs a sewing needle.`
+2. Pick up a needle. They're greyed out: `Needs thread.`
+3. Pick up 1 `Base.Thread`. There's one Embroider... option, with the spool's icon. Its tooltip says `Using: Thread` and
+   `Uses 1 thread.`
+4. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now Embroider
    ▸, which lists the spools first, each in its color and with its name, such as `Thread (Navy)`, then Dental Floss,
    then Aramid Thread, both without one.
-3. Pick the second spool. That one has one use less, and the others are unchanged.
-4. Put the first spool in a crate next to you. It's still listed. Pick it: it's fetched, used, and put back.
-5. Pick it again, and walk away from the crate before you enter the text. It says `Need some thread.`
+5. Pick the second spool. That one has one use less, and the others are unchanged.
+6. Put the first spool in a crate next to you. It's still listed. Pick it: it's fetched, used, and put back.
+7. Pick it again, and walk away from the crate before you enter the text. It says `Need some thread.`
 
 ### Case 121: Thread colors
 
@@ -1550,13 +1318,6 @@ tools, paint, or gasoline in reach.
    ```
 
    The line has a grey band behind it and is easy to read.
-6. Paint a line with brown paint. It has the band, too. A line in red paint doesn't.
-
-### Case 122: Thread colors sync
-
-1. A embroiders a T-shirt with a colored spool. The line is in the spool's color for A.
-2. A drops the T-shirt and B picks it up. B sees the same color.
-3. Both relog. The color is still there.
 
 ## Results
 

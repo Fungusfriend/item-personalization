@@ -1009,3 +1009,12 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Keeping the strongest channel.
 - **By:** Fungusfriend, from Claude's suggestion. Claude chose the limit: under it, text reads better on the band than
   on the tooltip's background. Brown paint gets the band now, too.
+
+### Overlapping test cases are merged
+
+- **Date:** 2026-12-27
+- **Decision:** 46 of the 122 cases in `TESTING.md` are merged into others, which leaves 76. The old numbers aren't used
+  again, and a table there says where each case went.
+- **Reason:** Many cases repeated the same setup, restarts, or waits.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend, from Claude's suggestion. Claude chose which cases to merge.
