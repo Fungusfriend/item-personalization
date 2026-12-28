@@ -27,7 +27,8 @@ ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal",
             SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife", FILE = "File",
   METALWORKING_PUNCH = "MetalworkingPunch", ANIMAL_BONE = "AnimalBone", ANIMAL_SKULL = "AnimalSkull",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
-            SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", SCISSORS = "Scissors", RAZOR = "Razor",
+            SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", HEAVY_THREAD = "HeavyThread",
+            SCISSORS = "Scissors", RAZOR = "Razor",
             PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains", CLAY_TOOL = "ClayTool",
             AEROSOL = "Aerosol", BLOW_TORCH = "BlowTorch", WELDING_MASK = "WeldingMask",
             LEATHER_CRUDE_TANNED_SMALL = "LeatherCrudeTannedSmall" } -- other LEATHER_ tags "removed"
@@ -568,8 +569,58 @@ local emptySpool = mkItem({ tags = { Thread = true }, uses = 0 })
 local spool = mkItem({ tags = { Thread = true }, uses = 2 })
 eq("findNeedle", IPers.findNeedle(mkList({ knife, needle })), needle)
 eq("needle without condition isn't broken", needle:isBroken(), false)
-eq("findThread skips empty", IPers.findThread(mkList({ emptySpool, spool })), spool)
-eq("findThread none", IPers.findThread(mkList({ emptySpool })), nil)
+do
+    local red, blue = { 0.8, 0.1, 0.1 }, { 0.1, 0.1, 0.8 }
+    local function mk(fullType, o)
+        o = o or {}
+        o.fullType, o.uses = "Base." .. fullType, o.uses or 1
+        o.tags = { Thread = true, HeavyThread = o.heavy }
+        return mkItem(o)
+    end
+    local function names(list)
+        local out = {}
+        for i, t in ipairs(IPers.findThreads(mkList(list))) do
+            out[i] = t:getFullType():sub(6) .. (t.color and t.color[1] or "")
+        end
+        return table.concat(out, " ")
+    end
+    local aramid, floss = mk("Thread_Aramid", { heavy = true }), mk("DentalFloss")
+    local redSpool, blueSpool = mk("Thread", { color = red }), mk("Thread", { color = blue })
+    eq("findThreads: skips empty", #IPers.findThreads(mkList({ emptySpool, spool })), 1)
+    eq("findThreads: none", #IPers.findThreads(mkList({ emptySpool })), 0)
+    eq("findThreads: plain first, heavy last", names({ aramid, floss, redSpool, blueSpool }),
+        "Thread0.8 Thread0.1 DentalFloss Thread_Aramid")
+    eq("findThreads: one per type and color", names({ redSpool, mk("Thread", { color = red }), aramid,
+        mk("Thread_Aramid", { heavy = true }) }), "Thread0.8 Thread_Aramid")
+    eq("findThreads: an empty one doesn't hide a full one", names({ mk("Thread", { color = red, uses = 0 }), redSpool }),
+        "Thread0.8")
+
+    local function color(item)
+        local c = IPers.threadColor(item)
+        return c and table.concat({ c.r, c.g, c.b }, " ")
+    end
+    eq("threadColor: the spool's own", color(redSpool), "0.8 0.1 0.1")
+    eq("threadColor: aramid like its icon", color(aramid), "0.81 0.77 0.5")
+    eq("threadColor: its own color wins", color(mk("DentalFloss", { color = blue })), "0.1 0.1 0.8")
+    eq("threadColor: none for other mods' uncolored thread", color(mk("ModThread")), nil)
+    for _, fullType in ipairs({ "Thread_Aramid", "Thread_Sinew", "DentalFloss", "FishingLine", "PremiumFishingLine" }) do
+        eq("threadColor: set and readable: " .. fullType, IPers.needsBackdrop(IPers.threadColor(mk(fullType)))
+            or color(mk(fullType)) == nil, false)
+    end
+
+    -- Embroidering stores the thread's color, also when it takes the last use.
+    local top = mkItem({ class = "Clothing", loc = "base:shirt", fabric = "Cotton" })
+    local pin = mkItem({ tags = { SewingNeedle = true } })
+    local function sew(thread)
+        ItemPersonalizationEmbroiderAction:new(mkChar(mkInventory({ top, pin, thread }), 0, 0, 0), top, pin, "image",
+            "Hi", 0, thread):complete()
+        local lines = IPers.tooltipLines(top)
+        return lines[#lines]
+    end
+    eq("embroidery in the thread's color", sew(redSpool).color.r, 0.8)
+    eq("embroidery without a color", sew(mk("ModThread")).color, nil)
+    eq("dark thread gets the band", sew(mk("Thread", { color = { 0, 0.24, 0.19 } })).backdrop, true)
+end
 eq("usable thread", IPers.isUsableThread(spool), true)
 eq("empty thread unusable", IPers.isUsableThread(emptySpool), false)
 
@@ -750,11 +801,21 @@ for name, p in pairs({ ["black can"] = blackPaint, ["black marker"] = mkItem({ f
                        ["plain spray"] = spray }) do
     eq("backdrop: " .. name, IPers.needsBackdrop(IPers.paintColor(p)), true)
 end
-for _, t in ipairs({ "Base.PaintRed", "Base.PaintBrown", "Base.PaintBlue", "Base.PaintWhite", "Base.MarkerRed",
+for _, t in ipairs({ "Base.PaintRed", "Base.PaintBlue", "Base.PaintWhite", "Base.MarkerRed",
                      "Base.MarkerBlue", "Base.PaintGrey" }) do
     eq("no backdrop: " .. t, IPers.needsBackdrop(IPers.paintColor(mkItem({ fullType = t }))), false)
 end
 eq("no backdrop without color", IPers.needsBackdrop(nil), false)
+-- By how bright a color looks, not by its strongest channel. Most are from vanilla's list, which spools and spray cans
+-- use.
+for name, c in pairs({ Navy = { 0, 0, 0.502 }, Blue = { 0, 0, 1 }, Maroon = { 0.502, 0, 0 }, Indigo = { 0.294, 0, 0.51 },
+    SherwoodGreen = { 0, 0.239, 0.188 }, Cola = { 0.235, 0.184, 0.137 }, PaintBrown = { 0.45, 0.23, 0.11 } }) do
+    eq("backdrop: " .. name, IPers.needsBackdrop({ r = c[1], g = c[2], b = c[3] }), true)
+end
+for name, c in pairs({ DarkGreen = { 0, 0.392, 0 }, Brown = { 0.647, 0.165, 0.165 },
+    SaddleBrown = { 0.545, 0.271, 0.0745 }, White = { 1, 1, 1 } }) do
+    eq("no backdrop: " .. name, IPers.needsBackdrop({ r = c[1], g = c[2], b = c[3] }), false)
+end
 local dark = mkItem({ category = "Junk" })
 IPers.addPainting(dark, "image", "x", IPers.paintColor(blackPaint))
 eq("black painted line has backdrop", IPers.tooltipLines(dark)[1].backdrop, true)
@@ -1109,7 +1170,7 @@ do
         local paper = mkItem({ fullType = "Base.SheetPaper2" })
         local found = IPers.findTool(list, nil, "etch") or IPers.findTool(list, nil, "etch", true)
             or IPers.findTool(list, bread, "score") or IPers.findTool(list, firedPot, "etch")
-            or IPers.findTool(list, paper, "score", true) or IPers.findNeedle(list) or IPers.findThread(list)
+            or IPers.findTool(list, paper, "score", true) or IPers.findNeedle(list) or IPers.findThreads(list)[1]
             or IPers.findUnpickTool(list) or IPers.findPaints(list)[1] or IPers.findBrush(list)
             or IPers.findScrubber(list) or IPers.findGasoline(list) or IPers.findTorch(list) or IPers.findRods(list)
             or IPers.findWeldingMask({ isEquippedClothing = function() return false end }, nil, list)
@@ -2868,7 +2929,30 @@ end)()
         local shirt = mkItem({ class = "Clothing", fabric = "Cotton" })
         put(crate, { tags = { SewingNeedle = true } })
         eq("nearby: still no thread", hint(find(open(shirt), "Embroider")), "trueTooltip_IPers_NeedThread")
-        put(floor, { tags = { Thread = true }, uses = 5 })
+        put(floor, { tags = { Thread = true }, uses = 5, name = "Spool" })
+        getText = function(key, ...) return table.concat({ key, ... }, "=") end
+        eq("menu: names the thread", hint(find(open(shirt), "Embroider")),
+            "falseTooltip_IPers_UsingTool=Spool <LINE> Tooltip_IPers_UsesThread")
+        getText = function(key, ...) return key end
+
+        -- Two colors: a list, and the picked one is used.
+        local red = put(crate, { tags = { Thread = true }, uses = 5, name = "Red", color = { 1, 0, 0 } })
+        eq("menu: no direct option with several threads", find(open(shirt), "Embroider"), nil)
+        local list = find(open(shirt), "EmbroiderWith").sub.options
+        eq("menu: one entry per thread", #list .. list[1].itemForTexture.name .. list[2].itemForTexture.name,
+            "2RedSpool")
+        eq("menu: with its icon", list[1].itemForTexture == red, true)
+        queued = {}
+        choose(list[1])
+        boxes[#boxes]:ok("Hi")
+        eq("menu: uses the picked thread", steps(), "fetch, fetch, mark, to crate, to crate")
+        eq("menu: that one", queued[3].thread == red, true)
+        choose(list[1])
+        table.remove(crate.list)
+        queued = {}
+        local before = #halos
+        boxes[#boxes]:ok("Hi")
+        eq("menu: picked thread gone", #queued .. halos[before + 1], "0IGUI_IPers_NoThread")
         queued = {}
         choose(find(open(shirt), "Embroider"))
         boxes[#boxes]:ok("Hi")

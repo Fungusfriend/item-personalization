@@ -19,14 +19,16 @@
                               etched or scored)
       Weld-mark...            "Welded with <description>."  (metal hard goods, needs a welding torch, rods, and mask)
       Remove Weld-mark >      one entry per weld; removes it (welding torch and mask, may damage the item)
-      Embroider...            "Embroidered with <description>."  (clothing and soft goods, needle + thread)
+      Embroider...            "Embroidered with <description>." in the thread's color  (clothing and soft goods, needle
+                              + thread). With several threads: Embroider >, one entry per type and color
       Unpick >                one entry per embroidery; removes it (needle, scissors, razor, knife, or awl)
       Paint >                 one entry per paint: "Painted with <description>." in the paint's color
       Paint Over >            one entry per painting, then per paint: "A painted-over marking."
       Scrub Off >             one entry per painting; removes it (scrubber + gasoline; not off delicate items)
       Admin >                 for admins (canEditMarks): any marking on any item, and Remove >, at once and without
                               tools or limits. Client side + syncItemFields, like Rename
-    Paints are listed with their icon, which shows a spray can's color. Only Admin > Paint picks a color.
+    Paints and threads are listed with their icon, which shows a spray can's or spool's color. Only Admin >
+    Paint picks a color.
     Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
     Too dark to read: every marking option but Admin is greyed out. Renaming works in the dark.
 
@@ -455,7 +457,8 @@ local function addWeldOptions(sub, playerObj, playerNum, item, blocked, supplies
 end
 
 -- Embroidery ------------------------------------------------------------------------------------------
-local function queueEmbroider(playerObj, item, kind, text, index)
+-- thread: the one picked from the menu, nil for an unpick.
+local function queueEmbroider(playerObj, item, kind, text, index, thread)
     local items = Nearby.items(playerObj)
     local unpicking = kind == IPers.ACTION_UNPICK
     local tool
@@ -464,30 +467,26 @@ local function queueEmbroider(playerObj, item, kind, text, index)
         HaloTextHelper.addBadText(playerObj, getText(unpicking and "IGUI_IPers_NoUnpickTool" or "IGUI_IPers_NoNeedle"))
         return
     end
-    local thread
-    if not unpicking then
-        thread = IPers.findThread(items)
-        if not thread then
-            HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoThread"))
-            return
-        end
+    if not unpicking and not (items:contains(thread) and IPers.isUsableThread(thread)) then
+        HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoThread"))
+        return
     end
     queueAction(playerObj, item, ItemPersonalizationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
         index or 0, thread), tool, thread)
 end
 
-function Menu.onEmbroiderClick(_, button, playerObj, item)
+function Menu.onEmbroiderClick(_, button, playerObj, item, thread)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
         local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
-        if text then queueEmbroider(playerObj, item, IPers.KIND_IMAGE, text, 0) end
+        if text then queueEmbroider(playerObj, item, IPers.KIND_IMAGE, text, 0, thread) end
     end
     restoreInventoryFocus(playerNum)
 end
 
-function Menu.onEmbroider(item, playerNum)
+function Menu.onEmbroider(item, playerNum, thread)
     openTextBox(playerNum, getText("IGUI_IPers_EmbroiderTitle"), "", IPers.option("PersonalizationLength"),
-        Menu.onEmbroiderClick, item)
+        Menu.onEmbroiderClick, item, thread)
 end
 
 function Menu.onUnpick(item, playerNum, index, key)
@@ -498,11 +497,26 @@ local function addEmbroideryOptions(sub, playerNum, item, blocked, items)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if not blocker and not IPers.findNeedle(items) then blocker = getText("Tooltip_IPers_NeedNeedle") end
-    if not blocker and not IPers.findThread(items) then blocker = getText("Tooltip_IPers_NeedThread") end
-    local hint = blocker or getText("Tooltip_IPers_UsesThread")
-    local opt = sub:addOption(getText("ContextMenu_IPers_Embroider"), item, Menu.onEmbroider, playerNum)
-    opt.notAvailable = blocker ~= nil
-    addTooltip(opt, hint)
+    local threads = IPers.findThreads(items)
+    if not blocker and #threads == 0 then blocker = getText("Tooltip_IPers_NeedThread") end
+    if blocker then
+        local opt = sub:addOption(getText("ContextMenu_IPers_Embroider"))
+        opt.notAvailable = true
+        addTooltip(opt, blocker)
+    else
+        -- A list only if there's something to pick.
+        local several = #threads > 1
+        local menu = several and subMenu(sub, getText("ContextMenu_IPers_EmbroiderWith")) or sub
+        for _, thread in ipairs(threads) do
+            local name = thread:getDisplayName()
+            local opt = menu:addOption(several and name or getText("ContextMenu_IPers_Embroider"), item,
+                Menu.onEmbroider, playerNum, thread)
+            opt.itemForTexture = thread -- the icon tells spools of different colors apart
+            opt.notAvailable = false
+            addTooltip(opt, getText("Tooltip_IPers_UsingTool", name) .. " <LINE> "
+                .. getText("Tooltip_IPers_UsesThread"))
+        end
+    end
 
     local indexes = IPers.targets(item, IPers.ACTION_UNPICK)
     if #indexes == 0 then return end

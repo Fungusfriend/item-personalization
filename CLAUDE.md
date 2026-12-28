@@ -57,6 +57,8 @@
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
   (`canEditMarks`: the `EditItem` capability, or debug mode) bypass every rule but the text limit (`adminAddMark`,
   `adminRemoveMark`), on the client, like Rename.
+- Embroidery takes the thread's color (`threadColor`): the spool's own, else `THREAD_COLORS`, which has the vanilla
+  threads that have none. A mark without a color, as older ones, shows in light blue.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and

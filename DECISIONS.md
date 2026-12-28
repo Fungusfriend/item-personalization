@@ -984,3 +984,26 @@ text, so an emoji or added word would break links to the entry.
   each item.
 - **By:** Fungusfriend, from a fix Claude suggested. Claude chose to remember the answer per item type, except for fluid
   containers, which picked-up furniture can bring along.
+
+### Embroidery takes the thread's color
+
+- **Date:** 2026-12-27
+- **Decision:** Embroidered lines show in the color of the thread. If threads of several types or colors are in reach,
+  the player picks one from a list, with ordinary thread first and heavy thread (aramid, sinew, and premium fishing
+  line) last. Aramid thread, sinew thread, dental floss, and fishing lines sew in the color of their icons.
+- **Reason:** Spools of thread have a color in vanilla.
+- **Rejected:** Using the first thread found, without a choice (built, but never committed).
+- **By:** Fungusfriend. Claude suggested the list and putting heavy thread last, and chose to put plain Thread before
+  other light thread, as vanilla's clothing repair does, to skip the list when there's nothing to pick, and light blue,
+  as before, for thread without a color.
+
+### The grey band goes by how bright a color looks
+
+- **Date:** 2026-12-27
+- **Decision:** Paint and thread get the grey band when the color looks too dark to read (relative luminance), not when
+  its strongest channel is weak.
+- **Reason:** Dark blues and reds, such as navy and maroon, had no band and were hard to read. Most spools and spray
+  cans get a random color, which can be one of those.
+- **Rejected:** Keeping the strongest channel.
+- **By:** Fungusfriend, from Claude's suggestion. Claude chose the limit: under it, text reads better on the band than
+  on the tooltip's background. Brown paint gets the band now, too.

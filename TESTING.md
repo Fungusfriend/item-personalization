@@ -75,7 +75,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Embroidery
 
-- Needle and thread picking, and unpick tools.
+- Needle and thread picking (one per type and color, plain thread first, heavy thread last), and unpick tools.
+- Thread colors: the spool's own, one set for each other vanilla thread, or none.
 - Unpicking: slot freed, a stale index found again by its key.
 - Thread used and synced, and Tailoring XP.
 - Worn items refused.
@@ -362,6 +363,9 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 117 | MP | [Nearby supplies sync](#case-117-nearby-supplies-sync) | | |
 | 118 | SP | [Plastic knife](#case-118-plastic-knife) | | |
 | 119 | SP | [Menu speed near many items](#case-119-menu-speed-near-many-items) | 2026-12-27 | pass |
+| 120 | SP | [Which thread is used](#case-120-which-thread-is-used) | | |
+| 121 | SP | [Thread colors](#case-121-thread-colors) | | |
+| 122 | MP | [Thread colors sync](#case-122-thread-colors-sync) | | |
 
 ### Case 1: Menu
 
@@ -565,7 +569,7 @@ and there's a bat without markings.
 
 **Pass:**
 
-- The tooltip shows `Embroidered with a red rose.` in light blue (etchings are tan).
+- The tooltip shows `Embroidered with a red rose.` in the thread's color.
 - The thread has one use less.
 - Tailoring XP is up by 3.
 - The shirt's condition is unchanged.
@@ -646,8 +650,8 @@ and there's a bat without markings.
 
 1. Open Personalize on a hard hat and army boots. The hard hat has the Score and Embroider options, the boots Etch and
    Embroider.
-2. Score `Unit 7` and embroider `Bob` on the hard hat. Both lines show (terracotta and light blue) and share the 3
-   slots.
+2. Score `Unit 7` and embroider `Bob` on the hard hat. Both lines show (terracotta and the thread's color) and share the
+   3 slots.
 3. Open Scratch Out and Unpick. Scratch Out lists only the scoring, Unpick only the embroidery.
 4. Wear the hard hat. Every option except Rename... is greyed out with `Take it off first.`
 
@@ -1514,6 +1518,44 @@ tools, paint, or gasoline in reach.
   inventory. The tools in the crate can be used, and the menu opens just as fast. Step 1 wasn't run on its own: step 2
   covers it.
 
+### Case 120: Which thread is used
+
+**Setup:** a T-shirt, a needle, and 1 `Base.Thread` in the inventory.
+
+1. Open Personalize on the T-shirt. There's one Embroider... option, with the spool's icon. Its tooltip says
+   `Using: Thread` and `Uses 1 thread.`
+2. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now
+   Embroider ▸, which lists the spools first, each in its color, then Dental Floss, then Aramid Thread.
+3. Pick the second spool. That one has one use less, and the others are unchanged.
+4. Put the first spool in a crate next to you. It's still listed. Pick it: it's fetched, used, and put back.
+5. Pick it again, and walk away from the crate before you enter the text. It says `Need some thread.`
+
+### Case 121: Thread colors
+
+**Setup:** three T-shirts, a needle, two spools of different colors, and one each of `Base.Thread_Aramid`,
+`Base.Thread_Sinew`, `Base.DentalFloss`, `Base.FishingLine`, and `Base.PremiumFishingLine`.
+
+1. Embroider with each spool. The tooltip lines are in the spools' colors.
+2. Embroider with the others. The lines are yellowish (aramid), a paler yellowish (sinew), light green (floss), green
+   (fishing line), and gold (premium fishing line).
+3. Save, quit, and load. The colors are the same.
+4. If you have an item embroidered with a version before 0.15.0: its line is still light blue.
+5. Embroider with a dark spool, such as navy or maroon. To make one, run this in the debug console (navy):
+
+   ```lua
+   local s = getPlayer():getInventory():AddItem("Base.Thread"); s:setCustomColor(true)
+   s:setColorRed(0); s:setColorGreen(0); s:setColorBlue(0.5); s:setColor(Color.new(0, 0, 0.5, 1))
+   ```
+
+   The line has a grey band behind it and is easy to read.
+6. Paint a line with brown paint. It has the band, too. A line in red paint doesn't.
+
+### Case 122: Thread colors sync
+
+1. A embroiders a T-shirt with a colored spool. The line is in the spool's color for A.
+2. A drops the T-shirt and B picks it up. B sees the same color.
+3. Both relog. The color is still there.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -1567,5 +1609,5 @@ tools, paint, or gasoline in reach.
 - Worn clothing can't be marked: take it off first.
 - A marking an admin adds to an item that can't normally be marked is lost when the item is placed, opened, or taken
   apart.
-- Paint colors are exact. Black paint, a black marker, and dark gray spray paint get a grey band behind the line to stay
-  readable; very dark paint from other mods gets it too.
+- Paint and thread colors are exact. Black and brown paint, a black marker, and dark spray paint and thread get a grey
+  band behind the line to stay readable; dark paint and thread from other mods get it too.
