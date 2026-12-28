@@ -36,7 +36,7 @@ quote).
 | Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Weld-mark... | Metal hard goods. Tooltip shows `Welded with <description>.` |
 | Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch. The line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark. It can't be scratched out, painted over, or scrubbed off. |
-| Embroider... | Soft goods. Tooltip shows `Embroidered with <description>.` |
+| Embroider... | Soft goods. Tooltip shows `Embroidered with <description>.` in the thread's color. With threads of several types or colors in reach, it's a list to pick from (`Embroider ▸`). |
 | Unpick ▸ | Lists embroideries. The chosen one is pulled out: the line is gone and its slot freed. |
 | Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
@@ -169,6 +169,14 @@ Embroidery rules:
 - **Needs:** a sewing needle (tag `SewingNeedle`) and thread (tag `Thread`) with a use left. Unpicking needs no thread,
   only something to pick or cut stitches: tags `SewingNeedle`, `Scissors`, `Razor`, `SharpKnife`, or `Awl`, first found
   in that order (`UNPICK_TOOL_TAGS`), never the embroidered item itself. Broken tools don't count.
+- **Which thread:** with one type and color in reach, that one. With more, the menu lists one of each: plain Thread
+  first, as in vanilla's clothing repair, then others such as dental floss and fishing line, and heavy thread last (tag
+  `HeavyThread`: aramid, sinew, and premium fishing line). Spools have their color's name behind them, such as
+  `Thread (Navy)`: the closest of the game's named colors (`threadColorName`), always in English, or Ecru for flax.
+- **Color:** the text takes the thread's color (`threadColor`). Spools have their own: vanilla gives most a random one,
+  thread spun from wool is white, and from flax ecru. The others have none in vanilla, so `THREAD_COLORS` sets one:
+  aramid yellowish, sinew a paler yellowish, dental floss light green, fishing line green, and premium fishing line
+  gold, like their icons. Thread from other mods without a color sews in light blue.
 - **Cost:** one use of thread per embroidery, like a vanilla patch. No condition loss.
 - **Time:** 150 ticks + 5 per character; unpicking 80. Each Tailoring level is 4% faster.
 - **XP:** Tailoring XP per finished embroidery (sandbox, default 3). None for unpicking.
@@ -267,8 +275,9 @@ name. The pot's own name comes back when it's empty.
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
   `{ method = "etch"|"score"|"weld"|"embroider"|"paint", kind = "image"|"scratched"|"paintedover", text = "...",
-  color = { r, g, b } (paint only) }`. Only the raw text is stored; the prefix is added when drawn, so it follows each
-  viewer's language. Mod data is saved with the item and goes with it between containers and players.
+  color = { r, g, b } (paint and thread) }`.
+  Only the raw text is stored; the prefix is added when drawn, so it follows each viewer's language. Mod data is saved
+  with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
   - Rename runs on the client and calls `item:syncItemFields()`, exactly like vanilla's Rename (that packet carries
     name, custom-name flag, condition, and mod data). The Admin options do the same. The game accepts that packet from
@@ -287,9 +296,10 @@ name. The pot's own name comes back when it's empty.
 - **Tooltip:** the item tooltip is drawn in Java with no Lua hook. Vanilla's one free-text slot (mod data `Tooltip`)
   replaces the item's own script tooltip and holds a single line, so it's not used. `Tooltip.lua` wraps
   `ISToolTipInv.render` and draws a matching box joined below the tooltip (above it near the screen bottom). Etchings
-  are tan, scorings terracotta, weld-marks amber, embroidery light blue, paintings in their paint's color, scratched-out
-  lines grey. Paint too dark to read (brightest channel under `DARK_PAINT_LIMIT`, 0.35: black paint, a black marker,
-  dark gray spray paint) gets a grey band (`BACKDROP`) behind its line.
+  are tan, scorings terracotta, weld-marks amber, embroidery in its thread's color (light blue if it had none),
+  paintings in their paint's color, scratched-out lines grey. Paint or thread too dark to read gets a grey band
+  (`BACKDROP`) behind its line. It goes by how bright the color looks (relative luminance under `DARK_COLOR_LIMIT`,
+  0.075): black and brown paint, a black marker, and dark spray paint and thread, such as navy or maroon.
 - **Names and markings on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
   (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name and
   markings are copied to it before vanilla sends it (`carryLight`): crafts through `Crafting.lua`'s hook, the rest in

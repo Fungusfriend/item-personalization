@@ -10,9 +10,9 @@
     (PZNetKahluaTableImpl type 27), so thread can be nil for an unpick.
 
     Embroidering needs a sewing needle; unpicking works with a needle, scissors, a razor, a sharp
-    knife, or an awl. Embroidering uses one use of thread (as a vanilla patch does) and gives Tailoring XP. It never
-    costs condition. The item can't be worn: take it off first (vanilla's own patch action skips its
-    sync for worn clothing, so worn items aren't a path this mod relies on).
+    knife, or an awl. Embroidering uses one use of thread (as a vanilla patch does) and gives Tailoring XP. The
+    text takes the thread's color. It never costs condition. The item can't be worn: take it off first (vanilla's own
+    patch action skips its sync for worn clothing, so worn items aren't a path this mod relies on).
 
     complete() runs on the server in multiplayer and on the client in single player.
 ]]
@@ -109,7 +109,7 @@ function ItemPersonalizationEmbroiderAction:complete()
         end
     else
         if not IPers.isUsableThread(self.thread) then return false end
-        if not IPers.addEmbroidery(item, self.kind, self.text) then
+        if not IPers.addEmbroidery(item, self.kind, self.text, IPers.threadColor(self.thread)) then
             IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
             return false
         end

@@ -9,6 +9,8 @@
     "ContextMenu_IPers_Etching": "Etching",
     "ContextMenu_IPers_ScratchingOut": "Scratching out",
     "ContextMenu_IPers_Embroider": "Embroider...",
+    "ContextMenu_IPers_EmbroiderWith": "Embroider",
+    "ContextMenu_IPers_ThreadColor": "%1 (%2)",
     "ContextMenu_IPers_Unpick": "Unpick",
     "ContextMenu_IPers_Embroidering": "Embroidering",
     "ContextMenu_IPers_Unpicking": "Unpicking",

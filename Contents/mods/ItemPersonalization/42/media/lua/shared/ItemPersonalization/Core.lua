@@ -13,7 +13,7 @@
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
           { method = "etch",      kind = "scratched" },
           { method = "weld",      kind = "image", text = "the number 7" },
-          { method = "embroider", kind = "image", text = '"Property of Bob" in red' },
+          { method = "embroider", kind = "image", text = '"Property of Bob"', color = { r = 1, g = 1, b = 1 } },
           { method = "paint",     kind = "image", text = '"KEEP OUT"', color = { r = 0.63, g = 0.1, b = 0.1 } },
           { method = "paint",     kind = "paintedover", color = { r = 0.92, g = 0.92, b = 0.92 } } }
     Hard goods take etching, soft goods embroidery, items with both hard and soft parts (shoes, hard
@@ -119,6 +119,31 @@ end
 
 local function notBroken(i) return not i:isBroken() end
 
+local function round2(v) return math.floor(v * 100 + 0.5) / 100 end
+
+-- { r, g, b } of an item that has a color of its own (spray paint, spools of thread), else nil.
+local function ownColor(item)
+    if not item:isCustomColor() then return nil end
+    return { r = round2(item:getColorRed()), g = round2(item:getColorGreen()), b = round2(item:getColorBlue()) }
+end
+
+-- The items that pass ok(item), only the first of each type and color. colorKey(item) returns a string.
+local function onePerColor(items, skip, ok, colorKey)
+    local skipId = skip and skip:getID()
+    local out, seen = {}, {}
+    for i = 0, items:size() - 1 do
+        local item = items:get(i)
+        if item:getID() ~= skipId and ok(item) then
+            local key = item:getFullType() .. ":" .. colorKey(item)
+            if not seen[key] then
+                seen[key] = true
+                out[#out + 1] = item
+            end
+        end
+    end
+    return out
+end
+
 -- Etching tools ---------------------------------------------------------------------------------------
 IPers.SHARP_TOOL_TAGS = {
     "SHARP_KNIFE", "AWL",
@@ -181,6 +206,8 @@ end
 -- Embroidery tools ------------------------------------------------------------------------------------
 IPers.NEEDLE_TAGS = { "SEWING_NEEDLE" }
 IPers.THREAD_TAGS = { "THREAD" }
+-- Stronger thread, worth saving: aramid, sinew, and premium fishing line.
+IPers.HEAVY_THREAD_TAGS = { "HEAVY_THREAD" }
 
 function IPers.findNeedle(items)
     return findFirstByTags(items, IPers.NEEDLE_TAGS, nil, notBroken)
@@ -206,9 +233,70 @@ function IPers.isUsableThread(item)
     return item ~= nil and hasAnyTag(item, IPers.THREAD_TAGS) and item:getCurrentUses() > 0
 end
 
--- A thread item with at least one use left, or nil. Each embroidery uses one.
-function IPers.findThread(items)
-    return findFirstByTags(items, IPers.THREAD_TAGS, nil, function(i) return i:getCurrentUses() > 0 end)
+-- The color of thread that has none of its own, matching its icon.
+IPers.THREAD_COLORS = {
+    ["Base.Thread_Aramid"]      = { r = 0.81, g = 0.77, b = 0.50 }, -- yellowish
+    ["Base.Thread_Sinew"]       = { r = 0.78, g = 0.75, b = 0.55 }, -- pale yellowish
+    ["Base.DentalFloss"]        = { r = 0.54, g = 0.84, b = 0.53 }, -- light green
+    ["Base.FishingLine"]        = { r = 0.49, g = 0.84, b = 0.30 }, -- green
+    ["Base.PremiumFishingLine"] = { r = 0.95, g = 0.78, b = 0.38 }, -- gold
+}
+
+-- { r, g, b } the thread sews in: its own color (spools), else the one above, else nil.
+function IPers.threadColor(item)
+    return ownColor(item) or IPers.THREAD_COLORS[item:getFullType()]
+end
+
+-- The game's named colors, which spools get at random: { name, r, g, b }, with the name in words ("Dark Red").
+local namedColors
+local function getNamedColors()
+    if namedColors then return namedColors end
+    namedColors = {
+        { name = "Black", r = 0, g = 0, b = 0 },
+        { name = "Ecru", r = 0.76, g = 0.7, b = 0.5 }, -- thread spun from flax; the game has no name for it
+    }
+    local names = Colors.GetColorNames()
+    for i = 0, names:size() - 1 do
+        local info = Colors.GetColorInfo(names:get(i))
+        if info and info:getColorSetIndex() == 1 then -- the standard set; 0 has colors of the game's UI
+            local words = info:getName():gsub("(%l)(%u)", "%1 %2")
+            namedColors[#namedColors + 1] = { name = words, r = info:getR(), g = info:getG(), b = info:getB() }
+        end
+    end
+    return namedColors
+end
+
+-- The name of the thread's own color, or nil if it has none. The closest one, since saving an item rounds its color.
+function IPers.threadColorName(item)
+    local c = ownColor(item)
+    if not c then return nil end
+    local best, bestDistance
+    for _, named in ipairs(getNamedColors()) do
+        local distance = (c.r - named.r) ^ 2 + (c.g - named.g) ^ 2 + (c.b - named.b) ^ 2
+        if not best or distance < bestDistance then best, bestDistance = named.name, distance end
+    end
+    return best
+end
+
+-- 1 for plain thread, 2 for other light thread, 3 for heavy thread.
+local function threadRank(item)
+    if item:getFullType() == "Base.Thread" then return 1 end
+    return hasAnyTag(item, IPers.HEAVY_THREAD_TAGS) and 3 or 2
+end
+
+-- Usable threads (each embroidery uses one use), one per type and color name. Plain thread first, as in vanilla's
+-- clothing repair, then others such as dental floss, and heavy thread last.
+function IPers.findThreads(items)
+    local usable = onePerColor(items, nil, IPers.isUsableThread, function(thread)
+        return IPers.threadColorName(thread) or ""
+    end)
+    local out = {}
+    for rank = 1, 3 do
+        for _, thread in ipairs(usable) do
+            if threadRank(thread) == rank then out[#out + 1] = thread end
+        end
+    end
+    return out
 end
 
 -- Paint -------------------------------------------------------------------------------------------------
@@ -256,18 +344,13 @@ function IPers.paintStyle(item)
     return e and e.style
 end
 
-local function round2(v) return math.floor(v * 100 + 0.5) / 100 end
-
 -- { r, g, b } the paint writes in, or nil if the item isn't paint.
 function IPers.paintColor(item)
     local e = paintEntry(item)
     if not e then return nil end
-    local r, g, b = e.r, e.g, e.b
-    if e.style ~= "can" or not IPers.PAINTS[item:getFullType()] then
-        -- Spray paint and other mods' paint: the item's own color wins when it has one.
-        if item:isCustomColor() then r, g, b = item:getColorRed(), item:getColorGreen(), item:getColorBlue() end
-    end
-    return { r = round2(r), g = round2(g), b = round2(b) }
+    -- Spray paint and other mods' paint: the item's own color wins when it has one.
+    local own = (e.style ~= "can" or not IPers.PAINTS[item:getFullType()]) and ownColor(item)
+    return own or { r = round2(e.r), g = round2(e.g), b = round2(e.b) }
 end
 
 -- Markers don't run out; cans and spray paint lose one use per marking.
@@ -287,18 +370,10 @@ end
 
 -- Usable paints, one per type and color, for the menu.
 function IPers.findPaints(items, skip)
-    local skipId = skip and skip:getID()
-    local out, seen = {}, {}
-    for i = 0, items:size() - 1 do
-        local p = items:get(i)
-        local c = p:getID() ~= skipId and IPers.isUsablePaint(p) and IPers.paintColor(p)
-        local key = c and p:getFullType() .. ":" .. c.r .. "," .. c.g .. "," .. c.b
-        if key and not seen[key] then
-            seen[key] = true
-            out[#out + 1] = p
-        end
-    end
-    return out
+    return onePerColor(items, skip, IPers.isUsablePaint, function(paint)
+        local c = IPers.paintColor(paint)
+        return c and c.r .. "," .. c.g .. "," .. c.b or ""
+    end)
 end
 
 function IPers.isBrush(item)
@@ -1092,19 +1167,29 @@ function IPers.formatMark(c)
     return getText(MARK_KEYS[m] or MARK_KEYS[IPers.METHOD_ETCH], t)
 end
 
--- Paint too dark to read on the dark tooltip (black paint, spray paint, and marker) gets a grey band
--- behind its line. Brightness is the strongest channel, so saturated dark red still counts as readable.
-IPers.DARK_PAINT_LIMIT = 0.35
+-- Paint or thread too dark to read on the dark tooltip (black paint, navy thread) gets a grey band behind its line.
+-- Under this brightness, text reads better on the band than on the tooltip's background.
+IPers.DARK_COLOR_LIMIT = 0.075
 IPers.BACKDROP = { r = 0.6, g = 0.6, b = 0.6, a = 0.9 }
+
+-- How bright a color looks, 0-1: the relative luminance of the WCAG accessibility guidelines. Blue and red look darker
+-- than green of the same strength.
+local function brightness(color)
+    local function linear(v)
+        v = v or 0
+        return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+    end
+    return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+end
 
 function IPers.needsBackdrop(color)
     if type(color) ~= "table" then return false end
-    return math.max(color.r or 0, color.g or 0, color.b or 0) < IPers.DARK_PAINT_LIMIT
+    return brightness(color) < IPers.DARK_COLOR_LIMIT
 end
 
 -- One entry per marking: text, and style ("etched", "scored", "welded", "embroidered", "painted", "scratched");
--- painted lines (painted over too) carry the paint's color, and backdrop = true when it's too dark to
--- read.
+-- painted lines (painted over too) carry the paint's color and embroidered ones the thread's, if it had one, and
+-- backdrop = true when it's too dark to read.
 function IPers.tooltipLines(item)
     local lines = {}
     for _, c in ipairs(IPers.getMarks(item)) do
@@ -1121,7 +1206,8 @@ function IPers.tooltipLines(item)
         elseif m == IPers.METHOD_PAINT then
             style = "painted"
         end
-        local color = style == "painted" and type(c.color) == "table" and c.color or nil
+        local colored = style == "painted" or style == "embroidered"
+        local color = colored and type(c.color) == "table" and c.color or nil
         lines[#lines + 1] = { text = IPers.formatMark(c), style = style, color = color,
                               backdrop = IPers.needsBackdrop(color) }
     end
@@ -1320,9 +1406,10 @@ function IPers.addScoring(item, kind, text)
     return addMark(item, IPers.METHOD_SCORE, kind, text)
 end
 
-function IPers.addEmbroidery(item, kind, text)
+-- color: the thread's (IPers.threadColor), or nil if it has none.
+function IPers.addEmbroidery(item, kind, text, color)
     if not IPers.canEmbroider(item) then return false end
-    return addMark(item, IPers.METHOD_EMBROIDER, kind, text)
+    return addMark(item, IPers.METHOD_EMBROIDER, kind, text, color and { r = color.r, g = color.g, b = color.b })
 end
 
 function IPers.addPainting(item, kind, text, color)
