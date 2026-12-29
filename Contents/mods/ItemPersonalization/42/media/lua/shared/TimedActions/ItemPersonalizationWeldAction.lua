@@ -104,7 +104,7 @@ function ItemPersonalizationWeldAction:complete()
     if self:isRemoval() then
         changed = IPers.unweld(item, self.index, self.text)
     else
-        changed = IPers.addWeld(item, self.kind, self.text)
+        changed = IPers.addWeld(item, self.kind, self.text, self:perkLevel())
     end
     if not changed then
         IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")

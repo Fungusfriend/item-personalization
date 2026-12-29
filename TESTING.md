@@ -12,6 +12,10 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ### General rules
 
 - Text cleanup and tooltip line formatting, with words in quotes.
+- Skill words: the word for each level, the skill each marking type goes by, none on older, admin, scratched-out, or
+  painted-over markings, and the level carried over to another item.
+- Tooltip drawing: the glow and sheen on level 10 markings only, the sheen's place, brightness, pause, and restart, and
+  the white glow of dark lines.
 - Percent signs in the mod's texts are written `%%`, or the game logs a warning.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant, files, which only scratch out, and dull tools that are neither weapons nor metal, which only work on what
@@ -208,6 +212,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
 
+A marking's line starts with a word for its maker's skill: `Crudely` at levels 0 to 2, `Expertly` at 7 to 9, and
+`Masterfully` at 10. The cases other than 127 and 128 give lines without it, such as `Etched with ...`.
+
 In debug mode, and for admins on a server, every item also has Personalize > Admin. Ignore it where a case says that an
 item has no Personalize option, or Rename... and nothing else.
 
@@ -298,6 +305,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 124 | SP | [Painting XP](#case-124-painting-xp) | | |
 | 125 | SP | [Admin rename and custom markings](#case-125-admin-rename-and-custom-markings) | | |
 | 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
+| 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | | |
+| 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
 
 ### Shared items
 
@@ -1957,6 +1966,47 @@ spawnItems("BaseballBat")
    the marking in its color.
 2. B moves the bat to a crate and back, then relogs. Both are still there.
 3. A takes the bat, picks Admin ▸ Restore Original Name, and moves it to the crate and back. The default name stays.
+
+### Case 127: Skill words and sheen
+
+**Items:**
+
+```lua
+spawnItems([[
+    BaseballBat*2 KitchenKnife ClayBowlUnfired Tshirt_WhiteTINT Needle Thread PaintWhite PaintBlack PaintRed Paintbrush
+    Crowbar BlowTorch WeldingRods WeldingMask
+]])
+```
+
+**Setup:** Minimum personalization slots at 10. If you have one, an item marked with a version before 0.17.0.
+
+1. Set Carving to 0 and etch a bat. The line starts with `Crudely etched with`.
+2. Etch it at Carving 2, 3, 6, 7, and 9. The lines start with `Crudely etched with`, `Etched with` (3 and 6), and
+   `Expertly etched with` (7 and 9). The first line hasn't changed.
+3. Etch it at Carving 10. The line starts with `Masterfully etched with` and has a faint glow. A light passes over its
+   letters from left to right, brightest in the middle, then again about 2 seconds later. The letters don't move.
+4. Move the mouse off the bat and back on. The light starts at the first letter again.
+5. Paint the second bat white, black, and red at Carpentry 10. All three lines glow, and the light passes over them
+   together. The black line is readable, on its grey band. On the white line, you see the light around the letters.
+6. Set Carpentry back to 0. At Pottery 10, score the bowl. At Tailoring 10, embroider the T-shirt. At Welding 10,
+   weld-mark the crowbar. Each line starts with `Masterfully` and shines.
+7. Open Scratch Out on the first bat. Its list has the same words. Scratch out the masterful etching. The line is
+   `A scratched-out etching.`, without a glow.
+8. Pick Admin ▸ Etch on the crowbar. The line has no word for skill, and neither has the older item's.
+9. Save, quit, and load. The lines are the same.
+
+### Case 128: Skill words sync
+
+**Items:**
+
+```lua
+spawnItems("BaseballBat KitchenKnife")
+```
+
+**Setup:** A has Carving 10, and B has Carving 0.
+
+1. A etches the bat and drops it. B hovers it, and sees `Masterfully etched with`, the glow, and the light.
+2. B picks it up and etches it with the knife. The new line starts with `Crudely etched with`, for A too once B drops it.
 
 ## Results
 

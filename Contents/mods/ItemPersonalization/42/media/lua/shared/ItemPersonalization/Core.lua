@@ -10,12 +10,13 @@
 
     Markings: etchings, scorings, welds, embroideries, and paintings share one list in the item's mod data, under
     DATA_KEY, and one limit (IPers.maxMarks: MinimumSlots, plus the item's size):
-        { { method = "etch",      kind = "image", text = "a stylized image of an orchid" },
+        { { method = "etch",      kind = "image", text = "a stylized image of an orchid", skill = 7 },
           { method = "etch",      kind = "scratched" },
           { method = "weld",      kind = "image", text = "the number 7" },
           { method = "embroider", kind = "image", text = '"Property of Bob"', color = { r = 1, g = 1, b = 1 } },
           { method = "paint",     kind = "image", text = '"KEEP OUT"', color = { r = 0.63, g = 0.1, b = 0.1 } },
           { method = "paint",     kind = "paintedover", color = { r = 0.92, g = 0.92, b = 0.92 } } }
+    skill is the maker's level (0-10) in the marking's skill when it was made: see "How well a marking was made" below.
     Hard goods take etching, soft goods embroidery, items with both hard and soft parts (shoes, hard
     hats) both; anything that takes either can be painted. Metal hard goods can be welded too.
     The prefix ("Etched with ", "Painted with ", ...) is added when the tooltip is drawn, so it follows the
@@ -1022,7 +1023,7 @@ local function copyMarkList(list)
     local copy = {}
     for i, c in ipairs(list) do
         local color = type(c.color) == "table" and { r = c.color.r, g = c.color.g, b = c.color.b } or nil
-        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color }
+        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color, skill = c.skill }
     end
     return copy
 end
@@ -1155,6 +1156,27 @@ local MARK_KEYS = {
     [IPers.METHOD_WELD] = "Tooltip_IPers_WeldedWith",
 }
 
+-- How well a marking was made --------------------------------------------------------------------------
+-- A marking keeps the level its maker had, in the skill it trains, and its line says so: "Crudely etched with ...".
+-- Ones without a level say nothing: from before 0.17.0, or added by an admin.
+IPers.CRUDE_SKILL = 2      -- up to this level
+IPers.EXPERT_SKILL = 7     -- from this level
+IPers.MASTERFUL_SKILL = 10 -- from this level; the line glows, too (Shine.lua)
+
+-- What's added to a MARK_KEYS text key for the maker's level, or "" if the line says nothing about it. Each level has
+-- whole texts of its own, since the word isn't in the same place in every language.
+local function skillSuffix(skill)
+    if type(skill) ~= "number" then return "" end
+    if skill >= IPers.MASTERFUL_SKILL then return "_Masterful" end
+    if skill >= IPers.EXPERT_SKILL then return "_Expert" end
+    if skill <= IPers.CRUDE_SKILL then return "_Crude" end
+    return ""
+end
+
+function IPers.isMasterful(c)
+    return type(c.skill) == "number" and c.skill >= IPers.MASTERFUL_SKILL
+end
+
 -- Tooltip line for one marking.
 function IPers.formatMark(c)
     local m = IPers.methodOf(c)
@@ -1167,7 +1189,7 @@ function IPers.formatMark(c)
     local t = tostring(c.text or "")
     if m == IPers.METHOD_CUSTOM then return t end
     if not endsSentence(t) then t = t .. "." end
-    return getText(MARK_KEYS[m] or MARK_KEYS[IPers.METHOD_ETCH], t)
+    return getText((MARK_KEYS[m] or MARK_KEYS[IPers.METHOD_ETCH]) .. skillSuffix(c.skill), t)
 end
 
 -- Paint or thread too dark to read on the dark tooltip (black paint, navy thread) gets a grey band behind its line.
@@ -1192,7 +1214,7 @@ end
 
 -- One entry per marking: text, and style ("etched", "scored", "welded", "embroidered", "painted", "custom",
 -- "scratched"); painted lines (painted over too) carry the paint's color, custom ones their own, and embroidered ones
--- the thread's, if it had one, and backdrop = true when it's too dark to read.
+-- the thread's, if it had one, and backdrop = true when it's too dark to read. masterful = true for the best ones.
 function IPers.tooltipLines(item)
     local lines = {}
     for _, c in ipairs(IPers.getMarks(item)) do
@@ -1214,7 +1236,7 @@ function IPers.tooltipLines(item)
         local colored = style == "painted" or style == "embroidered" or style == "custom"
         local color = colored and type(c.color) == "table" and c.color or nil
         lines[#lines + 1] = { text = IPers.formatMark(c), style = style, color = color,
-                              backdrop = IPers.needsBackdrop(color) }
+                              backdrop = IPers.needsBackdrop(color), masterful = IPers.isMasterful(c) }
     end
     return lines
 end
@@ -1390,41 +1412,43 @@ function IPers.canRemove(item, action, index, expectKey)
     return IPers.findMarkIndex(item, action, index, expectKey)
 end
 
-local function addMark(item, method, kind, text, color)
+-- skill: the maker's level, or nil to say nothing about it.
+local function addMark(item, method, kind, text, color, skill)
     if kind ~= IPers.KIND_IMAGE then return false end
     text = IPers.cleanText(text, IPers.option("PersonalizationLength"))
     if not text then return false end
     local list = IPers.getMarks(item)
-    list[#list + 1] = { method = method, kind = kind, text = text, color = color }
+    list[#list + 1] = { method = method, kind = kind, text = text, color = color, skill = skill }
     storeMarks(item, list)
     return true
 end
 
--- Each returns true if the marking was added.
-function IPers.addEtching(item, kind, text)
+-- Each returns true if the marking was added. skill: the maker's level.
+function IPers.addEtching(item, kind, text, skill)
     if not IPers.canEtch(item) then return false end
-    return addMark(item, IPers.METHOD_ETCH, kind, text)
+    return addMark(item, IPers.METHOD_ETCH, kind, text, nil, skill)
 end
 
-function IPers.addScoring(item, kind, text)
+function IPers.addScoring(item, kind, text, skill)
     if not IPers.canScore(item) then return false end
-    return addMark(item, IPers.METHOD_SCORE, kind, text)
+    return addMark(item, IPers.METHOD_SCORE, kind, text, nil, skill)
 end
 
 -- color: the thread's (IPers.threadColor), or nil if it has none.
-function IPers.addEmbroidery(item, kind, text, color)
+function IPers.addEmbroidery(item, kind, text, color, skill)
     if not IPers.canEmbroider(item) then return false end
-    return addMark(item, IPers.METHOD_EMBROIDER, kind, text, color and { r = color.r, g = color.g, b = color.b })
+    color = color and { r = color.r, g = color.g, b = color.b }
+    return addMark(item, IPers.METHOD_EMBROIDER, kind, text, color, skill)
 end
 
-function IPers.addPainting(item, kind, text, color)
+function IPers.addPainting(item, kind, text, color, skill)
     if not IPers.canPaint(item) or type(color) ~= "table" then return false end
-    return addMark(item, IPers.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b })
+    return addMark(item, IPers.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b }, skill)
 end
 
-function IPers.addWeld(item, kind, text)
+function IPers.addWeld(item, kind, text, skill)
     if not IPers.canWeld(item) then return false end
-    return addMark(item, IPers.METHOD_WELD, kind, text)
+    return addMark(item, IPers.METHOD_WELD, kind, text, nil, skill)
 end
 
 -- Replaces an etching, scoring, or painting with a scratched-out mark. It still takes a slot.

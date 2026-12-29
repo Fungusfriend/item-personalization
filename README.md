@@ -7,16 +7,16 @@ Project Zomboid (Build 42) mod for roleplay. Players can rename any item and per
 weld-marks, embroidery, and paintings: images or text that show in the item tooltip for every player.
 
 ```
-Etched with a stylized image of an orchid.
+Masterfully etched with a stylized image of an orchid.
 Etched with bold text: "Righteous Fury".
 Scored with a wheat sheaf.
 Scored with "Grandma's Bowl".
 Welded with a jagged lightning bolt.
 Welded with "Unit 7".
-Embroidered with a red rose.
+Expertly embroidered with a red rose.
 Embroidered with "Property of Carl" in red.
-Painted with a skull and crossbones.     (in the paint's color)
-Painted with "MINDY EATS BUGS".          (in the paint's color)
+Crudely painted with a skull and crossbones.     (in the paint's color)
+Painted with "MINDY EATS BUGS".                  (in the paint's color)
 ```
 
 ## What it adds
@@ -116,6 +116,18 @@ item.
 Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
+
+A marking's line says how skillfully it was made, going by its maker's level in the skill that marking type trains:
+
+| Level | Line |
+|---|---|
+| 0 to 2 | `Crudely etched with <description>.` |
+| 3 to 6 | `Etched with <description>.` |
+| 7 to 9 | `Expertly etched with <description>.` |
+| 10 | `Masterfully etched with <description>.`, with a glow and a sheen that passes over the letters |
+
+The level is stored with the marking when it's made, so it doesn't change later. Markings from before 0.17.0, ones added
+by an admin, and scratched-out and painted-over ones don't say anything about skill.
 
 Etching rules:
 
@@ -287,7 +299,7 @@ saved.
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
   `{ method = "etch"|"score"|"weld"|"embroider"|"paint"|"custom", kind = "image"|"scratched"|"paintedover", text = "...",
-  color = { r, g, b } (paint, thread, and custom) }`.
+  color = { r, g, b } (paint, thread, and custom), skill = 0-10 (the maker's level) }`.
   Only the raw text is stored; the prefix is added when drawn, so it follows each viewer's language. Mod data is saved
   with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
@@ -312,6 +324,8 @@ saved.
   paintings in their paint's color, scratched-out lines grey. Paint or thread too dark to read gets a grey band
   (`BACKDROP`) behind its line. It goes by how bright the color looks (relative luminance under `DARK_COLOR_LIMIT`,
   0.075): black and brown paint, a black marker, and dark spray paint and thread, such as navy or maroon.
+  `Shine.lua` draws masterful lines: faint copies around the text for the glow (white behind dark colors), and white
+  letters over it for the sheen, brightest in the middle and less so to the sides.
 - **Names and markings on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
   (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name and
   markings are copied to it before vanilla sends it (`carryLight`): crafts through `Crafting.lua`'s hook, the rest in
@@ -410,6 +424,7 @@ saved.
 | `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, color picker, rename, admin options. |
 | `client/ItemPersonalization/SandboxReset.lua` | Reset to Defaults button under the sandbox options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
+| `client/ItemPersonalization/Shine.lua` | The glow and sheen on masterful markings. |
 
 ## For other mods
 

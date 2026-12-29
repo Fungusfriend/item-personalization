@@ -65,6 +65,10 @@
   threads that have none. A mark without a color, as older ones, shows in light blue.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
+- A marking stores its maker's level as `skill`, read before the XP is given, in the skill that marking type trains.
+  `formatMark` picks the text by it (`_Crude`, `_Expert`, `_Masterful` keys: whole texts, since word order differs by
+  language), and `Shine.lua` draws the glow and sheen of level 10. A new marking type needs all four texts. A field added
+  to a marking has to be copied in `copyMarkList`, or crafting and drying lose it.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
   `Actions.addOrDropItem` to copy names and markings onto each product before vanilla adds and sends it. It finds what
   was used up; the rules (kept items, fuel, the same item again, size threshold, merging) are in `CraftRules.lua` and

@@ -109,7 +109,8 @@ function ItemPersonalizationEmbroiderAction:complete()
         end
     else
         if not IPers.isUsableThread(self.thread) then return false end
-        if not IPers.addEmbroidery(item, self.kind, self.text, IPers.threadColor(self.thread)) then
+        local color, skill = IPers.threadColor(self.thread), chr:getPerkLevel(Perks.Tailoring)
+        if not IPers.addEmbroidery(item, self.kind, self.text, color, skill) then
             IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
             return false
         end

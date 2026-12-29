@@ -133,10 +133,10 @@ function ItemPersonalizationEtchAction:complete()
     else
         local xp
         if self:isScoring() then
-            changed = IPers.addScoring(item, self.kind, self.text)
+            changed = IPers.addScoring(item, self.kind, self.text, self:perk() and self:perkLevel())
             xp = IPers.option("ScoringXp")
         else
-            changed = IPers.addEtching(item, self.kind, self.text)
+            changed = IPers.addEtching(item, self.kind, self.text, self:perkLevel())
             xp = IPers.option("EtchingXp")
         end
         local perk = self:perk()

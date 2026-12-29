@@ -1095,3 +1095,15 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Similar usefulness to a mod's client mod options. Helps admins go back to normal after experimenting.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude chose that it changes only what the page shows, so it can still be canceled.
+
+### A marking's line shows its maker's skill
+
+- **Date:** 2026-12-29
+- **Decision:** The line starts with a word for the maker's level: Crudely (0 to 2), none (3 to 6), Expertly (7 to 9),
+  or Masterfully (10). At level 10, it also glows, and a light passes over its letters from left to right.
+- **Reason:** Not recorded.
+- **Rejected:** Stars, a number out of 10, a skill bar, a glow at several levels, fading at low skill, and a skill word
+  without a glow. Why: not recorded.
+- **By:** Fungusfriend (the word and glow, from options by Claude; the levels, Expertly, and the light). Claude chose the
+  words Crudely and Masterfully, that the level is stored when the marking is made, and that admin markings and older
+  ones have no word.
