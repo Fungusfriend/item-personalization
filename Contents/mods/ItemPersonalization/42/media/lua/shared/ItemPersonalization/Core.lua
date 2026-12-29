@@ -1639,10 +1639,16 @@ local function withoutOn(name)
     return name:sub(#before + 1, #name - #after)
 end
 
+-- Takes the stored name out of an item's mod data. False, not nil: syncItemFields leaves out empty mod data, so the
+-- other side would keep the old name.
+local function forgetName(item)
+    item:getModData()[IPers.NAME_KEY] = false
+end
+
 -- Forgets the name an item showed. A container's waiting name stays.
 local function dropShownName(item)
     local stored = storedName(item)
-    if stored and not stored.held then item:getModData()[IPers.NAME_KEY] = nil end
+    if stored and not stored.held then forgetName(item) end
 end
 
 -- Gives an item a custom name, shown with what shownNameKey adds. A container's waiting name stays.
@@ -1660,10 +1666,14 @@ function IPers.setCustomName(item, name)
     item:setCustomName(true)
 end
 
--- Puts a default name back. A container's waiting name stays.
+-- Puts a default name back. A container's waiting name stays. The caller syncs the item, as for setCustomName, but
+-- syncItemFields only sends a name while the item has a custom one (SyncItemFieldsPacket.write, build 27379912).
+-- Without the sync here, the server would keep the old name and send it back once the item moves.
 function IPers.clearCustomName(item, name)
     dropShownName(item)
     item:setName(name)
+    item:setCustomName(true)
+    item:syncItemFields()
     item:setCustomName(false)
 end
 
@@ -1727,7 +1737,7 @@ function IPers.restoreName(item)
     local stored = storedName(item)
     if not stored or not stored.base or item:isCustomName() then return false end
     if instanceof(item, "Food") or stored.held == item:getFullType() then return false end
-    item:getModData()[IPers.NAME_KEY] = nil
+    forgetName(item)
     IPers.setCustomName(item, stored.base)
     return true
 end

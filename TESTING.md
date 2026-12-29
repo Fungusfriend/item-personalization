@@ -45,6 +45,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   renamed or cooked further, and never the dish's name on the container.
 - **"(Lit)":** added while lit, removed when put out (also in another language), hidden in the Rename box, not doubled
   when typed, and cleared by Restore Original Name.
+- **Restore Original Name in multiplayer:** the server's copy gets the default name, and the old one doesn't come back.
 - **Seed packets:** name and markings kept when opened and refilled, none on the seeds, and "(Empty)" added, removed,
   hidden, and cleared like "(Lit)".
 
@@ -248,14 +249,14 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 
 | # | Mode | Case | Last run | Last result |
 |---|---|---|---|---|
-| 1 | SP | [Menu](#case-1-menu) | | |
-| 2 | SP | [Rename](#case-2-rename) | | |
+| 1 | SP | [Menu](#case-1-menu) | 2026-12-27 | pass |
+| 2 | SP | [Rename](#case-2-rename) | 2026-12-28 | pass |
 | 5 | SP | [Etch, scratch out, and save](#case-5-etch-scratch-out-and-save) | | |
 | 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
 | 10 | SP | [Etching tools](#case-10-etching-tools) | | |
 | 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | | |
 | 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | | |
-| 16 | MP | [Etch and rename sync](#case-16-etch-and-rename-sync) | | |
+| 16 | MP | [Etch and rename sync](#case-16-etch-and-rename-sync) | 2026-12-28 | partial pass |
 | 18 | MP | [Wear syncs](#case-18-wear-syncs) | | |
 | 20 | MP | [Server rules win](#case-20-server-rules-win) | | |
 | 21 | both | [No errors](#case-21-no-errors) | | |
@@ -368,10 +369,16 @@ Parts of three more went elsewhere, too: the clay tool and XP checks of 68 to ca
 
 1. Rename the bat `Old Faithful`. The inventory row and the tooltip title change.
 2. Open Personalize again. Restore Original Name appears.
-3. Pick it. It puts `Baseball Bat` back.
+3. Pick it. It puts `Baseball Bat` back. Move the bat to a crate: it's still `Baseball Bat` there.
 4. Try empty text, then text over 32 characters, in the text box. It refuses both.
 5. Put the bat on the floor or in a crate, and pick Rename... on it there. Your character walks to it and moves it to
    the inventory first, then the box opens.
+
+**Results:**
+
+- **2026-12-27, fail** (42.23.0, mod 0.15.2): in step 3, the custom name came back when the bat was moved to a
+  container, without Restore Original Name in the menu. Only happens in multiplayer. Fixed in 0.15.3.
+- **2026-12-28, pass** (42.23.0, mod 0.15.3): the restored name stays.
 
 ### Case 5: Etch, scratch out, and save
 
@@ -453,7 +460,7 @@ rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game
 
 ### Case 16: Etch and rename sync
 
-**Setup:** A has a bat and 20 nails.
+**Setup:** A has a bat, 20 nails, and a lit hurricane lantern (`Base.Lantern_Hurricane`, filled and lit).
 
 1. A etches the bat. A's tooltip shows it after the action (from the server's sync).
 2. A drops the bat, and B hovers it on the floor. B sees the same line.
@@ -462,6 +469,15 @@ rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game
 5. A picks it up and trades it to B. B's tooltip shows the etching.
 6. A renames the stack of 20 nails and drops it. B sees the new name on all 20.
 7. Restart the server. The bat's name and etching are still there.
+8. A renames the lantern `Black Hole`, then picks Restore Original Name on the bat, the nails, and the lantern. A waits
+   two in-game minutes, puts all of them in a crate, and takes them out again. They keep their default names, and B sees
+   those in the crate, too.
+
+**Results:**
+
+- **2026-12-28, partial pass** (42.23.0, mod 0.15.3): only renaming and restoring the lit lantern in step 8. It showed
+  the new name with "(Lit)", then `Hurricane Lantern (Lit)` again, also after the wait. Not run: the crate, and what B
+  sees.
 
 ### Case 18: Wear syncs
 
@@ -1324,6 +1340,10 @@ tools, paint, or gasoline in reach.
 | Build | Date | Case | Result |
 |---|---|---|---|
 | 42.23.0 (Steam build 27379912) | 2026-12-27 | 119 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-27 | 1 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-27 | 2 | fail |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 2 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 16 | partial pass |
 
 ## Known limits
 
