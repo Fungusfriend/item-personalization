@@ -1043,6 +1043,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-28
 - **Decision:** Etching works on a broken item. It can't lose more condition: the mod only wears an item that has some
   left, and the game keeps condition at 0 or above.
-- **Reason:** Not recorded.
+- **Reason:** It's still realistic enough, and there's little harm in it. Players should be able to scratch out, paint
+  over, scrub out, etc. on broken items, and if they could do that but not etch, it would seem inconsistent.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend

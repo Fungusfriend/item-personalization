@@ -160,8 +160,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Single player: `Deploy-PzMods.ps1 item-personalization`, enable the mod, new sandbox game.
 - Multiplayer: follow [`MP-TWO-CLIENTS.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/MP-TWO-CLIENTS.md).
   Deploy with `-NoSteam`, server `servertest.ini`: `Mods=ItemPersonalization`. **A** etches, **B** looks.
-- Sandbox values: restart the game after changing them (see
-  [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
+- Sandbox values: this mod's options take effect as soon as you click Apply Changes in the debug menu, with no restart
+  (seen in 0.15.4 on a dedicated server). The mod reads them each time it needs them. Vanilla's own options may still
+  need one (see [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md)).
 - Test items: each case, or a set that several cases share, has a short command that adds its items to your
   inventory. The commands need this function. Paste it into the Lua console and press Enter, once each time you load a
   game or join a server:
@@ -214,9 +215,9 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 2 | SP | [Rename](#case-2-rename) | 2026-12-28 | pass |
 | 5 | SP | [Etch, scratch out, and save](#case-5-etch-scratch-out-and-save) | 2026-12-28 | pass |
 | 9 | SP | [XP and wear](#case-9-xp-and-wear) | 2026-12-28 | pass |
-| 10 | SP | [Etching tools](#case-10-etching-tools) | | |
-| 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | | |
-| 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | | |
+| 10 | SP | [Etching tools](#case-10-etching-tools) | 2026-12-28 | pass |
+| 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | 2026-12-28 | pass |
+| 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | 2026-12-28 | pass |
 | 16 | MP | [Etch and rename sync](#case-16-etch-and-rename-sync) | 2026-12-28 | partial pass |
 | 18 | MP | [Wear syncs](#case-18-wear-syncs) | | |
 | 20 | MP | [Server rules win](#case-20-server-rules-win) | | |
@@ -560,6 +561,10 @@ scoring. Have only the tools that a step names, in the inventory or nearby.
 9. Pick up a butter knife. Etch on the bat uses the butter knife. Do the same with only a Blunt Bone Knife, then with
    only an improvised screwdriver.
 
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.15.4): on a dedicated server.
+
 ### Case 14: Tooltip placement
 
 **Items:** [Basics items](#basics-items).
@@ -567,6 +572,10 @@ scoring. Have only the tools that a step names, in the inventory or nearby.
 1. Hover an etched item at the bottom edge of the screen. The box goes above the tooltip, not off-screen.
 2. Hover an item with a long etching near the right edge. The box shifts left.
 3. Open a context menu. No extra box is drawn.
+
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.15.4): on a dedicated server.
 
 ### Case 15: Sandbox options off
 
@@ -581,10 +590,10 @@ spawnItems([[
 
 **Setup:** a renamed bat with an etching and a painting, a T-shirt with an embroidery and a painting, an unfired clay
 bowl with a scoring, a crowbar with two weld-marks, and an apple. Etching, embroidery, and paint tools, and a torch,
-rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game after each change of the options.
+rods, and a mask. A character with Welding 0 and Maintenance 0. Click Apply Changes after each change of the options.
 
 1. Turn off Allow renaming, Allow etching, and Allow embroidery. Set Weld-mark removal damage chance and Welding XP per
-   weld-mark to 0. Restart.
+   weld-mark to 0.
    - Bat: no Rename..., Restore Original Name, Etch, or Scratch Out. The Paint options are there, and its name and lines
      still show.
    - Apple: no Personalize menu at all.
@@ -592,12 +601,17 @@ rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game
    - Bowl: score it again, and scratch that scoring out. Both still work.
    - Crowbar: add a weld-mark and remove it again, a few times. You get no XP, and it's never damaged. Keep the others.
    - With `-debug`, Admin ▸ still etches the bat.
-2. Turn those three back on, and turn off Allow scoring, Allow painting, and Allow weld-marking. Restart.
+2. Turn those three back on, and turn off Allow scoring, Allow painting, and Allow weld-marking.
    - Bowl: no Score or Scratch Out.
    - Bat: the Etch options are back. There's no Paint, Paint Over, or Scrub Off, and its painting still shows in color.
    - T-shirt: the Embroider options are back.
    - Crowbar: no Weld-mark or Remove Weld-mark. Its lines still show.
-3. Turn all six Allow options off and restart. No item has a Personalize menu (in debug mode, only Admin).
+3. Turn all six Allow options off. No item has a Personalize menu (in debug mode, only Admin).
+
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.15.4): on a dedicated server. The options took effect right after Apply Changes,
+  without a restart.
 
 ### Case 16: Etch and rename sync
 
@@ -1275,9 +1289,9 @@ Crafting the knife and the axe needs Maintenance 1.
 **Items:** [Crafting items](#crafting-items).
 
 1. Etch a log and rename it. Saw it into planks. The planks have no line and their default name.
-2. Set Marking preservation threshold to 80, restart, and craft a sheet rope from an embroidered sheet. The rope weighs
+2. Set Marking preservation threshold to 80, and craft a sheet rope from an embroidered sheet. The rope weighs
    80% of the sheet, so it shows the line.
-3. Set it to 81, restart, and do it again. The line is gone.
+3. Set it to 81, and do it again. The line is gone.
 
 ### Case 84: Crucible
 
@@ -1322,9 +1336,9 @@ spawnItems("Mugl Screwdriver Shotgun Pot KitchenKnife")
 2. Etch a screwdriver twice. Then it says `No room for more (2 at most).`
 3. Etch a shotgun four times. Then it says `No room for more (4 at most).`
 4. Fill a cooking pot with water and etch it three times. Then it says `No room for more (3 at most).`
-5. Set Minimum personalization slots to 2 and restart. The mug takes one more etching, and so do the screwdriver, the
+5. Set Minimum personalization slots to 2. The mug takes one more etching, and so do the screwdriver, the
    pot, and the shotgun.
-6. Turn Scale personalization slots by item size off and restart. All four keep their etchings and take no more:
+6. Turn Scale personalization slots by item size off. All four keep their etchings and take no more:
    `No room for more (2 at most).`
 
 ### Case 88: Magazines
@@ -1876,6 +1890,9 @@ spawnItems("Tshirt_WhiteTINT*3 Needle Thread*2 Thread_Aramid Thread_Sinew Dental
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 16 | partial pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 5 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 9 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 10 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 15 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 14 | pass |
 
 ## Known limits
 
