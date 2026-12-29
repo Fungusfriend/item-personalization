@@ -28,6 +28,8 @@
     "Sandbox_ItemPersonalization_WeldingXp_tooltip": "Welding skill XP for each finished weld-mark. Removing one gives none. 0 turns it off.",
     "Sandbox_ItemPersonalization_EmbroideryXp": "Tailoring XP per embroidery",
     "Sandbox_ItemPersonalization_EmbroideryXp_tooltip": "Tailoring skill XP for each finished embroidery. Unpicking gives none. 0 turns it off.",
+    "Sandbox_ItemPersonalization_PaintingXp": "Carpentry XP per painting",
+    "Sandbox_ItemPersonalization_PaintingXp_tooltip": "Carpentry skill XP for each finished painting. Painting over and scrubbing off give none. 0 turns it off.",
     "Sandbox_ItemPersonalization_WeldDamageChance": "Weld-mark removal damage chance (%%)",
     "Sandbox_ItemPersonalization_WeldDamageChance_tooltip": "Chance that removing a weld-mark costs the item 1 condition. Welding and Maintenance skill lower the chance evenly, down to 0%% at 10 levels total between them. Adding a weld-mark never costs condition.",
     "Sandbox_ItemPersonalization_CraftSizeThreshold": "Marking preservation threshold (%%)",

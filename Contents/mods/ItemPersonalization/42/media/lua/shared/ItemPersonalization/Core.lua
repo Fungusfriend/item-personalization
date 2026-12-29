@@ -43,6 +43,7 @@ IPers.METHOD_EMBROIDER = "embroider"
 IPers.METHOD_PAINT = "paint"
 IPers.METHOD_SCORE = "score"
 IPers.METHOD_WELD = "weld"
+IPers.METHOD_CUSTOM = "custom" -- admins only: any text, shown as written, in any color
 
 -- What the player described: an image, or words in double quotes.
 IPers.KIND_IMAGE = "image"
@@ -65,10 +66,11 @@ IPers.DEFAULTS = {
     EnableWelding = true,
     ScaleSlots = true,
     MinimumSlots = 1,
-    PersonalizationLength = 60,
+    PersonalizationLength = 80,
     MaxNameLength = 32,
     EtchingXp = 5,
     EmbroideryXp = 3,
+    PaintingXp = 3,
     ScoringXp = 5,
     WeldingXp = 5,
     WeldDamageChance = 90,
@@ -1163,6 +1165,7 @@ function IPers.formatMark(c)
         return getText("Tooltip_IPers_ScratchedOut")
     end
     local t = tostring(c.text or "")
+    if m == IPers.METHOD_CUSTOM then return t end
     if not endsSentence(t) then t = t .. "." end
     return getText(MARK_KEYS[m] or MARK_KEYS[IPers.METHOD_ETCH], t)
 end
@@ -1187,9 +1190,9 @@ function IPers.needsBackdrop(color)
     return brightness(color) < IPers.DARK_COLOR_LIMIT
 end
 
--- One entry per marking: text, and style ("etched", "scored", "welded", "embroidered", "painted", "scratched");
--- painted lines (painted over too) carry the paint's color and embroidered ones the thread's, if it had one, and
--- backdrop = true when it's too dark to read.
+-- One entry per marking: text, and style ("etched", "scored", "welded", "embroidered", "painted", "custom",
+-- "scratched"); painted lines (painted over too) carry the paint's color, custom ones their own, and embroidered ones
+-- the thread's, if it had one, and backdrop = true when it's too dark to read.
 function IPers.tooltipLines(item)
     local lines = {}
     for _, c in ipairs(IPers.getMarks(item)) do
@@ -1205,8 +1208,10 @@ function IPers.tooltipLines(item)
             style = "embroidered"
         elseif m == IPers.METHOD_PAINT then
             style = "painted"
+        elseif m == IPers.METHOD_CUSTOM then
+            style = "custom"
         end
-        local colored = style == "painted" or style == "embroidered"
+        local colored = style == "painted" or style == "embroidered" or style == "custom"
         local color = colored and type(c.color) == "table" and c.color or nil
         lines[#lines + 1] = { text = IPers.formatMark(c), style = style, color = color,
                               backdrop = IPers.needsBackdrop(color) }
@@ -1485,9 +1490,9 @@ function IPers.canEditMarks(character)
 end
 
 -- Adds any marking to any item, whatever its slots, its material, and the sandbox options. The text limit still
--- applies. Returns true if it was added.
+-- applies. A painting or custom marking needs a color. Returns true if it was added.
 function IPers.adminAddMark(item, method, kind, text, color)
-    if method == IPers.METHOD_PAINT then
+    if method == IPers.METHOD_PAINT or method == IPers.METHOD_CUSTOM then
         if type(color) ~= "table" then return false end
         color = { r = round2(color.r), g = round2(color.g), b = round2(color.b) }
     else

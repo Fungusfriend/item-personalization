@@ -1027,3 +1027,46 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** The line is redundant there.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
+
+### Painting gives Carpentry XP
+
+- **Date:** 2026-12-28
+- **Decision:** Each finished painting gives Carpentry XP, 3 by default, with a sandbox option. Painting over and
+  scrubbing off give none.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose the default, the same as for embroidery, and the sandbox option, which every other
+  marking type has.
+
+### Admins can add custom markings
+
+- **Date:** 2026-12-28
+- **Decision:** Admin ▸ has an option for a marking of any text in any color, without a prefix such as "Etched with".
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose that no period is added, and that players can't remove one.
+
+### Admins can rename any item
+
+- **Date:** 2026-12-28
+- **Decision:** Admin ▸ has Rename..., which also works on items that players can't rename, such as furniture.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude added Restore Original Name next to it, since those items have no other way back.
+
+### Markings can be 80 characters long by default
+
+- **Date:** 2026-12-28
+- **Decision:** The default of Personalization length is 80 characters instead of 60.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### The sandbox options have a Reset to Defaults button
+
+- **Date:** 2026-12-28
+- **Decision:** A button under the mod's sandbox options sets them all to their defaults, on each of the game's three
+  screens that show them.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose that it changes only what the page shows, so it can still be canceled.

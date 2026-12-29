@@ -25,10 +25,11 @@
       Paint >                 one entry per paint: "Painted with <description>." in the paint's color
       Paint Over >            one entry per painting, then per paint: "A painted-over marking."
       Scrub Off >             one entry per painting; removes it (scrubber + gasoline; not off delicate items)
-      Admin >                 for admins (canEditMarks): any marking on any item, and Remove >, at once and without
+      Admin >                 for admins (canEditMarks): any marking on any item, a custom one (any text and color, shown
+                              as written), Rename... on any item, and Remove >, at once and without
                               tools or limits. Client side + syncItemFields, like Rename
     Paints and threads are listed with their icon, which shows a spray can's or spool's color. Only Admin >
-    Paint picks a color.
+    Paint and Custom Marking... pick a color.
     Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
     Too dark to read: every marking option but Admin is greyed out. Renaming works in the dark.
 
@@ -670,17 +671,48 @@ function Menu.onAdminAddClick(_, button, playerObj, item, method)
     restoreInventoryFocus(playerObj:getPlayerNum())
 end
 
--- method -> the name in the text box title and menu label keys, both shared with the normal options.
+-- method, the name in the text box title and menu label keys (shared with the normal options), and its own tooltip.
 local ADMIN_ADD = {
     { IPers.METHOD_ETCH, "Etch" }, { IPers.METHOD_SCORE, "Score" }, { IPers.METHOD_WELD, "Weld" },
     { IPers.METHOD_EMBROIDER, "Embroider" }, { IPers.METHOD_PAINT, "Paint" },
+    { IPers.METHOD_CUSTOM, "Custom", "Tooltip_IPers_AdminCustom" },
 }
+local PICKS_COLOR = { [IPers.METHOD_PAINT] = true, [IPers.METHOD_CUSTOM] = true }
+
+function Menu.onAdminRenameClick(_, button, playerObj, item)
+    local name = IPers.cleanText(button.parent.entry:getText(), IPers.option("MaxNameLength"))
+    if button.internal == "OK" and name then
+        adminChange(playerObj, item, function()
+            IPers.setCustomName(item, name)
+            return true
+        end)
+    end
+    restoreInventoryFocus(playerObj:getPlayerNum())
+end
+
+function Menu.onAdminRename(item, playerNum)
+    withItemInInventory(getSpecificPlayer(playerNum), item, playerNum, function()
+        openTextBox(playerNum, getText("IGUI_IPers_RenameTitle"), IPers.nameToEdit(item), IPers.option("MaxNameLength"),
+            Menu.onAdminRenameClick, item)
+    end)
+end
+
+function Menu.onAdminRestoreName(item, playerNum)
+    local playerObj = getSpecificPlayer(playerNum)
+    withItemInInventory(playerObj, item, playerNum, function()
+        adminChange(playerObj, item, function()
+            local name = IPers.originalName(item)
+            if name then IPers.clearCustomName(item, name) end
+            return name ~= nil
+        end)
+    end)
+end
 
 function Menu.onAdminAdd(item, playerNum, method, titleKey)
     withItemInInventory(getSpecificPlayer(playerNum), item, playerNum, function()
         local modal = openTextBox(playerNum, getText(titleKey), "", IPers.option("PersonalizationLength"),
             Menu.onAdminAddClick, item, method)
-        if method == IPers.METHOD_PAINT then addColorButton(modal, playerNum, { r = 0.92, g = 0.92, b = 0.92 }) end
+        if PICKS_COLOR[method] then addColorButton(modal, playerNum, { r = 0.92, g = 0.92, b = 0.92 }) end
     end)
 end
 
@@ -700,10 +732,15 @@ end
 
 local function addAdminOptions(sub, playerNum, item)
     local menu = subMenu(sub, getText("ContextMenu_IPers_Admin"))
+    addTooltip(menu:addOption(getText("ContextMenu_IPers_Rename"), item, Menu.onAdminRename, playerNum),
+        getText("Tooltip_IPers_AdminRename"))
+    if item:isCustomName() and IPers.originalName(item) then
+        menu:addOption(getText("ContextMenu_IPers_RestoreName"), item, Menu.onAdminRestoreName, playerNum)
+    end
     for _, add in ipairs(ADMIN_ADD) do
         local opt = menu:addOption(getText("ContextMenu_IPers_" .. add[2]), item, Menu.onAdminAdd, playerNum, add[1],
             "IGUI_IPers_" .. add[2] .. "Title")
-        addTooltip(opt, getText("Tooltip_IPers_Admin"))
+        addTooltip(opt, getText(add[3] or "Tooltip_IPers_Admin"))
     end
     local marks = IPers.getMarks(item)
     if #marks == 0 then return end
