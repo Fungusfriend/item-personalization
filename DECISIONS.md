@@ -1053,7 +1053,8 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-28
 - **Decision:** Each finished painting gives Carpentry XP, 3 by default, with a sandbox option. Painting over and
   scrubbing off give none.
-- **Reason:** Not recorded.
+- **Reason:** This is preparation for a feature that will show how skillful a given marking was. Painting had no skill,
+  so it couldn't have been affected by the feature without this.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude chose the default, the same as for embroidery, and the sandbox option, which every other
   marking type has.
@@ -1062,7 +1063,8 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-28
 - **Decision:** Admin ▸ has an option for a marking of any text in any color, without a prefix such as "Etched with".
-- **Reason:** Not recorded.
+- **Reason:** Enables admins to create special, unique markings that wouldn't otherwise be possible, such as
+  "Encrusted with diamonds." or "Gold-plated."
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude chose that no period is added, and that players can't remove one.
 
@@ -1078,7 +1080,8 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-28
 - **Decision:** The default of Personalization length is 80 characters instead of 60.
-- **Reason:** Not recorded.
+- **Reason:** This allows for more creative and detailed markings, and the tooltip with 80 characters is still no
+  wider than a standard inventory panel.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
 
@@ -1087,6 +1090,6 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2026-12-28
 - **Decision:** A button under the mod's sandbox options sets them all to their defaults, on each of the game's three
   screens that show them.
-- **Reason:** Not recorded.
+- **Reason:** Similar usefulness to a mod's client mod options. Helps admins go back to normal after experimenting.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude chose that it changes only what the page shows, so it can still be canceled.
