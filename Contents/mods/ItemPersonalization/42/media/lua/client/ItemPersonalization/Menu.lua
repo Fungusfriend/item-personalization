@@ -329,9 +329,9 @@ local function percent(chance)
     return math.floor(chance + 0.5) .. "%"
 end
 
--- The chances that etching, or scratching out, costs the item and the tool condition. nil if neither has any.
+-- The chances that etching, or scratching out, costs the item and the tool condition. nil if neither can lose any.
 local function etchDamageText(playerObj, item, tool)
-    local itemWears, toolWears = IPers.hasCondition(item), tool:getConditionMax() > 0
+    local itemWears, toolWears = IPers.canWear(item), tool:getConditionMax() > 0
     if not itemWears and not toolWears then return nil end
     local carving = playerObj:getPerkLevel(Perks.Carving)
     local itemChance = percent(IPers.itemWearChance(item, playerObj, carving))
@@ -448,7 +448,7 @@ local function addWeldOptions(sub, playerObj, playerNum, item, blocked, supplies
         removeBlocker = missing and getText("Tooltip_IPers_Need" .. missing)
     end
     local hint = getText("Tooltip_IPers_UsesTorch")
-    if IPers.hasCondition(item) then
+    if IPers.canWear(item) then
         local chance = IPers.weldDamageChance(playerObj:getPerkLevel(Perks.MetalWelding),
             playerObj:getPerkLevel(Perks.Maintenance))
         hint = hint .. " <LINE> " .. getText("Tooltip_IPers_WeldDamage", percent(chance))
