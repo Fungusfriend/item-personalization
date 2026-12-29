@@ -1027,3 +1027,13 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** The line is redundant there.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
+
+### Test items are spawned per case or shared set
+
+- **Date:** 2026-12-28
+- **Decision:** `TESTING.md` has a short spawn command for each case that needs specific items, and one for each set of
+  cases that can use the same few, instead of one command for everything.
+- **Reason:** The single large command filled the inventory with so many items, it was cumbersome to find the ones the
+  test needed.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose which cases share a set, and the `spawnItems` function that the commands use.

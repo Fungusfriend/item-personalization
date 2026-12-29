@@ -161,71 +161,31 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   Deploy with `-NoSteam`, server `servertest.ini`: `Mods=ItemPersonalization`. **A** etches, **B** looks.
 - Sandbox values: restart the game after changing them (see
   [`PZ-NOTES.md`](https://github.com/Fungusfriend/pz-tools/blob/main/docs/PZ-NOTES.md): Apply Changes is unreliable).
-- Test items: as an admin with `-debug` (in multiplayer, client A), turn on Unlimited Carry, since the items are heavy.
-  Then paste this into the Lua console and press Enter. It adds the items the cases need to your inventory. Run it again
-  for more copies.
+- Test items: each case, or a set that several cases share, has a short command that adds its items to your
+  inventory. The commands need this function. Paste it into the Lua console and press Enter, once each time you load a
+  game or join a server:
 
   ```lua
-  local player = getPlayer()
-  for _, names in pairs({
-      general = "BaseballBat BaseballBat BaseballBat Toolbox Bag_Schoolbag Apple Tshirt_WhiteTINT Book",
-      tools = "KitchenKnife ButterKnife Screwdriver Awl Scissors Razor ClayTool File SmallFileSet",
-      dullTools = "PlasticKnife DullBoneKnife Screwdriver_Improvised",
-      embroidery = "Needle Thread Thread Hat_HardHat RippedSheets Spiffo KeyRing_BlueFox HoodieDOWN_WhiteTINT",
-      threads = "Thread_Aramid Thread_Sinew DentalFloss PremiumFishingLine",
-      hardAndSoft = "Shoes_ArmyBoots",
-      etchOnly = "Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal",
-      paint = "PaintRed PaintRed PaintWhite PaintBlack PaintBrown Paintbrush",
-      sprayAndMarkers = "SprayPaint SprayPaint MarkerBlue MarkerBlack",
-      scrub = "Sponge Bleach WaterBottle PetrolCan Gloves_LeatherGloves",
-      scoring = "Clay ClayBowlUnfired ClayBowlUnfired ClayBowlUnfired ClayBowl BreadDough Notebook",
-      leather = "Leather_Crude_Small_Tan Belt2",
-      firing = "Log Log Lighter",
-      names = "IDcard_Blank IDcard_Blank Pencil",
-      replaced = "Sandbag EmptySandbag BathTowel BathTowel DishCloth",
-      itemTypes = "Hat_BunnyEarsBlack BunnyTail Plushabug EyeOfCthulhu KeyRing_Bug Specimen_Beetles",
-      strips = "LeatherStrips LeatherStripsDirty DenimStrips DenimStripsDirty",
-      rags = "RippedSheetsDirty RippedSheetsDirty AlcoholRippedSheets",
-      bandages = "Bandage BandageDirty AlcoholBandage Bandaid",
-      bundles = "LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2",
-      moreBundles = "FirewoodBundle MoneyBundle",
-      placeable = "TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator",
-      traps = "TrapBox TrapSnare CDplayer",
-      fluids = "Milk",
-      packed = "TentBlue_Packed ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed",
-      sacks = "EmptySandbag EmptySandbag Shovel",
-      cooking = "Pot Mugl MugWhite Bowl Bowl Bowl Bowl Carrots Cabbage Potato Coffee2 BaguetteDough",
-      magazines = "Pistol 9mmClip 9mmClip Bullets9mm Bullets9mm Bullets9mm Shotgun",
-      crafting = "Sheet HuntingKnifeBlade SmallHandle Hammer Log Saw OldAxeHead LongHandle",
-      smelting = "CeramicCrucible Tongs IronBar IronBar Charcoal ClayBarMold",
-      buckets = "Bucket BucketCarved ConcretePowder PlasterPowder MasonsTrowel PlasterTrowel",
-      otherFilled = "GardeningSprayEmpty SmokingPipe TobaccoLoose Matches",
-      thin = "FishingLine Twine Wire ElectricWire Yarn",
-      tiny = "Nails Screws Paperclip FishingHook CarrotSeed GoldScrap GolfTee CigaretteSingle Ruby Key1",
-      craftUsed = "NailsBox BandageBox",
-      seeds = "BarleyBagSeed CornBagSeed",
-      sharp = "IcePick MetalworkingPunch SharpedStone StoneChisel",
-      plastic = "Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies NormalTire1 Bucket",
-      radios = "WalkieTalkie1 RadioRed HamRadio1 TvBlack TvAntique ManPackRadio HandTorch",
-      wear = "CircularSawblade Spoon",
-      welding = "Crowbar SheetMetal BlowTorch BlowTorch WeldingRods WeldingMask Hat_MetalHelmet MetalCup",
-      weldRisk = "PropaneTank Oxygen_Tank Lantern_Hurricane JerryCan Flask Whiskey Wine Perfume",
-      aerosols = "InsectRepellent Hairspray2",
-      bone = "LargeAnimalBone Cow_Skull PigTusk JawboneBovide SmallAnimalBone ChickenFeather",
-      lights = "Lantern_Hurricane Lantern_Hurricane_Copper Candle Candle",
-      delicate = "CardDeck",
-  }) do
-      for name in string.gmatch(names, "%S+") do
+  function spawnItems(names, username)
+      for word in string.gmatch(names, "%S+") do
+          local name, count = string.match(word, "^([^*]+)%*?(%d*)$")
+          count = count ~= "" and tonumber(count) or 1
           if isClient() then
-              SendCommandToServer('/additem "' .. player:getUsername() .. '" "Base.' .. name .. '"')
+              username = username or getPlayer():getUsername()
+              SendCommandToServer('/additem "' .. username .. '" "Base.' .. name .. '" ' .. count)
           else
-              player:getInventory():AddItem("Base." .. name)
+              getPlayer():getInventory():AddItems("Base." .. name, count)
           end
       end
   end
   ```
 
-  Not in the command:
+  - The Lua console needs `-debug`. In multiplayer, you also have to be an admin: run the commands on client A.
+  - `Nails*20` adds 20. A server adds at most 100 at a time.
+  - In multiplayer, a username as the second argument gives the items to that player:
+    `spawnItems("Notebook", "bob")`.
+  - Turn on Unlimited Carry, since some items are heavy.
+- Not items you can spawn, for the cases that need them:
   - A small kiln and a furnace: build them with the debug build cheat.
   - A stove and a coffee machine, with power, and a composter with compost.
   - A sink, a clothes dryer, and a washing machine, with water and power.
@@ -326,6 +286,130 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 120 | SP | [Which thread is used](#case-120-which-thread-is-used) | | |
 | 121 | SP | [Thread colors](#case-121-thread-colors) | | |
 
+### Shared items
+
+These cases can use the same items, so one command covers each set. Cases that aren't here have their own command under
+**Items**, or need nothing. Many of those limit what you may have, so put everything else down first, several tiles
+away. Every command needs the `spawnItems` function from [Setup](#setup).
+
+#### Basics items
+
+For cases [1](#case-1-menu), [2](#case-2-rename), and [14](#case-14-tooltip-placement).
+
+```lua
+spawnItems("BaseballBat*2 KitchenKnife Apple Book Tshirt_WhiteTINT Bag_Schoolbag PaintRed")
+```
+
+#### Sewing items
+
+For cases [25](#case-25-embroider-and-unpick), [34](#case-34-hard-and-soft-and-worn-items), and
+[57](#case-57-clothing-variants-keep-markings).
+
+```lua
+spawnItems("Needle Thread Tshirt_WhiteTINT*2 Hat_HardHat Shoes_ArmyBoots HoodieDOWN_WhiteTINT KitchenKnife")
+```
+
+#### Painting items
+
+For cases [36](#case-36-paint-menu-and-colors), [37](#case-37-paint-with-a-brush), and
+[41](#case-41-paint-over-and-scratch-out-paintings).
+
+```lua
+spawnItems([[
+    PaintRed*2 PaintWhite PaintBlack PaintBrown SprayPaint*2 MarkerBlue MarkerBlack Paintbrush BaseballBat*5 Toolbox
+    Spiffo KitchenKnife
+]])
+```
+
+#### Pottery and scoring items
+
+For cases [52](#case-52-score-and-xp), [53](#case-53-scratch-out-scorings), and [54](#case-54-kiln-firing).
+
+```lua
+spawnItems([[
+    ClayBowlUnfired*5 BreadDough Notebook Leather_Crude_Small_Tan LeatherStrips ButterKnife PaintRed Paintbrush Log*2
+    Lighter
+]])
+```
+
+#### Towels items
+
+For cases [59](#case-59-towel-drying), [62](#case-62-drying-away-from-you), and [65](#case-65-save-reload-and-unload).
+
+```lua
+spawnItems("BathTowel*10 DishCloth Bag_Schoolbag Needle Thread")
+```
+
+#### Washing items
+
+For cases [70](#case-70-hand-washing) and [71](#case-71-washing-machine).
+
+```lua
+spawnItems("RippedSheetsDirty*6 LeatherStripsDirty DenimStripsDirty BandageDirty KitchenKnife Needle Thread")
+```
+
+#### Light sources items
+
+For cases [76](#case-76-light-sources-keep-names-and-markings) and [77](#case-77-light-sources-sync).
+
+```lua
+spawnItems([[
+    Lighter PetrolCan KitchenKnife PaintWhite Paintbrush Candle*2 Lantern_Hurricane Lantern_Hurricane_Copper
+    Bag_Schoolbag
+]])
+```
+
+#### Cooking items
+
+For cases [79](#case-79-cook-in-a-marked-pot), [80](#case-80-hot-drinks), and [81](#case-81-share-soup-into-bowls).
+
+```lua
+spawnItems([[
+    Pot*2 RoastingPan Bowl*4 Mugl MugWhite Coffee2 Carrots*4 Cabbage*4 Potato*4 Cheese BreadDough BaguetteDough
+    KitchenKnife PaintRed Paintbrush
+]])
+```
+
+#### Crafting items
+
+For cases [82](#case-82-merge-markings) and [83](#case-83-marking-preservation-threshold).
+
+```lua
+spawnItems([[
+    HuntingKnifeBlade*2 SmallHandle*2 OldAxeHead*3 LongHandle*3 Hammer Log Saw Sheet*3 KitchenKnife Needle Thread
+]])
+```
+
+#### Magazines items
+
+For cases [88](#case-88-magazines) and [89](#case-89-magazines-sync).
+
+```lua
+spawnItems("Pistol 9mmClip*2 Bullets9mm*10 KitchenKnife")
+```
+
+#### Radios items
+
+For cases [103](#case-103-place-a-marked-radio) and [106](#case-106-rename-while-on).
+
+```lua
+spawnItems([[
+    WalkieTalkie1 RadioRed HamRadio1 TvBlack TvAntique ManPackRadio HandTorch Battery*4 KitchenKnife PaintRed
+    Paintbrush
+]])
+```
+
+#### Welding items
+
+For cases [107](#case-107-weld-marking-menu) and [108](#case-108-weld-mark-and-mask).
+
+```lua
+spawnItems([[
+    Crowbar SheetMetal Hat_MetalHelmet MetalCup Lighter BaseballBat Tshirt_WhiteTINT HandTorch BlowTorch WeldingRods
+    WeldingMask Bag_Schoolbag KitchenKnife
+]])
+```
+
 ### Merged cases
 
 On December 27, 2026, cases that overlapped were merged. Their numbers aren't used again.
@@ -358,6 +442,8 @@ Parts of three more went elsewhere, too: the clay tool and XP checks of 68 to ca
 
 ### Case 1: Menu
 
+**Items:** [Basics items](#basics-items).
+
 **Setup:** paint in the inventory. Without any, Paint is greyed out and has no ▸.
 
 1. Right-click a bat → Personalize. It has Rename..., Etch..., and Paint ▸. No Scratch Out yet.
@@ -366,6 +452,8 @@ Parts of three more went elsewhere, too: the clay tool and XP checks of 68 to ca
 4. On a T-shirt and a school bag: Rename..., Embroider..., and Paint ▸, no Etch.
 
 ### Case 2: Rename
+
+**Items:** [Basics items](#basics-items).
 
 1. Rename the bat `Old Faithful`. The inventory row and the tooltip title change.
 2. Open Personalize again. Restore Original Name appears.
@@ -382,6 +470,12 @@ Parts of three more went elsewhere, too: the clay tool and XP checks of 68 to ca
 
 ### Case 5: Etch, scratch out, and save
 
+**Items:**
+
+```lua
+spawnItems("BaseballBat KitchenKnife")
+```
+
 **Setup:** a bat without markings. A kitchen knife, and no other etching tool, in the inventory.
 
 1. Hover Etch... on the bat. The option's tooltip says `Using: Kitchen Knife`.
@@ -397,18 +491,40 @@ Parts of three more went elsewhere, too: the clay tool and XP checks of 68 to ca
 
 ### Case 9: XP and wear
 
+**Items:**
+
+```lua
+spawnItems("Spoon*10 ButterKnife*3")
+```
+
 **Setup:** sandbox: Minimum personalization slots at 10. A character with no Carving, Maintenance, or Short Blade
 levels. Ten spoons and several fresh butter knives, no other tools.
 
 1. Etch a spoon. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
 2. Keep etching the spoons, about 30 etchings in total. The spoons and the butter knives each lose 1 condition in about
    1 of 3 etchings, not always both at once. Repeat with a kitchen knife: it also gets dull after a while.
+
+   ```lua
+   spawnItems("KitchenKnife")
+   ```
+
 3. Set Carving and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
 
 ### Case 10: Etching tools
 
 A dull tool that's neither a weapon nor metal is too weak to etch with, but can score. In vanilla, that's only the
 plastic knife.
+
+**Items:**
+
+```lua
+spawnItems([[
+    BaseballBat Notebook Clay KitchenKnife ButterKnife Screwdriver IcePick MetalworkingPunch SharpedStone PlasticKnife
+    DullBoneKnife Screwdriver_Improvised
+]])
+```
+
+Keep the tools in a pile several tiles away, and pick up only those that a step names.
 
 **Setup:** sandbox: Minimum personalization slots at 10. A bat with an etching, a notebook, and a lump of clay with a
 scoring. Have only the tools that a step names, in the inventory or nearby.
@@ -432,11 +548,22 @@ scoring. Have only the tools that a step names, in the inventory or nearby.
 
 ### Case 14: Tooltip placement
 
+**Items:** [Basics items](#basics-items).
+
 1. Hover an etched item at the bottom edge of the screen. The box goes above the tooltip, not off-screen.
 2. Hover an item with a long etching near the right edge. The box shifts left.
 3. Open a context menu. No extra box is drawn.
 
 ### Case 15: Sandbox options off
+
+**Items:**
+
+```lua
+spawnItems([[
+    BaseballBat Tshirt_WhiteTINT ClayBowlUnfired Crowbar Apple KitchenKnife Needle Thread PaintRed Paintbrush
+    BlowTorch WeldingRods WeldingMask
+]])
+```
 
 **Setup:** a renamed bat with an etching and a painting, a T-shirt with an embroidery and a painting, an unfired clay
 bowl with a scoring, a crowbar with two weld-marks, and an apple. Etching, embroidery, and paint tools, and a torch,
@@ -460,6 +587,12 @@ rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game
 
 ### Case 16: Etch and rename sync
 
+**Items:**
+
+```lua
+spawnItems("BaseballBat Nails*20 Lantern_Hurricane Lighter KitchenKnife")
+```
+
 **Setup:** A has a bat, 20 nails, and a lit hurricane lantern (`Base.Lantern_Hurricane`, filled and lit).
 
 1. A etches the bat. A's tooltip shows it after the action (from the server's sync).
@@ -481,6 +614,12 @@ rods, and a mask. A character with Welding 0 and Maintenance 0. Restart the game
 
 ### Case 18: Wear syncs
 
+**Items:**
+
+```lua
+spawnItems("Spoon*4 ButterKnife KitchenKnife")
+```
+
 **Setup:** Minimum personalization slots is 10. A has no Carving or Maintenance levels, a few spoons, a butter knife,
 and a kitchen knife.
 
@@ -492,6 +631,12 @@ and a kitchen knife.
 **Pass:** the values survive the relog.
 
 ### Case 20: Server rules win
+
+**Items:**
+
+```lua
+spawnItems("BaseballBat KitchenKnife")
+```
 
 **Setup:** the server's sandbox has Scale personalization slots by item size off and Minimum personalization slots at 1,
 and there's a bat without markings.
@@ -510,6 +655,40 @@ and there's a bat without markings.
 **Pass:** no errors from the mod.
 
 ### Case 22: Options by item
+
+**Items:** one command per step, since the lists are long.
+
+The tools and materials, and the items of steps 1, 4, and 5:
+
+```lua
+spawnItems([[
+    KitchenKnife Needle Thread PaintRed Paintbrush SprayPaint*2 Toolbox KeyRing_BlueFox KeyRing_Bug Specimen_Beetles
+    Ring_Left_RingFinger_Gold WristWatch_Left_DigitalBlack Glasses_Normal Key1 LargeAnimalBone Cow_Skull PigTusk
+    JawboneBovide InsectRepellent Hairspray2 Tshirt_WhiteTINT Bag_Schoolbag Spiffo Hat_BunnyEarsBlack BunnyTail
+    Plushabug EyeOfCthulhu DishCloth Sandbag EmptySandbag DenimStrips DenimStripsDirty RippedSheets RippedSheetsDirty
+    AlcoholRippedSheets Bandage BandageDirty AlcoholBandage LeatherStrips LeatherStripsDirty CDplayer SmallAnimalBone
+    ChickenFeather
+]])
+```
+
+Step 2:
+
+```lua
+spawnItems([[
+    Bandaid Bullets9mm LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2
+    FirewoodBundle MoneyBundle NailsBox BandageBox FishingLine Twine Wire ElectricWire Yarn Nails Screws Paperclip
+    FishingHook CarrotSeed GoldScrap GolfTee Ruby CigaretteSingle
+]])
+```
+
+Step 3, without the furniture:
+
+```lua
+spawnItems([[
+    TentBlue SleepingBag_Spiffo DeerLeather_Fur_Tan Generator TrapBox TrapSnare TentBlue_Packed
+    ImprovisedTentKit_Packed SleepingBag_Spiffo_Packed SleepingBag_Hide_Packed
+]])
+```
 
 **Setup:** paint and tools for etching, scoring, and embroidery. Pick up a chair, a bookshelf, and a curtain from the
 world.
@@ -545,6 +724,8 @@ world.
 
 ### Case 25: Embroider and unpick
 
+**Items:** [Sewing items](#sewing-items).
+
 **Setup:** a T-shirt without markings, and a needle and thread in the inventory.
 
 1. Pick Embroider... on the T-shirt and enter `a red rose`. The sewing animation and sound play, with a progress bar on
@@ -563,6 +744,12 @@ world.
 
 ### Case 30: Embroidery syncs
 
+**Items:**
+
+```lua
+spawnItems("Tshirt_WhiteTINT Needle Thread")
+```
+
 1. A embroiders a shirt with a colored spool. A sees the line after the action, in the spool's color, and A's thread
    shows one use less.
 2. A drops the shirt, and B hovers it. B sees the same line in the same color.
@@ -574,6 +761,14 @@ world.
 **Pass:** also, the server log has no `nothing to unpick`.
 
 ### Case 32: Unpick tools
+
+**Items:**
+
+```lua
+spawnItems("Tshirt_WhiteTINT*2 Needle Thread Scissors Razor KitchenKnife Awl ButterKnife")
+```
+
+Embroider both shirts first, five lines in all, since each tool unpicks one and one has to be left.
 
 **Setup:** an embroidered item, and no needle in the inventory.
 
@@ -601,6 +796,8 @@ world.
 
 ### Case 34: Hard and soft, and worn items
 
+**Items:** [Sewing items](#sewing-items).
+
 **Setup:** needle, thread, and a knife in the inventory.
 
 1. Open Personalize on a hard hat and army boots. The hard hat has the Score and Embroider options, the boots Etch and
@@ -614,9 +811,11 @@ world.
 
 ### Case 36: Paint menu and colors
 
+**Items:** [Painting items](#painting-items).
+
 **Setup:** two cans of red paint, white, black, and brown paint, a blue and a black marker, a paintbrush, and three
-bats. Spray paint in two colors (the icon shows the color; spawn more cans until you have two), one of them dark gray if
-you can.
+bats. Spray paint in two colors (the icon shows the color; run `spawnItems("SprayPaint")` until you have two), one of
+them dark gray if you can.
 
 1. Open Paint ▸ on a bat. It lists each paint once (two cans of red show once), and each spray color once, with the
    can's icon in its color. The spray cans' tooltips only say `Uses 1 paint.`, and the markers have none.
@@ -635,6 +834,8 @@ you can.
 
 ### Case 37: Paint with a brush
 
+**Items:** [Painting items](#painting-items).
+
 **Setup:** a paintbrush and red paint in the inventory.
 
 1. Hover Paint ▸ Paint - Red. The tooltip says `Using: Paintbrush` and `Uses 1 paint.`
@@ -649,6 +850,12 @@ you can.
 
 ### Case 38: Finger paint
 
+**Items:**
+
+```lua
+spawnItems("PaintRed BaseballBat Gloves_LeatherGloves")
+```
+
 **Setup:** red paint, and no brush: drop it.
 
 1. Hover Paint ▸ Paint - Red. The tooltip says painting with fingers takes twice as long and dirties hands.
@@ -657,6 +864,8 @@ you can.
 4. Paint again wearing leather gloves. The gloves get dirty instead.
 
 ### Case 41: Paint over and scratch out paintings
+
+**Items:** [Painting items](#painting-items).
 
 **Setup:** an item with paintings and other markings, a painted toolbox (etchable), and a painted plush (not etchable).
 
@@ -670,6 +879,12 @@ you can.
 
 ### Case 42: Scrub off
 
+**Items:**
+
+```lua
+spawnItems("BaseballBat PaintRed PaintWhite Paintbrush Sponge PetrolCan Bleach WaterBottle")
+```
+
 **Setup:** an item with a painting and a painted-over line, a sponge, and a gas can with gas.
 
 1. Open Scrub Off ▸. It lists paintings and painted-over lines. Their tooltip says `Using: Sponge` and
@@ -682,6 +897,12 @@ you can.
 
 ### Case 45: Painting syncs
 
+**Items:**
+
+```lua
+spawnItems("Toolbox PaintRed SprayPaint*2 Sponge PetrolCan")
+```
+
 **Setup:** A has a toolbox, red paint, spray paint in two colors, a sponge, and a gas can with gas, and no brush.
 
 1. A paints the toolbox red with fingers and drops it. A and B see the red line, and B sees dirt on A's hands.
@@ -693,6 +914,12 @@ you can.
 
 ### Case 48: Locked ID card
 
+**Items:**
+
+```lua
+spawnItems("IDcard_Blank*2 Pencil")
+```
+
 **Setup:** without Project Writing (its window doesn't lock).
 
 1. Rename a blank ID card `Fake ID` with Personalize.
@@ -701,6 +928,12 @@ you can.
 4. Do step 1 on a fresh blank ID card. Both are available.
 
 ### Case 49: Journal lock
+
+**Items:** on an admin's client with `-debug`, once A has joined, with A's username:
+
+```lua
+spawnItems("Notebook Pencil", "A's username")
+```
 
 **Setup:** without Project Writing, A and B not admins, both without `-debug` (a non-admin can't join with it).
 
@@ -712,6 +945,12 @@ you can.
 
 ### Case 50: Restore needs a name
 
+**Items:**
+
+```lua
+spawnItems("MuldraughMap Pencil BaseballBat")
+```
+
 **Setup:** with Project Writing.
 
 1. Make an annotated map, then rename it with Personalize → Rename... Restore Original Name isn't offered (the item has
@@ -719,6 +958,15 @@ you can.
 2. Rename a bat. It still offers Restore Original Name ([case 2](#case-2-rename)).
 
 ### Case 51: Scoring menu
+
+**Items:**
+
+```lua
+spawnItems([[
+    Clay ClayBowlUnfired BreadDough Notebook Leather_Crude_Small_Tan Gloves_LeatherGloves Belt2 LeatherStrips ClayBowl
+    BaseballBat ClayTool PaintRed
+]])
+```
 
 1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, leather gloves, and a leather
    belt. Each has Score..., and no Etch. The gloves and belt also have Embroider.
@@ -731,12 +979,16 @@ you can.
 
 ### Case 52: Score and XP
 
+**Items:** [Pottery and scoring items](#pottery-and-scoring-items).
+
 1. Pick Score... on the unfired bowl and enter `"Grandma's Bowl"`. The action plays, the line is
    `Scored with "Grandma's Bowl".` in terracotta, and Pottery XP goes up 5.
 2. Score the dough: Cooking XP. The notebook: Carving XP. The leather and leather strips: Tailoring XP.
 3. Score with a butter knife several times. Neither the tool nor the scored items ever lose condition.
 
 ### Case 53: Scratch out scorings
+
+**Items:** [Pottery and scoring items](#pottery-and-scoring-items).
 
 **Setup:** a scored unfired bowl.
 
@@ -745,12 +997,20 @@ you can.
 
 ### Case 54: Kiln firing
 
+**Items:** [Pottery and scoring items](#pottery-and-scoring-items).
+
 1. Score and paint an unfired clay bowl, and fire it in a small kiln. The fired Bowl (`Base.ClayBowl`) shows both
    lines, the painting in its color.
 2. Fire an unmarked unfired bowl. It has no lines.
 3. Fire two marked pieces one after another. Each keeps its own lines.
 
 ### Case 56: Firing syncs
+
+**Items:**
+
+```lua
+spawnItems("ClayBowlUnfired KitchenKnife Log*2 Lighter")
+```
 
 1. A scores an unfired bowl and fires it. A sees the lines on the fired bowl straight away, without a relog.
 2. A drops it. B sees them.
@@ -760,12 +1020,20 @@ you can.
 
 ### Case 57: Clothing variants keep markings
 
+**Items:** [Sewing items](#sewing-items).
+
 1. Embroider `Bob` on `Base.HoodieDOWN_WhiteTINT`.
 2. Put it on, and switch the hood up and down.
 
 **Pass:** the line stays.
 
 ### Case 58: Used up keeps markings
+
+**Items:**
+
+```lua
+spawnItems("Sandbag PaintRed Paintbrush BaseballBat*4 Needle Thread KitchenKnife")
+```
 
 1. Embroider `Flood` on a sandbag and empty it (vanilla's empty option). The empty sack shows the line.
 2. Etch `Shed` on a red paint can and paint with it until it's empty. The empty paint bucket shows the line.
@@ -774,11 +1042,19 @@ you can.
 
 Drying away from you is in cases [62](#case-62-drying-away-from-you) and [65](#case-65-save-reload-and-unload).
 
+**Items:** [Towels items](#towels-items).
+
 1. Embroider `Bob` on a bath towel.
 2. Get wet, then Dry Yourself with it until it turns wet. The wet towel shows the line.
 3. Carry it until it dries. The dry towel shows the line (within a game minute of drying).
 
 ### Case 60: Replaced items sync
+
+**Items:**
+
+```lua
+spawnItems("BathTowel*4 RippedSheetsDirty DenimStripsDirty Needle Thread")
+```
 
 1. A dries off with an embroidered towel. A sees the line on the wet towel within a few seconds, without a relog.
 2. A drops it. B sees the line.
@@ -792,6 +1068,8 @@ Drying away from you is in cases [62](#case-62-drying-away-from-you) and [65](#c
 8. Search the server's `console.txt` for `carry scan failed` and `drying sync failed`. Neither is there.
 
 ### Case 62: Drying away from you
+
+**Items:** [Towels items](#towels-items).
 
 **Setup:** a powered dryer (generator or debug power), a car, a crate, a school bag, two unmarked dry bath towels, wet
 towels embroidered `Floor`, `Crate`, `Dryer`, and `Trunk`, another marked wet towel, and a wet dish cloth embroidered
@@ -815,6 +1093,8 @@ towels embroidered `Floor`, `Crate`, `Dryer`, and `Trunk`, another marked wet to
 
 ### Case 65: Save, reload, and unload
 
+**Items:** [Towels items](#towels-items).
+
 1. Put a wet towel embroidered `Saved` in a crate.
 2. Save and quit before it dries, load, and wait until it dries. It shows `Saved`.
 3. Put a new wet embroidered towel in the crate.
@@ -823,6 +1103,8 @@ towels embroidered `Floor`, `Crate`, `Dryer`, and `Trunk`, another marked wet to
 
 ### Case 70: Hand washing
 
+**Items:** [Washing items](#washing-items).
+
 1. Score `Belt` on dirty leather strips, and embroider `Ma` on dirty rags, `Jo` on dirty denim strips, and `Gauze` on a
    dirty bandage.
 2. Wash each at a sink (right-click the sink → Wash). The clean strips, rags, and bandage show their lines straight
@@ -830,6 +1112,8 @@ towels embroidered `Floor`, `Crate`, `Dryer`, and `Trunk`, another marked wet to
 3. Wash an unmarked dirty rag next to a clean marked rag. Only the marked one's lines exist afterwards.
 
 ### Case 71: Washing machine
+
+**Items:** [Washing items](#washing-items).
 
 **Setup:** a powered washing machine with water.
 
@@ -842,6 +1126,12 @@ towels embroidered `Floor`, `Crate`, `Dryer`, and `Trunk`, another marked wet to
 The game names an item that holds fluid after the fluid, with the container in parentheses. Renaming the item should
 replace only the container part.
 
+**Items:**
+
+```lua
+spawnItems("Milk")
+```
+
 **Setup:** a full milk carton (`Base.Milk`), named `Cow's Milk (Carton)`.
 
 1. Rename it: clear the box and enter `Aaron's Jug`. The inventory row and the tooltip title show
@@ -852,6 +1142,8 @@ replace only the container part.
 custom name, so the name most likely stays `Cow's Milk (Carton)`.
 
 ### Case 76: Light sources keep names and markings
+
+**Items:** [Light sources items](#light-sources-items).
 
 **Setup:** a lighter, a gas can with gas, a knife, white paint, two candles, a hurricane lantern
 (`Base.Lantern_Hurricane`), and a copper one (`Base.Lantern_Hurricane_Copper`). Check the name and the lines in every
@@ -884,6 +1176,8 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 77: Light sources sync
 
+**Items:** [Light sources items](#light-sources-items).
+
 **Setup:** A has a lighter, a knife, a candle, and a hurricane lantern with gas.
 
 1. A renames the candle `Wick` and the lantern `Old Glow`, and etches both.
@@ -897,6 +1191,12 @@ container. That may raise an error or leave a second lantern, also without the m
 **Pass:** also, the server log has no `ItemPersonalization` or `LightSources.lua` errors.
 
 ### Case 78: Fill and empty a sack
+
+**Items:**
+
+```lua
+spawnItems("EmptySandbag*2 Shovel Needle Thread Apple")
+```
 
 **Setup:** two empty sacks (`Base.EmptySandbag`), a shovel, ground to dig, and a composter with compost.
 
@@ -912,6 +1212,8 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 79: Cook in a marked pot
 
+**Items:** [Cooking items](#cooking-items).
+
 1. Etch `Ma` on a cooking pot and rename it `Ma's Pot`. Fill it with water.
 2. Add an ingredient for soup. The dish shows the line, with vanilla's name. Add two more. The line stays.
 3. Cook it. The line stays.
@@ -924,11 +1226,15 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 80: Hot drinks
 
+**Items:** [Cooking items](#cooking-items).
+
 1. Paint a line on a mug. Make a hot drink in it by adding coffee to hot water. The drink shows the line. Drink it. The
    mug still has it.
 2. Do the same with another mug in a coffee machine.
 
 ### Case 81: Share soup into bowls
+
+**Items:** [Cooking items](#cooking-items).
 
 1. Mark a pot and two of four bowls, each with its own text. Make soup in the pot and cook it.
 2. Craft 4 bowls of soup from it.
@@ -936,6 +1242,10 @@ container. That may raise an error or leave a second lantern, also without the m
 **Pass:** two bowls of soup show their own lines, the other two show none, and the empty pot shows its own.
 
 ### Case 82: Merge markings
+
+Crafting the knife and the axe needs Maintenance 1.
+
+**Items:** [Crafting items](#crafting-items).
 
 1. Etch `Blade 1`, `Blade 2`, and `Blade 3` on a hunting knife blade (`Base.HuntingKnifeBlade`), and `Handle` on a small
    handle. Etch `Mine` on a hammer. Craft the knife.
@@ -948,6 +1258,8 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 83: Marking preservation threshold
 
+**Items:** [Crafting items](#crafting-items).
+
 1. Etch a log and rename it. Saw it into planks. The planks have no line and their default name.
 2. Set Marking preservation threshold to 80, restart, and craft a sheet rope from an embroidered sheet. The rope weighs
    80% of the sheet, so it shows the line.
@@ -955,12 +1267,26 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 84: Crucible
 
+**Items:**
+
+```lua
+spawnItems("CeramicCrucible Tongs IronBar*2 Charcoal*20 ClayBarMold KitchenKnife")
+```
+
 1. Etch `Hot` on a ceramic crucible and rename it `Hot Stuff`. Etch `Bar` on an iron bar.
 2. Melt the iron bar in the crucible. It's `Hot Stuff with Iron`, with `Hot` and without `Bar`.
 3. Melt another iron bar in it. Nothing changes.
 4. Cast bars until it's empty. Within a game minute, it's `Hot Stuff`, with its line. The bars have none.
 
 ### Case 86: Crafting, sacks, and cooking sync
+
+**Items:**
+
+```lua
+spawnItems([[
+    EmptySandbag Shovel Needle Thread HuntingKnifeBlade SmallHandle Hammer KitchenKnife Pot Carrots Cabbage Potato
+]])
+```
 
 1. A does steps 1 to 4 of [case 78](#case-78-fill-and-empty-a-sack), step 1 of [case 82](#case-82-merge-markings), and
    steps 1 to 4 of [case 79](#case-79-cook-in-a-marked-pot). A sees each line and name as it says there, without a
@@ -971,6 +1297,12 @@ container. That may raise an error or leave a second lantern, also without the m
 **Pass:** also, the server log has no `ItemPersonalization` errors.
 
 ### Case 87: Slots by size
+
+**Items:**
+
+```lua
+spawnItems("Mugl Screwdriver Shotgun Pot KitchenKnife")
+```
 
 1. Etch a mug once. The Etch options are greyed out: `No room for more (1 at most).`
 2. Etch a screwdriver twice. Then it says `No room for more (2 at most).`
@@ -983,6 +1315,8 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 88: Magazines
 
+**Items:** [Magazines items](#magazines-items).
+
 1. Open Personalize on a loose round. It has Rename... and nothing else.
 2. Rename a 9mm magazine `Last Resort` and etch `Mine` on it. The Etch options are then greyed out: it holds 1.
 3. Load a few rounds into it. It keeps its name and line.
@@ -993,6 +1327,8 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 89: Magazines sync
 
+**Items:** [Magazines items](#magazines-items).
+
 1. A inserts and ejects a renamed, etched magazine. A sees its name and line straight away, without a relog.
 2. A inserts it again and drops the pistol. B picks the pistol up and ejects the magazine. B sees both.
 3. B inserts it, relogs, and ejects it. Both are still there.
@@ -1001,17 +1337,32 @@ container. That may raise an error or leave a second lantern, also without the m
 
 ### Case 90: Buckets and other containers
 
+**Items:**
+
+```lua
+spawnItems([[
+    Bucket BucketCarved ConcretePowder PlasterPowder MasonsTrowel PlasterTrowel GardeningSprayEmpty Milk SmokingPipe
+    TobaccoLoose*3 Matches KitchenKnife
+]])
+```
+
 1. Rename a bucket `Old Pail` and etch `Mine` on it. Fill it with water.
 2. Mix concrete in it. It's `Old Pail of Concrete`, with its line.
 3. Pick Rename.... The box shows `Old Pail`.
 4. Use up the concrete. Within a game minute, it's `Old Pail`, with its line.
 5. Do the same with a carved bucket and plaster: `Old Pail of Plaster`.
-6. Rename an empty gardening spray can `Bug Off` and make mildew spray in it (it takes 1 L of milk). It's
-   `Bug Off of Mildew Spray`.
+6. Rename an empty gardening spray can `Bug Off` and make mildew spray in it (it takes 1 L of milk, and the recipe or
+   Farming 6). It's `Bug Off of Mildew Spray`.
 7. Rename a smoking pipe `Puffer` and fill it with tobacco. It's `Puffer with Tobacco`. Smoke it. Within a game minute,
    it's `Puffer`.
 
 ### Case 93: Delicate items
+
+**Items:**
+
+```lua
+spawnItems("Sponge PetrolCan PaintRed Paintbrush Book ClayBowlUnfired CardDeck Candle ClayBowl Log*2 Lighter")
+```
 
 **Setup:** a sponge, a gas can with gas, paint, a brush, a book, an unfired clay bowl, a playing card deck, a candle,
 and a fired clay bowl.
@@ -1024,17 +1375,34 @@ and a fired clay bowl.
 
 ### Case 94: Rename a stack
 
+**Items:**
+
+```lua
+spawnItems("Nails*20 Screws*5 Hammer Plank*4")
+```
+
 1. With 20 nails in your inventory, right-click the collapsed stack. Personalize has Rename... and
    Rename Stack (20)....
 2. Pick Rename Stack and enter `Coffin Nails`. All 20 are renamed and still one stack.
 3. Expand the stack and right-click one nail. There's only Rename.... Rename it `Lucky`. It's in a stack of its own.
 4. Right-click the `Coffin Nails` stack and pick Restore Original Names (19). They're `Nails` again.
 5. Put 20 nails in a crate and rename that stack from there. They move to your inventory first, then the box opens.
+
+   ```lua
+   spawnItems("Nails*20")
+   ```
+
 6. Do step 5 again, but cancel the move partway. No box opens, and no nail is renamed.
 7. Hold Ctrl and select nails and screws together. Rename Stack counts and renames only the type you right-clicked.
 8. Build something with renamed nails. It works as with unnamed ones.
 
 ### Case 95: Admin options in debug mode
+
+**Items:**
+
+```lua
+spawnItems("BaseballBat NailsBox Apple TvBlack Tshirt_WhiteTINT")
+```
 
 1. In a game without `-debug`, open Personalize on a bat. There's no Admin ▸.
 2. With `-debug`, open it on a box of nails, an apple, and a TV. Each has Admin ▸.
@@ -1042,9 +1410,21 @@ and a fired clay bowl.
    painting has the color you picked.
 4. Admin ▸ Remove ▸ lists them all. Remove one, then pick All Markings. They're gone.
 5. Scratch out an etching on a bat the normal way, then remove it with Admin. The slot is free again.
+
+   ```lua
+   spawnItems("KitchenKnife")
+   ```
+
 6. Wear a shirt and embroider it with Admin. The line shows, and the shirt stays on and looks the same.
 
 ### Case 97: Admin options on a server
+
+**Items:** the Lua console needs `-debug`, so A types these in chat:
+
+```text
+/additem "Base.BaseballBat"
+/additem "Base.Tshirt_WhiteTINT"
+```
 
 **Setup:** A is an admin and B an ordinary player, both without `-debug`.
 
@@ -1057,6 +1437,17 @@ and a fired clay bowl.
 ### Case 98: Darkness
 
 Adding and removing markings follows the same rule as vanilla's reading and writing.
+
+**Items:**
+
+```lua
+spawnItems([[
+    HandTorch Battery Awl Needle Thread PaintRed Paintbrush Sponge PetrolCan Book BaseballBat*2 Tshirt_WhiteTINT
+    Candle Lighter
+]])
+```
+
+Spawn them in debug mode, then save and load the game without `-debug`.
 
 **Setup:** a game without `-debug`, at night, in an unlit building. A flashlight with a battery, an awl, a needle,
 thread, paint, a brush, a sponge, a gas can with gas, a book, a bat with an etching and a painting, a bat without
@@ -1078,6 +1469,12 @@ markings, and a shirt with an embroidery.
 
 Opening a seed packet gives the seeds and the same packet empty, which can be filled again.
 
+**Items:**
+
+```lua
+spawnItems("BarleyBagSeed CornBagSeed KitchenKnife MarkerBlack")
+```
+
 **Setup:** `Base.BarleyBagSeed`, `Base.CornBagSeed`, a knife, and a marker.
 
 1. Open Personalize on the barley packet. It has Rename..., Score, and Paint options.
@@ -1093,6 +1490,14 @@ Opening a seed packet gives the seeds and the same packet empty, which can be fi
 
 Files can scratch markings out, but not add them.
 
+**Items:**
+
+```lua
+spawnItems("BaseballBat Clay File SmallFileSet KitchenKnife")
+```
+
+Use the knife to make the markings, then put it down several tiles away.
+
 **Setup:** a bat with two etchings, a lump of clay with a scoring, `Base.File`, and `Base.SmallFileSet`. No knife, awl,
 screwdriver, chisel, punch, or clay tool.
 
@@ -1107,6 +1512,17 @@ screwdriver, chisel, punch, or clay tool.
 
 ### Case 102: Plastic and rubber
 
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife ClayTool PaintRed Paintbrush Bleach PetrolCan HalloweenCandyBucket Rubberducky Shoes_Wellies
+    NormalTire1 Bucket
+]])
+```
+
+Put the knife down for step 4.
+
 **Setup:** a knife, paint, a brush, `Base.Bleach`, `Base.PetrolCan`, `Base.HalloweenCandyBucket`, `Base.Rubberducky`,
 `Base.Shoes_Wellies`, `Base.NormalTire1`, and `Base.Bucket` (metal).
 
@@ -1117,6 +1533,8 @@ screwdriver, chisel, punch, or clay tool.
 4. Have only a clay tool. Score is greyed out on the gas can.
 
 ### Case 103: Place a marked radio
+
+**Items:** [Radios items](#radios-items).
 
 **Setup:** a knife, `Base.WalkieTalkie1`, `Base.RadioRed`, `Base.HamRadio1`, `Base.TvBlack`, `Base.TvAntique`,
 `Base.ManPackRadio`, and a table.
@@ -1133,6 +1551,12 @@ screwdriver, chisel, punch, or clay tool.
 
 ### Case 105: Radios sync
 
+**Items:**
+
+```lua
+spawnItems("KitchenKnife WalkieTalkie1 HamRadio1")
+```
+
 **Setup:** two clients. A has a knife, `Base.WalkieTalkie1`, and `Base.HamRadio1`.
 
 1. A renames both `Unit 7`, marks both `Bob`, and places both as furniture. B picks them up. B sees the names and the
@@ -1143,6 +1567,8 @@ screwdriver, chisel, punch, or clay tool.
 
 The game adds "(On)" to the name of a radio or light that's on. It mustn't become part of the name.
 
+**Items:** [Radios items](#radios-items).
+
 **Setup:** `Base.RadioRed`, `Base.ManPackRadio`, and `Base.HandTorch`, with batteries.
 
 1. Turn the radio on and open Rename... The box has the name without `(On)`.
@@ -1152,6 +1578,8 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 5. Open Rename... on a worn-out or dull tool. The box has the name without `(Worn)` or `(Dull)`.
 
 ### Case 107: Weld-marking menu
+
+**Items:** [Welding items](#welding-items).
 
 **Setup:** a crowbar, a sheet of metal, `Base.Hat_MetalHelmet`, `Base.MetalCup`, `Base.Lighter`, a bat, a T-shirt,
 `Base.HandTorch`, `Base.BlowTorch`, `Base.WeldingRods`, and `Base.WeldingMask`.
@@ -1165,6 +1593,8 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 
 ### Case 108: Weld-mark and mask
 
+**Items:** [Welding items](#welding-items).
+
 **Setup:** as in case 107, with the mask in an equipped bag and not worn. Note the uses left of the torch and the rods.
 
 1. Pick Weld-mark... on the crowbar and enter `"Unit 7"`. Your character puts the mask on, then plays the welding
@@ -1177,6 +1607,14 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 6. Save and reload. The markings are still there.
 
 ### Case 109: Remove a weld-mark
+
+**Items:**
+
+```lua
+spawnItems("Crowbar MetalCup Awl BlowTorch WeldingRods WeldingMask")
+```
+
+Use the rods to add the weld-marks, then put them down until step 6.
 
 **Setup:** a crowbar with an etching and two weld-marks, an awl, a torch, and a mask. No rods. Welding 0 and
 Maintenance 0.
@@ -1193,6 +1631,12 @@ Maintenance 0.
 
 ### Case 111: Weld-marking syncs
 
+**Items:**
+
+```lua
+spawnItems("Crowbar BlowTorch WeldingRods WeldingMask")
+```
+
 **Setup:** two clients. A has a crowbar, a torch, rods, and a mask that isn't worn.
 
 1. A weld-marks the crowbar. B sees the mask on A during the action. A sees the line, and one use less on the
@@ -1205,6 +1649,15 @@ Maintenance 0.
 ### Case 112: Weld-marking fire risk
 
 Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be weld-marked.
+
+**Items:**
+
+```lua
+spawnItems([[
+    BlowTorch*2 WeldingRods WeldingMask PropaneTank Oxygen_Tank Lantern_Hurricane JerryCan Flask Whiskey Wine Perfume
+    InsectRepellent Hairspray2 WaterBottle
+]])
+```
 
 **Setup:** two `Base.BlowTorch`, rods, a mask, `Base.PropaneTank`, `Base.Oxygen_Tank`, `Base.Lantern_Hurricane`,
 `Base.JerryCan`, `Base.Flask`, `Base.Whiskey`, `Base.Wine`, `Base.Perfume`, `Base.InsectRepellent`, and
@@ -1230,6 +1683,12 @@ Items with fuel, pressurized gas, gasoline, or strong alcohol in them can't be w
 Resilience is the game's own wear value, `ConditionLowerChanceOneIn` in the item's script. The tooltips show the
 chances.
 
+**Items:**
+
+```lua
+spawnItems("BaseballBat Notebook Crowbar CircularSawblade Toolbox KitchenKnife Screwdriver ButterKnife StoneChisel")
+```
+
 **Setup:** sandbox: Minimum personalization slots at 10. Carving, Maintenance, and all weapon skills 0. An etched bat, a
 scored notebook, a crowbar, a circular sawblade, a toolbox, a kitchen knife with sharpness left, a screwdriver, a butter
 knife, and a stone chisel.
@@ -1247,6 +1706,15 @@ knife, and a stone chisel.
    can't etch anymore.
 
 ### Case 116: Tools and materials nearby
+
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife*2 ButterKnife Needle Thread BlowTorch WeldingRods WeldingMask Paintbrush PaintRed BaseballBat
+    Tshirt_WhiteTINT Crowbar Bag_Schoolbag*2
+]])
+```
 
 **Setup:** sandbox: Minimum personalization slots at 10. A character without the Disorganized trait. In a crate: a
 kitchen knife, a needle, a torch, rods, a mask, a paintbrush, and red paint with 1 use left. On the floor: thread. In
@@ -1272,6 +1740,12 @@ the inventory: a bat, a T-shirt, a crowbar, and none of those tools. Stand next 
 
 ### Case 117: Nearby supplies sync
 
+**Items:**
+
+```lua
+spawnItems("KitchenKnife Needle Thread BaseballBat Tshirt_WhiteTINT")
+```
+
 **Setup:** a crate with a kitchen knife, a needle, and thread. A and B next to it. A has a bat and a T-shirt.
 
 1. A etches the bat. B sees the knife leave the crate and come back.
@@ -1284,11 +1758,24 @@ the inventory: a bat, a T-shirt, a crowbar, and none of those tools. Stand next 
 The menu goes through every item in reach. In 0.14.0, there was a small hitch with 6,100 nails and a delay of about half
 a second with 18,000. Vanilla has no noticeable delay.
 
+**Items:**
+
+```lua
+spawnItems("BaseballBat KitchenKnife Paintbrush PaintRed Sponge PetrolCan Nails*6000")
+```
+
+Put the tools, paint, and gas can several tiles away until step 4.
+
 **Setup:** a bat with an etching and a painted marking. Crates with about 6,000 nails in all, and room for more. No
 tools, paint, or gasoline in reach.
 
 1. Stand where the loot window lists all the crates, and right-click the bat. The menu opens without a hitch.
 2. Fill up to about 18,000 nails and right-click the bat again. Note how long the menu takes.
+
+   ```lua
+   spawnItems("Nails*12000")
+   ```
+
 3. Put the nails in your inventory instead of the crates. It takes about the same time. (The framerate drops while you
    walk with that many. That's vanilla: it happens without the mod, too.)
 4. Put a kitchen knife, a paintbrush, red paint, a sponge, and a gas can with gasoline in any of the crates, with all the
@@ -1302,20 +1789,47 @@ tools, paint, or gasoline in reach.
 
 ### Case 120: Which thread is used
 
+**Items:**
+
+```lua
+spawnItems("Tshirt_WhiteTINT")
+```
+
 **Setup:** a T-shirt in the inventory, and no needle or thread.
 
 1. Open Personalize on the T-shirt. The Embroider options are greyed out: `Needs a sewing needle.`
-2. Pick up a needle. They're greyed out: `Needs thread.`
-3. Pick up 1 `Base.Thread`. There's one Embroider... option, with the spool's icon. Its tooltip says `Using: Thread` and
+2. Add a needle. They're greyed out: `Needs thread.`
+
+   ```lua
+   spawnItems("Needle")
+   ```
+
+3. Add one spool. There's one Embroider... option, with its icon. Its tooltip says `Using: Thread` and
    `Uses 1 thread.`
-4. Add `Base.Thread_Aramid`, `Base.DentalFloss`, and spools until you have two of different colors. It's now Embroider
-   ▸, which lists the spools first, each in its color and with its name, such as `Thread (Navy)`, then Dental Floss,
-   then Aramid Thread, both without one. Their tooltips only say `Uses 1 thread.`
+
+   ```lua
+   spawnItems("Thread")
+   ```
+
+4. Add more thread, and spools until you have two of different colors. It's now Embroider ▸, which lists the spools
+   first, each in its color and with its name, such as `Thread (Navy)`, then Dental Floss, then Aramid Thread, both
+   without one. Their tooltips only say `Uses 1 thread.`
+
+   ```lua
+   spawnItems("Thread_Aramid DentalFloss Thread")
+   ```
+
 5. Pick the second spool. That one has one use less, and the others are unchanged.
 6. Put the first spool in a crate next to you. It's still listed. Pick it: it's fetched, used, and put back.
 7. Pick it again, and walk away from the crate before you enter the text. It says `Need some thread.`
 
 ### Case 121: Thread colors
+
+**Items:**
+
+```lua
+spawnItems("Tshirt_WhiteTINT*3 Needle Thread*2 Thread_Aramid Thread_Sinew DentalFloss FishingLine PremiumFishingLine")
+```
 
 **Setup:** three T-shirts, a needle, two spools of different colors, and one each of `Base.Thread_Aramid`,
 `Base.Thread_Sinew`, `Base.DentalFloss`, `Base.FishingLine`, and `Base.PremiumFishingLine`.
