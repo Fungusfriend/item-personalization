@@ -2017,6 +2017,34 @@ end
         mkItem({ fullType = "Base.Bowl", name = "Mine", customName = true }), mkItem({ fullType = "Base.Bowl" })), false)
     eq("no source", IPers.carryLight(nil, candle()), false)
 
+    -- Restoring a name in multiplayer: the server's copy gets what SyncItemFieldsPacket carries. It has the name only
+    -- while the item has a custom one, and mod data only if there is some.
+    local function onServer(item)
+        local copy = mkItem({ fullType = item:getFullType(), name = item.name, unlit = item.unlit })
+        item.hasModData = function(self) return self.md ~= nil and next(self.md) ~= nil end
+        item.syncItemFields = function(self)
+            copy.customName = self.customName
+            if self.customName then copy.name = self.name end
+            if self:hasModData() then
+                copy.md = {}
+                for k, v in pairs(self.md) do copy.md[k] = v end
+            end
+        end
+        return copy
+    end
+    for _, case in ipairs({ { mkItem({ fullType = "Base.BaseballBat", name = "Baseball Bat" }), "Old Faithful" },
+            { litLantern(""), "Old Glow (Lit)" } }) do
+        local item, shown = case[1], case[2]
+        local default, copy = item.name, onServer(item)
+        IPers.setCustomName(item, (shown:gsub(" %(Lit%)", "")))
+        item:syncItemFields()
+        eq("server: " .. shown, copy.name .. tostring(copy.customName), shown .. "true")
+        IPers.clearCustomName(item, default)
+        item:syncItemFields()
+        eq("server: restored from " .. shown, copy.name .. tostring(copy.customName), default .. "false")
+        eq("server: " .. shown .. " doesn't come back", IPers.restoreName(copy), false)
+    end
+
     -- "(Lit)" in the name.
     local glow = litLantern("")
     IPers.setCustomName(glow, "Old Glow")
@@ -2035,7 +2063,7 @@ end
     IPers.clearCustomName(glow, "Hurricane Lantern (Lit)")
     eq("restore: no custom name", nameOf(glow), nil)
     eq("restore: name", glow.name, "Hurricane Lantern (Lit)")
-    eq("restore: stored name gone", glow:getModData()[IPers.NAME_KEY], nil)
+    eq("restore: stored name gone", glow:getModData()[IPers.NAME_KEY], false)
     getScriptManager = function()
         return { getItem = function(_, fullType)
             return { getDisplayName = function() return fullType == "Base.Lantern_Hurricane" and "Hurricane Lantern" end }
@@ -2620,7 +2648,7 @@ end)()
 
     IPers.clearCustomName(empty, "Empty Seed Packet - Carrot")
     eq("restored empty packet: vanilla's name", empty:getDisplayName(), "Empty Seed Packet - Carrot")
-    eq("restored empty packet: stored name gone", empty:getModData()[IPers.NAME_KEY], nil)
+    eq("restored empty packet: stored name gone", empty:getModData()[IPers.NAME_KEY], false)
     getScriptManager = function()
         return { getItem = function(_, fullType)
             return { getDisplayName = function() return "script name of " .. fullType end }
