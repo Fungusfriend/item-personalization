@@ -12,6 +12,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ### General rules
 
 - Text cleanup and tooltip line formatting, with words in quotes.
+- Percent signs in the mod's texts are written `%%`, or the game logs a warning.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant, files, which only scratch out, and dull tools that are neither weapons nor metal, which only work on what
   can be scored.

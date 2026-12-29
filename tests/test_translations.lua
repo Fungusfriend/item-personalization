@@ -1,0 +1,41 @@
+-- Copyright (C) 2026 Fungusfriend
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+-- Checks the percent signs in the mod's texts. The game formats every text (Translator.getText, build 27379912): %1 to
+-- %9 are its arguments, and a percent sign to show has to be written %%. A single one still shows, but the game logs a
+-- warning with the text's key each time. Run tests/run-tests.ps1.
+local repo = (arg[0]:gsub("\\", "/"):match("^(.*)/tests/[^/]+$")) or "."
+local folder = repo .. "/Contents/mods/ItemPersonalization/42/media/lua/shared/Translate/EN/"
+
+local count, fails = 0, 0
+local function check(name, ok)
+    count = count + 1
+    if ok then print("ok   " .. name) else fails = fails + 1; print("FAIL " .. name) end
+end
+
+local function percentsAreFine(text)
+    return text:gsub("%%%%", ""):gsub("%%%d", ""):find("%", 1, true) == nil
+end
+
+-- The check itself.
+for _, text in ipairs({ "Etch", "%1 of %2", "Chance (%%)", "%1%% full" }) do
+    check("fine: " .. text, percentsAreFine(text))
+end
+for _, text in ipairs({ "Chance (%)", "75% or lower", "100%" }) do check("not fine: " .. text, not percentsAreFine(text)) end
+
+for _, name in ipairs({ "ContextMenu", "IG_UI", "Sandbox", "Tooltip" }) do
+    local file = io.open(folder .. name .. ".json", "rb")
+    check(name .. ".json found", file ~= nil)
+    if file then
+        local texts = 0
+        for key, text in file:read("*a"):gmatch('"([%w_%.]+)"%s*:%s*"([^\r\n]*)"') do
+            texts = texts + 1
+            if not percentsAreFine(text) then check(key .. ": write a percent sign as %%", false) end
+        end
+        file:close()
+        check(name .. ".json has texts", texts > 0)
+    end
+end
+
+print(string.format("%d/%d passed", count - fails, count))
+os.exit(fails == 0 and 0 or 1)
