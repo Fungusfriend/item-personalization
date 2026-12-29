@@ -28,8 +28,8 @@
     "Sandbox_ItemPersonalization_WeldingXp_tooltip": "Welding skill XP for each finished weld-mark. Removing one gives none. 0 turns it off.",
     "Sandbox_ItemPersonalization_EmbroideryXp": "Tailoring XP per embroidery",
     "Sandbox_ItemPersonalization_EmbroideryXp_tooltip": "Tailoring skill XP for each finished embroidery. Unpicking gives none. 0 turns it off.",
-    "Sandbox_ItemPersonalization_WeldDamageChance": "Weld-mark removal damage chance (%)",
-    "Sandbox_ItemPersonalization_WeldDamageChance_tooltip": "Chance that removing a weld-mark costs the item 1 condition. Welding and Maintenance skill lower the chance evenly, down to 0% at 10 levels total between them. Adding a weld-mark never costs condition.",
-    "Sandbox_ItemPersonalization_CraftSizeThreshold": "Marking preservation threshold (%)",
-    "Sandbox_ItemPersonalization_CraftSizeThreshold_tooltip": "When crafting uses up an item, its name and markings are preserved if the product weighs this much of it or more. A Baseball Bat (2 enc.) carved to a Short Bat (1.5 enc.) keeps its markings at 75% or lower. A Large Branch (6 enc.) carved to a Plank (3 enc.) keeps its markings at 50% or lower. 0 means size never matters. Filling, emptying, lighting, and firing an item keep its markings at any size."
+    "Sandbox_ItemPersonalization_WeldDamageChance": "Weld-mark removal damage chance (%%)",
+    "Sandbox_ItemPersonalization_WeldDamageChance_tooltip": "Chance that removing a weld-mark costs the item 1 condition. Welding and Maintenance skill lower the chance evenly, down to 0%% at 10 levels total between them. Adding a weld-mark never costs condition.",
+    "Sandbox_ItemPersonalization_CraftSizeThreshold": "Marking preservation threshold (%%)",
+    "Sandbox_ItemPersonalization_CraftSizeThreshold_tooltip": "When crafting uses up an item, its name and markings are preserved if the product weighs this much of it or more. A Baseball Bat (2 enc.) carved to a Short Bat (1.5 enc.) keeps its markings at 75%% or lower. A Large Branch (6 enc.) carved to a Plank (3 enc.) keeps its markings at 50%% or lower. 0 means size never matters. Filling, emptying, lighting, and firing an item keep its markings at any size."
 }
