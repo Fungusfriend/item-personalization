@@ -1072,7 +1072,9 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2026-12-28
 - **Decision:** Admin ▸ has Rename..., which also works on items that players can't rename, such as furniture.
-- **Reason:** Not recorded.
+- **Reason:** Admins can use the built-in debug feature to rename items, but the mod's Rename feature marks the name
+  as a custom one, which enables the "Restore Original Name" feature and the features that preserve custom names
+  through crafting, lighting a lantern, filling a sack, and so on.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude added Restore Original Name next to it, since those items have no other way back.
 
