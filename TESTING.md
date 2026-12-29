@@ -53,7 +53,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ### Etching
 
 - XP, condition rolls (the tool's by vanilla's check), and syncs.
-- The damage chances in the Etch and Scratch Out tooltips, and none for scoring.
+- The damage chances in the Etch and Scratch Out tooltips, none for scoring, and only the tool's for a broken item.
 
 ### Scoring
 
@@ -1246,6 +1246,8 @@ knife, and a stone chisel.
 8. Etch the toolbox ten times. Its condition in the debug item view stays the same.
 9. With only the stone chisel, the tool's chance is 3%. Set its condition to 1 in debug and etch until it breaks. It
    can't etch anymore.
+10. Set the crowbar's condition to 0 in debug. With only the kitchen knife, hover over Etch... on it. The tooltip gives
+    the tool's chance only. Etch it: it works.
 
 ### Case 116: Tools and materials nearby
 

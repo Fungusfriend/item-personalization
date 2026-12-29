@@ -1520,9 +1520,14 @@ function IPers.adminRemoveAllMarks(item)
     return true
 end
 
--- Takes 1 condition off an item that has condition. Returns true if it did.
+-- Can the marked item lose condition? A broken one has none left.
+function IPers.canWear(item)
+    return IPers.hasCondition(item) and item:getCondition() > 0
+end
+
+-- Takes 1 condition off an item that can lose it. Returns true if it did.
 function IPers.wear(item)
-    if IPers.hasCondition(item) and item:getCondition() > 0 then
+    if IPers.canWear(item) then
         item:setCondition(item:getCondition() - 1)
         return true
     end

@@ -2911,6 +2911,9 @@ end)()
     items[#items + 1] = mkItem({ tags = { SharpKnife = true }, resilience = 2 })
     eq("menu: damage chances", etchAndScratch(solid), "=7%/17% =7%/17%")
     eq("menu: only the tool has condition", etchAndScratch(unbreakable), "Tool=17% Tool=17%")
+    solid.cond = 0
+    eq("menu: a broken item can't lose condition", etchAndScratch(solid), "Tool=17% Tool=17%")
+    solid.cond = 10
     chr.levels.Carving, chr.levels.Maintenance = 2, 3
     eq("menu: skill lowers the damage chances", etchAndScratch(solid), "=5%/9% =5%/9%")
     chr.levels.Carving, chr.levels.Maintenance = 0, 0
@@ -3102,6 +3105,10 @@ end)()
     local remove = find(open(plate), "RemoveWeld").sub.options[1]
     eq("menu: removing needs no rods", remove.notAvailable, false)
     eq("menu: says it may damage the item", remove.toolTip.description:find("WeldDamage") ~= nil, true)
+    local condition = plate.cond
+    plate.cond = 0
+    eq("menu: not if it's broken", hint(find(open(plate), "RemoveWeld").sub.options[1]), "falseTooltip_IPers_UsesTorch")
+    plate.cond = condition
     choose(remove)
     eq("menu: a worn mask stays on", #wornNow, 1)
     eq("menu: removes the weld", queued[2]:complete() and #IPers.getMarks(plate), 0)
