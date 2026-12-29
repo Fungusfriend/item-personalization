@@ -211,8 +211,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 |---|---|---|---|---|
 | 1 | SP | [Menu](#case-1-menu) | 2026-12-27 | pass |
 | 2 | SP | [Rename](#case-2-rename) | 2026-12-28 | pass |
-| 5 | SP | [Etch, scratch out, and save](#case-5-etch-scratch-out-and-save) | | |
-| 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
+| 5 | SP | [Etch, scratch out, and save](#case-5-etch-scratch-out-and-save) | 2026-12-28 | pass |
+| 9 | SP | [XP and wear](#case-9-xp-and-wear) | 2026-12-28 | pass |
 | 10 | SP | [Etching tools](#case-10-etching-tools) | | |
 | 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | | |
 | 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | | |
@@ -489,6 +489,10 @@ spawnItems("BaseballBat KitchenKnife")
 7. Open Personalize again. The scratched-out etching is gone from the Scratch Out list, and etching is still full.
 8. Rename the bat, then quit and reload. The name and the lines still show.
 
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.15.3): on a dedicated server.
+
 ### Case 9: XP and wear
 
 **Items:**
@@ -502,13 +506,22 @@ levels. Ten spoons and several fresh butter knives, no other tools.
 
 1. Etch a spoon. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
 2. Keep etching the spoons, about 30 etchings in total. The spoons and the butter knives each lose 1 condition in about
-   1 of 3 etchings, not always both at once. Repeat with a kitchen knife: it also gets dull after a while.
+   1 of 3 etchings, not always both at once.
+3. Put the butter knives away and etch with a kitchen knife. It loses condition too, and gets dull after a while.
 
    ```lua
    spawnItems("KitchenKnife")
    ```
 
-3. Set Carving and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
+4. Set Carving and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
+
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.15.3): on a dedicated server. In about 30 etchings, the spoons lost 11
+  condition (three broke, one was left at 1) and the butter knives 8 (two broke, one was left at 1), close to the
+  expected 10 each. The server log has the same numbers. The chance in the tooltip went from 33% to 25% for a few
+  etchings, while Carving was higher from the XP. The kitchen knife got duller and lost condition after a few etchings.
+  At Carving and Maintenance 10, damage was rare, but still happened.
 
 ### Case 10: Etching tools
 
@@ -1858,6 +1871,8 @@ spawnItems("Tshirt_WhiteTINT*3 Needle Thread*2 Thread_Aramid Thread_Sinew Dental
 | 42.23.0 (Steam build 27379912) | 2026-12-27 | 2 | fail |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 2 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 16 | partial pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 5 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 9 | pass |
 
 ## Known limits
 

@@ -1037,3 +1037,12 @@ text, so an emoji or added word would break links to the entry.
   test needed.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude chose which cases share a set, and the `spawnItems` function that the commands use.
+
+### Broken items can be etched
+
+- **Date:** 2026-12-28
+- **Decision:** Etching works on a broken item. It can't lose more condition: the mod only wears an item that has some
+  left, and the game keeps condition at 0 or above.
+- **Reason:** Not recorded.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
