@@ -15,7 +15,8 @@
     A paint can without a brush is applied with the fingers: twice as slow, and both hands (or the
     gloves) get dirty. Spray paint and markers apply themselves and ignore the brush. Cans and spray
     paint use 1 use per painting or paint-over; markers never run out. Scrubbing uses
-    SCRUB_GASOLINE liters of gasoline. The painting's text takes the paint's color.
+    SCRUB_GASOLINE liters of gasoline. The painting's text takes the paint's color. A painting gives
+    Carpentry XP; painting over and scrubbing don't.
 
     complete() runs on the server in multiplayer and on the client in single player. The dirt goes on
     in perform(), which runs on the acting client: addDirt on the server sends nothing to clients.
@@ -158,6 +159,8 @@ function ItemPersonalizationPaintAction:complete()
             changed = IPers.paintOver(item, self.index, self.text, color)
         else
             changed = IPers.addPainting(item, self.kind, self.text, color)
+            local xp = IPers.option("PaintingXp")
+            if changed and xp > 0 then addXp(self.character, Perks.Woodwork, xp) end
         end
         if changed and IPers.paintUsesUp(supply) then supply:UseAndSync() end
     end

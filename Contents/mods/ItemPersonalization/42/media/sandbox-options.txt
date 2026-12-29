@@ -60,7 +60,7 @@ option ItemPersonalization.MinimumSlots = {
 
 option ItemPersonalization.PersonalizationLength = {
 	type = integer,
-	default = 60,
+	default = 80,
 	min = 10,
 	max = 200,
 	page = ItemPersonalization,
@@ -110,6 +110,15 @@ option ItemPersonalization.EmbroideryXp = {
 	max = 100,
 	page = ItemPersonalization,
 	translation = ItemPersonalization_EmbroideryXp,
+}
+
+option ItemPersonalization.PaintingXp = {
+	type = integer,
+	default = 3,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_PaintingXp,
 }
 
 option ItemPersonalization.WeldDamageChance = {

@@ -87,7 +87,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Paint styles and colors: cans, spray with and without its own color, markers, other mods' paint.
 - Brush, fingers, or the paint itself (spray and markers), and finger dirt on both hands.
-- Paint used (markers never).
+- Paint used (markers never), and Carpentry XP for painting only.
 - Paint Over: no markers.
 - Scrub Off: scrubber, gasoline, amount needed, used, and shown in the tooltip, not water or bleach.
 - Which removals apply to which markings.
@@ -97,6 +97,13 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Who counts as one: a role with `EditItem` on a server, or debug mode.
 - Any marking on any item, past the slots and sandbox options, with the text limit, and removing one or all.
+- Custom markings: shown as written, in their color, carried over, and not removable by players.
+- Renaming furniture and locked items, with renaming off, and restoring the name.
+
+### Sandbox options
+
+- `sandbox-options.txt`, the defaults in `Core.lua`, and the texts agree.
+- Reset to Defaults, on stubs of the three screens: placed below the mod's options only, and resets all of them.
 
 ### Menu
 
@@ -287,6 +294,10 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 119 | SP | [Menu speed near many items](#case-119-menu-speed-near-many-items) | 2026-12-27 | pass |
 | 120 | SP | [Which thread is used](#case-120-which-thread-is-used) | | |
 | 121 | SP | [Thread colors](#case-121-thread-colors) | | |
+| 123 | SP | [Reset sandbox options](#case-123-reset-sandbox-options) | 2026-12-28 | pass |
+| 124 | SP | [Painting XP](#case-124-painting-xp) | | |
+| 125 | SP | [Admin rename and custom markings](#case-125-admin-rename-and-custom-markings) | | |
+| 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
 
 ### Shared items
 
@@ -819,6 +830,7 @@ Embroider both shirts first, five lines in all, since each tool unpicks one and 
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow weld-marking`, `Allow embroidery`, and
   `Allow painting` are there.
 - `Carving XP per etching`, `XP per scoring`, `Welding XP per weld-mark`, `Tailoring XP per embroidery`,
+  `Carpentry XP per painting`,
   `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
   are there.
 
@@ -1617,7 +1629,7 @@ The game adds "(On)" to the name of a radio or light that's on. It mustn't becom
 3. Put the torch down. Weld-mark is greyed out: `Needs a welding torch with fuel left.`
 4. Pick it up and put the rods down: `Needs welding rods.`
 5. Pick them up and put the mask down: `Needs a welder mask.`
-6. Pick it up. The option works, with the tooltip `Uses 1 torch fuel and 1 welding rod.`
+6. Pick it up. The option works, with the tooltip `Uses 1 torch fuel and 1 use of a welding rod.`
 
 ### Case 108: Weld-mark and mask
 
@@ -1879,6 +1891,73 @@ spawnItems("Tshirt_WhiteTINT*3 Needle Thread*2 Thread_Aramid Thread_Sinew Dental
 
    The line has a grey band behind it and is easy to read.
 
+### Case 123: Reset sandbox options
+
+1. In game, open the sandbox options from the debug menu or the admin panel, and pick the mod's page. Reset to Defaults
+   is below the last option.
+2. Turn off Allow etching, and set Personalization length to 20. Click Reset to Defaults. Etching is on, and the length
+   is 80.
+3. Click Close, and open the page again. The options are as they were before step 2.
+4. Repeat step 2, but click Apply Changes instead. Open the page again: the defaults are still there.
+5. Pick a vanilla page. It has no such button.
+6. In the main menu, start a new single player game with the mod on, and open its page in the custom sandbox options.
+   Change an option. Its label turns yellow. Reset to Defaults turns it white again.
+7. Do the same in the settings of a hosted server that has the mod.
+
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.16.0).
+
+### Case 124: Painting XP
+
+**Items:**
+
+```lua
+spawnItems("BaseballBat PaintRed Paintbrush SprayPaint MarkerBlue Sponge PetrolCan")
+```
+
+**Setup:** a bat, a paint can, a paintbrush, spray paint, a marker, a sponge, and gasoline.
+
+1. Paint the bat with the can. Carpentry XP goes up by the sandbox amount (3, times the game's own XP modifiers).
+2. Paint it with a marker. It goes up again.
+3. Paint over one with spray paint, and scrub one off. It doesn't change.
+4. Set Carpentry XP per painting to 0, and paint the bat once more. It doesn't change.
+
+### Case 125: Admin rename and custom markings
+
+**Items:**
+
+```lua
+spawnItems("BaseballBat KitchenKnife PaintRed Paintbrush Sponge PetrolCan")
+```
+
+**Setup:** `-debug`. A bat, and a chair or other furniture in the inventory.
+
+1. On the bat, pick Admin ▸ Custom Marking.... Write `Encrusted with diamonds.` and pick light blue. The line is exactly
+   that, in light blue.
+2. Add another without a period at the end, in black. No period is added, and it has a gray band.
+3. Open Personalize on the bat with a knife, paint, a sponge, and gasoline at hand. Scratch Out, Paint Over, and Scrub
+   Off don't offer the custom markings.
+4. Remove both with Admin ▸ Remove ▸.
+5. The chair has no Rename..., but Admin ▸ has. Rename it `Throne`. The name shows.
+6. Pick Admin ▸ Restore Original Name. The default name is back, and the option is gone.
+7. Turn off Allow renaming items. The bat has no Rename... outside Admin ▸, and the one in there works.
+
+### Case 126: Admin rename and custom markings sync
+
+**Items:**
+
+```lua
+spawnItems("BaseballBat")
+```
+
+**Setup:** A is an admin and B an ordinary player.
+
+1. A adds a custom marking to a bat, renames it with Admin ▸ Rename..., and drops it. B picks it up. B sees the name, and
+   the marking in its color.
+2. B moves the bat to a crate and back, then relogs. Both are still there.
+3. A takes the bat, picks Admin ▸ Restore Original Name, and moves it to the crate and back. The default name stays.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -1893,6 +1972,7 @@ spawnItems("Tshirt_WhiteTINT*3 Needle Thread*2 Thread_Aramid Thread_Sinew Dental
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 10 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 15 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 14 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 123 | pass |
 
 ## Known limits
 

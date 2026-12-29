@@ -41,7 +41,7 @@ quote).
 | Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
-| Admin ▸ | Admins only (`canEditMarks`). Adds any marking to any item, and removes any marking for good. |
+| Admin ▸ | Admins only (`canEditMarks`). Renames any item, adds any marking to any item, also a custom one (any text and color, shown as written), and removes any marking for good. |
 
 Which items take what (`Core.lua`):
 
@@ -192,7 +192,10 @@ Painting rules:
 - **Cost:** one use of a can or spray paint per painting or paint-over. Markers never run out, and can't paint over.
 - **Applying:** a can needs a paintbrush (tag `Paintbrush`); without one the player paints with their fingers, which
   takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers apply themselves.
-- **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill or XP.
+- **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill
+  makes it faster.
+- **XP:** Carpentry XP per finished painting (sandbox, default 3), with any paint. None for painting over or scrubbing
+  off.
 - **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of gasoline (`isGasoline`),
   which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). The tooltip shows the amount as the game
   does (`FluidUtil.getAmountFormatted`). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
@@ -224,6 +227,10 @@ Admin rules:
   mode (`canEditMarks`). In single player, that means debug mode only.
 - **What:** any kind of marking on any item, at once. No tools, materials, or skill, and no check of slots, the item's
   material, worn clothing, light, or the sandbox options. Only the text limit (Personalization length) still applies.
+- **Custom markings:** any text, such as `Encrusted with diamonds.`, in any color. It's shown exactly as written, with no
+  "Etched with" before it and no period added. Players can't remove it: only Admin ▸ Remove ▸ does.
+- **Rename:** any item, also placeable and locked ones, and with Allow renaming items off. Only the name's length limit
+  applies. Placeable items still lose their name when they're placed and picked up.
 - **Where it's lost:** a marking on an item that can't normally be marked goes the way it would without the mod: placing
   furniture or opening a box loses it.
 
@@ -262,20 +269,25 @@ name. The pot's own name comes back when it's empty.
 | Allow painting | on | |
 | Scale personalization slots by item size | on | |
 | Minimum personalization slots | 1 | 1–10 (all items have this many if scaling is off) |
-| Personalization length (characters) | 60 | 10–200 |
+| Personalization length (characters) | 80 | 10–200 |
 | Item name length (characters) | 32 | 8–100 (vanilla Rename: 28) |
 | Carving XP per etching | 5 | 0–100 |
 | XP per scoring (the material's skill) | 5 | 0–100 |
 | Welding XP per weld-mark | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
+| Carpentry XP per painting | 3 | 0–100 |
 | Weld-mark removal damage chance (%) | 90 | 0–100 |
 | Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
+
+Reset to Defaults, below the options, sets them all back. It's on all three screens that show them: the admin panel (and
+debug menu), a new single player game, and a hosted server's settings. Nothing changes until the page is applied or
+saved.
 
 ## How it works
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
-  `{ method = "etch"|"score"|"weld"|"embroider"|"paint", kind = "image"|"scratched"|"paintedover", text = "...",
-  color = { r, g, b } (paint and thread) }`.
+  `{ method = "etch"|"score"|"weld"|"embroider"|"paint"|"custom", kind = "image"|"scratched"|"paintedover", text = "...",
+  color = { r, g, b } (paint, thread, and custom) }`.
   Only the raw text is stored; the prefix is added when drawn, so it follows each viewer's language. Mod data is saved
   with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
@@ -396,6 +408,7 @@ name. The pot's own name comes back when it's empty.
 | `shared/TimedActions/ItemPersonalizationPaintAction.lua` | Paint / paint-over / scrub-off action; uses paint or gasoline, dirties hands. |
 | `client/ItemPersonalization/Nearby.lua` | Tools and materials nearby: finding, fetching, and putting them back. |
 | `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, color picker, rename, admin options. |
+| `client/ItemPersonalization/SandboxReset.lua` | Reset to Defaults button under the sandbox options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 
 ## For other mods

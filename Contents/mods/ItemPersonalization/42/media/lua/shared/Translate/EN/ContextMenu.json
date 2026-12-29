@@ -27,6 +27,7 @@
     "ContextMenu_IPers_Welding": "Weld-marking",
     "ContextMenu_IPers_RemovingWeld": "Removing weld-mark",
     "ContextMenu_IPers_Admin": "Admin",
+    "ContextMenu_IPers_Custom": "Custom Marking...",
     "ContextMenu_IPers_AdminRemove": "Remove",
     "ContextMenu_IPers_AdminRemoveAll": "All Markings"
 }

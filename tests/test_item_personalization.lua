@@ -33,7 +33,7 @@ ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal",
             AEROSOL = "Aerosol", BLOW_TORCH = "BlowTorch", WELDING_MASK = "WeldingMask",
             LEATHER_CRUDE_TANNED_SMALL = "LeatherCrudeTannedSmall" } -- other LEATHER_ tags "removed"
 Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring", Pottery = "Pottery",
-          Cooking = "Cooking", MetalWelding = "MetalWelding" }
+          Cooking = "Cooking", MetalWelding = "MetalWelding", Woodwork = "Woodwork" }
 Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
 -- As in the game for less than 1 L: whole milliliters.
@@ -887,6 +887,7 @@ local P = ItemPersonalizationPaintAction
 local sign = mkItem({ category = "Junk" })
 local painter = mkChar(mkInventory({ sign, red, brush, marker, spray, sponge, petrol }))
 local pa = P:new(painter, sign, "image", "KEEP OUT", 0, red, brush)
+local xpBeforePaint = #xpGiven
 eq("brush paint maxTime", pa.maxTime, 132)
 eq("brush paint valid", pa:isValid(), true)
 pa:perform()
@@ -894,6 +895,7 @@ eq("brush: hands clean", #painter.dirt, 0)
 eq("brush paint complete", pa:complete(), true)
 eq("paint used + synced", red.uses == 1 and red.usedSynced == 1, true)
 eq("painting color stored", IPers.getMarks(sign)[1].color.r, 0.63)
+eq("painting xp", #xpGiven == xpBeforePaint + 1 and xpGiven[#xpGiven][1] .. xpGiven[#xpGiven][2], "Woodwork3")
 eq("item synced", sign.synced, 1)
 eq("no condition loss on paint", sign.cond, 10)
 local fa = P:new(painter, sign, "image", "a skull", 0, red, nil)
@@ -901,7 +903,10 @@ eq("finger paint slower", fa.maxTime, 2 * (100 + 4 * 7))
 eq("finger paint valid", fa:isValid(), true)
 fa:perform()
 eq("fingers: both hands dirty", #painter.dirt == 2 and painter.dirt[1] == "Hand_L" and painter.dirt[2] == "Hand_R", true)
+SandboxVars.ItemPersonalization.PaintingXp = 0
 eq("finger paint complete", fa:complete(), true)
+SandboxVars.ItemPersonalization.PaintingXp = nil
+eq("painting xp turned off", #xpGiven, xpBeforePaint + 1)
 eq("can now empty", red.uses, 0)
 eq("empty can invalid", P:new(painter, sign, "image", "x", 0, red, brush):isValid(), false)
 local ma = P:new(painter, sign, "image", "Bob", 0, marker, nil)
@@ -910,6 +915,7 @@ ma:perform()
 eq("marker: hands clean", #painter.dirt, 2)
 eq("marker complete", ma:complete(), true)
 eq("marker not used up", marker.usedSynced, 0)
+eq("marker xp", #xpGiven, xpBeforePaint + 2)
 eq("sign full", IPers.hasRoom(sign), false)
 eq("not a brush rejected", P:new(painter, sign, "paintover", key(sign, 1), 1, spray, knife):isValid(), false)
 local po = P:new(painter, sign, "paintover", key(sign, 1), 1, spray, nil)
@@ -926,6 +932,7 @@ sc:perform()
 eq("scrub: hands clean", #painter.dirt, 2)
 eq("scrub complete", sc:complete(), true)
 eq("scrub frees slot", #IPers.getMarks(sign), 2)
+eq("no xp for painting over or scrubbing", #xpGiven, xpBeforePaint + 2)
 eq("gasoline used", math.abs(petrol.fluid:getAmount() - 0.75001) < 1e-9, true)
 eq("gasoline stats sent", statsSent[#statsSent], petrol)
 eq("scrub without scrubber invalid", P:new(painter, sign, "scrub", key(sign, 1), 1, petrol, brush):isValid(), false)
@@ -2595,7 +2602,28 @@ end)()
     eq("admin: past the slots", IPers.adminAddMark(box, "paint", "image", "Two", { r = 1, g = 0, b = 0 }), true)
     eq("admin: painting needs a color", IPers.adminAddMark(box, "paint", "image", "Three"), false)
     eq("admin: empty text", IPers.adminAddMark(box, "etch", "image", "  "), false)
-    eq("admin: text limit", IPers.adminAddMark(box, "etch", "image", ("x"):rep(99)) and #IPers.getMarks(box)[3].text, 60)
+    eq("admin: text limit", IPers.adminAddMark(box, "etch", "image", ("x"):rep(99)) and #IPers.getMarks(box)[3].text, 80)
+    eq("admin: custom marking needs a color", IPers.adminAddMark(box, "custom", "image", "Four"), false)
+    eq("admin: custom marking", IPers.adminAddMark(box, "custom", "image", "Encrusted with 100% diamonds",
+        { r = 0.6, g = 0.8, b = 1 }), true)
+    local line = IPers.tooltipLines(box)[4]
+    eq("admin: custom marking shown as written", line.text, "Encrusted with 100% diamonds")
+    eq("admin: custom marking's color", line.style .. line.color.r .. line.color.g .. line.color.b, "custom0.60.81")
+    eq("admin: light custom marking has no backdrop", line.backdrop, false)
+    IPers.adminAddMark(box, "custom", "image", "Burnt", { r = 0, g = 0, b = 0 })
+    eq("admin: dark one has", IPers.tooltipLines(box)[5].backdrop, true)
+    local toolbox = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+    IPers.adminAddMark(toolbox, "custom", "image", "Blessed", { r = 1, g = 1, b = 1 })
+    local removable = 0
+    for _, action in ipairs({ "scratch", "unpick", "paintover", "scrub", "unweld" }) do
+        removable = removable + #IPers.targets(toolbox, action)
+    end
+    eq("admin: players can't remove a custom marking", removable, 0)
+    local copy = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
+    IPers.copyMarks(toolbox, copy)
+    eq("admin: a custom marking carries over", IPers.tooltipLines(copy)[1].text, "Blessed")
+    IPers.adminRemoveMark(box, 5, "custom|image|Burnt")
+    IPers.adminRemoveMark(box, 4, "custom|image|Encrusted with 100% diamonds")
     eq("admin: remove, list has moved", IPers.adminRemoveMark(box, 3, "paint|image|Two"), true)
     eq("admin: removed the right one", IPers.getMarks(box)[1].text .. #IPers.getMarks(box), "One2")
     eq("admin: remove, gone", IPers.adminRemoveMark(box, 1, "paint|image|Two"), false)
@@ -3177,6 +3205,40 @@ end)()
     eq("menu: admin markings on a box", #IPers.getMarks(crate) .. IPers.getMarks(crate)[2].text, "2a skull")
     choose(find(find(open(crate), "Admin").sub, "AdminRemove").sub.options[1])
     eq("menu: admin removes one", IPers.getMarks(crate)[1].text, "a skull")
+    choose(find(find(open(crate), "Admin").sub, "Custom"))
+    modal = boxes[#boxes]
+    modal.colorBtn.click()
+    pickers[#pickers].pick({ r = 0.6, g = 0.8, b = 1 })
+    modal:ok("Encrusted with diamonds.")
+    eq("menu: admin adds a custom marking", IPers.formatMark(IPers.getMarks(crate)[2])
+        .. IPers.getMarks(crate)[2].color.r, "Encrusted with diamonds.0.6")
+    IPers.adminRemoveMark(crate, 2, "custom|image|Encrusted with diamonds.")
+
+    -- Renaming with Admin: furniture and locked items, also with renaming turned off.
+    SandboxVars.ItemPersonalization.EnableRename = false
+    local chair = mkItem({ class = "Moveable", name = "Chair" })
+    chair.getWorldSprite = function() return "furniture_01" end
+    chair.getScriptItem = function()
+        return { getDisplayName = function() return "Chair" end, getFullName = function() return "Base.Chair" end,
+                 getActualWeight = function() return 5 end }
+    end
+    chair.getLockedBy = function() return "bob" end
+    items[#items + 1] = chair
+    eq("menu: chair can't be renamed", find(open(chair), "Rename"), nil)
+    eq("menu: nothing to restore", find(find(open(chair), "Admin").sub, "RestoreName"), nil)
+    choose(find(find(open(chair), "Admin").sub, "Rename"))
+    boxes[#boxes]:ok("Throne")
+    eq("menu: admin renames it", chair.name .. tostring(chair.customName) .. chair.synced, "Thronetrue1")
+    choose(find(find(open(chair), "Admin").sub, "RestoreName"))
+    eq("menu: admin restores its name", chair.name .. tostring(chair.customName), "Chairfalse")
+    choose(find(find(open(chair), "Admin").sub, "Rename"))
+    isDebugEnabled = oldDebug
+    boxes[#boxes]:ok("Late")
+    eq("menu: no longer an admin when the rename box closes", chair.name, "Chair")
+    isDebugEnabled = function() return true end
+    table.remove(items)
+    SandboxVars.ItemPersonalization.EnableRename = nil
+
     choose(find(find(open(crate), "Admin").sub, "Etch"))
     table.remove(items)
     boxes[#boxes]:ok("gone")

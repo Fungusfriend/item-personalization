@@ -55,8 +55,12 @@
 - Adding and removing markings needs light (`isTooDark`, vanilla's `tooDarkToRead`; always false on the server, so only
   the client checks). Renaming and the Admin options don't.
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
-  (`canEditMarks`: the `EditItem` capability, or debug mode) bypass every rule but the text limit (`adminAddMark`,
-  `adminRemoveMark`), on the client, like Rename.
+  (`canEditMarks`: the `EditItem` capability, or debug mode) bypass every rule but the text limits (`adminAddMark`,
+  `adminRemoveMark`, `Menu.onAdminRename`), on the client, like Rename. Custom markings (`METHOD_CUSTOM`) are theirs
+  only: shown as written, and in no removal's `PREDICATES`.
+- A new sandbox option goes in `sandbox-options.txt`, `IPers.DEFAULTS`, and `Sandbox.json`; a test compares them.
+  `SandboxReset.lua` adds the Reset to Defaults button to the game's three option screens. It knows tick boxes and
+  number boxes: another option type needs handling there.
 - Embroidery takes the thread's color (`threadColor`): the spool's own, else `THREAD_COLORS`, which has the vanilla
   threads that have none. A mark without a color, as older ones, shows in light blue.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`

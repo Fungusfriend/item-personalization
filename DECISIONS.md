@@ -1047,3 +1047,51 @@ text, so an emoji or added word would break links to the entry.
   over, scrub out, etc. on broken items, and if they could do that but not etch, it would seem inconsistent.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend
+
+### Painting gives Carpentry XP
+
+- **Date:** 2026-12-28
+- **Decision:** Each finished painting gives Carpentry XP, 3 by default, with a sandbox option. Painting over and
+  scrubbing off give none.
+- **Reason:** This is preparation for a feature that will show how skillful a given marking was. Painting had no skill,
+  so it couldn't have been affected by the feature without this.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose the default, the same as for embroidery, and the sandbox option, which every other
+  marking type has.
+
+### Admins can add custom markings
+
+- **Date:** 2026-12-28
+- **Decision:** Admin ▸ has an option for a marking of any text in any color, without a prefix such as "Etched with".
+- **Reason:** Enables admins to create special, unique markings that wouldn't otherwise be possible, such as
+  "Encrusted with diamonds." or "Gold-plated."
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose that no period is added, and that players can't remove one.
+
+### Admins can rename any item
+
+- **Date:** 2026-12-28
+- **Decision:** Admin ▸ has Rename..., which also works on items that players can't rename, such as furniture.
+- **Reason:** Admins can use the built-in debug feature to rename items, but the mod's Rename feature marks the name
+  as a custom one, which enables the "Restore Original Name" feature and the features that preserve custom names
+  through crafting, lighting a lantern, filling a sack, and so on.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude added Restore Original Name next to it, since those items have no other way back.
+
+### Markings can be 80 characters long by default
+
+- **Date:** 2026-12-28
+- **Decision:** The default of Personalization length is 80 characters instead of 60.
+- **Reason:** This allows for more creative and detailed markings, and the tooltip with 80 characters is still no
+  wider than a standard inventory panel.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend
+
+### The sandbox options have a Reset to Defaults button
+
+- **Date:** 2026-12-28
+- **Decision:** A button under the mod's sandbox options sets them all to their defaults, on each of the game's three
+  screens that show them.
+- **Reason:** Similar usefulness to a mod's client mod options. Helps admins go back to normal after experimenting.
+- **Rejected:** None recorded.
+- **By:** Fungusfriend. Claude chose that it changes only what the page shows, so it can still be canceled.
