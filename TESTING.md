@@ -294,7 +294,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 119 | SP | [Menu speed near many items](#case-119-menu-speed-near-many-items) | 2026-12-27 | pass |
 | 120 | SP | [Which thread is used](#case-120-which-thread-is-used) | | |
 | 121 | SP | [Thread colors](#case-121-thread-colors) | | |
-| 123 | SP | [Reset sandbox options](#case-123-reset-sandbox-options) | | |
+| 123 | SP | [Reset sandbox options](#case-123-reset-sandbox-options) | 2026-12-28 | pass |
 | 124 | SP | [Painting XP](#case-124-painting-xp) | | |
 | 125 | SP | [Admin rename and custom markings](#case-125-admin-rename-and-custom-markings) | | |
 | 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
@@ -1904,6 +1904,10 @@ spawnItems("Tshirt_WhiteTINT*3 Needle Thread*2 Thread_Aramid Thread_Sinew Dental
    Change an option. Its label turns yellow. Reset to Defaults turns it white again.
 7. Do the same in the settings of a hosted server that has the mod.
 
+**Results:**
+
+- **2026-12-28, pass** (42.23.0, mod 0.16.0).
+
 ### Case 124: Painting XP
 
 **Items:**
@@ -1968,6 +1972,7 @@ spawnItems("BaseballBat")
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 10 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 15 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 14 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-28 | 123 | pass |
 
 ## Known limits
 
