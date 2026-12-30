@@ -37,5 +37,14 @@ for _, name in ipairs({ "ContextMenu", "IG_UI", "Sandbox", "Tooltip" }) do
     end
 end
 
+-- Every reason a weld option can be greyed out for (weldRisk in Core.lua) has its text.
+local tooltips = assert(io.open(folder .. "Tooltip.json", "rb"))
+local tooltipTexts = tooltips:read("*a")
+tooltips:close()
+for _, reason in ipairs({ "Filled", "Gasoline", "Alcohol" }) do
+    check("weld reason has a text: " .. reason,
+        tooltipTexts:find('"Tooltip_IPers_WeldRisk' .. reason .. '"', 1, true) ~= nil)
+end
+
 print(string.format("%d/%d passed", count - fails, count))
 os.exit(fails == 0 and 0 or 1)

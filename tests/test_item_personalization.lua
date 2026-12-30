@@ -964,6 +964,13 @@ painter.worn[sign] = nil
         { "knitting needles", { fullType = "Base.KnittingNeedles", metal = true }, true },
     }) do eq("weldable: " .. c[1], IPers.isWeldable(mkItem(c[2])), c[3]) end
     eq("weldable: nil", IPers.isWeldable(nil), false)
+    IPers.NOT_WELDABLE_TYPES["MyMod.Radar"] = true
+    local radar = mkItem({ fullType = "MyMod.Radar", metal = true })
+    IPers.adminAddMark(radar, "weld", "image", "x")
+    eq("weldable: other mod's type", tostring(IPers.isWeldable(radar)) .. tostring(IPers.addWeld(radar, "image", "x")),
+        "falsefalse")
+    eq("weldable: no removing from a listed type", IPers.unweld(radar, 1, "weld|image|x"), false)
+    IPers.NOT_WELDABLE_TYPES["MyMod.Radar"] = nil
 
     for _, name in ipairs({ "PropaneTank", "BlowTorch", "Oxygen_Tank", "Extinguisher", "Lantern_Propane",
         "Lantern_Hurricane", "Lantern_Hurricane_CopperLit" }) do
@@ -978,10 +985,10 @@ painter.worn[sign] = nil
     end
     for _, uses in ipairs({ 5, 0 }) do
         local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true, uses = uses })
-        eq("weld risk: aerosol, uses " .. uses, tostring(IPers.weldRisk(spray)) .. tostring(IPers.addWeld(spray, "image", "x")),
-            "Aerosolfalse")
+        eq("weldable: aerosol, uses " .. uses, tostring(IPers.isWeldable(spray)) .. tostring(IPers.addWeld(spray, "image", "x")),
+            "falsefalse")
         IPers.adminAddMark(spray, "weld", "image", "x")
-        eq("weld risk: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|image|x"), false)
+        eq("weldable: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|image|x"), false)
     end
     for _, c in ipairs({
         { "hairspray", { fullType = "Base.Hairspray2", category = "Appearance", metal = true, tags = { Aerosol = true } } },
@@ -3209,7 +3216,12 @@ end)()
     local flask = mkItem({ fullType = "Base.Flask", metal = true, fluid = mkFluid({ Whiskey = 1 }) })
     eq("menu: strong alcohol inside", hint(find(open(flask), "Weld")), "trueTooltip_IPers_WeldRiskAlcohol")
     local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true })
-    eq("menu: aerosol can", hint(find(open(spray), "Weld")), "trueTooltip_IPers_WeldRiskAerosol")
+    IPers.adminAddMark(spray, "weld", "image", "Hi")
+    eq("menu: no weld options on an aerosol can",
+        tostring((find(open(spray), "Weld"))) .. tostring((find(open(spray), "RemoveWeld"))), "nilnil")
+    for _, name in ipairs({ "Camera", "Lighter", "CarBattery2", "WoodenMallet" }) do
+        eq("menu: no welding on " .. name, find(open(mkItem({ fullType = "Base." .. name, metal = true })), "Weld"), nil)
+    end
     eq("menu: gasoline inside", hint(find(open(jerry), "Weld")), "trueTooltip_IPers_WeldRiskGasoline")
     SandboxVars.ItemPersonalization.EnableWelding = false
     eq("menu: welding turned off", tostring((find(open(plate), "Weld"))) .. tostring((find(open(plate), "RemoveWeld"))),

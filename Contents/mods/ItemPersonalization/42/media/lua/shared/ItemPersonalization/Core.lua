@@ -856,7 +856,7 @@ function IPers.isBone(item)
     return IPers.BONE_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.BONE_TAGS)
 end
 
--- Aerosol cans: never weldable (weldRisk), but they take the other markings, also hairspray, which shares its
+-- Aerosol cans: never weldable, but they take the other markings, also hairspray, which shares its
 -- category with worn makeup.
 IPers.AEROSOL_TAGS = { "AEROSOL" }
 
@@ -885,7 +885,8 @@ end
 
 -- Welding: hard goods that vanilla counts as containing metal (InventoryItem.hasMetal: a MetalValue or the HasMetal
 -- tag), so also wooden weapons with metal parts. Not items that count only for a small metal part, or that a torch
--- would ruin or set off: electronics and the lists below.
+-- would ruin or set off: aerosol cans, electronics, and the lists below. Those get no weld options at all. Only what a
+-- player can change (weldRisk) greys them out and says why.
 IPers.NOT_WELDABLE_CATEGORIES = { Electronics = true }
 IPers.NOT_WELDABLE_TYPES = {}
 for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
@@ -901,7 +902,7 @@ IPers.NOT_WELDABLE_PATTERNS = { "^Base%.Specimen_", "^Base%.CeramicCrucible", "^
     "^Base%.Umbrella", "^Base%.CarBattery%d*$" }
 
 function IPers.isWeldable(item)
-    if not IPers.isEtchable(item) or not item:hasMetal() then return false end
+    if not IPers.isEtchable(item) or not item:hasMetal() or IPers.isAerosol(item) then return false end
     local fullType = item:getFullType()
     if IPers.NOT_WELDABLE_TYPES[fullType] or IPers.NOT_WELDABLE_CATEGORIES[item:getDisplayCategory() or ""] then
         return false
@@ -926,11 +927,10 @@ end
 -- 1.0; wine and beer are well under.
 IPers.FLAMMABLE_ALCOHOL = 0.4
 
--- Why a torch near the item could start a fire or an explosion now: "Aerosol", "Filled" (WELD_WHEN_EMPTY_TYPES),
+-- Why a torch near the item could start a fire or an explosion now: "Filled" (WELD_WHEN_EMPTY_TYPES),
 -- "Gasoline" (any amount, also mixed), "Alcohol" (the whole mixture is strong enough, by the same formula as vanilla's
 -- disinfecting in ISHealthPanel), or nil. No welding and no removing welds then.
 function IPers.weldRisk(item)
-    if IPers.isAerosol(item) then return "Aerosol" end
     if IPers.WELD_WHEN_EMPTY_TYPES[item:getFullType()] and item:getCurrentUses() > 0 then return "Filled" end
     local fc = Fluid and item:getFluidContainer()
     if not fc or fc:getAmount() <= 0 then return nil end
@@ -1161,7 +1161,7 @@ local MARK_KEYS = {
 -- Ones without a level say nothing: from before 0.17.0, or added by an admin.
 IPers.CRUDE_SKILL = 2      -- up to this level
 IPers.EXPERT_SKILL = 7     -- from this level
-IPers.MASTERFUL_SKILL = 10 -- from this level; the line glows, too (Shine.lua)
+IPers.MASTERFUL_SKILL = 10 -- from this level; the line gets a sheen, too (Shine.lua)
 
 -- What's added to a MARK_KEYS text key for the maker's level, or "" if the line says nothing about it. Each level has
 -- whole texts of its own, since the word isn't in the same place in every language.
@@ -1403,12 +1403,12 @@ local function actionOption(item, action)
 end
 
 -- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking, scrubbing a
--- delicate item, or welding on one with something flammable in it).
+-- delicate item, or using a torch on one that it would ruin or set off).
 function IPers.canRemove(item, action, index, expectKey)
     local opt = actionOption(item, action)
     if not opt or not IPers.option(opt) then return nil end
     if action == IPers.ACTION_SCRUB and IPers.isDelicate(item) then return nil end
-    if action == IPers.ACTION_UNWELD and IPers.weldRisk(item) then return nil end
+    if action == IPers.ACTION_UNWELD and (IPers.weldRisk(item) or not IPers.isWeldable(item)) then return nil end
     return IPers.findMarkIndex(item, action, index, expectKey)
 end
 

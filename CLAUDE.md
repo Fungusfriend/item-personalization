@@ -12,10 +12,12 @@
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is
   etched or scored, never both (`cutMethod`); wood stays with etching.
 - Weld-marking (what players see; the code says weld) is for etchable items with metal (`isWeldable`: vanilla's
-  `hasMetal`, minus the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld (`ACTION_UNWELD`): keep it
-  out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
-  that the character has one, since worn state may reach the client late. No welding or removing welds on aerosol cans,
-  filled tanks, or items holding gasoline or strong alcohol (`weldRisk`).
+  `hasMetal`, minus aerosol cans and the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld
+  (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
+  that the character has one, since worn state may reach the client late. No welding or removing welds on filled tanks,
+  or items holding gasoline or strong alcohol (`weldRisk`).
+- An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
+  only for what the player can change: missing tools, no room, darkness, a filled tank.
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
@@ -67,7 +69,7 @@
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - A marking stores its maker's level as `skill`, read before the XP is given, in the skill that marking type trains.
   `formatMark` picks the text by it (`_Crude`, `_Expert`, `_Masterful` keys: whole texts, since word order differs by
-  language), and `Shine.lua` draws the glow and sheen of level 10. A new marking type needs all four texts. A field added
+  language), and `Shine.lua` draws the sheen of level 10. A new marking type needs all four texts. A field added
   to a marking has to be copied in `copyMarkList`, or crafting and drying lose it.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
   `Actions.addOrDropItem` to copy names and markings onto each product before vanilla adds and sends it. It finds what

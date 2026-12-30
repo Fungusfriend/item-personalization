@@ -14,8 +14,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Text cleanup and tooltip line formatting, with words in quotes.
 - Skill words: the word for each level, the skill each marking type goes by, none on older, admin, scratched-out, or
   painted-over markings, and the level carried over to another item.
-- Tooltip drawing: the glow and sheen on level 10 markings only, the sheen's place, brightness, pause, and restart, and
-  the white glow of dark lines.
+- Tooltip drawing: the sheen on level 10 markings only, its place, brightness, pause, and restart, and nothing else
+  drawn over or behind the line, dark ones included.
 - Percent signs in the mod's texts are written `%%`, or the game logs a warning.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant, files, which only scratch out, and dull tools that are neither weapons nor metal, which only work on what
@@ -72,11 +72,12 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ### Weld-marking
 
 - Which items take it: metal hard goods, not soft goods, food, plastic, tiny items, electronics, or the listed types.
+- No weld options on items that can never take one, other mods' entries included.
 - Torch, rods, and mask picking: the worn mask first, not a broken one, never the welded item itself.
 - Torch and rods used and synced, Welding XP, and no damage from adding a weld-mark.
 - Removing: torch and mask only, slot freed, and the damage chance by Welding and Maintenance level.
 - No other removal works on a weld-mark.
-- Fire and explosion risk: aerosol cans, filled and empty tanks, torches, and lanterns, and containers with gasoline,
+- Fire and explosion risk: filled and empty tanks, torches, and lanterns, and containers with gasoline,
   strong or weak alcohol, mixtures, water, or nothing, for adding and removing.
 
 ### Embroidery
@@ -305,8 +306,9 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 124 | SP | [Painting XP](#case-124-painting-xp) | | |
 | 125 | SP | [Admin rename and custom markings](#case-125-admin-rename-and-custom-markings) | | |
 | 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
-| 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | | |
+| 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | 2026-12-29 | partial pass |
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
+| 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | 2026-12-29 | pass |
 
 ### Shared items
 
@@ -1723,9 +1725,7 @@ spawnItems([[
 8. Empty the flask and pour whiskey in: `Can't be weld-marked with strong alcohol in it: risk of fire or explosion.`
 9. Top the flask up with at least as much water as whiskey. It can be weld-marked.
 10. Empty it and pour wine in. It can be weld-marked. Empty it and pour perfume in. It can't.
-11. Open Personalize on the insect repellent. Weld-mark is greyed out:
-    `Aerosol cans can't be weld-marked: risk of fire or explosion.`
-12. Open it on the hairspray. It's the same.
+11. Open Personalize on the insect repellent and the hairspray. Neither has a Weld-mark option.
 
 ### Case 114: Wear and damage chances
 
@@ -1983,17 +1983,25 @@ spawnItems([[
 1. Set Carving to 0 and etch a bat. The line starts with `Crudely etched with`.
 2. Etch it at Carving 2, 3, 6, 7, and 9. The lines start with `Crudely etched with`, `Etched with` (3 and 6), and
    `Expertly etched with` (7 and 9). The first line hasn't changed.
-3. Etch it at Carving 10. The line starts with `Masterfully etched with` and has a faint glow. A light passes over its
-   letters from left to right, brightest in the middle, then again about 2 seconds later. The letters don't move.
+3. Etch it at Carving 10. The line starts with `Masterfully etched with` and is as sharp as the others. A light
+   passes over its letters from left to right, brightest in the middle, then again about 2 seconds later. The letters
+   don't move.
 4. Move the mouse off the bat and back on. The light starts at the first letter again.
-5. Paint the second bat white, black, and red at Carpentry 10. All three lines glow, and the light passes over them
-   together. The black line is readable, on its grey band. On the white line, you see the light around the letters.
+5. Paint the second bat white, black, and red at Carpentry 10. The light passes over all three lines together. The
+   black line is readable, on its grey band. On the white line, you see the light around the letters.
 6. Set Carpentry back to 0. At Pottery 10, score the bowl. At Tailoring 10, embroider the T-shirt. At Welding 10,
    weld-mark the crowbar. Each line starts with `Masterfully` and shines.
 7. Open Scratch Out on the first bat. Its list has the same words. Scratch out the masterful etching. The line is
-   `A scratched-out etching.`, without a glow.
+   `A scratched-out etching.`, without the light.
 8. Pick Admin ▸ Etch on the crowbar. The line has no word for skill, and neither has the older item's.
 9. Save, quit, and load. The lines are the same.
+
+**Results:**
+
+- **2026-12-29, pass** (42.23.0, mod 0.17.0), in single player. The glow made the words a little blurry, and the sheen
+  looked great. 0.18.1 takes the glow out, so the case has to be run again.
+- **2026-12-29, partial pass** (42.23.0, mod 0.18.1): only the look of the masterful text, which is better without the
+  glow.
 
 ### Case 128: Skill words sync
 
@@ -2005,8 +2013,34 @@ spawnItems("BaseballBat KitchenKnife")
 
 **Setup:** A has Carving 10, and B has Carving 0.
 
-1. A etches the bat and drops it. B hovers it, and sees `Masterfully etched with`, the glow, and the light.
+1. A etches the bat and drops it. B hovers it, and sees `Masterfully etched with` and the light.
 2. B picks it up and etches it with the knife. The new line starts with `Crudely etched with`, for A too once B drops it.
+
+### Case 129: Items that never take weld-marks
+
+Metal items that a torch would ruin or set off have no Weld-mark option, instead of a greyed-out one.
+
+**Items:**
+
+```lua
+spawnItems([[
+    Camera GuitarElectric CarBattery1 Lighter SteelWool WoodenMallet InsectRepellent BlowTorch WeldingRods WeldingMask
+]])
+```
+
+**Setup:** debug mode, for step 2.
+
+1. Open Personalize on the camera, electric guitar, car battery, lighter, steel wool, wooden mallet, and insect
+   repellent. None has a Weld-mark option. The other markings are there.
+2. Add a weld-mark to the camera with the Admin options. There's no Remove Weld-mark option. The Admin options can
+   remove it.
+
+**Results:**
+
+- **2026-12-29, pass** (42.23.0, mod 0.18.1), with the steps of that version: Weld-mark was greyed out on all but the
+  mallet and the insect repellent (not in the case then), and its tooltip said why. 0.19.0 hides the option instead, so
+  the case had to be run again.
+- **2026-12-29, pass** (42.23.0, mod 0.19.0).
 
 ## Results
 
@@ -2023,6 +2057,10 @@ spawnItems("BaseballBat KitchenKnife")
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 15 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 14 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 123 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 127 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 127 | partial pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
 
 ## Known limits
 

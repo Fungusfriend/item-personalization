@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 Fungusfriend
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
--- Checks how markings are drawn in the item tooltip, with a stub that records what's drawn: colors, the glow and sheen
--- of masterful ones, and that every marking text exists. How it looks needs TESTING.md. Run tests/run-tests.ps1.
+-- Checks how markings are drawn in the item tooltip, with a stub that records what's drawn: colors, the sheen of
+-- masterful ones, and that every marking text exists. How it looks needs TESTING.md. Run tests/run-tests.ps1.
 local root = arg[1]
 local repo = (arg[0]:gsub("\\", "/"):match("^(.*)/tests/[^/]+$")) or "."
 package.path = root .. "/shared/?.lua;" .. root .. "/client/?.lua;" .. package.path
@@ -113,15 +113,10 @@ local item = marked(best)
 render(item)
 local text = "Masterfully painted with a cat."
 do
-    local full, faint = 0, 0
-    for _, d in ipairs(drawn) do
-        if d.text == text and d.r == red.r then
-            if d.a == 1 then full = full + 1 elseif d.a < 0.3 then faint = faint + 1 end
-        end
-    end
-    eq("glow: the line once, in its color", full, 1)
-    eq("glow: faint copies around it", faint, #drawn - 1)
-    eq("glow: there are some", faint > 0, true)
+    -- The light hasn't reached the first letter yet.
+    local line = drawn[1]
+    eq("masterful line: nothing but the line, which would blur it", #drawn, 1)
+    eq("masterful line: in its color", line.text == text and line.r == red.r and line.a == 1, true)
 end
 
 -- 10 letters in: the light is on the 10th, "l".
@@ -157,13 +152,9 @@ eq("sheen: starts over on another item", tooltip.ipersShown.start, now)
 
 render(marked(dark))
 do
-    local whiteGlow, black = 0, 0
-    for _, d in ipairs(drawn) do
-        if d.text == text and d.r == 1 then whiteGlow = whiteGlow + 1 end
-        if d.text == text and d.r == 0 then black = black + 1 end
-    end
-    eq("dark line: a white glow", whiteGlow, #drawn - 1)
-    eq("dark line: drawn once in its color", black, 1)
+    local line = drawn[1]
+    eq("dark line: nothing but the line", #drawn, 1)
+    eq("dark line: in its color", line.text == text and line.r == 0 and line.a == 1, true)
 end
 
 print(string.format("%d/%d passed", count - fails, count))
