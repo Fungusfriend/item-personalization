@@ -426,6 +426,7 @@ saved.
 | `client/ItemPersonalization/SandboxReset.lua` | Reset to Defaults button under the sandbox options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 | `client/ItemPersonalization/Shine.lua` | The sheen on masterful markings. |
+| `client/ItemPersonalization/ItemDump.lua` | Debug command that writes which markings every item type takes to a file. |
 
 ## For other mods
 
@@ -448,6 +449,28 @@ ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leath
 table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$") -- a Lua pattern on the full type: never markable
 ItemPersonalization.UNMARKABLE_TYPES["MyMod.Sticker"] = true -- never mark another item type
 ```
+
+To see which markings your items take, load a game in debug mode (`-debug`) with your mod on, and run this in the Lua
+console:
+
+```lua
+ItemPersonalization.dumpItems("mymod")
+```
+
+It writes one line per item type, vanilla's included, to `mod_storage\itempersonalization\items-mymod.csv` in the game's
+profile folder (`Zomboid` in your user folder, unless you use `-cachedir`). The game may freeze for a moment. It needs
+game version 42.23 or later.
+
+| Column | What it says |
+|---|---|
+| `type`, `category`, `metal` | The item's full type, its display category, and whether vanilla counts it as containing metal. |
+| `unmarkable` | It takes no markings, whatever else matches (bundles, placeable, tiny, or thin items, and such). |
+| `rename`, `etch`, `embroider`, `paint` | Whether it can be renamed or take that marking. |
+| `score` | The material it's scored as, if it can be. |
+| `weld` | `yes`, or `when empty` for `WELD_WHEN_EMPTY_TYPES`. Gasoline or strong alcohol in an item isn't considered. |
+| `scrub` | Whether paint can be scrubbed off it. |
+
+A line with only `no item` or `error` is a type the game couldn't make an item of, or that the mod couldn't read.
 
 ## Versions
 
