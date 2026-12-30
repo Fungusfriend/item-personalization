@@ -7,16 +7,16 @@ Project Zomboid (Build 42) mod for roleplay. Players can rename any item and per
 weld-marks, embroidery, and paintings: images or text that show in the item tooltip for every player.
 
 ```
-Etched with a stylized image of an orchid.
+Masterfully etched with a stylized image of an orchid.
 Etched with bold text: "Righteous Fury".
 Scored with a wheat sheaf.
 Scored with "Grandma's Bowl".
 Welded with a jagged lightning bolt.
 Welded with "Unit 7".
-Embroidered with a red rose.
-Embroidered with "Property of Carl" in red.
-Painted with a skull and crossbones.     (in the paint's color)
-Painted with "MINDY EATS BUGS".          (in the paint's color)
+Expertly embroidered with a red rose.            (in the thread's color)
+Embroidered with "Property of Carl".             (in the thread's color)
+Crudely painted with a skull and crossbones.     (in the paint's color)
+Painted with "MINDY EATS BUGS".                  (in the paint's color)
 ```
 
 ## What it adds
@@ -62,15 +62,16 @@ Which items take what (`Core.lua`):
   containing metal (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails,
   blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
   (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TYPES`, `NOT_WELDABLE_PATTERNS`): electronics, cameras, car batteries,
-  specimen jars, clay crucibles, electric guitars, lighters, and such.
+  specimen jars, clay crucibles, electric guitars, lighters, and such. Nor aerosol cans (tag `Aerosol`, such as insect
+  repellent). They have no weld options at all.
   - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
     lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left.
     Any item with gasoline in it cannot be weld-marked, even if mixed. The same goes for an item whose contents are
     at least 40% alcohol (`FLAMMABLE_ALCOHOL`, by the formula vanilla uses for disinfecting wounds): rubbing alcohol,
     perfume, cologne, and spirits such as whiskey, vodka, gin, and rum, but not wine, beer, or spirits watered down
-    below that. Aerosol cans (tag `Aerosol`, such as insect repellent) can't be weld-marked at all. That goes for
-    removing weld-marks too. The options are greyed out, and the tooltip says why. Vanilla deletes used-up
-    extinguishers and propane lantern bottles, so neither can be weld-marked without a mod that changes that.
+    below that. That goes for removing weld-marks too. The options are greyed out, and the tooltip says why. Vanilla
+    deletes used-up extinguishers and propane lantern bottles, so neither can be weld-marked without a mod that changes
+    that.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
   ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
@@ -116,6 +117,18 @@ item.
 Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
+
+A marking's line says how skillfully it was made, going by its maker's level in the skill that marking type trains:
+
+| Level | Line |
+|---|---|
+| 0 to 2 | `Crudely etched with <description>.` |
+| 3 to 6 | `Etched with <description>.` |
+| 7 to 9 | `Expertly etched with <description>.` |
+| 10 | `Masterfully etched with <description>.`, with a sheen that passes over the letters |
+
+The level is stored with the marking when it's made, so it doesn't change later. Markings from before 0.17.0, ones added
+by an admin, and scratched-out and painted-over ones don't say anything about skill.
 
 Etching rules:
 
@@ -191,7 +204,7 @@ Painting rules:
   cans apart.
 - **Cost:** one use of a can or spray paint per painting or paint-over. Markers never run out, and can't paint over.
 - **Applying:** a can needs a paintbrush (tag `Paintbrush`); without one the player paints with their fingers, which
-  takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers apply themselves.
+  takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers don't need a brush.
 - **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill
   makes it faster.
 - **XP:** Carpentry XP per finished painting (sandbox, default 3), with any paint. None for painting over or scrubbing
@@ -287,7 +300,7 @@ saved.
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
   `{ method = "etch"|"score"|"weld"|"embroider"|"paint"|"custom", kind = "image"|"scratched"|"paintedover", text = "...",
-  color = { r, g, b } (paint, thread, and custom) }`.
+  color = { r, g, b } (paint, thread, and custom), skill = 0-10 (the maker's level) }`.
   Only the raw text is stored; the prefix is added when drawn, so it follows each viewer's language. Mod data is saved
   with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
@@ -312,6 +325,8 @@ saved.
   paintings in their paint's color, scratched-out lines grey. Paint or thread too dark to read gets a grey band
   (`BACKDROP`) behind its line. It goes by how bright the color looks (relative luminance under `DARK_COLOR_LIMIT`,
   0.075): black and brown paint, a black marker, and dark spray paint and thread, such as navy or maroon.
+  `Shine.lua` draws masterful lines: white letters over the text for the sheen, brightest in the middle and less so to
+  the sides.
 - **Names and markings on light sources:** a lit candle or hurricane lantern and its unlit version are two item types
   (`ReplaceOnExtinguish`), so lighting one, putting it out, or refilling a lantern makes a new item. The name and
   markings are copied to it before vanilla sends it (`carryLight`): crafts through `Crafting.lua`'s hook, the rest in
@@ -341,7 +356,7 @@ saved.
 - **Names:** Rename and Restore Original Name follow vanilla's write lock (`Literature.getLockedBy`, `isLockedFor`):
   greyed out unless the player locked it or is an admin, as in vanilla's journal and Project Writing. A written blank
   ID card is locked to a random value, so only admins can rename it. Restore is offered only when the script has a
-  display name (`originalName`): with no `DisplayName` and no `ItemName` translation, the game falls back to the full
+  display name (`originalName`). With no `DisplayName` and no `ItemName` translation, the game falls back to the full
   type (`Base.X`).
 - **Items that turn into other items:** the game makes a new item, and mostly copies no mod data.
   - **Used up** (`ReplaceOnUse`, `ReplaceOnDeplete`: a towel turns wet, a paint can into an empty bucket, a sandbag
@@ -410,6 +425,7 @@ saved.
 | `client/ItemPersonalization/Menu.lua` | Personalize submenu, text boxes, color picker, rename, admin options. |
 | `client/ItemPersonalization/SandboxReset.lua` | Reset to Defaults button under the sandbox options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
+| `client/ItemPersonalization/Shine.lua` | The sheen on masterful markings. |
 
 ## For other mods
 
@@ -420,12 +436,12 @@ ItemPersonalization.EXCLUDED_CATEGORIES.Material = true   -- stop etching on a d
 table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
 table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW") -- another ItemTag constant name that only scratches out
 ItemPersonalization.NOT_WELDABLE_TYPES["MyMod.Radar"] = true -- never weld an item type, though it contains metal
-ItemPersonalization.WELD_WHEN_EMPTY_TYPES["MyMod.GasTank"] = true -- weld a drainable item only once it's used up
+ItemPersonalization.WELD_WHEN_EMPTY_TYPES["MyMod.ButaneTank"] = true -- weld a drainable item only once it's used up
 ItemPersonalization.WELDING_ROD_TYPES["MyMod.Rods"] = true -- another item type as welding rods
 ItemPersonalization.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another item type
 table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
-ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true  -- paint can't be scrubbed off another item type
+ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true  -- paint can't be scrubbed off another delicate item type
 ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
 table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another ItemTag constant name as a scoring-only tool for one material
 ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leather type that has no FabricType

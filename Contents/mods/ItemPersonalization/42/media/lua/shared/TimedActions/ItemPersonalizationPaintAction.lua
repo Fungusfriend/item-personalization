@@ -158,7 +158,8 @@ function ItemPersonalizationPaintAction:complete()
         if self:isPaintOver() then
             changed = IPers.paintOver(item, self.index, self.text, color)
         else
-            changed = IPers.addPainting(item, self.kind, self.text, color)
+            local skill = self.character:getPerkLevel(Perks.Woodwork)
+            changed = IPers.addPainting(item, self.kind, self.text, color, skill)
             local xp = IPers.option("PaintingXp")
             if changed and xp > 0 then addXp(self.character, Perks.Woodwork, xp) end
         end

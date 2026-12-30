@@ -27,6 +27,7 @@
         "getScriptManager",
         "getText",
         "getTextManager",
+        "getTimestampMs",
         "HaloTextHelper",
         "instanceof",
         "ISAddItemInRecipe",

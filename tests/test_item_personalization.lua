@@ -964,6 +964,13 @@ painter.worn[sign] = nil
         { "knitting needles", { fullType = "Base.KnittingNeedles", metal = true }, true },
     }) do eq("weldable: " .. c[1], IPers.isWeldable(mkItem(c[2])), c[3]) end
     eq("weldable: nil", IPers.isWeldable(nil), false)
+    IPers.NOT_WELDABLE_TYPES["MyMod.Radar"] = true
+    local radar = mkItem({ fullType = "MyMod.Radar", metal = true })
+    IPers.adminAddMark(radar, "weld", "image", "x")
+    eq("weldable: other mod's type", tostring(IPers.isWeldable(radar)) .. tostring(IPers.addWeld(radar, "image", "x")),
+        "falsefalse")
+    eq("weldable: no removing from a listed type", IPers.unweld(radar, 1, "weld|image|x"), false)
+    IPers.NOT_WELDABLE_TYPES["MyMod.Radar"] = nil
 
     for _, name in ipairs({ "PropaneTank", "BlowTorch", "Oxygen_Tank", "Extinguisher", "Lantern_Propane",
         "Lantern_Hurricane", "Lantern_Hurricane_CopperLit" }) do
@@ -978,10 +985,10 @@ painter.worn[sign] = nil
     end
     for _, uses in ipairs({ 5, 0 }) do
         local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true, uses = uses })
-        eq("weld risk: aerosol, uses " .. uses, tostring(IPers.weldRisk(spray)) .. tostring(IPers.addWeld(spray, "image", "x")),
-            "Aerosolfalse")
+        eq("weldable: aerosol, uses " .. uses, tostring(IPers.isWeldable(spray)) .. tostring(IPers.addWeld(spray, "image", "x")),
+            "falsefalse")
         IPers.adminAddMark(spray, "weld", "image", "x")
-        eq("weld risk: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|image|x"), false)
+        eq("weldable: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|image|x"), false)
     end
     for _, c in ipairs({
         { "hairspray", { fullType = "Base.Hairspray2", category = "Appearance", metal = true, tags = { Aerosol = true } } },
@@ -1045,8 +1052,9 @@ painter.worn[sign] = nil
     eq("weld: 1 torch and 1 rod used", torch.uses .. rods.uses .. torch.usedSynced .. rods.usedSynced, "2111")
     eq("weld: XP", #xpGiven == given + 1 and xpGiven[#xpGiven][1] .. xpGiven[#xpGiven][2], "MetalWelding5")
     eq("weld: synced", plate.synced, 1)
+    eq("weld: keeps the maker's level", IPers.getMarks(plate)[1].skill, 0)
     eq("weld: tooltip style", IPers.tooltipLines(plate)[1].style, "welded")
-    eq("weld: tooltip text", IPers.tooltipLines(plate)[1].text, "Tooltip_IPers_WeldedWith")
+    eq("weld: tooltip text", IPers.tooltipLines(plate)[1].text, "Tooltip_IPers_WeldedWith_Crude")
     for _, action in ipairs({ "scratch", "unpick", "paintover", "scrub" }) do
         eq("weld: not removed by " .. action, IPers.canRemove(plate, action, 1, "weld|image|Unit 7"), nil)
     end
@@ -1292,6 +1300,59 @@ eq("scratch scoring complete", sx:complete(), true)
 eq("scratched scoring", IPers.getMarks(unfiredPot)[1].kind, "scratched")
 eq("scratched keeps score method", IPers.getMarks(unfiredPot)[1].method, "score")
 eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "image", "x", 0).method, "etch")
+
+do -- a marking keeps its maker's level, and its line says how well it was made
+    local function line(skill, method)
+        return IPers.formatMark({ method = method or "score", kind = "image", text = "x", skill = skill })
+    end
+    local words = {}
+    for level = 0, 10 do words[#words + 1] = line(level):gsub("Tooltip_IPers_ScoredWith_?", "") end
+    eq("skill: word per level", table.concat(words, ","), "Crude,Crude,Crude,,,,,Expert,Expert,Expert,Masterful")
+    eq("skill: none stored, as before 0.17.0", line(nil), "Tooltip_IPers_ScoredWith")
+    eq("skill: a custom marking stays as written", line(10, "custom"), "x")
+
+    local levels = { Carving = 1, Pottery = 7, Tailoring = 4, Woodwork = 10, MetalWelding = 8 }
+    local function made(new)
+        local xp = #xpGiven
+        local item, action = new()
+        action.character.levels = levels
+        eq("skill: action complete", action:complete(), true)
+        eq("skill: the level of the skill that gets the XP", IPers.getMarks(item)[1].skill, levels[xpGiven[xp + 1][1]])
+        return item
+    end
+    local knife = mkItem({ tags = { SharpKnife = true } })
+    local function new(item, ...) return item, mkChar(mkInventory({ item, ... })) end
+    made(function()
+        local item, maker = new(mkItem({ category = "Tool" }), knife)
+        return item, A:new(maker, item, knife, "image", "x", 0)
+    end)
+    made(function()
+        local item, maker = new(mkItem({ fullType = "Base.PotUnfired", category = "Junk" }), knife)
+        return item, A:new(maker, item, knife, "image", "x", 0, "score")
+    end)
+    made(function()
+        local spool = mkItem({ tags = { Thread = true }, uses = 1 })
+        local pin = mkItem({ tags = { SewingNeedle = true } })
+        local item, maker = new(clothing("base:tshirt", "Cotton"), spool, pin)
+        return item, ItemPersonalizationEmbroiderAction:new(maker, item, pin, "image", "x", 0, spool)
+    end)
+    local painted = made(function()
+        local item, maker = new(mkItem({ category = "Tool" }), marker)
+        return item, ItemPersonalizationPaintAction:new(maker, item, "image", "x", 0, marker, nil)
+    end)
+    eq("skill: masterful line", IPers.tooltipLines(painted)[1].masterful, true)
+
+    local copy = mkItem({ category = "Tool" })
+    IPers.copyMarks(painted, copy)
+    eq("skill: carried over", IPers.getMarks(copy)[1].skill, 10)
+    IPers.paintOver(painted, 1, "", { r = 1, g = 0, b = 0 })
+    eq("skill: painted over, not masterful", IPers.tooltipLines(painted)[1].masterful, false)
+    IPers.scratchOut(copy, 1, "")
+    eq("skill: scratched out, not masterful", IPers.tooltipLines(copy)[1].masterful, false)
+    local byAdmin = mkItem({ category = "Tool" })
+    IPers.adminAddMark(byAdmin, "etch", "image", "x")
+    eq("skill: none on an admin's marking", IPers.getMarks(byAdmin)[1].skill, nil)
+end
 
 do -- the clay tool scores clay and dough only
     local baker = mkChar(mkInventory({ bread, clayTool }), 0, 0, 0)
@@ -3155,7 +3216,12 @@ end)()
     local flask = mkItem({ fullType = "Base.Flask", metal = true, fluid = mkFluid({ Whiskey = 1 }) })
     eq("menu: strong alcohol inside", hint(find(open(flask), "Weld")), "trueTooltip_IPers_WeldRiskAlcohol")
     local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true })
-    eq("menu: aerosol can", hint(find(open(spray), "Weld")), "trueTooltip_IPers_WeldRiskAerosol")
+    IPers.adminAddMark(spray, "weld", "image", "Hi")
+    eq("menu: no weld options on an aerosol can",
+        tostring((find(open(spray), "Weld"))) .. tostring((find(open(spray), "RemoveWeld"))), "nilnil")
+    for _, name in ipairs({ "Camera", "Lighter", "CarBattery2", "WoodenMallet" }) do
+        eq("menu: no welding on " .. name, find(open(mkItem({ fullType = "Base." .. name, metal = true })), "Weld"), nil)
+    end
     eq("menu: gasoline inside", hint(find(open(jerry), "Weld")), "trueTooltip_IPers_WeldRiskGasoline")
     SandboxVars.ItemPersonalization.EnableWelding = false
     eq("menu: welding turned off", tostring((find(open(plate), "Weld"))) .. tostring((find(open(plate), "RemoveWeld"))),

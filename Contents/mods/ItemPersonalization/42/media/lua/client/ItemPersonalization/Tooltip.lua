@@ -8,7 +8,8 @@
     free-text slot is mod data "Tooltip" (InventoryItem.setTooltip), but that replaces the item's own
     script tooltip and holds a single line, so it isn't used. Instead, after vanilla's
     ISToolTipInv.render, a matching box is drawn joined to the bottom of the tooltip (or the top, if
-    there is no room below) with one line per marking. Paintings are drawn in their paint's color.
+    there is no room below) with one line per marking. Paintings are drawn in their paint's color, and
+    masterful markings with a sheen (Shine.lua).
 
     Every client draws this from the item's mod data, so other players see markings on items they
     hover (on the floor, in containers, while trading) as long as the item's data reached them.
@@ -16,8 +17,10 @@
 
 require "ISUI/ISToolTipInv"
 require "ItemPersonalization/Core"
+require "ItemPersonalization/Shine"
 
 local IPers = ItemPersonalization
+local Shine = IPers.Shine
 
 local PAD_X, PAD_Y = 5, 4
 local COLOR_ETCHED = { r = 0.92, g = 0.84, b = 0.66, a = 1 }
@@ -43,7 +46,9 @@ function ISToolTipInv:render()
     local tm = getTextManager()
     local lineH = tm:getFontHeight(font)
     local w = self.width
+    local longest = 0 -- masterful line, in letters
     for _, line in ipairs(lines) do
+        if line.masterful then longest = math.max(longest, #line.text) end
         w = math.max(w, tm:MeasureStringX(font, line.text) + PAD_X * 2)
     end
     local h = #lines * lineH + PAD_Y * 2
@@ -61,6 +66,7 @@ function ISToolTipInv:render()
     local bg, border = self.backgroundColor, self.borderColor
     self:drawRect(x, y, w, h, bg.a, bg.r, bg.g, bg.b)
     self:drawRectBorder(x, y, w, h, border.a, border.r, border.g, border.b)
+    local sheen = longest > 0 and Shine.position(Shine.elapsed(self, item), longest) or nil
     local band = IPers.BACKDROP
     for i, line in ipairs(lines) do
         local c = line.color or (line.style == "scratched" and COLOR_SCRATCHED)
@@ -71,6 +77,10 @@ function ISToolTipInv:render()
             -- Grey band the width of the box, inside its border, so dark paint or thread stays readable.
             self:drawRect(x + 1, lineY, w - 2, lineH, band.a, band.r, band.g, band.b)
         end
-        self:drawText(line.text, x + PAD_X, lineY, c.r, c.g, c.b, c.a or 1, font)
+        if line.masterful then
+            Shine.draw(self, line, x + PAD_X, lineY, c, sheen, font)
+        else
+            self:drawText(line.text, x + PAD_X, lineY, c.r, c.g, c.b, c.a or 1, font)
+        end
     end
 end

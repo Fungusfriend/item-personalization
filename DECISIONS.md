@@ -869,6 +869,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Filled tanks and items holding flammable liquids can't be welded
 
+- **Status:** Partly superseded 2026-12-29 by
+  [Options a marking type can never use are hidden](#options-a-marking-type-can-never-use-are-hidden): aerosol cans have
+  no option, instead of a tooltip that says why. The rest stands.
 - **Date:** 2026-12-26
 - **Decision:** Sturdy metal items that hold fuel or pressurized gas, such as propane tanks, can be welded, but only
   while they're empty. Containers can't be while they hold gasoline or a liquid with an alcohol stat of 0.4 or more:
@@ -1095,3 +1098,49 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Similar usefulness to a mod's client mod options. Helps admins go back to normal after experimenting.
 - **Rejected:** None recorded.
 - **By:** Fungusfriend. Claude chose that it changes only what the page shows, so it can still be canceled.
+
+### A marking's line shows its maker's skill
+
+- **Status:** Partly superseded 2026-12-29 by
+  [Masterful markings have a sheen but no glow](#masterful-markings-have-a-sheen-but-no-glow): no glow. The rest stands.
+- **Date:** 2026-12-29
+- **Decision:** The line starts with a word for the maker's level: Crudely (0 to 2), none (3 to 6), Expertly (7 to 9),
+  or Masterfully (10). At level 10, it also glows, and a light passes over its letters from left to right.
+- **Reason:** Adds character to each marking, and the skill words and level 10 sheen reward players who achieve high
+  skill levels.
+- **Rejected:** Stars, a number out of 10, a skill bar, a glow at several levels, fading at low skill, and a skill word
+  without a glow. Why: not recorded.
+- **By:** Fungusfriend (the word and glow, from options by Claude; the levels, Expertly, and the light). Claude chose the
+  words Crudely and Masterfully, that the level is stored when the marking is made, and that admin markings and older
+  ones have no word.
+
+### ~~Items that can't be weld-marked say why~~
+
+- **Status:** ❌ Superseded 2026-12-29 by
+  [Options a marking type can never use are hidden](#options-a-marking-type-can-never-use-are-hidden)
+- **Date:** 2026-12-29
+- **Decision:** Metal items that a torch would ruin or set off show Weld-mark greyed out, and the tooltip says which,
+  as Scrub Off does on delicate items. Before, they had no option. Other mods pick the reason by the value they set in
+  the `NOT_WELDABLE_` lists: `"ruin"` or `"fire"`. `true` still means no option.
+- **Reason:** Players may wonder why they can't weld-mark an item that seems suitable.
+- **Rejected:** Leaving the option hidden, and saying so in the README. Why: not recorded.
+- **By:** Fungusfriend, from a proposal by Claude. Claude chose each vanilla item's reason, the texts, and that items
+  with only a small metal part stay without the option.
+
+### Masterful markings have a sheen but no glow
+
+- **Date:** 2026-12-29
+- **Decision:** At level 10, a marking's line has only the light that passes over its letters.
+- **Reason:** The glow made the words look a little blurry. The markings look better without it.
+- **Rejected:** Keeping the glow (tried in game).
+- **By:** Fungusfriend
+
+### Options a marking type can never use are hidden
+
+- **Date:** 2026-12-29
+- **Decision:** An item that is never suitable for a marking type doesn't show that option. So cameras, lighters, car
+  batteries, and the like have no Weld-mark option, and neither do aerosol cans, which had a greyed-out one. An option is
+  greyed out only for something that can change, such as a filled tank or a missing tool.
+- **Reason:** Players would question why the option shows up if it's not applicable.
+- **Rejected:** Greying the option out with the reason in its tooltip (tried in game).
+- **By:** Fungusfriend. Claude applied it to aerosol cans.
