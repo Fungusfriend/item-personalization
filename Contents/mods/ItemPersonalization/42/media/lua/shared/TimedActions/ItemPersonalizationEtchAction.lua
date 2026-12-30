@@ -26,7 +26,8 @@ local IPers = ItemPersonalization
 
 ItemPersonalizationEtchAction = ISBaseTimedAction:derive("ItemPersonalizationEtchAction")
 
-local SOUND = "CraftWeaponSpearWood"
+local ETCH_SOUND = "CraftWeaponSpearWood"
+local SCORE_SOUND = "ShaveRazor" -- a light scrape, about 3 seconds long
 
 local function inInventory(character, item)
     if not item then return false end
@@ -81,6 +82,11 @@ end
 function ItemPersonalizationEtchAction:update()
     self.item:setJobDelta(self:getJobDelta())
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
+    -- Scoring's sound is shorter than most scorings, so play it again when it ends. 0: it couldn't be played.
+    if self:isScoring() and self.sound and self.sound ~= 0
+        and not self.character:getEmitter():isPlaying(self.sound) then
+        self.sound = self.character:playSound(SCORE_SOUND)
+    end
 end
 
 function ItemPersonalizationEtchAction:start()
@@ -101,7 +107,7 @@ function ItemPersonalizationEtchAction:start()
     -- Vanilla's stake-whittling animation (AnimSets SharpenStick / SharpenStick_Sat for sitting).
     self:setActionAnim("SharpenStake")
     self:setOverrideHandModels(self.tool, self.item)
-    self.sound = self.character:playSound(SOUND)
+    self.sound = self.character:playSound(self:isScoring() and SCORE_SOUND or ETCH_SOUND)
 end
 
 function ItemPersonalizationEtchAction:stopSound()

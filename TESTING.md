@@ -65,6 +65,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   leather clothing, and hides, a missing tag constant, other mods' types.
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
+- The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
@@ -307,6 +308,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
 | 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | | |
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
+| 130 | SP | [Scoring sound](#case-130-scoring-sound) | | |
 
 ### Shared items
 
@@ -2007,6 +2009,24 @@ spawnItems("BaseballBat KitchenKnife")
 
 1. A etches the bat and drops it. B hovers it, and sees `Masterfully etched with`, the glow, and the light.
 2. B picks it up and etches it with the knife. The new line starts with `Crudely etched with`, for A too once B drops it.
+
+### Case 130: Scoring sound
+
+**Items:**
+
+```lua
+spawnItems("Notebook LeatherStrips ClayBowlUnfired BaseballBat KitchenKnife")
+```
+
+**Setup:** Sound Volume above 50%, since the sound is quiet. Carving, Tailoring, and Pottery at 0, so the actions are
+slow.
+
+1. Score the notebook with a text of about 60 characters. A light scraping sound plays, and plays again until the
+   scoring is done, without an obvious gap.
+2. Start another long scoring on the leather strips, and press Esc after the sound has played again. It stops.
+3. Score the bowl. It has the same sound.
+4. Scratch out the notebook's scoring. It has the same sound.
+5. Etch the bat, then scratch the etching out. Both still have the wood carving sound.
 
 ## Results
 

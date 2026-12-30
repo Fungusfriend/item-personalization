@@ -162,6 +162,8 @@ Scoring rules (same action as etching, `method = "score"`):
   rubber, Tailoring for leather. It takes Carving's place in the etching time formula.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
+- **Sound:** vanilla's razor scrape (`ShaveRazor`), as etching's sounds like wood. It lasts about 3 seconds, so
+  `ItemPersonalizationEtchAction` plays it again until the action ends.
 - **Firing:** a fired piece keeps the unfired one's name and markings (see [Crafting](#crafting)). Working a piece back
   into clay wipes it. Dough bakes in place (same item), so its scorings stay anyway.
 
