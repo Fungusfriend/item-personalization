@@ -1144,3 +1144,14 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Players would question why the option shows up if it's not applicable.
 - **Rejected:** Greying the option out with the reason in its tooltip (tried in game).
 - **By:** Fungusfriend. Claude applied it to aerosol cans.
+
+### Materials decide which markings an item takes
+
+- **Date:** 2026-12-29
+- **Decision:** The mod will be refactored so that one place says which materials an item has, and each marking type
+  goes by those, with exceptions on top. It's done in three pull requests: a debug command that lists what every item
+  takes, the refactor without a change in behavior, then functions for other mods.
+- **Reason:** It makes the mod more readable, and it's easier for mod-makers to make their items compatible.
+- **Rejected:** Leaving it as it is, and only adding the functions over today's tables. Why: not recorded.
+- **By:** Fungusfriend. Claude proposed the order, and the list of items first, because the offline tests only cover a
+  few sample items.

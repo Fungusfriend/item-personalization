@@ -110,6 +110,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - `sandbox-options.txt`, the defaults in `Core.lua`, and the texts agree.
 - Reset to Defaults, on stubs of the three screens: placed below the mod's options only, and resets all of them.
 
+### Item dump
+
+- One sorted line per item type, obsolete ones left out, broken and missing ones marked, and the same on a second run.
+- Refused outside debug mode, with an unsafe name, and in a game version without mod storage.
+
 ### Menu
 
 - Run with stubs for the game's UI.
@@ -309,6 +314,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | 2026-12-29 | partial pass |
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
 | 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | 2026-12-29 | pass |
+| 130 | SP | [Item dump](#case-130-item-dump) | 2026-12-29 | pass |
 
 ### Shared items
 
@@ -2042,6 +2048,35 @@ spawnItems([[
   the case had to be run again.
 - **2026-12-29, pass** (42.23.0, mod 0.19.0).
 
+### Case 130: Item dump
+
+The debug command writes which markings each item type takes. Its files show what a change to the rules affects.
+
+**Setup:** debug mode, any game, with only this mod on.
+
+1. In the Lua console, run this. The game may freeze for a moment.
+
+   ```lua
+   ItemPersonalization.dumpItems("before")
+   ```
+
+2. `console.txt` says `item dump: <n> item types, <n> unreadable, written to items-before.csv`.
+3. Run it again with the name `again`.
+4. Compare the two files, in PowerShell. It prints nothing:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-before.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-again.csv
+   ```
+
+5. Look up a few types in the file, such as `Base.Crowbar`, `Base.Notebook`, `Base.Camera`, and `Base.Nails`. They
+   take what the Personalize menu offers for them.
+
+**Pass:** both files are the same, few or no types are unreadable, and the types in step 5 are right.
+
+**Results:**
+
+- **2026-12-29, pass** (42.23.0, mod 0.20.0): 5,093 item types, none unreadable, and both files the same.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2061,6 +2096,7 @@ spawnItems([[
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 127 | partial pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 130 | pass |
 
 ## Known limits
 
