@@ -26,7 +26,8 @@ SandboxVars = { ItemPersonalization = {} }
 ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal", LIMESTONE = "Limestone",
             PILLOW = "Pillow", BURLAP_BAG = "BurlapBag", LARGE_SACK = "LargeSack", WHOLE_TIRE = "WholeTire",
             MISC_ELECTRONIC = "MiscElectronic", USES_BATTERY = "UsesBattery", FLASHLIGHT = "Flashlight",
-            OPTICS = "Optics", MAGNIFIER = "Magnifier", CAMERA = "Camera",
+            START_FIRE = "StartFire", LIGHTER_FLUID = "LighterFluid", IS_FIRE_TINDER = "IsFireTinder",
+            IS_FIRE_FUEL = "IsFireFuel", OPTICS = "Optics", MAGNIFIER = "Magnifier", CAMERA = "Camera",
             SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife", FILE = "File",
   METALWORKING_PUNCH = "MetalworkingPunch", ANIMAL_BONE = "AnimalBone", ANIMAL_SKULL = "AnimalSkull",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
@@ -965,7 +966,12 @@ painter.worn[sign] = nil
         { "electronics", { category = "Electronics", metal = true }, false },
         { "specimen jar", { fullType = "Base.Specimen_Beetles", metal = true }, false },
         { "propane tank", { fullType = "Base.PropaneTank", metal = true }, true },
-        { "lighter", { fullType = "Base.Lighter", metal = true }, false },
+        { "lighter", { fullType = "Base.Lighter", metal = true, tags = { StartFire = true } }, false },
+        { "another mod's lighter", { fullType = "MyMod.Zippo", metal = true, tags = { StartFire = true } }, false },
+        { "lighter fluid", { fullType = "Base.LighterFluid", metal = true, tags = { LighterFluid = true } }, false },
+        { "tinder", { fullType = "Base.MagnesiumShavings", metal = true, tags = { IsFireTinder = true } }, false },
+        { "starter fluid without a tag", { fullType = "Base.BBQStarterFluid", metal = true }, false },
+        { "fire fuel", { fullType = "Base.LeafRake", metal = true, tags = { IsFireFuel = true } }, true },
         { "car battery", { fullType = "Base.CarBattery2", metal = true }, false },
         { "car battery charger", { fullType = "Base.CarBatteryCharger", metal = true }, false },
         { "calculator", { fullType = "Base.Calculator", metal = true, category = "Household", tags = { MiscElectronic = true } }, false },
@@ -3475,9 +3481,9 @@ end)()
     eq("menu: no weld options on an aerosol can",
         tostring((find(open(spray), "Weld"))) .. tostring((find(open(spray), "RemoveWeld"))), "nilnil")
     for _, name in ipairs({ "Camera", "Lighter", "CarBattery2", "WoodenMallet" }) do
-        local camera = name == "Camera" and { Camera = true } or nil
+        local tags = ({ Camera = { Camera = true }, Lighter = { StartFire = true } })[name]
         eq("menu: no welding on " .. name,
-            find(open(mkItem({ fullType = "Base." .. name, metal = true, tags = camera })), "Weld"), nil)
+            find(open(mkItem({ fullType = "Base." .. name, metal = true, tags = tags })), "Weld"), nil)
     end
     eq("menu: gasoline inside", hint(find(open(jerry), "Weld")), "trueTooltip_IPers_WeldRiskGasoline")
     SandboxVars.ItemPersonalization.EnableWelding = false

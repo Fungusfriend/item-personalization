@@ -1222,3 +1222,16 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** It's a pile made of tiny particles.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend
+
+### Fire starters and tinder are told by their tags
+
+- **Date:** 2026-12-31
+- **Decision:** Items with the tags `START_FIRE`, `LIGHTER_FLUID`, or `IS_FIRE_TINDER` can't be weld-marked. This replaces
+  the listed lighters, lighter fluid, and magnesium items, and covers other mods' items with these tags.
+  `BBQStarterFluid` stays listed, since it has no such tag. This adds to
+  [Metadata instead of lists where vanilla has it](#metadata-instead-of-lists-where-vanilla-has-it).
+- **Reason:** Reduced hard-coding. Other mod items that use these tags will be handled automatically instead of
+  needing to be handled individually by name.
+- **Rejected:** The tag `IS_FIRE_FUEL` (weldable items such as nailed bats have it), the category `FireSource` (it misses
+  the magnesium items and the fluids), and the tag `LIGHTER` (every vanilla item with it also has `START_FIRE`).
+- **By:** Fungusfriend, from a proposal by Claude

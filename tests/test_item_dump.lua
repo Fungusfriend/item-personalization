@@ -21,14 +21,14 @@ end
 local debugMode = true
 isDebugEnabled = function() return debugMode end
 SandboxVars = {}
-ItemTag = {}
+ItemTag = { START_FIRE = "StartFire" }
 instanceof = function(object, class) return object.class == class end
 
 -- By type: what the item's getters return, where it isn't the default.
 local TYPES = {
     ["Base.Crowbar"] = { category = "Tool", metal = true },
     ["Base.PropaneTank"] = { category = "Material", metal = true },
-    ["Base.Lighter"] = { category = "Junk", metal = true },
+    ["Base.Lighter"] = { category = "Junk", metal = true, tag = "StartFire" },
     ["Base.Notebook"] = { class = "Literature", category = "Literature" },
     ["Base.Sheet"] = { category = "House, hold" },
     ["Base.Nails"] = { category = "Material", metal = true },
@@ -60,7 +60,7 @@ instanceItem = function(item)
         getFullType = function() return item end,
         getDisplayCategory = function() return def.category end,
         hasMetal = function() return def.metal == true end,
-        hasTag = function(_, _tag) return false end,
+        hasTag = function(_, tag) return def.tag == tag end,
         canBeEquipped = function() return false end,
         getMaxAmmo = function() return 0 end,
         getFabricType = none, getWorldObjectSprite = none, getWorldSprite = none, getDoubleClickRecipe = none,
