@@ -37,7 +37,7 @@ for _, name in ipairs({ "ContextMenu", "IG_UI", "Sandbox", "Tooltip" }) do
     end
 end
 
--- Every reason a weld option can be greyed out for (weldRisk in Core.lua) has its text.
+-- Every reason a weld option can be greyed out for (weldRisk in Materials.lua) has its text.
 local tooltips = assert(io.open(folder .. "Tooltip.json", "rb"))
 local tooltipTexts = tooltips:read("*a")
 tooltips:close()

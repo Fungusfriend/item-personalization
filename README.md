@@ -43,7 +43,21 @@ quote).
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
 | Admin ▸ | Admins only (`canEditMarks`). Renames any item, adds any marking to any item, also a custom one (any text and color, shown as written), and removes any marking for good. |
 
-Which items take what (`Core.lua`):
+Which items take what (`Materials.lua`): each item has a set of materials (`materialsOf`), and each marking type goes by
+those (`MARKING_RULES`). Some items never take a marking type, whatever they're made of (`isUnmarkable`, `NEVER_TAKES`).
+
+| Marking | Needs one of | Never with |
+|---|---|---|
+| Etching | metal, bone, hard | a material that can be scored |
+| Scoring | clay, dough, paper, leather, plastic, rubber | |
+| Weld-marking | metal | a material that can be scored |
+| Embroidery | cloth | |
+| Painting | any material but dough | dough |
+
+"Hard" is anything hard that vanilla doesn't say more about, such as wood, stone, and glass. "Cloth" is any part that can
+be sewn. An item can have several materials: a leather jacket is leather and cloth, a metal helmet metal and cloth.
+
+How the mod works out the materials, and what's left out:
 
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
   (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed: `isMagazine`;
@@ -74,15 +88,14 @@ Which items take what (`Core.lua`):
     that.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
-  ears (`SOFT_CATEGORIES`, `SOFT_TYPES`, `SOFT_TYPE_PATTERNS`), and garments without a `FabricType` that are still all
+  ears (`SOFT_CATEGORIES`, `SOFT_TYPES`), and garments without a `FabricType` that are still all
   soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
   no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty, and sterilized), so `SOFT_TYPES`
   lists them.
 - **Both:** other clothing without a `FabricType`: shoes, helmets, armor. Etchings and embroidery then share the
   item's slots. Plastic and rubber ones, such as hard hats and rubber boots, are scored and embroidered, and so is the
   vanilla leather belt, which has a `FabricType`.
-- **Painting:** anything that takes etching or embroidery, plus clay, paper, leather, plastic, and rubber
-  (`PAINTABLE_SCORING`). Not dough, which is food.
+- **Painting:** anything that takes etching, embroidery, or scoring. Not dough, which is food.
 - **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn, and
   wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
   clips, gold and silver scrap, golf tees, cut gems, and single cigarettes and cigarillos, which are too small
@@ -407,7 +420,8 @@ saved.
 
 | File | What it does |
 |---|---|
-| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool, paint, and item rules, marking and name data, text cleanup, time, and wear formulas. |
+| `shared/ItemPersonalization/Core.lua` | Sandbox access, tool and paint rules, marking and name data, text cleanup, time, and wear formulas. |
+| `shared/ItemPersonalization/Materials.lua` | What each item is made of, and which markings it takes. |
 | `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
 | `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: finds what a craft uses up and applies `CraftRules.lua`. |
 | `shared/ItemPersonalization/Sacks.lua` | Carries the name and markings of a sack that's filled. |

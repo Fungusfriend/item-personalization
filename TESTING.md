@@ -110,6 +110,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - `sandbox-options.txt`, the defaults in `Core.lua`, and the texts agree.
 - Reset to Defaults, on stubs of the three screens: placed below the mod's options only, and resets all of them.
 
+### Materials
+
+- What sample items are made of: cloth, leather, metal, bone, hard, plastic, several at once, and none for food.
+- The rules name only known materials, and each scorable one has a skill and an entry for its tools.
+
 ### Item dump
 
 - One sorted line per item type, obsolete ones left out, broken and missing ones marked, and the same on a second run.
@@ -315,6 +320,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
 | 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | 2026-12-29 | pass |
 | 130 | SP | [Item dump](#case-130-item-dump) | 2026-12-29 | pass |
+| 131 | SP | [Same markings after the materials refactor](#case-131-same-markings-after-the-materials-refactor) | 2026-12-30 | pass |
 
 ### Shared items
 
@@ -2077,6 +2083,35 @@ The debug command writes which markings each item type takes. Its files show wha
 
 - **2026-12-29, pass** (42.23.0, mod 0.20.0): 5,093 item types, none unreadable, and both files the same.
 
+### Case 131: Same markings after the materials refactor
+
+Version 0.20.1 bases the markings on materials. No item should take more or fewer markings than in 0.20.0.
+
+**Setup:** debug mode, any game, with only this mod on, and `items-before.csv` from case 130, made with 0.20.0. Don't
+run the command with the name `before` again: that replaces the file.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("after")
+   ```
+
+2. Compare the two files, in PowerShell. It prints nothing:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-before.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-after.csv
+   ```
+
+3. Open the Personalize menu of a crowbar, a notebook, a leather jacket, and a camera. The options are as before: the
+   camera has no Weld-mark option.
+
+**Pass:** both files are the same, and the menus are as before.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.20.1): both files the same. The menus of three of the four items in step 3 were
+  checked, and right.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2097,6 +2132,7 @@ The debug command writes which markings each item type takes. Its files show wha
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 130 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 131 | pass |
 
 ## Known limits
 

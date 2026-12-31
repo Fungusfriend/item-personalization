@@ -4,7 +4,8 @@
 - Roleplay item personalization: rename any item; etch, score, weld-mark, embroider, or paint image descriptions or text
   onto items; scratch out, unpick, paint over, scrub off, or (welds) take off markings. Markings live in item mod data
   (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
-- Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
+- Server and client. Rules live in `shared/ItemPersonalization/`, so the server re-checks what the client offered:
+  `Materials.lua` for which markings an item takes, `Core.lua` for the rest.
 - One menu option per marking type: the player describes the marking, with words in double quotes. All are stored as
   `KIND_IMAGE`.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
@@ -29,9 +30,11 @@
 - Character visuals changed on the server (`addDirt`) don't reach clients: finger-paint dirt goes on in `perform()`.
 - Removals pass the marking's `markKey` with its index, because unpicking, scrubbing, and removing welds shift later
   lines up.
-- Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
+- Which items take what (`Materials.lua`): `materialsOf` says what an item is made of, `MARKING_RULES` which materials each
+  marking type needs or is ruled out by, and `isUnmarkable` and `NEVER_TAKES` what never takes one whatever it's made
+  of. Change those, not the answers built on them: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
-  scored and embroidered), `isPaintable` = etchable, embroiderable, or scorable but not dough (`PAINTABLE_SCORING`).
+  scored and embroidered), `isPaintable` (any material but dough).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
   `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or seed packets,
@@ -105,7 +108,7 @@
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`,
   `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), `InventoryItem.hasMetal`, vanilla's timed
   action `Welding` (animation, sound, and torch model), the
-  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Core.lua`, the paint item types in
+  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Materials.lua`, the paint item types in
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for crafting
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems`, `CraftRecipeData.getDataForInputScript` /
   `processDestroyAndUsedItems` (still skips fluid containers, still runs after the products are handed out?), and

@@ -1171,6 +1171,48 @@ eq("leather jacket keeps embroidery", IPers.isEmbroiderable(jacket), true)
 eq("cut method etch", IPers.cutMethod(firedPot), "etch")
 eq("cut method score", IPers.cutMethod(unfiredPot), "score")
 eq("cut method none", IPers.cutMethod(shirt), nil)
+
+-- Materials: what the marking types go by.
+local function materialList(item)
+    local names = {}
+    for name in pairs(IPers.materialsOf(item)) do names[#names + 1] = name end
+    table.sort(names)
+    return table.concat(names, " ")
+end
+for _, c in ipairs({
+    { "cotton shirt", shirt, "cloth" },
+    { "leather jacket", jacket, "cloth leather" },
+    { "hide", hide, "leather" },
+    { "fired pot", firedPot, "hard" },
+    { "notebook", notebook, "paper" },
+    { "bread dough", bread, "dough" },
+    { "doughnut", doughnut, "" },
+    { "crowbar", mkItem({ fullType = "Base.Crowbar", metal = true }), "metal" },
+    { "metal helmet", mkItem({ class = "Clothing", category = "ProtectiveGear", loc = "base:hat", metal = true }),
+        "cloth metal" },
+    { "metal ring", mkItem({ class = "Clothing", category = "Accessory", loc = "base:left_ringfinger", metal = true }),
+        "metal" },
+    { "tusk", mkItem({ category = "AnimalPart", fullType = "Base.PigTusk" }), "bone" },
+    { "flashlight with metal", mkItem({ fullType = "Base.HandTorch", metal = true }), "metal plastic" },
+    { "canned food", mkItem({ class = "Food", category = "Food", metal = true }), "" },
+}) do eq("materials: " .. c[1], materialList(c[2]), c[3]) end
+eq("plastic rules out etching and welding", tostring(IPers.isEtchable(mkItem({ fullType = "Base.HandTorch", metal = true })))
+    .. tostring(IPers.isWeldable(mkItem({ fullType = "Base.HandTorch", metal = true }))), "falsefalse")
+eq("takes: no item", IPers.takesMarking(nil, "etch"), false)
+eq("takes: unknown marking type", IPers.takesMarking(firedPot, "stamp"), false)
+do
+    local known = {}
+    for name in ("metal bone hard cloth " .. table.concat(IPers.SCORABLE, " ")):gmatch("%S+") do known[name] = true end
+    for method, rule in pairs(IPers.MARKING_RULES) do
+        for _, list in ipairs({ rule.needs, rule.ruledOutBy or {} }) do
+            for _, name in ipairs(list) do eq("rule " .. method .. ": material " .. name, known[name], true) end
+        end
+    end
+    for _, name in ipairs(IPers.SCORABLE) do
+        eq("scoring skill: " .. name, IPers.SCORING_PERKS[name] ~= nil, true)
+        eq("scoring tools: " .. name, IPers.SCORING_TOOL_TAGS[name] ~= nil, true)
+    end
+end
 eq("perk clay", IPers.scoringPerk(unfiredPot), "Pottery")
 eq("perk dough", IPers.scoringPerk(bread), "Cooking")
 eq("perk paper", IPers.scoringPerk(notebook), "Carving")
