@@ -8,7 +8,7 @@
     That writes items-before.csv to the mod's storage folder. Comparing two dumps shows which items a change to the
     rules affects.
 
-    It asks the rules in Core.lua about a new item of each type, and leaves out what differs from one item to the next,
+    It asks the rules in Materials.lua about a new item of each type, and leaves out what differs from one item to the next,
     such as the liquid in a bottle. So two dumps with the same mods and rules are the same.
 ]]
 
