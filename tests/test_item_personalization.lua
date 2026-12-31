@@ -23,7 +23,10 @@ getText = function(key, a, ...)
     return t
 end
 SandboxVars = { ItemPersonalization = {} }
-ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal",
+ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal", LIMESTONE = "Limestone",
+            PILLOW = "Pillow", BURLAP_BAG = "BurlapBag", LARGE_SACK = "LargeSack", WHOLE_TIRE = "WholeTire",
+            MISC_ELECTRONIC = "MiscElectronic", USES_BATTERY = "UsesBattery", FLASHLIGHT = "Flashlight",
+            OPTICS = "Optics", MAGNIFIER = "Magnifier", CAMERA = "Camera",
             SHARP_KNIFE = "SharpKnife", AWL = "Awl", SCREWDRIVER = "Screwdriver", DULL_KNIFE = "DullKnife", FILE = "File",
   METALWORKING_PUNCH = "MetalworkingPunch", ANIMAL_BONE = "AnimalBone", ANIMAL_SKULL = "AnimalSkull",
             CARPENTRY_CHISEL = "CarpentryChisel", -- the other chisels "removed" to test the nil-safe lookup
@@ -140,6 +143,7 @@ local function mkItem(opts)
                  wos = opts.wos, dcr = opts.dcr, resilience = opts.resilience or 10, weaponLevel = opts.weaponLevel,
                  sharpness = opts.sharpness, head = opts.head or false,
                  unlit = opts.unlit, customName = opts.customName or false,
+                 onBreak = opts.onBreak, canBandage = opts.canBandage or false,
                  rou = opts.rou, rod = opts.rod, weight = opts.weight or 1, metal = opts.metal or false }
     nextId = nextId + 1
     function it:getID() return self.id end
@@ -178,6 +182,9 @@ local function mkItem(opts)
     function it:getReplaceOnExtinguish() return self.unlit end
     function it:getReplaceOnUse() return self.rou end
     function it:getReplaceOnDeplete() return self.rod end
+    function it:getOnBreak() return self.onBreak end
+    function it:setWorldItem(object) self.world = object end
+    function it:isCanBandage() return self.canBandage end
     function it:getActualWeight() return self.weight end
     function it:getMaxAmmo() return self.maxAmmo or 0 end
     -- typeWeight: the script's weight, where the item's own differs from it.
@@ -380,8 +387,9 @@ local cases = {
     { "plush", plush, false, true },
     { "towel", towel, false, true },
     { "dish cloth", mkItem({ category = "Household", fullType = "Base.DishCloth" }), false, true },
-    { "sandbag", mkItem({ category = "Material", fullType = "Base.Sandbag" }), false, true },
-    { "empty sack", mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.EmptySandbag" }),
+    { "sandbag", mkItem({ category = "Material", fullType = "Base.Sandbag", rod = "Base.EmptySandbag" }), false, true },
+    { "empty sack", mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.EmptySandbag",
+                             tags = { BurlapBag = true } }),
       false, true },
     { "empty FabricType ignored", mkItem({ fabric = "" }), true, false },
     { "bunny ears (Ears category, hat, no fabric): soft only",
@@ -959,7 +967,11 @@ painter.worn[sign] = nil
         { "propane tank", { fullType = "Base.PropaneTank", metal = true }, true },
         { "lighter", { fullType = "Base.Lighter", metal = true }, false },
         { "car battery", { fullType = "Base.CarBattery2", metal = true }, false },
-        { "car battery charger", { fullType = "Base.CarBatteryCharger", metal = true }, true },
+        { "car battery charger", { fullType = "Base.CarBatteryCharger", metal = true }, false },
+        { "calculator", { fullType = "Base.Calculator", metal = true, category = "Household", tags = { MiscElectronic = true } }, false },
+        { "scope", { fullType = "Base.x2Scope", metal = true, tags = { Optics = true } }, false },
+        { "wristwatch", { class = "AlarmClockClothing", metal = true, loc = "base:leftwrist" }, false },
+        { "ring", { class = "Clothing", metal = true, loc = "base:left_ringfinger" }, true },
         { "wooden knitting needles", { fullType = "Base.KnittingNeedles_Wood", metal = true }, false },
         { "knitting needles", { fullType = "Base.KnittingNeedles", metal = true }, true },
     }) do eq("weldable: " .. c[1], IPers.isWeldable(mkItem(c[2])), c[3]) end
@@ -1427,7 +1439,7 @@ do -- plastic, rubber, and bone
         { it("HalloweenCandyBucket", { class = "InventoryContainer" }), "plastic" }, { it("Cooler_Beer"), "plastic" },
         { it("WalkieTalkieMakeShift"), "plastic" }, { it("Hat_HardHat_Miner"), "plastic" },
         { wearable("Hat_HardHat", "base:hat"), "plastic" }, { wearable("Shoes_Wellies", "base:shoes"), "rubber" },
-        { it("Rubberducky"), "rubber" }, { it("NormalTire2"), "rubber" },
+        { it("Rubberducky"), "rubber" }, { it("NormalTire2", { tags = { WholeTire = true } }), "rubber" },
     }) do
         local name = c[1]:getFullType()
         eq(name .. ": material", IPers.scoringMaterial(c[1]), c[2])
@@ -1832,7 +1844,8 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
 ;(function()
     local function strip(t, opts)
         opts = opts or {}
-        return mkItem({ fullType = "Base." .. t, category = opts.category or "Material", fabric = opts.fabric })
+        return mkItem({ fullType = "Base." .. t, category = opts.category or "Material", fabric = opts.fabric,
+                        canBandage = not t:match("Bundle$") and not t:match("Stack") })
     end
     local cases = {
         -- name, item, material, etch, embroider, paint
@@ -1973,7 +1986,7 @@ end)()
     eq("replace type: none", IPers.replaceType(mkItem()), nil)
 
     local function dirty(t, clean, container)
-        return mkItem({ fullType = "Base." .. t, clean = "Base." .. clean, container = container })
+        return mkItem({ fullType = "Base." .. t, clean = "Base." .. clean, container = container, canBandage = true })
     end
     local src = dirty("LeatherStripsDirty", "LeatherStrips")
     IPers.addScoring(src, "image", "Belt")
@@ -2048,8 +2061,9 @@ end)()
     eq("stale note: no markings", sent[#sent][3], 0)
 end)()
 
--- A craft's CraftRecipeData. inputs: Lua array of { items, keep, destroy, itemCount, partial, fluid, fuel }.
-function mkCraftData(inputs)
+-- A craft's CraftRecipeData. inputs: Lua array of { items, keep, destroy, itemCount, partial, fluid, fuel, head, handle,
+-- sharp }. tags (optional): the recipe's.
+function mkCraftData(inputs, tags)
     local scripts, slots = list(), {}
     for _, input in ipairs(inputs) do
         local script = {}
@@ -2058,6 +2072,9 @@ function mkCraftData(inputs)
         function script:isItemCount() return input.itemCount == true end
         function script:hasConsumeFromItem() return input.fluid == true end
         function script:isUsesPartialItem(_) return input.partial == true end
+        function script:isHeadPart() return input.head == true end
+        function script:inheritCondition() return input.handle == true end
+        function script:inheritSharpness() return input.sharp == true end
         function script:getPossibleInputItems()
             return list({ hasTag = function(_, tag) return input.fuel == true and tag == ItemTag.CHARCOAL end })
         end
@@ -2068,7 +2085,7 @@ function mkCraftData(inputs)
         slots[script] = slot
         scripts:add(script)
     end
-    local recipe = { getInputs = function() return scripts end }
+    local recipe = { getInputs = function() return scripts end, getTags = function() return list(unpack(tags or {})) end }
     return {
         getRecipe = function() return recipe end,
         getDataForInputScript = function(_, script) return slots[script] end,
@@ -2302,7 +2319,7 @@ end)()
         eq("thin by tag: " .. tag, IPers.isEtchable(thin) or IPers.isEmbroiderable(thin) or IPers.isPaintable(thin), false)
         eq("thin but renamable: " .. tag, IPers.isRenamable(thin), true)
     end
-    for _, t in ipairs({ "String", "Yarn", "AnimalSinew", "ElectricWire", "BarbedWire" }) do
+    for _, t in ipairs({ "String", "Yarn", "AnimalSinew", "ElectricWire", "BarbedWire", "SteelWool" }) do
         eq("thin by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
     end
     eq("rope isn't thin", IPers.isPaintable(mkItem({ fullType = "Base.Rope" })), true)
@@ -2320,7 +2337,7 @@ end)()
     end
     for _, t in ipairs({ "Nails", "Screws", "Paperclip", "GoldScrap", "SilverScrap", "GolfTee", "CigaretteSingle",
                          "CigaretteRolled", "Cigarillo", "SutureNeedle", "Amethyst", "Diamond", "Emerald",
-                         "Ruby", "Sapphire" }) do
+                         "Ruby", "Sapphire", "Quicklime" }) do
         eq("tiny by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
     end
     for _, t in ipairs({ "Crystal", "Key1", "GoldCoin", "Dice" }) do
@@ -2516,7 +2533,7 @@ end)()
     package.loaded["ItemPersonalization/Crafting"] = nil
     require "ItemPersonalization/Crafting"
     local function craft(inputs, ...)
-        local outputs, data = { ... }, mkCraftData(inputs)
+        local outputs, data = { ... }, mkCraftData(inputs, inputs.tags)
         handedOut = {}
         local logic = { getRecipeData = function() return data end,
                         getCreatedOutputItems = function(_, l) for _, o in ipairs(outputs) do l:add(o) end end }
@@ -2574,7 +2591,7 @@ end)()
     eq("split into its own type: lost", nameOf(p1) or nameOf(p2), nil)
     p1, p2 = craft({ { items = { mark(item("Skirt_Long"), "S") } } }, item("RippedSheets", { weight = 0.1 }), item("Skirt"))
     eq("scraps: the main product gets the markings", marksOf(p1) .. "|" .. marksOf(p2), "|S")
-    p1, p2 = craft({ { items = { mark(item("Limestone"), "1"), mark(item("Limestone"), "2") } } }, item("Quicklime"), item("Quicklime"))
+    p1, p2 = craft({ { items = { plank(1, "1"), plank(1, "2") } } }, item("PlankPainted"), item("PlankPainted"))
     eq("as many out as in: one to one", marksOf(p1) .. "|" .. marksOf(p2), "1|2")
     eq("unmarkable product", marksOf(craft({ { items = { plank(1, "A") } } }, item("PlankBundle", { weight = 9 }))), "")
 
@@ -2652,6 +2669,202 @@ end)()
     local src = unfired("ClayBowl", "A")
     out = craft({ { items = { src } } }, item("ClayBowl"))
     eq("markings are copies", IPers.getMarks(out)[1] ~= IPers.getMarks(src)[1], true)
+
+    -- Remade: nothing's left of the item's surface, and it's no longer what it was.
+    p1, p2 = craft({ { items = { mark(item("Limestone", { tags = { Limestone = true } }), "1"),
+        mark(item("Limestone", { tags = { Limestone = true } }), "2") } }, tags = { "KilnSmall" } }, item("Quicklime"), item("Quicklime"))
+    eq("limestone to quicklime: no markings", marksOf(p1) .. "|" .. marksOf(p2), "|")
+    eq("limestone as flux", marksOf(craft({ { items = { mark(item("Limestone", { tags = { Limestone = true } }), "1") } } },
+        item("SteelBar"))), "")
+    out = craft({ { items = { mark(item("SteelBar", { metal = true, name = "Barry" }), "A") } }, tags = { "AdvancedForge" } }, item("SwordBlade"))
+    eq("forged: no markings or name", marksOf(out) .. tostring(nameOf(out)), "nil")
+    out = craft({ { items = { mark(item("Gloves"), "G") } }, { items = { mark(item("SteelScrapPlate", { metal = true }), "P") } },
+        tags = { "Forge" } }, item("Gloves_Metal"))
+    eq("forged: what isn't metal keeps them", marksOf(out), "G")
+    out = craft({ { items = { mark(item("SmallSheetMetal", { metal = true }), "A") } }, tags = { "InHandCraft", "Welding" } }, item("SheetMetal"))
+    eq("worked cold: markings stay", marksOf(out), "A")
+    eq("melted", marksOf(craft({ { items = { mark(item("Mold"), "A") } }, tags = { "Furnace" } }, item("Anvil"))), "")
+    eq("spun or stuffed", marksOf(craft({ { items = { mark(item("WoolRaw"), "A") } } }, item("Pillow_Crafted"))), "")
+    eq("clay shaped", marksOf(craft({ { items = { mark(item("Clay"), "A") } } }, item("ClayBowlUnfired"))), "")
+    eq("scrapped", marksOf(craft({ { items = { mark(item("Pager"), "A") } } }, item("ElectronicsScrap"))), "")
+    eq("made of scrap, but not scrap", marksOf(craft({ { items = { mark(item("Blade"), "A") } } }, item("Sword_Scrap"))), "A")
+
+    -- Items made of parts: each marking stays with its part (Parts.lua).
+    local function partsOf(it)
+        local parts = {}
+        for i, m in ipairs(IPers.getMarks(it)) do parts[i] = m.text .. "=" .. tostring(m.part) end
+        return table.concat(parts, " ")
+    end
+    local function knife()
+        return craft({ { items = { mark(item("LargeKnifeBlade", { weight = 1 }), "blade") }, handle = true, sharp = true },
+            { items = { mark(item("SmallHandle", { weight = 0.5 }), "grip") } } }, item("LargeKnife", { weight = 1.2, onBreak = "OnBreak.LargeKnife" }))
+    end
+    local function spear(head, stick)
+        return craft({ { items = { head }, head = true, sharp = true }, { items = { stick }, handle = true },
+            { items = { mark(item("LeatherStrips", { weight = 0.1 }), "strip") } } },
+            item("SpearLargeKnife", { weight = 0.5, onBreak = "OnBreak.SpearLargeKnife" }))
+    end
+    out = knife()
+    eq("parts: a knife's", partsOf(out), "blade=head:Base.LargeKnifeBlade grip=handle:Base.SmallHandle")
+    local function stick() return mark(item("LongStick", { weight = 2 }), "s1", "s2", "s3") end
+    local pike = spear(out, stick())
+    eq("parts: all shown, whatever fits", #IPers.tooltipLines(pike), 6)
+    eq("parts: of a part", IPers.getMarks(pike)[2].part, "head:Base.LargeKnife/handle:Base.SmallHandle")
+    eq("parts: no room for more", IPers.hasRoom(pike), false)
+    p1, p2 = craft({ { items = { pike } } }, item("LargeKnife", { weight = 1.2, onBreak = "OnBreak.LargeKnife" }),
+        item("LongStick", { weight = 2 }))
+    eq("taken apart: the knife's own, with its parts", partsOf(p1), "blade=head:Base.LargeKnifeBlade grip=handle:Base.SmallHandle")
+    eq("taken apart: the stick's own", partsOf(p2), "s1=nil s2=nil s3=nil")
+    out = craft({ { items = { p1 } } }, item("LargeKnifeBlade", { weight = 1 }))
+    eq("dismantled: the blade's own, the handle's are gone", partsOf(out), "blade=nil")
+    -- Pieces of other types than the parts went by their role.
+    p1, p2 = craft({ { items = { spear(mark(item("LargeKnife_Old"), "old"), stick()) } } }, item("LargeKnife"), item("LongStick_Broken"))
+    eq("taken apart: by role", marksOf(p1) .. "|" .. marksOf(p2), "old|s1,s2,s3")
+    -- Markings on the whole item: to the heaviest piece that takes them.
+    local plain = item("SpearLargeKnife", { weight = 3, onBreak = "OnBreak.SpearLargeKnife" })
+    IPers.adminAddMark(plain, "weld", "image", "W")
+    IPers.adminAddMark(plain, "paint", "image", "P", { r = 1, g = 0, b = 0 })
+    p1, p2 = craft({ { items = { plain } } }, item("LargeKnife", { weight = 2, metal = true }), item("LongStick", { weight = 2.5 }))
+    eq("taken apart: markings on the whole item", marksOf(p1) .. "|" .. marksOf(p2), "W|P")
+    -- Work on a part's marking keeps it on its part.
+    pike = spear(mark(item("SpearHead"), "head"), item("LongStick"))
+    IPers.paintOver(pike, 1, "paint|image|head", { r = 0, g = 0, b = 0 })
+    eq("parts: painted over", IPers.getMarks(pike)[1].part, "head:Base.SpearHead")
+    IPers.scratchOut(pike, 1, "paint|paintedover|")
+    eq("parts: scratched out", IPers.getMarks(pike)[1].kind .. IPers.getMarks(pike)[1].part, "scratchedhead:Base.SpearHead")
+    -- More work on one item keeps its parts; what can't come apart merges them.
+    out = craft({ { items = { knife() } } }, item("LargeKnife_Black", { weight = 1.2, onBreak = "OnBreak.LargeKnife" }))
+    eq("parts: kept through other crafts", partsOf(out), "blade=head:Base.LargeKnifeBlade grip=handle:Base.SmallHandle")
+    out = craft({ { items = { knife() } }, { items = { item("Frame") } } }, item("Trophy", { weight = 3 }))
+    eq("parts: merged for good", partsOf(out), "blade=nil grip=nil")
+    -- Two parts of one type, and other mods' items.
+    IPers.SEPARABLE_TYPES["Base.RaffleBowl"] = true
+    local raffle = craft({ { items = { mark(item("Bowl2"), "bowl") } },
+        { items = { mark(item("SheetPaper2"), "p1"), mark(item("SheetPaper2"), "p2") } } }, item("RaffleBowl"))
+    eq("other mod: parts", partsOf(raffle), "bowl=:Base.Bowl2 p1=:Base.SheetPaper2 p2=:Base.SheetPaper2#2")
+    IPers.adminAddMark(raffle, "etch", "image", "whole")
+    local back = mark(item("Bowl2"), "old")
+    eq("other mod: gives a part back", IPers.giveBackMarks(raffle, back), true)
+    eq("other mod: the bowl's, without the paper's", partsOf(back), "bowl=nil whole=nil")
+    eq("other mod: none left takes them off", tostring(IPers.giveBackMarks(item("RaffleBowl"), back)) .. marksOf(back), "false")
+    eq("other mod: no source", IPers.giveBackMarks(nil, back), false)
+    IPers.SEPARABLE_TYPES["Base.RaffleBowl"] = nil
+
+    -- Breaking, with handlers that put the pieces where vanilla's do.
+    local function square()
+        local sq = { objects = {}, sent = 0 }
+        function sq:getWorldObjects() return mkList(self.objects) end
+        function sq:put(it)
+            local object = { getItem = function() return it end, getSquare = function() return sq end,
+                             getOffX = function() return 0.1 end, getOffY = function() return 0.2 end, getOffZ = function() return 0.3 end }
+            it.world = object
+            sq.objects[#sq.objects + 1] = object
+            return it
+        end
+        function sq:transmitRemoveItemFromSquare(object)
+            for i, o in ipairs(self.objects) do if o == object then table.remove(self.objects, i) end end
+        end
+        function sq:AddWorldInventoryItem(it, x, y, z)
+            self.sent = self.sent + 1
+            self.offsets = x .. " " .. y .. " " .. z
+            return self:put(it)
+        end
+        return sq
+    end
+    local ground = square()
+    local zombie = { class = "IsoZombie", stuck = {}, getSquare = function() return ground end }
+    function zombie:getAttachedItems()
+        return { size = function() return #zombie.stuck end, getItemByIndex = function(_, i) return zombie.stuck[i + 1] end,
+                 getLocation = function() return "Stomach" end }
+    end
+    local bag = {}
+    local fighter = { class = "IsoPlayer", getSquare = function() return ground end, getLastHitCharacter = function() return zombie end }
+    local pocket = { getItems = function() return mkList(bag) end, getParent = function() return fighter end }
+    function fighter:getInventory() return pocket end
+    local stickIn, weights = false, { ["Base.LongStick_Broken"] = 1.5, ["Base.BaseballBat_Broken"] = 1.5 }
+    local function piece(fullType) return mkItem({ fullType = fullType, weight = weights[fullType] or 0.5 }) end
+    OnBreak = {}
+    function OnBreak.GroundHandler(_item, _player, newItemString, _bonusCount) ground:put(piece(newItemString)) end
+    function OnBreak.HeadHandler(_item, _player, newItemString, ...)
+        local new = piece(newItemString)
+        if stickIn then zombie.stuck[#zombie.stuck + 1] = new else ground:put(new) end
+    end
+    function OnBreak.HandleHandler(broken, _player, newItemString, _breakItem)
+        local new = piece(newItemString)
+        if broken.container then
+            bag[#bag + 1] = new
+            new.container = pocket
+        else
+            ground:put(new)
+        end
+        for i, it in ipairs(bag) do if it == broken then table.remove(bag, i) end end
+        broken.container, broken.world = nil, nil
+    end
+    function OnBreak.Spear(broken, player)
+        OnBreak.GroundHandler(broken, player, "Base.Splinters")
+        OnBreak.HeadHandler(broken, player, "Base.SpearHead", true)
+        OnBreak.HandleHandler(broken, player, "Base.LongStick_Broken", false)
+    end
+    function OnBreak.BaseballBat(broken, player)
+        OnBreak.GroundHandler(broken, player, "Base.Splinters")
+        OnBreak.HandleHandler(broken, player, "Base.BaseballBat_Broken", false)
+    end
+    Events = { OnInitGlobalModData = { Add = function(fn) Events.init = fn end } }
+    package.preload["Items/OnBreak"] = function() end
+    require "ItemPersonalization/Breaking"
+    local function onGround(fullType)
+        local found = {}
+        for _, o in ipairs(ground.objects) do
+            if o:getItem():getFullType() == fullType then found[#found + 1] = marksOf(o:getItem()) end
+        end
+        return table.concat(found, "|")
+    end
+    local function carry(it)
+        it.container = pocket
+        bag[#bag + 1] = it
+        return it
+    end
+    local function newSpear() return carry(spear(mark(item("SpearHead"), "head"), stick())) end
+    local oldIsServer = isServer
+    isServer = function() return false end
+    ground:put(mkItem({ fullType = "Base.SpearHead" })) -- one that was there before
+    OnBreak.Spear(newSpear(), fighter)
+    eq("break: the head's own, not on another one", onGround("Base.SpearHead"), "|head")
+    eq("break: the handle's own", marksOf(bag[1]), "s1,s2,s3")
+    eq("break: splinters get none", onGround("Base.Splinters"), "")
+    eq("break: nothing sent in single player", ground.sent .. bag[1].synced, "00")
+    -- Stuck in the zombie, on a server.
+    local attachedSent = {}
+    isServer = function() return true end
+    sendAttachedItem = function(character, location, it) attachedSent[#attachedSent + 1] = { character, location, it } end
+    stickIn, bag = true, {}
+    OnBreak.Spear(newSpear(), fighter)
+    eq("break: the head stuck in a zombie", marksOf(zombie.stuck[1]), "head")
+    eq("break: sent with its place", #attachedSent == 1 and attachedSent[1][1] == zombie and attachedSent[1][2], "Stomach")
+    eq("break: the handle is synced", bag[1].synced, 1)
+    stickIn, bag, ground.objects = false, {}, {}
+    OnBreak.Spear(newSpear(), fighter)
+    eq("break: the head on the ground is sent again, in its place", onGround("Base.SpearHead") .. ground.sent .. ground.offsets, "head10.1 0.2 0.3")
+    isServer = function() return false end
+    bag = {}
+    OnBreak.BaseballBat(carry(mark(item("BaseballBat", { weight = 2, onBreak = "OnBreak.BaseballBat" }), "slugger")), fighter)
+    eq("break: an item without parts", marksOf(bag[1]), "slugger")
+    bag, ground.objects = {}, {}
+    local dropped = ground:put(mark(item("BaseballBat", { weight = 2, onBreak = "OnBreak.BaseballBat" }), "slugger"))
+    OnBreak.BaseballBat(dropped, nil)
+    eq("break: on the ground, without a player", onGround("Base.BaseballBat_Broken"), "slugger")
+    bag = {}
+    OnBreak.Spear(carry(item("SpearShort")), fighter)
+    eq("break: an unmarked item", marksOf(bag[1]), "")
+    -- A mod's function, loaded later.
+    function OnBreak.Modded(broken, player) OnBreak.HandleHandler(broken, player, "Base.LongStick_Broken", false) end
+    local bat = OnBreak.BaseballBat
+    Events.init()
+    eq("break: wrapped only once", OnBreak.BaseballBat, bat)
+    bag = {}
+    OnBreak.Modded(newSpear(), fighter)
+    eq("break: a later mod's function", marksOf(bag[1]), "s1,s2,s3")
+    isServer = oldIsServer
     getText = oldGetText
 end)()
 
@@ -3262,7 +3475,9 @@ end)()
     eq("menu: no weld options on an aerosol can",
         tostring((find(open(spray), "Weld"))) .. tostring((find(open(spray), "RemoveWeld"))), "nilnil")
     for _, name in ipairs({ "Camera", "Lighter", "CarBattery2", "WoodenMallet" }) do
-        eq("menu: no welding on " .. name, find(open(mkItem({ fullType = "Base." .. name, metal = true })), "Weld"), nil)
+        local camera = name == "Camera" and { Camera = true } or nil
+        eq("menu: no welding on " .. name,
+            find(open(mkItem({ fullType = "Base." .. name, metal = true, tags = camera })), "Weld"), nil)
     end
     eq("menu: gasoline inside", hint(find(open(jerry), "Weld")), "trueTooltip_IPers_WeldRiskGasoline")
     SandboxVars.ItemPersonalization.EnableWelding = false

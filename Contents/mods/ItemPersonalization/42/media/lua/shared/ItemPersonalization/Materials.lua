@@ -73,15 +73,15 @@ local function hasFabric(item)
 end
 
 -- Soft goods outside clothing: bags, plushies, sheets, ...
-IPers.SOFT_CATEGORIES = { Bag = true, Teddy = true }
+-- Teddy bears share the category "Teddy Bear"; other plush toys are listed below.
+IPers.SOFT_CATEGORIES = { Bag = true, ["Teddy Bear"] = true }
+-- Pillows, burlap sacks (the empty one, wheat, dead rats, ...), and large sacks (gunny, laundry, mail).
+IPers.SOFT_TAGS = { "PILLOW", "BURLAP_BAG", "LARGE_SACK" }
+-- Items that leave one of these behind when they're used up are full sacks: sand, gravel, dirt, compost, ...
+IPers.EMPTY_SACK_TYPES = { ["Base.EmptySandbag"] = true }
 IPers.SOFT_TYPES = {
     ["Base.Sheet"] = true, ["Base.SheetRope"] = true, ["Base.BathTowel"] = true, ["Base.BathTowelWet"] = true,
-    ["Base.DishCloth"] = true, ["Base.DishClothWet"] = true,
-    -- Sacks, full and empty (they all empty into Base.EmptySandbag).
-    ["Base.EmptySandbag"] = true, ["Base.Sandbag"] = true, ["Base.Gravelbag"] = true, ["Base.Dirtbag"] = true,
-    ["Base.Claybag"] = true, ["Base.AnimalFeedBag"] = true, ["Base.CompostBag"] = true, ["Base.GrassBag"] = true,
-    ["Base.Pillow"] = true, ["Base.Pillow_Crafted"] = true, ["Base.Pillow_Happyface"] = true,
-    ["Base.Pillow_Heart"] = true, ["Base.Pillow_Star"] = true, ["Base.Doll"] = true,
+    ["Base.DishCloth"] = true, ["Base.DishClothWet"] = true, ["Base.Doll"] = true,
     -- Plush toys (their display categories are animal names that also hold keyrings and specimens).
     ["Base.Spiffo"] = true, ["Base.SpiffoBig"] = true, ["Base.BorisBadger"] = true,
     ["Base.FluffyfootBunny"] = true, ["Base.FreddyFox"] = true, ["Base.FurbertSquirrel"] = true,
@@ -90,14 +90,18 @@ IPers.SOFT_TYPES = {
     ["Base.EyeOfCthulhu"] = true,
     -- Costume ears: clothing without a FabricType in the hat location, but all soft.
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
-    -- Dirty and sterilized strips and rags have no FabricType, unlike the clean ones they turn into or
-    -- come from (ReplaceOnUse, ItemAfterCleaning), so they're listed to take what those take. Gauze
-    -- bandages (clean, dirty, sterilized) have none either and are cloth like rags. Adhesive bandages
-    -- are never marked (UNMARKABLE_TYPES).
-    ["Base.RippedSheetsDirty"] = true, ["Base.AlcoholRippedSheets"] = true, ["Base.DenimStripsDirty"] = true,
-    ["Base.LeatherStripsDirty"] = true,
-    ["Base.Bandage"] = true, ["Base.BandageDirty"] = true, ["Base.AlcoholBandage"] = true,
 }
+
+-- Can it be put on a wound? Bandages, strips, and rags: clean, dirty, and sterilized. Only the clean strips and rags
+-- have a FabricType. Adhesive bandages count too, but are never marked (UNMARKABLE_TYPES).
+local function isBandage(item)
+    return item.isCanBandage ~= nil and item:isCanBandage()
+end
+
+local function isFullSack(item)
+    return IPers.EMPTY_SACK_TYPES[IPers.emptyType(item) or ""] == true
+end
+
 local function isClothing(item)
     return instanceof(item, "Clothing")
 end
@@ -111,8 +115,8 @@ local function isSoftGood(item)
     if hasFabric(item) then return true end
     if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return true end
     if IPers.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
-    local fullType = item:getFullType()
-    return IPers.SOFT_TYPES[fullType] == true
+    return IPers.SOFT_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.SOFT_TAGS)
+        or isBandage(item) or isFullSack(item)
 end
 
 -- cloth: soft goods, and clothing unless it's all hard.
@@ -126,7 +130,7 @@ end
 
 -- Scorable material: the first of these that fits. Wood isn't one: it's hard.
 --   SCORING_TYPES      full types from other mods, e.g. ["MyMod.WaxTablet"] = "clay"
---   plastic, rubber    MATERIAL_TYPES and MATERIAL_PATTERNS, clothing included (hard hats, rubber boots)
+--   plastic, rubber    MATERIAL_TYPES, MATERIAL_PATTERNS, and RUBBER_TAGS, clothing included (hard hats, rubber boots)
 --   clothing           FabricType Leather
 --   paper              literature (books, notebooks, cards, papers, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
@@ -138,17 +142,16 @@ IPers.CLAY_TYPES = { ["Base.Clay"] = true }
 IPers.UNFIRED_PATTERN = "Unfired$"
 IPers.DOUGH_PATTERN = "Dough$"
 IPers.LEATHER_TYPES = { ["Base.LeatherStripsDirty"] = true }
-IPers.LEATHER_TAGS = {
-    "LEATHER_CRUDE_LARGE", "LEATHER_CRUDE_MEDIUM", "LEATHER_CRUDE_SMALL",
-    "LEATHER_CRUDE_TANNED_LARGE", "LEATHER_CRUDE_TANNED_MEDIUM", "LEATHER_CRUDE_TANNED_SMALL",
-    "LEATHER_CRUDE_WET_LARGE", "LEATHER_CRUDE_WET_MEDIUM", "LEATHER_CRUDE_WET_SMALL",
-    "LEATHER_FULL_LARGE", "LEATHER_FULL_MEDIUM", "LEATHER_FULL_SMALL",
-    "LEATHER_FUR_LARGE", "LEATHER_FUR_MEDIUM", "LEATHER_FUR_SMALL",
-    "LEATHER_FUR_TANNED_LARGE", "LEATHER_FUR_TANNED_MEDIUM", "LEATHER_FUR_TANNED_SMALL",
-    "LEATHER_FUR_WET_LARGE", "LEATHER_FUR_WET_MEDIUM", "LEATHER_FUR_WET_SMALL",
-}
--- Plastic and rubber items. Vanilla has no tag for either, so they're listed: only those that are mostly plastic
--- or rubber, and not too thin to score (plastic bags, tarps, rubber bands).
+-- Vanilla's tags for hides and leather: LEATHER_CRUDE_LARGE, LEATHER_FUR_TANNED_SMALL, ...
+IPers.LEATHER_TAGS = {}
+for _, kind in ipairs({ "CRUDE", "CRUDE_TANNED", "CRUDE_WET", "FULL", "FUR", "FUR_TANNED", "FUR_WET" }) do
+    for _, size in ipairs({ "LARGE", "MEDIUM", "SMALL" }) do
+        IPers.LEATHER_TAGS[#IPers.LEATHER_TAGS + 1] = "LEATHER_" .. kind .. "_" .. size
+    end
+end
+-- Plastic and rubber items. Of these, vanilla only has a tag for car tires (RUBBER_TAGS), so the rest are listed: only
+-- those that are mostly plastic or rubber, and not too thin to score (plastic bags, tarps, rubber bands).
+IPers.RUBBER_TAGS = { "WHOLE_TIRE" }
 IPers.MATERIAL_TYPES = {}
 for material, names in pairs({
     plastic = "Bleach CleaningLiquid2 PetrolCan HalloweenCandyBucket WateredCan Funnel WaterBottle Sportsbottle "
@@ -173,15 +176,16 @@ IPers.MATERIAL_PATTERNS = {
     { "^Base%.Hat_HardHat", "plastic" }, { "^Base%.Hat_BaseballHelmet", "plastic" },
     { "^Base%.Hat_BicycleHelmet", "plastic" }, { "^Base%.Hat_CrashHelmet", "plastic" },
     { "^Base%.Hat_FootballHelmet", "plastic" }, { "^Base%.Hat_HockeyHelmet", "plastic" },
-    { "^Base%.Hat_RiotHelmet", "plastic" }, { "^Base%.%a+Tire%d$", "rubber" },
+    { "^Base%.Hat_RiotHelmet", "plastic" },
 }
 -- "plastic", "rubber", or nil.
-local function listedMaterial(fullType)
+local function listedMaterial(item)
+    local fullType = item:getFullType()
     if IPers.MATERIAL_TYPES[fullType] then return IPers.MATERIAL_TYPES[fullType] end
     for _, entry in ipairs(IPers.MATERIAL_PATTERNS) do
         if fullType:match(entry[1]) then return entry[2] end
     end
-    return nil
+    return hasAnyTag(item, IPers.RUBBER_TAGS) and "rubber" or nil
 end
 
 function IPers.isUnfired(item)
@@ -191,7 +195,7 @@ end
 local function scorableMaterial(item)
     local fullType = item:getFullType()
     if IPers.SCORING_TYPES[fullType] then return IPers.SCORING_TYPES[fullType] end
-    local listed = listedMaterial(fullType)
+    local listed = listedMaterial(item)
     if listed then return listed end
     if isClothing(item) then
         if isPseudoClothing(item) then return nil end
@@ -321,26 +325,26 @@ end
 -- weak bandage weaker).
 IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
 
--- Thread, fishing line, twine, and wire: too thin to mark.
+-- Thread, fishing line, twine, wire, and steel wool (a mesh of fine wire): too thin to mark.
 IPers.THIN_TAGS = { "THREAD", "FISHING_LINE", "TWINE", "WIRE" }
 IPers.THIN_TYPES = {
     ["Base.String"] = true, ["Base.Yarn"] = true, ["Base.AnimalSinew"] = true, ["Base.ElectricWire"] = true,
-    ["Base.BarbedWire"] = true,
+    ["Base.BarbedWire"] = true, ["Base.SteelWool"] = true,
 }
 
 function IPers.isThin(item)
     return IPers.THIN_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.THIN_TAGS)
 end
 
--- Too small to mark: seeds, needles, fishing hooks, tiny hardware, and cut gems. A list, not a weight limit: keys,
--- coins, and business cards weigh as little, and can be marked.
+-- Too small to mark: seeds, needles, fishing hooks, tiny hardware, cut gems, and quicklime, a pile of tiny particles. A
+-- list, not a weight limit: keys, coins, and business cards weigh as little, and can be marked.
 IPers.TINY_TAGS = { "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }
 IPers.TINY_TYPES = {
     ["Base.Nails"] = true, ["Base.Screws"] = true, ["Base.Paperclip"] = true, ["Base.GoldScrap"] = true,
     ["Base.SilverScrap"] = true, ["Base.GolfTee"] = true, ["Base.CigaretteSingle"] = true,
     ["Base.CigaretteRolled"] = true, ["Base.Cigarillo"] = true, ["Base.SutureNeedle"] = true,
     ["Base.Amethyst"] = true, ["Base.Diamond"] = true, ["Base.Emerald"] = true, ["Base.Ruby"] = true,
-    ["Base.Sapphire"] = true,
+    ["Base.Sapphire"] = true, ["Base.Quicklime"] = true,
 }
 
 function IPers.isTiny(item)
@@ -412,13 +416,16 @@ end
 -- tag), so also wooden weapons with metal parts. Not items that count only for a small metal part, or that a torch
 -- would ruin or set off: aerosol cans, electronics, and the lists below. Those get no weld options at all. Only what a
 -- player can change (weldRisk) greys them out and says why.
+-- Vanilla puts electronics in many display categories (a calculator is Household), so its tags count too.
 IPers.NOT_WELDABLE_CATEGORIES = { Electronics = true }
+IPers.NOT_WELDABLE_TAGS = { "MISC_ELECTRONIC", "USES_BATTERY", "FLASHLIGHT", "OPTICS", "MAGNIFIER", "CAMERA" }
+IPers.NOT_WELDABLE_CLASSES = { "AlarmClock", "AlarmClockClothing" } -- clocks, and pocket and wrist watches
 IPers.NOT_WELDABLE_TYPES = {}
 for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
-    .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold SteelWool Camera CameraDisposable "
-    .. "CameraExpensive HolsterDouble Holster_Hide GasmaskFilter GasmaskFilterCrafted Lighter "
-    .. "Lighter_Battery LighterBBQ LighterFluid "
-    .. "BBQStarterFluid MagnesiumFirestarter MagnesiumShavings"):gmatch("%S+") do
+    .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold HolsterDouble "
+    .. "Holster_Hide GasmaskFilter GasmaskFilterCrafted Lighter Lighter_Battery LighterBBQ LighterFluid "
+    .. "BBQStarterFluid MagnesiumFirestarter MagnesiumShavings Laser TritiumSights CarBatteryCharger Timer "
+    .. "Stethoscope CompassDirectional WeldingRods"):gmatch("%S+") do
     IPers.NOT_WELDABLE_TYPES["Base." .. name] = true
 end
 -- Lua patterns on the full type: specimen jars, clay crucibles, bone and wooden knitting needles, umbrellas, and car
@@ -431,6 +438,10 @@ local function isNeverWeldable(item)
     local fullType = item:getFullType()
     if IPers.NOT_WELDABLE_TYPES[fullType] or IPers.NOT_WELDABLE_CATEGORIES[item:getDisplayCategory() or ""] then
         return true
+    end
+    if hasAnyTag(item, IPers.NOT_WELDABLE_TAGS) then return true end
+    for _, class in ipairs(IPers.NOT_WELDABLE_CLASSES) do
+        if instanceof(item, class) then return true end
     end
     for _, pattern in ipairs(IPers.NOT_WELDABLE_PATTERNS) do
         if fullType:match(pattern) then return true end

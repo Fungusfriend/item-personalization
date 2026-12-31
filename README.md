@@ -71,12 +71,14 @@ How the mod works out the materials, and what's left out:
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a
   `LEATHER_*` tag (hides, tanned leather). Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
   has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and
-  other plastic helmets; tires, rubber boots, gas masks). `SCORING_TYPES` adds other types.
+  other plastic helmets; rubber boots, gas masks), except for tires (`RUBBER_TAGS`). `SCORING_TYPES` adds other types.
 - **Weld-marking, besides etching (`isWeldable`; the code calls it welding):** etchable items that vanilla counts as
   containing metal (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails,
   blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
-  (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TYPES`, `NOT_WELDABLE_PATTERNS`): electronics, cameras, car batteries,
-  specimen jars, clay crucibles, electric guitars, lighters, and such. Nor aerosol cans (tag `Aerosol`, such as insect
+  (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TAGS`, `NOT_WELDABLE_CLASSES`, `NOT_WELDABLE_TYPES`,
+  `NOT_WELDABLE_PATTERNS`): electronics (by tag too, since vanilla lists a calculator as Household), watches and clocks,
+  flashlights, cameras, scopes, magnifying glasses, car batteries, specimen jars, clay crucibles, electric guitars,
+  lighters, and such. Nor aerosol cans (tag `Aerosol`, such as insect
   repellent). They have no weld options at all.
   - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
     lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left.
@@ -87,18 +89,19 @@ How the mod works out the materials, and what's left out:
     deletes used-up extinguishers and propane lantern bottles, so neither can be weld-marked without a mod that changes
     that.
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
-  patching), bags, sacks, sheets, towels, dish cloths, pillows, dolls, plush toys, and costume
-  ears (`SOFT_CATEGORIES`, `SOFT_TYPES`), and garments without a `FabricType` that are still all
-  soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty strips and rags and sterilized rags have
-  no `FabricType`, unlike the clean ones, and neither do gauze bandages (clean, dirty, and sterilized), so `SOFT_TYPES`
-  lists them.
+  patching), bags, sheets, towels, dish cloths, dolls, plush toys, and costume ears (`SOFT_CATEGORIES`, `SOFT_TYPES`),
+  pillows and sacks (`SOFT_TAGS`; full ones by what's left of them when they're empty, `EMPTY_SACK_TYPES`), and garments
+  without a `FabricType` that are still all soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty
+  strips and rags, sterilized rags, and gauze bandages have no `FabricType`, so anything that can bandage a wound counts
+  too (`InventoryItem.isCanBandage`).
 - **Both:** other clothing without a `FabricType`: shoes, helmets, armor. Etchings and embroidery then share the
   item's slots. Plastic and rubber ones, such as hard hats and rubber boots, are scored and embroidered, and so is the
   vanilla leather belt, which has a `FabricType`.
 - **Painting:** anything that takes etching, embroidery, or scoring. Not dough, which is food.
-- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn, and
-  wire, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
-  clips, gold and silver scrap, golf tees, cut gems, and single cigarettes and cigarillos, which are too small
+- **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn,
+  wire, and steel wool, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
+  clips, gold and silver scrap, golf tees, cut gems, quicklime, and single cigarettes and cigarillos, which are too
+  small
   (`isTiny`: `TINY_TAGS`, `TINY_TYPES`; a list, not a weight limit, so keys and coins stay markable); placeable items
   (`isPlaceable`: the `Moveable` class with a world sprite, such as furniture, appliances, curtains, TVs, radios, placed
   tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as generators; and traps,
@@ -270,13 +273,23 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
 - **The same item again** keeps its name and markings, and gets none from the other ingredients: a crucible filled,
   topped up, or emptied, a mug filled by a coffee machine, a pot shared out into bowls (the bowls keep theirs too), a
   lit candle, a fired bowl, a saw with a new blade, a seed packet opened or filled again.
-- **Used-up items** pass their markings to the product, or to the heaviest one if there are several. If several
-  items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
+- **Remade items** pass nothing on, since nothing of their surface is left (`isRemade`): whatever is melted in a furnace,
+  burned to charcoal, ground, or spun or woven, metal that's forged (a wooden handle in the same craft keeps its
+  markings), and anything taken apart for scrap. In any craft: limestone (4 limestone into 4 quicklime), clay shaped into
+  pottery, charcoal into coke, and raw fibers, wool, cotton balls, and dried tobacco.
+- **Items made of parts** (`Parts.lua`): when the product can break or be dismantled, such as a spear, knife, or axe, each
+  marking stays linked to the part it's on. The product shows them all, also more than it has slots for. When it
+  breaks or is dismantled, each part gets its own markings back, and those of parts that are gone, such as leather
+  strips, are gone too. Markings made on the whole product go to the heaviest part that can take them.
+- **Other used-up items** merge their markings onto the product, or onto the heaviest one if there are several. If
+  several items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
   decides between equally heavy ones.
-  With as many products of one type as items of one type (4 limestone into 4 quicklime), it's one to one.
+  With as many products of one type as items of one type, it's one to one.
 - **Much smaller products** get nothing: an item's name and markings are lost if the product weighs less than 60%
-  of it (Marking preservation threshold). They're also lost when it's cut into several equal pieces.
-- **Names** go to the product only when one item turns into one other. Several merged items don't name the product.
+  of it (Marking preservation threshold). They're also lost when it's cut into several equal pieces. Parts of an item
+  always get their own back.
+- **Names** go to the product only when one item turns into one other. Several merged items don't name the product,
+  and parts don't get a name of their own back.
 
 A filled sack shows its name with what's in it: a sack named `Black Hole` becomes `Black Hole of Dirt`. So do crucibles
 (`Hot Stuff with Iron`), buckets of concrete, clay cement, plaster, or wallpaper paste, gardening spray cans, bowls of
@@ -401,7 +414,16 @@ saved.
     `Actions.addOrDropItem`. For a craft's first product it works out what was used up, input by input
     (`CraftRecipeData.getDataForInputScript`), plans what each product gets (`planCraft`), and copies that onto each
     product before vanilla adds and sends it (`applyCraft`). `relationOf` tells the same item again by its types:
-    `ReplaceOnUse`, `ReplaceOnDeplete`, `ReplaceOnExtinguish`, and `Unfired`.
+    `ReplaceOnUse`, `ReplaceOnDeplete`, `ReplaceOnExtinguish`, and `Unfired`. `isRemade` goes by the recipe's `Tags` and
+    the types.
+  - **Items made of parts:** vanilla keeps only the condition and sharpness of a head and handle apart, so each
+    marking has a `part` field, such as `head:Base.HuntingKnife` (`linkMarks`). A product counts as separable if its
+    script has `OnBreak`, or if it's in `SEPARABLE_TYPES`. The recipe's input flags say which item is the head and
+    which the handle (`IsHeadPart`, `InheritSharpness`, `InheritCondition`). When the item comes apart, `shareMarks`
+    matches each part to a piece by type first, then by head or handle.
+  - **Breaking:** vanilla's `OnBreak` functions make the pieces. `Breaking.lua` wraps them and their three handlers, looks
+    for the item each handler made (it isn't returned), and shares out the markings. On a server the pieces were
+    already sent by then, so they're sent again.
   - **Gun magazines:** inserting one deletes it, and ejecting makes a new one. `Magazines.lua` wraps
     `ISInsertMagazine:loadAmmo` to keep its name and markings in the gun's mod data (`MAGAZINE_KEY`), and
     `ISEjectMagazine:unloadAmmo` and `sendAddItemToContainer` to give them to the new one before it's sent. Loose
@@ -423,6 +445,8 @@ saved.
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool and paint rules, marking and name data, text cleanup, time, and wear formulas. |
 | `shared/ItemPersonalization/Materials.lua` | What each item is made of, and which markings it takes. |
 | `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
+| `shared/ItemPersonalization/Parts.lua` | Which part of an item each marking is on, and sharing them out when it comes apart. |
+| `shared/ItemPersonalization/Breaking.lua` | Gives the pieces of a broken item their markings. |
 | `shared/ItemPersonalization/Crafting.lua` | The hook into crafting: finds what a craft uses up and applies `CraftRules.lua`. |
 | `shared/ItemPersonalization/Sacks.lua` | Carries the name and markings of a sack that's filled. |
 | `shared/ItemPersonalization/Magazines.lua` | Keeps a magazine's name and markings while it's in a gun. |
@@ -445,7 +469,7 @@ saved.
 ## For other mods
 
 ```lua
-ItemPersonalization.getMarks(item)                        -- { {method=, kind=, text=, color=}, ... }, never creates mod data
+ItemPersonalization.getMarks(item)                        -- { {method=, kind=, text=, color=, part=}, ... }, never creates mod data
 ItemPersonalization.MATERIAL_TYPES["MyMod.Jug"] = "plastic" -- score a plastic or rubber item ("plastic", "rubber")
 ItemPersonalization.NO_HARD_PARTS_CATEGORIES.Material = true -- stop etching on a display category
 table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
@@ -462,7 +486,16 @@ table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another It
 ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leather type that has no FabricType
 table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$") -- a Lua pattern on the full type: never markable
 ItemPersonalization.UNMARKABLE_TYPES["MyMod.Sticker"] = true -- never mark another item type
+table.insert(ItemPersonalization.NOT_WELDABLE_TAGS, "SCREWDRIVER") -- another ItemTag constant name that's never welded
+ItemPersonalization.SEPARABLE_TYPES["MyMod.Kit"] = true   -- a crafted item without OnBreak that comes apart again
+ItemPersonalization.giveBackMarks(kit, part)              -- gives a part you made its own markings back from the kit
+ItemPersonalization.REMADE_TYPES["MyMod.Ore"] = true      -- a raw material whose markings never survive a craft
 ```
+
+Items with an `OnBreak` function in their script need nothing: crafted from parts, they give the parts their markings
+back when they break, if the function makes them with vanilla's `OnBreak.HeadHandler` and `HandleHandler`. For an item
+your mod takes apart in its own code, add it to `SEPARABLE_TYPES`, and call `giveBackMarks` for each part, before you send
+the part to clients. It gives the part the markings it had, and those made on the whole item, in place of its own.
 
 To see which markings your items take, load a game in debug mode (`-debug`) with your mod on, and run this in the Lua
 console:

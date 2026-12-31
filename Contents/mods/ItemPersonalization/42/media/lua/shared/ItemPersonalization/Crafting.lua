@@ -64,9 +64,17 @@ local function isKeptOrFuel(input, item)
     return input:isUsesPartialItem(item:getScriptItem())
 end
 
--- The items the craft uses up, without fuel. data: the craft's CraftRecipeData.
+-- What the input's items become in the product. The recipe marks heads, but not the blades of knives and swords: those
+-- are the ones that pass on their sharpness. The part that passes on its condition is the handle.
+local function roleOf(input, item)
+    if input:isHeadPart() or input:inheritSharpness() then return IPers.ROLE_HEAD end
+    if input:inheritCondition() or IPers.isHandle(item) then return IPers.ROLE_HANDLE end
+    return nil
+end
+
+-- The items the craft uses up, without fuel, and their roles ({ [item] = role }). data: the craft's CraftRecipeData.
 local function usedUpItems(data)
-    local used = {}
+    local used, roles = {}, {}
     for _, input in ipairs(toArray(data:getRecipe():getInputs())) do
         local slot = data:getDataForInputScript(input)
         local count = slot and slot:getAppliedItemsCount() or 0
@@ -75,11 +83,12 @@ local function usedUpItems(data)
                 local item = slot:getAppliedItem(i)
                 if item and not isKeptOrFuel(input, item) and not contains(used, item) then
                     used[#used + 1] = item
+                    roles[item] = roleOf(input, item)
                 end
             end
         end
     end
-    return used
+    return used, roles
 end
 
 local function carry(craft, item)
@@ -90,7 +99,10 @@ local function carry(craft, item)
     logic:getCreatedOutputItems(list)
     local outputs = toArray(list)
     if not contains(outputs, item) then return end
-    if not craft.plans then craft.plans = IPers.planCraft(usedUpItems(data), outputs) end
+    if not craft.plans then
+        local used, roles = usedUpItems(data)
+        craft.plans = IPers.planCraft(used, outputs, { roles = roles, tags = toArray(data:getRecipe():getTags()) })
+    end
     if IPers.applyCraft(craft.plans[item], item) then
         IPers.log("crafting: markings or name moved to " .. tostring(item:getFullType()))
     end

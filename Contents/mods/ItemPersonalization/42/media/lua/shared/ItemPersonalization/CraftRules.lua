@@ -9,15 +9,21 @@
       * A product that's one of the used-up items again (IPers.relationOf: a crucible with more iron in it,
         a lit candle, a fired bowl, an opened seed packet), or the container one of them came in, takes the
         markings and name of that item only.
+      * An item that's remade (isRemade: melted, forged, ground, spun, burned) hands nothing on.
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products
-        of one type as items of one type. Markings of heavier items go first when they don't all fit, and
-        chance decides between equally heavy ones.
-      * An item hands nothing on to a product of less than CraftSizeThreshold percent of its weight.
+        of one type as items of one type.
+      * If the product can come apart again (Parts.lua), it takes them all, and each stays linked to its part.
+        Otherwise they're merged: markings of heavier items go first when they don't all fit, and chance decides
+        between equally heavy ones.
+      * Taking an item apart gives each part its own markings back.
+      * An item hands nothing on to a product of less than CraftSizeThreshold percent of its weight. Parts always
+        keep theirs.
       * A name is handed on only when the craft turns one item into one other. Merged items don't name the
         product.
 ]]
 
 require "ItemPersonalization/Core"
+require "ItemPersonalization/Parts"
 
 local IPers = ItemPersonalization
 
@@ -27,6 +33,53 @@ function IPers.isMuchSmaller(source, output)
     local percent = IPers.option("CraftSizeThreshold")
     if percent <= 0 then return false end
     return output:getActualWeight() < source:getActualWeight() * percent / 100 - 0.0001
+end
+
+-- Crafts that turn an item into something so different that nothing on its surface is left ---------------------------
+-- Recipe tags, as in the recipe scripts. Everything used up is remade:
+IPers.REMAKING_RECIPE_TAGS = {
+    Furnace = true, PrimitiveFurnace = true, AdvancedFurnace = true, -- melted
+    WoodCharcoal = true, -- burned
+    Stone_Mill = true, Stone_Quern = true, -- ground
+    Weaving = true, SpinningWheel = true, Heckling = true, Scutching = true, Rippling = true, -- fibers
+}
+-- In a forge craft, only metal ingredients are remade, since they're heated and hammered. Others keep their markings,
+-- such as a wooden handle, or a glove that armor is added to.
+IPers.FORGE_RECIPE_TAGS = { Forge = true, PrimitiveForge = true, AdvancedForge = true }
+-- Raw materials that are remade in any craft: limestone is burned to quicklime or used as flux, fibers and dried tobacco
+-- are twisted or shredded, wool and cotton become stuffing, and charcoal becomes coke.
+IPers.REMADE_TAGS = { "LIMESTONE" }
+IPers.REMADE_TYPES = {
+    ["Base.FlaxScutched"] = true, ["Base.FlaxTow"] = true, ["Base.HempScutched"] = true, ["Base.Dogbane"] = true,
+    ["Base.TobaccoDried"] = true, ["Base.WoolRaw"] = true, ["Base.CottonBalls"] = true,
+    ["Base.Charcoal"] = true, ["Base.CharcoalCrafted"] = true,
+}
+-- Lua patterns on the full type of products that are what's left of a destroyed item: Base.ElectronicsScrap,
+-- Base.CopperScrap. Not Base.Sword_Scrap, a sword made of scrap.
+IPers.SCRAP_PATTERNS = { "%aScrap$" }
+
+local function hasTagIn(recipeTags, list)
+    for _, tag in ipairs(recipeTags) do
+        if list[tag] then return true end
+    end
+    return false
+end
+
+local function isClay(item)
+    return IPers.CLAY_TYPES[item:getFullType()] == true or IPers.isUnfired(item)
+end
+
+-- Does the craft remake source, so that output can't show its markings and isn't what it was? recipeTags: Lua array.
+function IPers.isRemade(source, output, recipeTags)
+    if IPers.REMADE_TYPES[source:getFullType()] or IPers.hasAnyTag(source, IPers.REMADE_TAGS) then return true end
+    if hasTagIn(recipeTags, IPers.REMAKING_RECIPE_TAGS) then return true end
+    if source:hasMetal() and hasTagIn(recipeTags, IPers.FORGE_RECIPE_TAGS) then return true end
+    -- Shaping clay, and working unfired pottery back into clay.
+    if isClay(source) and isClay(output) then return true end
+    for _, pattern in ipairs(IPers.SCRAP_PATTERNS) do
+        if output:getFullType():match(pattern) then return true end
+    end
+    return false
 end
 
 -- The markings of several items, at most as many as output can hold: the heaviest items' first, by chance
@@ -113,36 +166,79 @@ local function heaviest(items)
     return best
 end
 
+-- Does the craft take source apart? Then the products are a handle and something else (a knife off a spear), or one part
+-- that can't come apart further (the head of a hammer).
+local function isTakenApart(source, outputs)
+    if not IPers.isSeparable(source) then return false end
+    if #outputs == 1 then return not IPers.isSeparable(outputs[1]) end
+    local handles = 0
+    for _, output in ipairs(outputs) do
+        if IPers.isHandle(output) then handles = handles + 1 end
+    end
+    return handles > 0 and handles < #outputs
+end
+
+-- Plans for the pieces of an item that's taken apart.
+local function planPieces(source, outputs)
+    local made = {}
+    for i, output in ipairs(outputs) do
+        made[i] = { item = output, role = IPers.isHandle(output) and IPers.ROLE_HANDLE or IPers.ROLE_HEAD }
+    end
+    local shares = IPers.shareMarks(source, IPers.getMarks(source), made)
+    local plans = {}
+    for _, output in ipairs(outputs) do plans[output] = { marks = shares[output] or {} } end
+    return plans
+end
+
+-- Does the craft put the items together so that output can come apart into them again?
+local function isAssembly(sources, output, roles)
+    if #sources < 2 or not IPers.isSeparable(output) then return false end
+    if IPers.SEPARABLE_TYPES[output:getFullType()] then return true end
+    for _, source in ipairs(sources) do
+        if roles[source] then return true end
+    end
+    return false
+end
+
 -- sources: Lua array of the items a craft used up, without fuel. outputs: Lua array of all its products.
+-- craft (optional): { roles = { [source] = "head" or "handle" }, tags = Lua array of the recipe's tags }.
 -- Returns { [output] = plan } for applyCraft. A plan has source and relation (the same item again), or marks
 -- and perhaps nameFrom.
-function IPers.planCraft(sources, outputs)
+function IPers.planCraft(sources, outputs, craft)
+    local roles, recipeTags = craft and craft.roles or {}, craft and craft.tags or {}
     local plans, restSources, restOutputs = pairUp(sources, outputs)
     if #restSources == 0 or #restOutputs == 0 then return plans end
 
-    if #restSources > 1 and #restSources == #restOutputs and oneType(restSources) and oneType(restOutputs) then
-        for i, output in ipairs(restOutputs) do
+    local output = heaviest(restOutputs)
+    local kept = {}
+    for _, source in ipairs(restSources) do
+        if not IPers.isRemade(source, output or restOutputs[1], recipeTags) then kept[#kept + 1] = source end
+    end
+    if #kept == 0 then return plans end
+
+    if #restSources == 1 and isTakenApart(kept[1], restOutputs) then
+        for piece, plan in pairs(planPieces(kept[1], restOutputs)) do plans[piece] = plan end
+    elseif #restSources > 1 and #restSources == #restOutputs and oneType(restSources) and oneType(restOutputs) then
+        for i, product in ipairs(restOutputs) do
             local source = restSources[i]
-            if not IPers.isMuchSmaller(source, output) then plans[output] = { marks = IPers.getMarks(source) } end
+            if not IPers.isMuchSmaller(source, product) then plans[product] = { marks = IPers.getMarks(source) } end
         end
         return plans
-    end
-
-    local output = heaviest(restOutputs)
-    -- Working unfired pottery back into clay wipes it.
-    if not output then return plans end
-    local toClay = IPers.CLAY_TYPES[output:getFullType()]
-    local big = {}
-    for _, source in ipairs(restSources) do
-        if not IPers.isMuchSmaller(source, output) and not (toClay and IPers.isUnfired(source)) then
-            big[#big + 1] = source
+    elseif output and isAssembly(restSources, output, roles) then
+        plans[output] = { marks = IPers.linkMarks(kept, roles) }
+    elseif output then
+        local big = {}
+        for _, source in ipairs(kept) do
+            if not IPers.isMuchSmaller(source, output) then big[#big + 1] = source end
         end
+        local marks = IPers.mergeMarks(big, output)
+        if #big > 1 or not IPers.isSeparable(output) then marks = IPers.withoutParts(marks) end
+        plans[output] = { marks = marks }
     end
-    local plan = { marks = IPers.mergeMarks(big, output) }
-    if #sources == 1 and #outputs == 1 and #big == 1 and not instanceof(output, "Food") then
-        plan.nameFrom = big[1]
+    if output and #sources == 1 and #outputs == 1 and not instanceof(output, "Food")
+        and not IPers.isMuchSmaller(kept[1], output) then
+        plans[output].nameFrom = kept[1]
     end
-    plans[output] = plan
     return plans
 end
 

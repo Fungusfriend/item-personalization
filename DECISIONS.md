@@ -1155,3 +1155,70 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Leaving it as it is, and only adding the functions over today's tables. Why: not recorded.
 - **By:** Fungusfriend. Claude proposed the order, and the list of items first, because the offline tests only cover a
   few sample items.
+
+### Metadata instead of lists where vanilla has it
+
+- **Date:** 2026-12-30
+- **Decision:** Pillows and sacks are told by their tags, full sacks by the empty sack they leave, bandages by whether they
+  can bandage a wound, and tires by their tag. Leather tags are built from their parts in a loop. Plush toys and the
+  other plastic and rubber items stay listed. Three teddy bears and 11 sacks that could be etched are now embroidered.
+- **Reason:** Listing each item misses some. Vanilla has no tag or field for plush toys, plastic, or rubber.
+- **Rejected:** A regular expression for the leather tags: Lua patterns have no alternation, and the game looks a tag up by
+  its exact name, so there's no list to match against.
+- **By:** Fungusfriend. Claude found the metadata.
+
+### Steel wool can't be marked
+
+- **Date:** 2026-12-30
+- **Decision:** Steel wool counts as a thin item, like thread and wire, and takes no markings.
+- **Reason:** It isn't a solid item but a flexible mesh.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### More items can't be weld-marked
+
+- **Date:** 2026-12-30
+- **Decision:** Calculators can't be weld-marked, and neither can 38 other items like them: watches and pocket watches,
+  flashlights, scopes, magnifying glasses, a radio, and a few single types, such as the stethoscope, compass, and
+  welding rods. Vanilla's tags and classes decide, not only the display category.
+- **Reason:** Welding would ruin a calculator. It was missed because only the display category Electronics was checked, and
+  vanilla lists it as Household.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend for the calculator and the search for others. Claude chose the others.
+
+### Remade items pass on no markings or names
+
+- **Date:** 2026-12-30
+- **Decision:** An item that a craft turns into something very different passes on neither its markings nor its name:
+  limestone, clay, raw fibers, and charcoal in any craft, everything in a furnace, charcoal pit, mill, or loom, metal at a
+  forge, and whatever is taken apart for scrap. Carving, knapping, tanning, and metal worked cold still pass them on.
+  This changes [Details of the crafting rules](#details-of-the-crafting-rules).
+- **Reason:** Quicklime is a powder, so markings on the limestone wouldn't be visible, and it's a very different thing:
+  the item has been transformed, not combined, so its name is no longer relevant.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend for limestone and the principle. Claude chose the other crafts.
+
+### Markings stay linked to the parts of an item
+
+- **Date:** 2026-12-30
+- **Decision:** Markings are merged for good only when the product can't reasonably come apart into its parts. Otherwise each
+  stays linked to its part, all of them show on the product, and each part gets its own back when the product breaks or
+  is taken apart. Where that left room:
+  - All of them stay, even if that's more than the product has slots for. It takes no new ones until there's room.
+  - Markings of parts that don't come back are lost. Those made on the whole product go to the heaviest part that
+    takes them.
+  - A part's name doesn't come back.
+  This changes [Crafting carries names and markings](#crafting-carries-names-and-markings) for such products.
+- **Reason:** Merging is strange once the item is split, or one of the parts breaks or is used up. It came up in
+  Raffle-Rouser, where the bowl given back after a raffle still has the markings of the paper that was used up.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose what the sub-points say.
+
+### Quicklime is tiny
+
+- **Date:** 2026-12-30
+- **Decision:** Quicklime counts as a tiny item, and takes no markings. This adds to
+  [Tiny items are never markable](#tiny-items-are-never-markable).
+- **Reason:** It's a pile made of tiny particles.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
