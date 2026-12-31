@@ -331,6 +331,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 134 | SP | [Parts keep their own markings](#case-134-parts-keep-their-own-markings) | 2026-12-30 | pass |
 | 135 | SP | [Broken items](#case-135-broken-items) | 2026-12-30 | pass |
 | 136 | MP | [Parts and broken items sync](#case-136-parts-and-broken-items-sync) | | |
+| 137 | SP | [Same markings with the fire tags](#case-137-same-markings-with-the-fire-tags) | | |
 
 ### Shared items
 
@@ -2257,6 +2258,29 @@ spawnItems("HuntingKnife*2 LongStick*2 DuctTape*4 BaseballBat KitchenKnife")
 6. Both relog. The lines are still there.
 
 **Pass:** also, the server log has no `ItemPersonalization` errors.
+
+### Case 137: Same markings with the fire tags
+
+Version 0.21.1 tells lighters, fire starters, lighter fluid, and tinder by vanilla's tags, not by type. No vanilla item
+should take more or fewer markings than in 0.21.0.
+
+**Setup:** debug mode, any game, with only this mod on, and `items-rules.csv` from
+[case 132](#case-132-items-the-new-rules-change), made with 0.21.0. Don't run the command with the name `rules` again:
+that replaces the file.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("fire")
+   ```
+
+2. Compare the two files, in PowerShell. It prints nothing:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-fire.csv
+   ```
+
+**Pass:** both files are the same.
 
 ## Results
 

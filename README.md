@@ -78,7 +78,7 @@ How the mod works out the materials, and what's left out:
   (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TAGS`, `NOT_WELDABLE_CLASSES`, `NOT_WELDABLE_TYPES`,
   `NOT_WELDABLE_PATTERNS`): electronics (by tag too, since vanilla lists a calculator as Household), watches and clocks,
   flashlights, cameras, scopes, magnifying glasses, car batteries, specimen jars, clay crucibles, electric guitars,
-  lighters, and such. Nor aerosol cans (tag `Aerosol`, such as insect
+  lighters, fire starters, and tinder (by tag), and such. Nor aerosol cans (tag `Aerosol`, such as insect
   repellent). They have no weld options at all.
   - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
     lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left.

@@ -219,6 +219,8 @@ function IPers.planCraft(sources, outputs, craft)
     if #restSources == 1 and isTakenApart(kept[1], restOutputs) then
         for piece, plan in pairs(planPieces(kept[1], restOutputs)) do plans[piece] = plan end
     elseif #restSources > 1 and #restSources == #restOutputs and oneType(restSources) and oneType(restOutputs) then
+        -- One to one, such as 2 planks into 2 painted planks. For other mods' recipes: no vanilla one gets here with
+        -- markings to hand on (build 27379912). Fired bricks and bowls of soup are paired by pairUp.
         for i, product in ipairs(restOutputs) do
             local source = restSources[i]
             if not IPers.isMuchSmaller(source, product) then plans[product] = { marks = IPers.getMarks(source) } end

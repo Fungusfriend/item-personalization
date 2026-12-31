@@ -418,14 +418,14 @@ end
 -- player can change (weldRisk) greys them out and says why.
 -- Vanilla puts electronics in many display categories (a calculator is Household), so its tags count too.
 IPers.NOT_WELDABLE_CATEGORIES = { Electronics = true }
-IPers.NOT_WELDABLE_TAGS = { "MISC_ELECTRONIC", "USES_BATTERY", "FLASHLIGHT", "OPTICS", "MAGNIFIER", "CAMERA" }
+IPers.NOT_WELDABLE_TAGS = { "MISC_ELECTRONIC", "USES_BATTERY", "FLASHLIGHT", "OPTICS", "MAGNIFIER", "CAMERA",
+    "START_FIRE", "LIGHTER_FLUID", "IS_FIRE_TINDER" } -- lighters and fire starters, their fluid, and thin metal that burns
 IPers.NOT_WELDABLE_CLASSES = { "AlarmClock", "AlarmClockClothing" } -- clocks, and pocket and wrist watches
 IPers.NOT_WELDABLE_TYPES = {}
 for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
     .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold HolsterDouble "
-    .. "Holster_Hide GasmaskFilter GasmaskFilterCrafted Lighter Lighter_Battery LighterBBQ LighterFluid "
-    .. "BBQStarterFluid MagnesiumFirestarter MagnesiumShavings Laser TritiumSights CarBatteryCharger Timer "
-    .. "Stethoscope CompassDirectional WeldingRods"):gmatch("%S+") do
+    .. "Holster_Hide GasmaskFilter GasmaskFilterCrafted BBQStarterFluid Laser TritiumSights "
+    .. "CarBatteryCharger Timer Stethoscope CompassDirectional WeldingRods"):gmatch("%S+") do
     IPers.NOT_WELDABLE_TYPES["Base." .. name] = true
 end
 -- Lua patterns on the full type: specimen jars, clay crucibles, bone and wooden knitting needles, umbrellas, and car
