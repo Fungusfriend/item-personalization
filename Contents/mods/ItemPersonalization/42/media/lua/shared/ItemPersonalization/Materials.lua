@@ -51,7 +51,7 @@ IPers.SOFT_ONLY_LOCATIONS = {
     ["base:shortpants"] = true, ["base:shortsshort"] = true, ["base:legs1"] = true, ["base:torso1legs1"] = true,
     ["base:fulltop"] = true, ["base:bathrobe"] = true, ["base:boilersuit"] = true, ["base:jacketsuit"] = true,
     ["base:jersey"] = true, ["base:neck"] = true, ["base:scarf"] = true, ["base:tail"] = true,
-    -- Skin textures (tattoo-like layers), not garments with hard parts.
+    -- Worn items the game draws as a texture on the body: ties, shin pads, and waistcoats.
     ["base:neck_texture"] = true, ["base:calf_left_texture"] = true, ["base:calf_right_texture"] = true,
     ["base:vesttexture"] = true,
 }
