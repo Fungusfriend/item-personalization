@@ -2171,7 +2171,7 @@ run the command with the name `before` again: that replaces the file.
 - Scoring picks items by type, class, and tag, because B42 items have no material. Wood stays with etching. A soft
   material from another mod gets scoring only if added to `SCORING_TYPES`.
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the
-  category to `EXCLUDED_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
+  category to `NO_HARD_PARTS_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
   embroidery instead.
 - Embroidery covers clothing, `FabricType` items, bags, and the `SOFT_TYPES` list. A soft item
   outside those (from another mod, say) counts as a hard good and gets the etching options instead.

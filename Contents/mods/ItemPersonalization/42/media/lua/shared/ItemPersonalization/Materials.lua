@@ -208,8 +208,8 @@ local function scorableMaterial(item)
 end
 
 -- Classes and display categories without hard parts: food, paper, animals, and body parts.
-IPers.EXCLUDED_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
-IPers.EXCLUDED_CATEGORIES = {
+IPers.NO_HARD_PARTS_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
+IPers.NO_HARD_PARTS_CATEGORIES = {
     Food = true, Clothing = true, Literature = true, SkillBook = true, Cartography = true,
     Bag = true, Ammo = true, AnimalPart = true, AnimalPartWeapon = true, Animal = true, Corpse = true,
     -- Never in an inventory (character visuals, internal items); guards against debug-spawned copies.
@@ -242,7 +242,8 @@ function IPers.isAerosol(item)
     return hasAnyTag(item, IPers.AEROSOL_TAGS)
 end
 
--- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor excluded above.
+-- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor in the lists
+-- above.
 local function hasHardPart(item)
     if isClothing(item) then
         if isPseudoClothing(item) or hasFabric(item) or IPers.SOFT_TYPES[item:getFullType()] then
@@ -250,10 +251,10 @@ local function hasHardPart(item)
         end
         return not IPers.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
     end
-    for _, cls in ipairs(IPers.EXCLUDED_CLASSES) do
+    for _, cls in ipairs(IPers.NO_HARD_PARTS_CLASSES) do
         if instanceof(item, cls) then return false end
     end
-    if IPers.EXCLUDED_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item)
+    if IPers.NO_HARD_PARTS_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item)
         and not IPers.isBone(item) and not IPers.isAerosol(item) then
         return false
     end

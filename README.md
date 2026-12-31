@@ -60,9 +60,9 @@ be sewn. An item can have several materials: a leather jacket is leather and clo
 How the mod works out the materials, and what's left out:
 
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
-  (`EXCLUDED_CLASSES`, `EXCLUDED_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed: `isMagazine`;
-  so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and hairspray, which is
-  in the `Appearance` category with worn makeup: `isAerosol`), nor anything that can be scored. Jewelry, watches, and
+  (`NO_HARD_PARTS_CLASSES`, `NO_HARD_PARTS_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
+  `isMagazine`; so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and
+  hairspray, which is in the `Appearance` category with worn makeup: `isAerosol`), nor anything that can be scored. Jewelry, watches, and
   glasses (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell
   wooden items apart.
 - **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
@@ -447,7 +447,7 @@ saved.
 ```lua
 ItemPersonalization.getMarks(item)                        -- { {method=, kind=, text=, color=}, ... }, never creates mod data
 ItemPersonalization.MATERIAL_TYPES["MyMod.Jug"] = "plastic" -- score a plastic or rubber item ("plastic", "rubber")
-ItemPersonalization.EXCLUDED_CATEGORIES.Material = true   -- stop etching on a display category
+ItemPersonalization.NO_HARD_PARTS_CATEGORIES.Material = true -- stop etching on a display category
 table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
 table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW") -- another ItemTag constant name that only scratches out
 ItemPersonalization.NOT_WELDABLE_TYPES["MyMod.Radar"] = true -- never weld an item type, though it contains metal
