@@ -43,7 +43,8 @@ IPers.REMAKING_RECIPE_TAGS = {
     Stone_Mill = true, Stone_Quern = true, -- ground
     Weaving = true, SpinningWheel = true, Heckling = true, Scutching = true, Rippling = true, -- fibers
 }
--- Only metal is: heated and hammered. A wooden handle or a glove that armor is added to isn't.
+-- In a forge craft, only metal ingredients are remade, since they're heated and hammered. Others keep their markings,
+-- such as a wooden handle, or a glove that armor is added to.
 IPers.FORGE_RECIPE_TAGS = { Forge = true, PrimitiveForge = true, AdvancedForge = true }
 -- Raw materials that are remade in any craft: limestone is burned to quicklime or used as flux, fibers and dried tobacco
 -- are twisted or shredded, wool and cotton become stuffing, and charcoal becomes coke.
