@@ -139,7 +139,12 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Crafting, sacks, and cooking
 
-- **What passes nothing on:** kept items, fuel, items that only lose uses, and fluid containers.
+- **What passes nothing on:** kept items, fuel, items that only lose uses, fluid containers, and remade items (limestone,
+  forged, melted, spun, shaped clay, scrap). A glove in a forge craft keeps its markings.
+- **Items made of parts:** each marking linked to its part, also parts of parts and two of one type, more than the slots,
+  back to each part when dismantled, markings on the whole item, and other mods' items.
+- **Breaking:** with stubs of vanilla's handlers: the pieces on the ground, in the inventory, and in a zombie, and
+  another item of the same type nearby. On a server, that each piece is sent again.
 - **Merging:** heavier items first, chance between equally heavy ones, and the product's slot
   limit. One marked item keeps all of its markings.
 - **Size threshold:** just under it, exactly at it, and turned off. One item into several, scraps next to a main
@@ -318,9 +323,14 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
 | 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | 2026-12-29 | partial pass |
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
-| 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | 2026-12-29 | pass |
+| 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | | |
 | 130 | SP | [Item dump](#case-130-item-dump) | 2026-12-29 | pass |
 | 131 | SP | [Same markings after the materials refactor](#case-131-same-markings-after-the-materials-refactor) | 2026-12-30 | pass |
+| 132 | SP | [Items the new rules change](#case-132-items-the-new-rules-change) | 2026-12-30 | pass |
+| 133 | SP | [Remade items](#case-133-remade-items) | 2026-12-30 | pass |
+| 134 | SP | [Parts keep their own markings](#case-134-parts-keep-their-own-markings) | 2026-12-30 | pass |
+| 135 | SP | [Broken items](#case-135-broken-items) | 2026-12-30 | pass |
+| 136 | MP | [Parts and broken items sync](#case-136-parts-and-broken-items-sync) | | |
 
 ### Shared items
 
@@ -412,7 +422,8 @@ For cases [82](#case-82-merge-markings) and [83](#case-83-marking-preservation-t
 
 ```lua
 spawnItems([[
-    HuntingKnifeBlade*2 SmallHandle*2 OldAxeHead*3 LongHandle*3 Hammer Log Saw Sheet*3 KitchenKnife Needle Thread
+    HuntingKnifeBlade SmallHandle*4 Plank*12 Nails*12 Wire*3 IronBandSmall*6 Hammer Log Saw Sheet*3 KitchenKnife
+    Needle Thread
 ]])
 ```
 
@@ -739,7 +750,7 @@ Step 2:
 spawnItems([[
     Bandaid Bullets9mm LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2
     FirewoodBundle MoneyBundle NailsBox BandageBox FishingLine Twine Wire ElectricWire Yarn Nails Screws Paperclip
-    FishingHook CarrotSeed GoldScrap GolfTee Ruby CigaretteSingle
+    FishingHook CarrotSeed GoldScrap GolfTee Ruby CigaretteSingle Quicklime SteelWool
 ]])
 ```
 
@@ -771,9 +782,9 @@ world.
    - Adhesive bandage and loose round.
    - Bundles: leather strips, rags, twigs, rope stack, wire stack, two-log stack, firewood, and money.
    - Boxes: `Base.NailsBox` and `Base.BandageBox`.
-   - Thin items: thread, fishing line, twine, wire, electrical wire, and yarn.
+   - Thin items: thread, fishing line, twine, wire, electrical wire, yarn, and steel wool.
    - Tiny items: nails, screws, a paper clip, a needle, a fishing hook, carrot seeds, gold scrap, a golf tee, a ruby,
-     and a single cigarette.
+     quicklime, and a single cigarette.
 3. Right-click these. There's no Personalize option at all (no Rename either).
    - Placeable items: the chair, bookshelf, and curtain, `Base.TentBlue`, `Base.SleepingBag_Spiffo`,
      `Base.DeerLeather_Fur_Tan`, and `Base.Generator`.
@@ -1306,17 +1317,19 @@ spawnItems("EmptySandbag*2 Shovel Needle Thread Apple")
 
 ### Case 82: Merge markings
 
-Crafting the knife and the axe needs Maintenance 1.
+The bucket can't come apart again, so markings merge onto it. The knife can: see
+[case 134](#case-134-parts-keep-their-own-markings). Crafting the knife needs Maintenance 1, and the bucket Carpentry 2.
 
 **Items:** [Crafting items](#crafting-items).
 
 1. Etch `Blade 1`, `Blade 2`, and `Blade 3` on a hunting knife blade (`Base.HuntingKnifeBlade`), and `Handle` on a small
    handle. Etch `Mine` on a hammer. Craft the knife.
-   - The knife shows the three blade lines: the blade is heavier, and there are 3 slots.
+   - The knife shows all four lines, though it has 3 slots. It takes no more markings.
    - The hammer still shows `Mine`, and the knife doesn't.
-2. Do it again with one line on each part. The knife shows both.
-3. Etch two lines each on an axe head (`Base.OldAxeHead`) and a large handle (`Base.LongHandle`), which weigh the same.
-   Craft the axe a few times. Three of the four lines stay, not always the same three.
+2. Etch two lines each on two planks, and one on a small handle. Craft a wooden bucket (`Base.BucketLargeWood`) with them.
+   It has 4 slots: it shows the planks' four lines and not the handle's, because planks are heavier.
+3. Etch two lines each on three of four planks, and craft a wooden bucket a few times. Four of the six lines stay, not
+   always the same four.
 4. Embroider a sheet and rename it `Escape`. Craft a sheet rope. It's named `Escape` and shows the line.
 
 ### Case 83: Marking preservation threshold
@@ -2036,13 +2049,13 @@ Metal items that a torch would ruin or set off have no Weld-mark option, instead
 
 ```lua
 spawnItems([[
-    Camera GuitarElectric CarBattery1 Lighter SteelWool WoodenMallet InsectRepellent BlowTorch WeldingRods WeldingMask
+    Camera GuitarElectric CarBattery1 Lighter Calculator WoodenMallet InsectRepellent BlowTorch WeldingRods WeldingMask
 ]])
 ```
 
 **Setup:** debug mode, for step 2.
 
-1. Open Personalize on the camera, electric guitar, car battery, lighter, steel wool, wooden mallet, and insect
+1. Open Personalize on the camera, electric guitar, car battery, lighter, calculator, wooden mallet, and insect
    repellent. None has a Weld-mark option. The other markings are there.
 2. Add a weld-mark to the camera with the Admin options. There's no Remove Weld-mark option. The Admin options can
    remove it.
@@ -2112,6 +2125,139 @@ run the command with the name `before` again: that replaces the file.
 - **2026-12-30, pass** (42.23.0, mod 0.20.1): both files the same. The menus of three of the four items in step 3 were
   checked, and right.
 
+### Case 132: Items the new rules change
+
+Version 0.21.0 tells sacks, pillows, bandages, and electronics by vanilla's own data. Only the items below should change.
+
+**Setup:** debug mode, any game, with only this mod on, and `items-after.csv` from
+[case 131](#case-131-same-markings-after-the-materials-refactor), made with 0.20.1.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("rules")
+   ```
+
+2. Compare the two files, in PowerShell:
+
+   ```powershell
+   git diff --no-index --stat C:\Development\PZ-Dev\mod_storage\itempersonalization\items-after.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv
+   ```
+
+   It says `55 insertions(+), 55 deletions(-)`.
+3. Run it again without `--stat`. The changed lines are:
+   - 14 that are embroidered now, not etched: `ToyBear`, `ToyBear_Crafted_Burlap`, `ToyBear_Crafted_Cotton`,
+     `Bag_DeadMice`, `Bag_DeadRats`, `Bag_DeadRoaches`, `Bag_Gunny`, `Bag_Laundry`, `Bag_LaundryHospital`,
+     `Bag_LaundryLinen`, `Bag_Mail`, `Bag_TreasureBag`, `WheatSack`, and `WheatSeedSack`.
+   - `SteelWool` and `Quicklime`, which are unmarkable now.
+   - 39 that can't be weld-marked now: 16 `WristWatch_*`, `AlarmClock2`, `Pocketwatch`, `Bullhorn`, `Calculator`,
+     `SheepElectricShears`, `Flashlight_Crafted`, `Lantern_CraftedElectric`, `PenLight`, `Loupe`, `MagnifyingGlass`,
+     `RedDot`, `x2Scope`, `x4Scope`, `x8Scope`, `GunLight`, `ManPackRadio`, `CarBatteryCharger`,
+     `CompassDirectional`, `Laser`, `Stethoscope`, `Timer`, `TritiumSights`, and `WeldingRods`.
+
+**Pass:** no other line changed.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): 55 lines changed out of 5,093, exactly those in step 3.
+
+### Case 133: Remade items
+
+**Setup:** a small kiln and a primitive forge, built with the debug build cheat, and all recipes known (debug menu).
+
+**Items:**
+
+```lua
+spawnItems("Limestone*2 Log*2 Lighter Charcoal*6 MetalBar Hammer Tongs KitchenKnife PaintRed Paintbrush")
+```
+
+1. Etch a line on both limestones and rename one `Rocky`. Fire them in the kiln. The quicklime has no line and its default
+   name, and it can't be marked.
+2. Etch a line on the steel rod (`Base.MetalBar`). Forge it into a bar. The bar has no line.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0).
+
+### Case 134: Parts keep their own markings
+
+Crafting and dismantling the knife needs Maintenance 1.
+
+**Setup:** Minimum personalization slots at 2 or more. At 1, the spear's 3 slots are full after step 2.
+
+**Items:**
+
+```lua
+spawnItems("HuntingKnifeBlade SmallHandle LongStick DuctTape*2 Hammer KitchenKnife*2 PaintRed Paintbrush")
+```
+
+1. Etch `Blade` on the hunting knife blade and `Grip` on the small handle. Craft the hunting knife. It shows both lines.
+2. Etch `Shaft` on the long stick. Craft a spear from the knife and the stick, with duct tape. It shows all three.
+3. Paint a line on the spear.
+4. Reclaim the knife from the spear.
+   - The knife shows `Blade` and `Grip`. It may look different: vanilla gives back a plain hunting knife for a forged
+     one.
+   - The long stick shows `Shaft`.
+   - The long stick has the painted line too, because it's heavier than the knife.
+5. Dismantle the knife. The blade shows `Blade`. `Grip` is gone with the handle.
+
+**Pass:** no part shows another part's line.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): the spear was full after step 2 until the slot limit was raised, which is in
+  the setup now.
+
+### Case 135: Broken items
+
+**Setup:** debug mode, a zombie nearby.
+
+**Items:**
+
+```lua
+spawnItems("HuntingKnife*2 LongStick*2 DuctTape*4 BaseballBat KitchenKnife")
+```
+
+1. Etch `Head` on a hunting knife and `Shaft` on a long stick. Craft a spear from them, with duct tape. Equip it.
+2. Drop the other hunting knife, without markings, at your feet.
+3. Break the spear in the Lua console:
+
+   ```lua
+   getPlayer():getPrimaryHandItem():setCondition(0)
+   ```
+
+   - The hunting knife that falls to the ground shows `Head`. The one from step 2 shows nothing.
+   - The broken long stick in your hands shows `Shaft`.
+4. Etch `Slugger` on the baseball bat, equip it, and break it the same way. The broken bat shows `Slugger`.
+5. Make another marked spear as in step 1. In the Lua console, set it to break soon, then hit a zombie until it does:
+
+   ```lua
+   getPlayer():getPrimaryHandItem():setCondition(1)
+   ```
+
+   The knife shows `Head`, whether it's on the ground or in the zombie. If it's in the zombie, kill it and take the
+   knife from its body.
+
+**Pass:** also, `console.txt` has no `breaking:` line with an error. It has a `breaking: markings moved to` line per piece.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): five pieces logged, and no errors from the mod in `console.txt`.
+
+### Case 136: Parts and broken items sync
+
+**Setup:** two clients. A has the items from [case 135](#case-135-broken-items) and a zombie nearby.
+
+1. A crafts a marked spear, as in step 1 of case 135.
+2. A lowers its condition to 1 with the admin's Edit Item, then hits a zombie until it breaks.
+3. Without a relog, A sees `Shaft` on the broken long stick, and A and B both see `Head` on the knife: on the ground, or
+   on the zombie's body once it's dead.
+4. The knife is there once, not twice, and can be picked up.
+5. A does steps 1 to 4 of [case 134](#case-134-parts-keep-their-own-markings), and sees the same lines as it says there.
+6. Both relog. The lines are still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2133,6 +2279,10 @@ run the command with the name `before` again: that replaces the file.
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-29 | 130 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-30 | 131 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 132 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 133 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 134 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 135 | pass |
 
 ## Known limits
 

@@ -38,8 +38,8 @@
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
   `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or seed packets,
-  `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire), tiny ones
-  (`isTiny`: seeds, needles, nails), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever else matches
+  `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire, steel wool), tiny ones
+  (`isTiny`: seeds, needles, nails, quicklime), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever else matches
   (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings (`ISMoveableSpriteProps`,
   `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world. Placeable items other than
   radios and TVs can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
@@ -76,8 +76,11 @@
   to a marking has to be copied in `copyMarkList`, or crafting and drying lose it.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
   `Actions.addOrDropItem` to copy names and markings onto each product before vanilla adds and sends it. It finds what
-  was used up; the rules (kept items, fuel, the same item again, size threshold, merging) are in `CraftRules.lua` and
-  the README's Crafting section. `relationOf` in `Core.lua` tells the same item again. Drying racks have no Lua hook.
+  was used up; the rules (kept items, fuel, the same item again, remade items, size threshold, merging) are in
+  `CraftRules.lua` and the README's Crafting section. `relationOf` in `Core.lua` tells the same item again. Drying racks have no Lua hook.
+- Markings on an item made of parts have a `part` (`Parts.lua`), so each part gets its own back when the item is taken
+  apart (`CraftRules.lua`) or breaks (`Breaking.lua`). `OnBreak` functions have to be wrapped before the first item
+  breaks, because Java looks each one up once and keeps it.
 - Other swaps: hand washing (`Wash.lua`), filling a sack (`Sacks.lua`), ejecting a magazine
   (`Magazines.lua`: its name and markings wait in the gun's mod data), the first ingredient of an evolved recipe
   (`EvolvedRecipes.lua`), and putting out, dropping, or moving a lit light source (`LightSources.lua`).
@@ -112,7 +115,9 @@
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for crafting
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems`, `CraftRecipeData.getDataForInputScript` /
   `processDestroyAndUsedItems` (still skips fluid containers, still runs after the products are handed out?), and
-  `InputScript.isUsesPartialItem`; for replaced items
+  `InputScript.isUsesPartialItem`, `CraftRecipe.getTags` (still names such as `Forge` and `KilnSmall`?),
+  `InputScript.isHeadPart` / `inheritSharpness` / `inheritCondition`, `InventoryItem.getOnBreak`, and
+  `InventoryItem.setBroken` (still calls `OnBreak` except on a client?); for replaced items
   `InventoryItem.copyConditionModData` (still copies the `condition:`
   prefix?), `ItemUser.UseItem` (still calls `copyConditionStatesFrom`?), `InventoryItem.getItemWhenDry`, and
   `InventoryItem.update` (drying still makes a fresh item?), `IsoWorldInventoryObject.swapItem` (still keeps the item
@@ -123,6 +128,8 @@
   `ISWashClothing:complete` still removes an `ItemAfterCleaning` item, then adds the clean one and calls
   `sendAddItemToContainer`; bundle types still end in `Bundle` or `Stack(s)`; `ISHandcraftAction:performRecipe` still
   calls `Actions.addOrDropItem` for each output, and a fired item's type is still the unfired one's without `Unfired`.
+  `OnBreak.HeadHandler`, `HandleHandler`, and `GroundHandler` still take the item, the player, and the new type first, and
+  still put the piece in the item's container, on the ground, or in the zombie.
   `ISShovelGround` and `ISGetCompost` still call `sendAddItemToContainer` with the filled sack, and
   `ISAddItemInRecipe:complete` still puts the dish in `self.baseItem`.
   `ISInsertMagazine:loadAmmo` and `ISEjectMagazine:unloadAmmo` still move the magazine, the second still calls

@@ -64,7 +64,8 @@ instanceItem = function(item)
         canBeEquipped = function() return false end,
         getMaxAmmo = function() return 0 end,
         getFabricType = none, getWorldObjectSprite = none, getWorldSprite = none, getDoubleClickRecipe = none,
-        getReplaceOnExtinguish = none,
+        getReplaceOnExtinguish = none, getReplaceOnUse = none, getReplaceOnDeplete = none,
+        isCanBandage = function() return false end,
     }
 end
 local files, closed = {}, 0

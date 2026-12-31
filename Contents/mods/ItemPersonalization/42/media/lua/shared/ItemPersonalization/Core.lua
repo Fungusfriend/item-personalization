@@ -17,6 +17,7 @@
           { method = "paint",     kind = "image", text = '"KEEP OUT"', color = { r = 0.63, g = 0.1, b = 0.1 } },
           { method = "paint",     kind = "paintedover", color = { r = 0.92, g = 0.92, b = 0.92 } } }
     skill is the maker's level (0-10) in the marking's skill when it was made: see "How well a marking was made" below.
+    part, on an item made of parts, says which part the marking is on: see Parts.lua. The tooltip shows them all.
     Hard goods take etching, soft goods embroidery, items with both hard and soft parts (shoes, hard
     hats) both; anything that takes either can be painted. Metal hard goods can be welded too.
     The prefix ("Etched with ", "Painted with ", ...) is added when the tooltip is drawn, so it follows the
@@ -578,7 +579,7 @@ local function copyMarkList(list)
     local copy = {}
     for i, c in ipairs(list) do
         local color = type(c.color) == "table" and { r = c.color.r, g = c.color.g, b = c.color.b } or nil
-        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color, skill = c.skill }
+        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color, skill = c.skill, part = c.part }
     end
     return copy
 end
@@ -593,6 +594,12 @@ function IPers.giveMarks(output, marks)
     if #marks == 0 or #IPers.getMarks(output) > 0 or IPers.isUnmarkable(output) then return false end
     storeMarks(output, copyMarkList(marks))
     return true
+end
+
+-- The same in place of the item's own markings. An empty list takes them off.
+function IPers.replaceMarks(output, marks)
+    if #IPers.getMarks(output) > 0 then storeMarks(output, {}) end
+    return IPers.giveMarks(output, marks)
 end
 
 -- Slots by size: an item has MinimumSlots, plus one for each of these weights it reaches.
@@ -1011,7 +1018,7 @@ function IPers.scratchOut(item, index, expectKey)
     index = IPers.canRemove(item, IPers.ACTION_SCRATCH, index, expectKey)
     if not index then return false end
     local list = IPers.getMarks(item)
-    list[index] = { method = IPers.methodOf(list[index]), kind = IPers.KIND_SCRATCHED }
+    list[index] = { method = IPers.methodOf(list[index]), kind = IPers.KIND_SCRATCHED, part = list[index].part }
     storeMarks(item, list)
     return true
 end
@@ -1033,7 +1040,7 @@ function IPers.paintOver(item, index, expectKey, color)
     if not index then return false end
     local list = IPers.getMarks(item)
     list[index] = { method = IPers.METHOD_PAINT, kind = IPers.KIND_PAINTED_OVER,
-                    color = { r = color.r, g = color.g, b = color.b } }
+                    color = { r = color.r, g = color.g, b = color.b }, part = list[index].part }
     storeMarks(item, list)
     return true
 end
