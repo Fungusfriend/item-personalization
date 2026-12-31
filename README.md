@@ -256,7 +256,7 @@ Admin rules:
 - **Custom markings:** any text, such as `Encrusted with diamonds.`, in any color. It's shown exactly as written, with no
   "Etched with" before it and no period added. Players can't remove it: only Admin ▸ Remove ▸ does.
 - **Rename:** any item, also placeable and locked ones, and with Allow renaming items off. Only the name's length limit
-  applies. Placeable items still lose their name when they're placed and picked up.
+  applies. Placeable items other than radios and TVs still lose their name when they're placed and picked up.
 - **Where it's lost:** a marking on an item that can't normally be marked goes the way it would without the mod: placing
   furniture or opening a box loses it.
 

@@ -356,8 +356,8 @@ IPers.PLACED_TYPES = {
 
 -- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
 -- (the Moveable class, Radio included, with a world sprite), generators (a script world sprite), and
--- PLACED_TYPES. Placing one and picking it up loses or hides its markings and name
--- (ISMoveableSpriteProps, ISTakeGenerator), and nothing shows them on a placed object.
+-- PLACED_TYPES. Nothing shows markings or a name on a placed object. Most items also lose them, or have them hidden, when
+-- they're placed and picked up (ISMoveableSpriteProps, ISTakeGenerator). TVs and radios don't: see isPlaceableRadio.
 function IPers.isPlaceable(item)
     if IPers.PLACED_TYPES[item:getFullType()] then return true end
     if nonEmpty(item:getWorldObjectSprite()) then return true end
