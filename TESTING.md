@@ -65,6 +65,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   leather clothing, and hides, a missing tag constant, other mods' types.
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
+- The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
 - Clothing without a `FabricType`: soft types and locations embroidered only, leather, hide, and paper ones scored, and
@@ -373,6 +374,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 139 | SP | [Soft, leather, and paper clothing](#case-139-soft-leather-and-paper-clothing) | 2027-01-01 | pass |
 | 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
 | 141 | MP | [Scratch Out syncs on an item with both](#case-141-scratch-out-syncs-on-an-item-with-both) | | |
+| 142 | SP | [Scoring sound](#case-142-scoring-sound) | 2027-01-01 | pass |
 
 ### Shared items
 
@@ -2500,6 +2502,29 @@ from step 7 are fine, and so is a `complete: nothing changed` from its second ac
 **If it fails:** if a marking stays readable after the action, and the server log has `complete: nothing changed` in step 4
 or 5, or for the first action of step 7, the server refused the way the client chose (`scratchMethod`).
 
+### Case 142: Scoring sound
+
+**Items:**
+
+```lua
+spawnItems("Notebook LeatherStrips ClayBowlUnfired BaseballBat Belt2 KitchenKnife")
+```
+
+**Setup:** Sound Volume above 50%, since the sound is quiet. Carving, Tailoring, and Pottery at 0, so the actions are
+slow. Sandbox option Minimum personalization slots at 5, so the belt can take both markings.
+
+1. Score the notebook with a text of about 60 characters. A light scraping sound plays, and plays again until the
+   scoring is done, without an obvious gap.
+2. Start another long scoring on the leather strips, and press Esc after the sound has played again. It stops.
+3. Score the bowl. It has the same sound.
+4. Scratch out the notebook's scoring. It has the same sound.
+5. Etch the bat, then scratch the etching out. Both still have the wood carving sound.
+6. Etch and score the belt, then scratch out both. Each marking has its own sound, for adding and scratching out.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.23.1): all steps as described.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2529,6 +2554,7 @@ or 5, or for the first action of step 7, the server refused the way the client c
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 138 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 139 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 140 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 142 | pass |
 
 ## Known limits
 

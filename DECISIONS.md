@@ -1297,3 +1297,14 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Going by vanilla's metal flag for every scorable item: it would let tires, unfired clay, and cookie dough be
   etched, and it does nothing for leather clothing. Keeping them exclusive.
 - **By:** Fungusfriend, from a proposal by Claude. Claude chose the vanilla items and how paintings are scratched out.
+
+### Scoring has a razor's scraping sound
+
+- **Date:** 2026-12-29
+- **Decision:** Scoring, and scratching a scoring out, play vanilla's `ShaveRazor`. Etching keeps the wood carving sound
+  that both had.
+- **Reason:** The carving sound is like wood, which doesn't fit leather, plastic, and the like. `ShaveRazor` is quiet
+  and sounds reasonable for leather, paper, and plastic.
+- **Rejected:** A rustling sound (`CraftPackUnpack`), and a sound for each material. Why: not recorded.
+- **By:** Fungusfriend, from options by Claude. Claude chose that it plays again until the action ends, since it lasts
+  about 3 seconds.

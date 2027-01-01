@@ -1557,6 +1557,56 @@ do -- a marking keeps its maker's level, and its line says how well it was made
     eq("skill: none on an admin's marking", IPers.getMarks(byAdmin)[1].skill, nil)
 end
 
+do -- sounds: scoring's own one, played again when it ends
+    local knife = mkItem({ tags = { SharpKnife = true } })
+    local function started(item, kind, method, soundId)
+        local maker = mkChar(mkInventory({ item, knife }))
+        local played, playing = {}, true
+        function maker:playSound(name) played[#played + 1] = name return soundId or #played end
+        function maker:getEmitter() return { isPlaying = function(_, id) return playing end } end
+        function maker:stopOrTriggerSound(id) played[#played + 1] = "stop" .. id end
+        function item:setJobType(text) end
+        function item:setJobDelta(delta) end
+        local action = A:new(maker, item, knife, kind, "x", 1, method)
+        function action:setActionAnim(anim) end
+        function action:setOverrideHandModels(primary, secondary) end
+        function action:getJobDelta() return 0 end
+        action:start()
+        action:update()
+        return action, played, function(value) playing = value end
+    end
+    local oldMetabolics = Metabolics
+    Metabolics = { LightDomestic = 1 }
+
+    local pot = mkItem({ fullType = "Base.PotUnfired", category = "Junk" })
+    local action, played, setPlaying = started(pot, "image", "score")
+    eq("sound: scoring", table.concat(played, " "), "ShaveRazor")
+    setPlaying(false)
+    action:update()
+    setPlaying(true)
+    action:update()
+    eq("sound: scoring's plays again once it ends", table.concat(played, " "), "ShaveRazor ShaveRazor")
+    action:stopSound()
+    eq("sound: stops the one that plays now", played[#played], "stop2")
+    setPlaying(false)
+    action:update()
+    eq("sound: not again after it's stopped", #played, 3)
+
+    local _, scratching = started(pot, "scratch", "score")
+    eq("sound: scratching a scoring out", scratching[1], "ShaveRazor")
+
+    local failed, tries, setFailed = started(pot, "image", "score", 0)
+    setFailed(false)
+    failed:update()
+    eq("sound: no retry if it can't be played", #tries, 1)
+
+    local etching, etchSounds, setEtching = started(mkItem({ category = "Tool" }), "image", "etch")
+    setEtching(false)
+    etching:update()
+    eq("sound: etching keeps its own, once", table.concat(etchSounds, " "), "CraftWeaponSpearWood")
+    Metabolics = oldMetabolics
+end
+
 do -- the clay tool scores clay and dough only
     local baker = mkChar(mkInventory({ bread, clayTool }), 0, 0, 0)
     eq("score dough with clay tool valid", A:new(baker, bread, clayTool, "image", "x", 0, "score"):isValid(), true)
