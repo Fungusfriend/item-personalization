@@ -372,6 +372,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 138 | SP | [Another mod's materials](#case-138-another-mods-materials) | 2027-01-01 | pass |
 | 139 | SP | [Soft, leather, and paper clothing](#case-139-soft-leather-and-paper-clothing) | 2027-01-01 | pass |
 | 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
+| 141 | MP | [Scratch Out syncs on an item with both](#case-141-scratch-out-syncs-on-an-item-with-both) | | |
 
 ### Shared items
 
@@ -2466,6 +2467,38 @@ spawnItems("Belt2 Cooler HandTorch NormalTire1 KitchenKnife PlasticKnife PaintRe
 **Results:**
 
 - **2027-01-01, pass** (42.23.0, mod 0.23.0): all steps as described, with no errors from the mod in `console.txt`.
+
+### Case 141: Scratch Out syncs on an item with both
+
+On an item that's both etched and scored, the client sends how a marking is scratched out, and the server refuses it if
+that isn't the marking's own way. [Case 140](#case-140-etched-and-scored) checks the same in single player.
+
+**Items:**
+
+```lua
+spawnItems("Belt2 KitchenKnife PlasticKnife PaintRed Paintbrush")
+```
+
+**Setup:** two clients, 0.23.0 or later on the server and both clients, and the server's sandbox option Minimum
+personalization slots at 5. The server runs with `-Ddebug`, for its log.
+
+1. A etches `"Strap"`, scores `"Strap"`, and paints `"Red"` on the belt, then drops it. B hovers it, and sees all three.
+2. A drops the plastic knife, and B picks up the belt and the plastic knife. A keeps the kitchen knife.
+3. B opens Scratch Out. The etching is greyed out, and the scoring and the painting aren't.
+4. B scratches the scoring out. It becomes `A scratched-out scoring.`, and the etching with the same words stays.
+5. B scratches the painting out. It becomes `A scratched-out painting.`
+6. B drops the belt. A hovers it, and sees the etching and both scratched-out lines.
+7. A picks it up and scratches the etching out with the kitchen knife. While that action still runs, A opens Scratch Out
+   again and picks the etching once more, if it's still listed. It becomes `A scratched-out etching.` once, and the other
+   lines stay.
+8. A drops the belt. B hovers it, and sees three scratched-out lines.
+9. Both relog. The lines are still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors, and no `lost condition` line from steps 4 and 5. Those
+from step 7 are fine, and so is a `complete: nothing changed` from its second action.
+
+**If it fails:** if a marking stays readable after the action, and the server log has `complete: nothing changed` in step 4
+or 5, or for the first action of step 7, the server refused the way the client chose (`scratchMethod`).
 
 ## Results
 
