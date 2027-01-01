@@ -193,6 +193,8 @@ local function mkItem(opts)
     function it:setWorldItem(object) self.world = object end
     function it:isCanBandage() return self.canBandage end
     function it:getActualWeight() return self.weight end
+    function it:getNumberOfPages() return opts.pages or -1 end
+    function it:getPageToWrite() return opts.pagesToWrite or 0 end
     function it:getMaxAmmo() return self.maxAmmo or 0 end
     -- typeWeight: the script's weight, where the item's own differs from it.
     function it:getScriptItem()
@@ -1178,8 +1180,8 @@ for _, c in ipairs({
     { "bread dough", bread, "dough", false, false },
     { "pie dough (Normal, Food category)", pieDough, "dough", false, false },
     { "doughnut isn't dough", doughnut, nil, false, false },
-    { "notebook", notebook, "paper", false, true },
-    { "map", map, "paper", false, true },
+    { "notebook", notebook, "cardboard", false, true },
+    { "map: paper, not scored", map, nil, false, true },
     { "leather jacket", jacket, "leather", false, true },
     { "tanned hide (tag)", hide, "leather", false, true },
     { "missing tag constant: hard good", untagged, nil, true, true },
@@ -1213,7 +1215,8 @@ for _, c in ipairs({
     { "leather jacket", jacket, "cloth leather" },
     { "hide", hide, "leather" },
     { "fired pot", firedPot, "hard" },
-    { "notebook", notebook, "paper" },
+    { "notebook", notebook, "cardboard" },
+    { "map", map, "paper" },
     { "bread dough", bread, "dough" },
     { "doughnut", doughnut, "" },
     { "crowbar", mkItem({ fullType = "Base.Crowbar", metal = true }), "metal" },
@@ -1234,7 +1237,7 @@ eq("takes: no item", IPers.takesMarking(nil, "etch"), false)
 eq("takes: unknown marking type", IPers.takesMarking(firedPot, "stamp"), false)
 do
     local known = {}
-    for name in ("metal bone wood stone glass ceramic hard cloth " .. table.concat(IPers.SCORABLE, " ")):gmatch("%S+") do known[name] = true end
+    for name in ("metal bone wood stone glass ceramic hard cloth paper film cord " .. table.concat(IPers.SCORABLE, " ")):gmatch("%S+") do known[name] = true end
     for method, rule in pairs(IPers.MARKING_RULES) do
         for _, list in ipairs({ rule.needs, rule.ruledOutBy or {} }) do
             for _, name in ipairs(list) do eq("rule " .. method .. ": material " .. name, known[name], true) end
@@ -1247,7 +1250,7 @@ do
 end
 eq("perk clay", IPers.scoringPerk(unfiredPot), "Pottery")
 eq("perk dough", IPers.scoringPerk(bread), "Cooking")
-eq("perk paper", IPers.scoringPerk(notebook), "Carving")
+eq("perk cardboard", IPers.scoringPerk(notebook), "Carving")
 eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
 
 -- What an item is etched as, and the skill that trains.
@@ -1278,7 +1281,8 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
         { "light paint can", "Base.PaintLightBlue", "metal", "Blacksmith" },
         { "paintbrush", "Base.Paintbrush", "hard", "Carving" },
         { "bomb", "Base.PipeBombSensorV2", "metal", "Blacksmith" },
-        { "unknown", "Base.Sponge", "hard", "Carving" },
+        { "unknown", "Base.Cork", "hard", "Carving" },
+        { "gunpowder jar", "Base.GunPowder", "glass", "Glassmaking" },
     }) do
         local opts = c[5] or {}
         opts.fullType = c[2]
@@ -1331,7 +1335,7 @@ end)()
     local oldPrint, oldGet, oldLocation = print, ItemTag.get, ResourceLocation
     ResourceLocation = { of = function(id) return id:lower() end } -- the game's are lower case too
     local registered = {}
-    for _, name in ipairs({ "plastic", "metal", "cloth", "paper", "nowelding", "nomarks", "clay" }) do
+    for _, name in ipairs({ "plastic", "metal", "cloth", "cardboard", "nowelding", "nomarks", "clay" }) do
         registered["mymod:" .. name] = "Tag_" .. name
     end
     ---@return any
@@ -1380,10 +1384,22 @@ end)()
     eq("setMaterials: dough isn't painted", takes(modItem("Gingerbread", { class = "Food", category = "Food" })), "s")
     good("setMaterials: electronics", "setMaterials", "MyMod.Scanner", "metal")
     eq("setMaterials: electronics still aren't welded", takes(modItem("Scanner", { category = "Electronics" })), "ep")
+    good("setMaterials: film", "setMaterials", "MyMod.BinLiner", "film")
+    eq("setMaterials: film is only painted", takes(modItem("BinLiner", { metal = true })), "p")
+    eq("setMaterials: film can be scrubbed", IPers.isDelicate(modItem("BinLiner")), false)
+    good("setMaterials: film and metal", "setMaterials", "MyMod.BagWithClasp", "film", "metal")
+    eq("setMaterials: a metal part is etched and weld-marked", takes(modItem("BagWithClasp")), "ewp")
     good("setMaterials: a bundle", "setMaterials", "MyMod.PipeBundle", "metal")
     eq("setMaterials: bundles still take nothing", takes(modItem("PipeBundle")), "")
     good("setMaterials: paper", "setMaterials", "MyMod.Poster", "paper")
     eq("setMaterials: paper can't be scrubbed", IPers.isDelicate(modItem("Poster")), true)
+    eq("setMaterials: paper is only painted", takes(modItem("Poster")), "p")
+    good("setMaterials: cardboard", "setMaterials", "MyMod.Crate", "cardboard")
+    eq("setMaterials: cardboard is scored", takes(modItem("Crate", { metal = true })), "sp")
+    eq("setMaterials: cardboard can't be scrubbed", IPers.isDelicate(modItem("Crate")), true)
+    good("setMaterials: cord", "setMaterials", "MyMod.Paracord", "cord")
+    eq("setMaterials: cord is only painted", takes(modItem("Paracord")), "p")
+    eq("setMaterials: cord can be scrubbed", IPers.isDelicate(modItem("Paracord")), false)
     good("setMaterials: clay", "setMaterials", "MyMod.WaxTablet", "clay")
     eq("setMaterials: trains the material's skill", IPers.scoringPerk(modItem("WaxTablet")), "Pottery")
     IPers.materialsOf(modItem("Jug")).metal = true
@@ -1410,8 +1426,16 @@ end)()
     bad("setMaterials: nil after another", "unknown name nil", "setMaterials", "MyMod.Bad", "cloth", nil)
     bad("setMaterials: a table", "unknown name table", "setMaterials", "MyMod.Bad", { "cloth" })
     bad("setMaterials: none", "no names given", "setMaterials", "MyMod.Bad")
-    bad("setMaterials: two scorable", "only one of these can be scored: leather, plastic", "setMaterials", "MyMod.Bad",
-        "plastic", "leather")
+    -- Several scorable: the first in SCORABLE decides the skill, whatever the order they're named in.
+    good("setMaterials: two scorable", "setMaterials", "MyMod.Satchel", "plastic", "leather")
+    eq("setMaterials: two scorable, scored once", takes(modItem("Satchel")), "sp")
+    eq("setMaterials: two scorable, the first in SCORABLE", IPers.scoringMaterial(modItem("Satchel")), "leather")
+    eq("setMaterials: two scorable, its skill", IPers.scoringPerk(modItem("Satchel")), "Tailoring")
+    eq("setMaterials: two scorable, scrubbed", IPers.isDelicate(modItem("Satchel")), false)
+    good("setMaterials: cardboard and plastic", "setMaterials", "MyMod.Binder", "plastic", "cardboard")
+    eq("setMaterials: cardboard with plastic can't be scrubbed", IPers.isDelicate(modItem("Binder")), true)
+    good("setMaterials: dough and plastic", "setMaterials", "MyMod.DoughTub", "plastic", "dough")
+    eq("setMaterials: dough with plastic isn't painted", takes(modItem("DoughTub")), "s")
     bad("setMaterials: no module", "not a full item type", "setMaterials", "Bad", "cloth")
     bad("setMaterials: no type", "not a full item type", "setMaterials", nil, "cloth")
     eq("setMaterials: refused calls change nothing", takes(modItem("Bad")), "ep")
@@ -1439,13 +1463,13 @@ end)()
         for _, tag in ipairs({ ... }) do tags["Tag_" .. tag] = true end
         return modItem(name, { tags = tags, metal = true })
     end
-    for _, name in ipairs({ "plastic", "metal", "cloth", "paper", "clay" }) do
+    for _, name in ipairs({ "plastic", "metal", "cloth", "cardboard", "clay" }) do
         good("setMaterialsByTag: " .. name, "setMaterialsByTag", "MyMod:" .. name, name)
     end
     eq("by tag: plastic", takes(tagged("T1", "plastic")), "sp")
     eq("by tag: several tags add up", takes(tagged("T2", "metal", "cloth")), "ewmp")
     eq("by tag: scorable and metal", takes(tagged("T10", "metal", "plastic")), "eswp")
-    eq("by tag: two scorable, the first in SCORABLE", IPers.scoringMaterial(tagged("T3", "plastic", "paper")), "paper")
+    eq("by tag: two scorable, the first in SCORABLE", IPers.scoringMaterial(tagged("T3", "plastic", "cardboard")), "cardboard")
     eq("by tag: clay", takes(tagged("T4", "clay")), "sp")
     eq("by tag: the type's materials win", takes(tagged("Jug", "metal", "cloth")), "sp")
     eq("by tag: items without the tag", takes(tagged("T5")), "ewp")
@@ -1483,7 +1507,7 @@ eq("clay tool scores raw clay", IPers.toolGrade(clayTool, "score", rawClay), "sh
 eq("clay tool scores dough", IPers.toolGrade(clayTool, "score", bread), "sharp")
 eq("clay tool scores pie dough", IPers.toolGrade(clayTool, "score", pieDough), "sharp")
 eq("clay tool: no target, no scoring", IPers.toolGrade(clayTool, "score"), nil)
-for _, c in ipairs({ { "paper", notebook }, { "map", map }, { "leather clothing", jacket },
+for _, c in ipairs({ { "a notebook", notebook }, { "map", map }, { "leather clothing", jacket },
                      { "hide", hide }, { "fired pot", firedPot } }) do
     eq("clay tool doesn't score " .. c[1], IPers.toolGrade(clayTool, "score", c[2]), nil)
 end
@@ -1509,10 +1533,10 @@ do
     -- Everything a find... function picks has to pass the menu's filter, whatever its tag.
     local function picks(item)
         local list = mkList({ item })
-        local paper = mkItem({ fullType = "Base.SheetPaper2" })
+        local book = mkItem({ fullType = "Base.Book_Prop" })
         local found = IPers.findTool(list, nil, "etch") or IPers.findTool(list, nil, "etch", true)
             or IPers.findTool(list, bread, "score") or IPers.findTool(list, firedPot, "etch")
-            or IPers.findTool(list, paper, "score", true) or IPers.findNeedle(list) or IPers.findThreads(list)[1]
+            or IPers.findTool(list, book, "score", true) or IPers.findNeedle(list) or IPers.findThreads(list)[1]
             or IPers.findUnpickTool(list) or IPers.findPaints(list)[1] or IPers.findBrush(list)
             or IPers.findScrubber(list) or IPers.findGasoline(list) or IPers.findTorch(list) or IPers.findRods(list)
             or IPers.findWeldingMask({ isEquippedClothing = function() return false end }, nil, list)
@@ -1543,7 +1567,7 @@ eq("butter knife scores dull", IPers.toolGrade(mkItem({ class = "HandWeapon", ta
 eq("find scoring tool", IPers.findTool(mkList({ clayTool }), unfiredPot, "score"), clayTool)
 eq("no etching tool", IPers.findTool(mkList({ clayTool }), firedPot), nil)
 eq("find scoring tool for dough", IPers.findTool(mkList({ clayTool }), bread, "score"), clayTool)
-eq("no scoring tool for paper", IPers.findTool(mkList({ clayTool }), notebook, "score"), nil)
+eq("no scoring tool for a notebook", IPers.findTool(mkList({ clayTool }), notebook, "score"), nil)
 eq("no scoring tool for leather", IPers.findTool(mkList({ clayTool }), hide, "score"), nil)
 do
     local hideKnife = mkItem({ class = "HandWeapon", tags = { DullKnife = true } })
@@ -1559,7 +1583,7 @@ eq("score line", IPers.formatMark(IPers.getMarks(notebook)[1]), "Tooltip_IPers_S
 eq("score style", IPers.tooltipLines(notebook)[1].style, "scored")
 eq("scratched scoring line", IPers.formatMark({ method = "score", kind = "scratched" }),
     "Tooltip_IPers_ScratchedOutScoring")
-eq("can't etch paper", IPers.addEtching(notebook, "image", "x"), false)
+eq("can't etch a notebook", IPers.addEtching(notebook, "image", "x"), false)
 eq("can't score a bat", IPers.addScoring(mkItem({ class = "HandWeapon", category = "Weapon" }), "image", "x"), false)
 eq("scratch targets the scoring", #IPers.targets(notebook, "scratch"), 1)
 SandboxVars.ItemPersonalization.EnableScoring = false
@@ -1908,16 +1932,108 @@ do -- clothing without a FabricType that isn't hard
     all("smp", "base:hands", "Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Brown")
     all("smp", "base:shoes", "Shoes_HideBoots")
     all("smp", "base:gorget", "Gorget_Leather Gorget_LeatherWrap")
-    -- Paper, and foil: scored.
-    all("smp", "base:hat", "Hat_NewspaperHat Hat_PartyHat_Stars Hat_TinFoilHat")
+    -- Paper, and foil: not cut.
+    all("mp", "base:hat", "Hat_NewspaperHat Hat_PartyHat_Stars Hat_TinFoilHat")
     local foil = mkItem({ fullType = "Base.Aluminum", category = "Material", metal = true })
-    eq("foil is scored as paper", cutMethod(foil) .. " " .. tostring(IPers.scoringMaterial(foil)), "score paper")
+    eq("foil is paper, and not cut", materialList(foil) .. " " .. tostring(cutMethod(foil)), "paper nil")
     eq("foil isn't weld-marked", IPers.isWeldable(foil), false)
     -- Hard parts: etched as before.
-    all("emp", "base:hat", "Hat_Army Hat_EarMuff_Protectors Hat_Antlers")
-    all("emp", "base:hands", "Gloves_IceHockeyGloves Gloves_BoneGloves")
-    all("emp", "base:shoes", "Shoes_ArmyBoots Shoes_Fancy")
+    all("emp", "base:hat", "Hat_Army Hat_SWAT Hat_Fireman Hat_SPHhelmet")
+    all("emp", "base:hands", "Gloves_BoneGloves")
+    all("emp", "base:shinplateright", "GreaveBone_Right GreaveWood_Right ShinKneeGuard_R_Metal")
+    all("ep", "base:eyes", "Glasses_Normal Glasses_OldWeldingGoggles")
     all("smp", "base:hat", "Hat_Cowboy_Plastic Hat_BaseballHelmet_KY")
+    -- Plastic and rubber: scored.
+    all("smp", "base:hands", "Gloves_IceHockeyGloves Gloves_IceHockeyGloves_Blue")
+    all("smp", "base:hat", "Hat_EarMuff_Protectors Hat_JockeyHelmet03 Hat_RidingHelmet Hat_JokeArrow")
+    all("smp", "base:maskfull", "WeldingMask Hat_HalloweenMaskWitch Hat_NBCmask_nofilter Hat_ImprovisedGasMask")
+    all("smp", "base:kneeleft", "Kneepad_Left Kneepad_Left_TINT ElbowPad_Right_Military ShinKneeGuard_L_Baseball "
+        .. "Shinpad_HockeyGoalie_L_Blue ThighProtective_L")
+    all("smp", "base:sportshoulderpad", "Shoulderpad_Football_L Shoulderpads_FootballOnTop Shoulderpads_IceHockeyOnTop "
+        .. "Vest_CatcherVest_Red")
+    all("sp", "base:eyes", "Glasses_SkiGoggles Glasses_Groucho Glasses_3dGlasses")
+    -- Leather shoes, holsters, and armor.
+    all("smp", "base:shoes", "Shoes_ArmyBoots Shoes_Fancy Shoes_TrainerTINT Shoes_CowboyBoots_Brown Shoes_CowboyBoots")
+    all("smp", "base:beltextra", "HolsterSimple HolsterSimple_Black HolsterDouble Holster_Hide HolsterAnkle")
+    all("smp", "base:codpiece", "Codpiece_Leather Kneepad_Left_Leather ElbowPad_Right_Leather Vambrace_Leather_Left")
+    for _, name in ipairs({ "Kneepad_Left_Leather", "Vambrace_Leather_Left" }) do
+        eq(name .. " is leather, not plastic", IPers.scoringMaterial(mkItem({ class = "Clothing", loc = "base:kneeleft",
+            fullType = "Base." .. name })), "leather")
+    end
+    -- Armor from magazines: cardboard.
+    all("smp", "base:cuirass", "Cuirass_Magazine GreaveMagazine_Left ThighMagazine_R VambraceMagazine_Left")
+    -- Fabric, also bulletproof vests and the armor made from them, and friendship bracelets, where jewelry is worn.
+    all("mp", "base:torsoextravestbullet", "Vest_BulletPolice GreaveBodyArmour_Left ThighBodyArmour_R_SWAT "
+        .. "Vambrace_BodyArmour_Left_Army HazmatSuit SpiffoSuit HolsterSimple_Green Holster_DuctTape Hat_Antlers")
+    all("mp", "base:leftwrist", "Bracelet_LeftFriendshipTINT")
+    all("ep", "base:leftwrist", "Bracelet_LeftChunkyTINT")
+end
+
+do -- vanilla items that had nothing hard to etch
+    local function it(name, opts)
+        opts = opts or {}
+        opts.fullType, opts.category = "Base." .. name, opts.category or "Container"
+        return mkItem(opts)
+    end
+    for material, names in pairs({
+        plastic = "MayonnaiseEmpty RemouladeEmpty FountainCup FountainCupWater Glue GardeningSprayEmpty RifleCase4 "
+            .. "ShotgunCase1 GloveBox2 LightbarRedBlue Fertilizer Suitcase RadioReceiver",
+        rubber = "Basketball TennisBall RecoilPad",
+        leather = "Wallet Wallet_Hide Handbag Bag_HideSack Football",
+        cardboard = "Parcel_Small Present_ExtraLarge ProduceBox_Medium Shoebox CardDeck RatPoison PhotoAlbum",
+    }) do
+        for name in names:gmatch("%S+") do
+            eq(name .. ": scored as", IPers.scoringMaterial(it(name)), material)
+            eq(name .. ": only scored", cutMethod(it(name)), "score")
+            eq(name .. ": painted", IPers.isPaintable(it(name)), true)
+            eq(name .. ": scrubbed unless it's cardboard", IPers.isDelicate(it(name)), material == "cardboard")
+        end
+    end
+    for name in ("Tarp BurlapPiece FabricRoll_DenimBlue Tote SeedBag_Farming FirstAidKit_Military FirstAidKit_Camping_New "
+        .. "NormalCarSeat3"):gmatch("%S+") do
+        eq(name .. ": fabric", materialList(it(name)), "cloth")
+    end
+    for _, name in ipairs({ "FirstAidKit", "FirstAidKit_New" }) do
+        eq(name .. ": a metal box", materialList(it(name, { metal = true })), "metal")
+    end
+    -- Cutting would ruin these: only painted, and scrubbed unless it's paper.
+    for material, names in pairs({
+        film = "Plasticbag Plasticbag_Clothing GroceryBag3 GroceryBagGourmet Garbagebag Bag_TrashBag",
+        cord = "Rope",
+        paper = "PaperBag Paperbag_Jays Lunchbag Wallpaper_PinkFloral Money PlasterPowder ToiletPaper Aluminum",
+    }) do
+        for name in names:gmatch("%S+") do
+            eq(name .. ": made of", materialList(it(name)), material)
+            eq(name .. ": not cut", cutMethod(it(name)), nil)
+            eq(name .. ": not embroidered", IPers.isEmbroiderable(it(name)), false)
+            eq(name .. ": painted", IPers.isPaintable(it(name)), true)
+            eq(name .. ": scrubbed unless it's paper", IPers.isDelicate(it(name)), material == "paper")
+        end
+    end
+    -- Literature: thick, by the type's weight or the pages, or a single sheet.
+    for _, c in ipairs({
+        { "Paperback", "cardboard", 0.5 }, { "TVMagazine", "cardboard", 0.3 }, { "float 0.3", "cardboard", 0.29999998 },
+        { "Notepad", "cardboard", 0.2, 0, 5 }, { "pages to read", "cardboard", 0.1, 40 },
+        { "Card_Birthday", "paper", 0.2, 0, 1 }, { "SheetPaper2", "paper", 0.1, 0, 1 }, { "Photo", "paper", 0.1 },
+        { "SewingPattern", "paper", 0.3 }, { "IDcard_Blank", "plastic", 0.1, 0, 1 }, { "PressID", "plastic", 0.1 },
+    }) do
+        local sheet = it(c[1], { class = "Literature", category = "Literature", weight = c[3], pages = c[4],
+                                 pagesToWrite = c[5] })
+        eq("literature: " .. c[1], materialList(sheet), c[2])
+        eq("literature: " .. c[1] .. " cut", cutMethod(sheet), c[2] ~= "paper" and "score" or nil)
+        eq("literature: " .. c[1] .. " scrubbed", not IPers.isDelicate(sheet), c[2] == "plastic")
+    end
+    eq("a heavy map is still a sheet", materialList(it("Map", { class = "MapItem", weight = 2 })), "paper")
+    for name in ("DuctTape Scotchtape FiberglassTape Zipties RubberBand Straw2 Twigs Button Splinters CapGunCap "
+        .. "CocktailUmbrella Clitter FlaxTow HempScutched WoolRaw FurTuft_Grey TobaccoLoose CottonBalls Tissue Sponge "
+        .. "ComfreyCataplasm Charcoal Coke FishingNet ChristmasWreath Frog"):gmatch("%S+") do
+        eq(name .. ": no markings", IPers.isUnmarkable(it(name, { category = "Material" })), true)
+        eq(name .. ": renamed", IPers.isRenamable(it(name, { category = "Material" })), true)
+    end
+    -- Still etched, and some are near one of the patterns.
+    for _, name in ipairs({ "Guitarcase", "HamRadio1", "Soap2", "Candle", "KatePic", "CigarBox", "Clipboard", "GolfBall" }) do
+        eq(name .. ": etched", cutMethod(it(name, { category = "Junk" })), "etch")
+    end
 end
 
 do -- items with a scorable material and a stated metal part: etched and scored
@@ -1937,6 +2053,14 @@ do -- items with a scorable material and a stated metal part: etched and scored
         IPers.isWeldable(mkItem({ fullType = "Base.HandTorch", metal = true, tags = { Flashlight = true } })), false)
     local cooler = mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.Cooler_Beer", metal = true })
     eq("both: cooler", cutMethod(cooler), "etch score")
+    for name, want in pairs({ Shoulderpad_Football_Spiked_L = "plastic", Shoulderpads_FootballOnTop_Spiked = "plastic",
+                              Vambrace_LeatherSpike_Right = "leather" }) do
+        local spiked = mkItem({ class = "Clothing", category = "ProtectiveGear", loc = "base:shoulderpadleft",
+                                fullType = "Base." .. name, metal = true })
+        eq("both: " .. name, cutMethod(spiked), "etch score")
+        eq("both: " .. name .. " scored as", IPers.scoringMaterial(spiked), want)
+        eq("both: " .. name .. " weld-marked", IPers.isWeldable(spiked), true)
+    end
     eq("both: clay with metal is only scored",
         cutMethod(mkItem({ fullType = "Base.ClayCrudeBenchVisePartsMoldUnfired", metal = true })), "score")
     local function methods(item)
@@ -2299,10 +2423,10 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
                                                  dcr = "OpenBox100" }) }
     for _, n in ipairs(none) do cases[#cases + 1] = { n[1], n[2], nil, false, false, false } end
     cases[#cases + 1] = { "seed packet", mkItem({ fullType = "Base.CarrotBagSeed2", class = "Literature",
-                                                  category = "Gardening", dcr = "OpenPacketOfSeeds" }),
-                          "paper", false, false, true }
+                                                  category = "Gardening", dcr = "OpenPacketOfSeeds", weight = 0.1 }),
+                          nil, false, false, true }
     cases[#cases + 1] = { "empty seed packet", mkItem({ fullType = "Base.CarrotBagSeed2_Empty", class = "Literature",
-                                                        category = "RecipeResource" }), "paper", false, false, true }
+                                                        category = "RecipeResource", weight = 0.02 }), nil, false, false, true }
     cases[#cases + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
                                                         dcr = "LightHurricaneLantern" }), nil, true, false, true }
     cases[#cases + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
@@ -2356,8 +2480,8 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         mkItem({ fullType = "Base.SleepingBag_Spiffo_Packed", wos = "camping_02_64" })), false)
     eq("rename: bundle", IPers.isRenamable(strip("LeatherStripsBundle")), true)
     eq("rename: rag", IPers.isRenamable(strip("RippedSheets")), true)
-    IPers.setMaterials("Base.Bandaid", "paper")
-    eq("adhesive bandage never scored, even as paper", IPers.scoringMaterial(strip("Bandaid")), nil)
+    IPers.setMaterials("Base.Bandaid", "cardboard")
+    eq("adhesive bandage never scored, even as cardboard", IPers.scoringMaterial(strip("Bandaid")), nil)
     IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = true
     eq("other mod's unmarkable type", IPers.isEtchable(mkItem({ fullType = "MyMod.Sticker" })), false)
     IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = nil
@@ -2714,7 +2838,7 @@ end)()
     for _, t in ipairs({ "String", "Yarn", "AnimalSinew", "ElectricWire", "BarbedWire", "SteelWool" }) do
         eq("thin by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
     end
-    eq("rope isn't thin", IPers.isPaintable(mkItem({ fullType = "Base.Rope" })), true)
+    eq("a stick isn't thin", IPers.isPaintable(mkItem({ fullType = "Base.WoodenStick2" })), true)
 end)()
 
 -- Tiny items -------------------------------------------------------------------------------------
@@ -2957,7 +3081,7 @@ end)()
     out = craft({ { items = { plank(1, "a", "b", "c") } } }, item("Rod", { weight = 0.8 }))
     eq("merge: one marked item keeps all", marksOf(out), "a,b,c")
     local ten = {}
-    for i = 1, 10 do ten[i] = item("Twigs", { weight = 0.1 }) end
+    for i = 1, 10 do ten[i] = item("Chopsticks", { weight = 0.1 }) end
     mark(ten[4], "n")
     eq("merge: many small into one larger", marksOf(craft({ { items = ten } }, item("Spikes", { weight = 1 }))), "n")
 

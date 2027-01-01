@@ -157,7 +157,7 @@ IPers.SHARP_TOOL_TAGS = {
 }
 IPers.DULL_TOOL_TAGS = { "DULL_KNIFE", "SCREWDRIVER" }
 -- Scoring takes the etching tools, and for each material (see scoringMaterial) these too, as sharp.
-IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, paper = {}, leather = {},
+IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, cardboard = {}, leather = {},
     plastic = {}, rubber = {} }
 -- Scratching out takes all of those, and these too, as sharp. They can't etch or score.
 IPers.SCRATCH_TOOL_TAGS = { "FILE" }
@@ -611,7 +611,7 @@ IPers.SLOT_WEIGHTS = {
 }
 
 -- The item type's own weight: what's in a pot or bag, or left of a drainable, doesn't change its slots.
-local function typeWeight(item)
+function IPers.typeWeight(item)
     local script = item:getScriptItem()
     return script and script:getActualWeight() or item:getActualWeight()
 end
@@ -620,7 +620,7 @@ end
 function IPers.maxMarks(item)
     local slots = IPers.option("MinimumSlots")
     if not IPers.option("ScaleSlots") then return slots end
-    local weight = typeWeight(item) + 0.0001 -- weights are floats: 0.3 may come out just under
+    local weight = IPers.typeWeight(item) + 0.0001 -- weights are floats: 0.3 may come out just under
     for _, reached in ipairs(IPers.SLOT_WEIGHTS) do
         if weight >= reached then slots = slots + 1 end
     end

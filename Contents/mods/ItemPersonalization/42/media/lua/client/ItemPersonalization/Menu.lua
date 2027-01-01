@@ -13,7 +13,8 @@
     All are greyed out on literature someone else locked (vanilla's journal lock, written ID cards).
     One option per method adds a marking. The player describes it, with any words in double quotes:
       Etch...                 "Etched with <description>."  (hard goods, needs an etching tool)
-      Score...                "Scored with <description>."  (clay, dough, paper, leather, plastic, rubber; same tools,
+      Score...                "Scored with <description>."  (clay, dough, cardboard and books, leather, plastic,
+                              rubber; same tools,
                               + clay tool on clay and dough)
       Scratch Out >           one entry per etching, scoring, or painting still readable (items that can be
                               etched or scored)
@@ -30,7 +31,7 @@
                               tools or limits. Client side + syncItemFields, like Rename
     Paints and threads are listed with their icon, which shows a spray can's or spool's color. Only Admin >
     Paint and Custom Marking... pick a color.
-    Items with hard and soft parts (shoes, metal helmets) get etching and embroidery. Those with a scorable material and a
+    Items with hard and soft parts (metal helmets) get etching and embroidery. Those with a scorable material and a
     stated hard part (a leather belt's buckle) get both etching and scoring.
     Too dark to read: every marking option but Admin is greyed out. Renaming works in the dark.
 

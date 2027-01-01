@@ -182,6 +182,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Items with hard and soft parts take etching and embroidery
 
+- **Status:** Partly superseded 2027-01-01 by
+  [Vanilla items without a hard part aren't etched](#vanilla-items-without-a-hard-part-arent-etched): shoes are scored. The rest
+  stands.
 - **Date:** 2026-12-10
 - **Decision:** An item can be both etched and embroidered when it fits both: clothing without a vanilla FabricType
   (shoes, hard hats, helmets, belts). Jewelry, watches, and glasses have no soft part and take etching only.
@@ -1270,6 +1273,11 @@ text, so an emoji or added word would break links to the entry.
 
 ### Clothing without hard parts isn't etched
 
+- **Status:** Partly superseded 2027-01-01 by
+  [Vanilla items without a hard part aren't etched](#vanilla-items-without-a-hard-part-arent-etched),
+  ice hockey gloves are scored, and by
+  [Paper, film, and cord are only painted, cardboard is scored](#paper-film-and-cord-are-only-painted-cardboard-is-scored),
+  foil and paper hats aren't scored. The rest stands.
 - **Date:** 2027-01-01
 - **Decision:** Soft clothing that vanilla gives no `FabricType` takes embroidery and painting, not etching: hats, caps,
   masks, gloves, slippers, hunting vests, aprons, eyepatches, and such. Leather and hide ones are scored. Newspaper, party,
@@ -1338,7 +1346,60 @@ text, so an emoji or added word would break links to the entry.
 
 - **Date:** 2027-01-01
 - **Decision:** An item made by a recipe that gives Electrical XP can't be weld-marked. Only the products count.
-- **Reason:** Not recorded for the rule. Ingredients don't count because they include tin cans and metal pipes. The 43
-  vanilla products were already ruled out, so it only changes other mods' items.
+- **Reason:** Electrical products would be ruined by welding, and this rule catches such items without relying on a
+  hard-coded list. Ingredients don't count because they include tin cans and metal pipes. The 43 vanilla products were
+  already ruled out, so it only changes other mods' items.
 - **Rejected:** Counting the ingredients too.
 - **By:** Fungusfriend; Claude (only the products)
+
+### Vanilla items without a hard part aren't etched
+
+- **Date:** 2027-01-01
+- **Decision:** The vanilla items that were etched only because the mod couldn't tell their material are sorted by it. Of 571,
+  190 stay etched, and a jar of gunpowder is etched as glass. The others are scored as plastic, rubber, leather, or cardboard,
+  embroidered as fabric, only painted ([next entry](#paper-film-and-cord-are-only-painted-cardboard-is-scored)), or take no
+  markings (tape, raw fibers, charcoal, and such).
+  Where that left room:
+  - Shoes are leather, trainers included. This changes
+    [Items with hard and soft parts take etching and embroidery](#items-with-hard-and-soft-parts-take-etching-and-embroidery),
+    which has them etched.
+  - Ice hockey gloves are scored as plastic, like the matching pads. This changes
+    [Clothing without hard parts isn't etched](#clothing-without-hard-parts-isnt-etched), which kept them etched.
+  - Bulletproof vests and the body armor made from them are fabric. Army, SWAT, flight, and firefighter helmets stay etched.
+  - A bottle, tube, box, or bag of something goes by what holds it.
+  - Empty mayonnaise and remoulade bottles are plastic, not glass, and fountain cups are plastic. Double and hide holsters
+    and brown cowboy boots are leather. Spiked football shoulder pads and spiked leather vambraces are both etched and scored.
+- **Reason:** They have nothing hard to etch. The vests' plates are inside. The bottles and the cups have vanilla's plastic sound when they're filled from a dispenser.
+- **Rejected:** Keeping etching on the vests.
+- **By:** Fungusfriend, from a list by Claude. Claude chose for the doubtful items, but for the ice hockey gloves, and
+  Fungusfriend approved.
+
+### Paper, film, and cord are only painted, cardboard is scored
+
+- **Date:** 2027-01-01
+- **Decision:** Three materials can be painted but not cut: `paper` (single sheets and other thin paper), `film` (plastic
+  bags), and `cord` (rope). `cardboard` is scored: boxes, and books, magazines, and other thick paper. Other mods can use all
+  four. Where that left room:
+  - Literature is cardboard if its type weighs 0.3 or more, or has more than one page. That also covers other mods'
+    literature. Maps are always paper.
+  - Paint can be scrubbed off film and cord, but not off paper or cardboard.
+  - ID cards and the press ID are plastic.
+  - Aluminum foil and newspaper, party, and tin foil hats are paper, so they aren't scored anymore. This changes
+    [Clothing without hard parts isn't etched](#clothing-without-hard-parts-isnt-etched).
+- **Reason:** Scoring works on stacks of paper and cardboard, but would cut through single sheets and ruin them. Rope is thick
+  enough to paint.
+- **Rejected:** One label for all that's only painted (`paintonly`, `flimsy`, `flexible`): the first isn't a material, rope
+  isn't flimsy, and leather and rubber are flexible too. No scoring for any paper: books take it well.
+- **By:** Fungusfriend, who proposed not scoring paper and painting rope; the labels and the weight rule from a proposal by
+  Claude.
+
+### Other mods can name several materials that can be scored
+
+- **Date:** 2027-01-01
+- **Decision:** `setMaterials` and `setMaterialsByTag` no longer refuse more than one scorable material. The first in the
+  order of `SCORABLE` decides the skill, speed, and tools, as it already did for an item with several tags.
+- **Reason:** Mixed items can be described as they are, and scoring works like etching, which already took several materials.
+  Letting players choose which material to mark, which Fungusfriend is considering as part of choosing the part to mark,
+  would let them decide the skill.
+- **Rejected:** Keeping the refusal. Going by the order of the names: tags have no order, so the two functions would differ.
+- **By:** Fungusfriend, from options by Claude
