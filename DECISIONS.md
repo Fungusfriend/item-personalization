@@ -1253,3 +1253,17 @@ text, so an emoji or added word would break links to the entry.
   material covers them. Adding to the materials the mod works out: the result is harder to predict, and can't correct a
   wrong guess.
 - **By:** Fungusfriend, from a proposal by Claude. Fungusfriend raised using a mod's own tags.
+
+### Item dumps from a dedicated server
+
+- **Date:** 2027-01-01
+- **Decision:** `tests/Dump-Items.ps1` writes the item dump with a dedicated server, in a profile of its own next to the
+  other dev profiles. A small mod that isn't shipped, `IPersServerDump`, calls `dumpItems` from `OnGameBoot`, and the
+  script then stops the server. `ItemDump.lua` moved from `client` to `shared`, since a server doesn't run client files.
+  The profile is a non-Steam one.
+- **Reason:** Dumps can be made without playing, by Claude too. The server loads scripts and mods the way the game does. The
+  separate profile lets its mods be managed with regular deployments and its setup be viewed. Without Steam, it needs no
+  connection to Steam and doesn't download Workshop items.
+- **Rejected:** A Java program that runs only the game's script and Lua loading: it needs a JDK, copies the game's startup
+  order, and can break with any update. Only the in-game console: the user has to run every dump.
+- **By:** Fungusfriend (the server dump, and the profile next to the others), from a proposal by Claude; Claude (non-Steam)

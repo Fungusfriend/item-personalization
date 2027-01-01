@@ -465,7 +465,7 @@ saved.
 | `client/ItemPersonalization/SandboxReset.lua` | Reset to Defaults button under the sandbox options. |
 | `client/ItemPersonalization/Tooltip.lua` | Markings under the item tooltip. |
 | `client/ItemPersonalization/Shine.lua` | The sheen on masterful markings. |
-| `client/ItemPersonalization/ItemDump.lua` | Debug command that writes which markings every item type takes to a file. |
+| `shared/ItemPersonalization/ItemDump.lua` | Debug command that writes which markings every item type takes to a file. |
 
 ## For other mods
 

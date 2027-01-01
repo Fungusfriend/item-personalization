@@ -119,6 +119,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Item dump
 
+- `test_server_dump.lua`: the mod that writes the dump on a dedicated server logs the line `Dump-Items.ps1` waits for, also
+  when the dump fails, and does nothing in the game itself.
 - One sorted line per item type, obsolete ones left out, broken and missing ones marked, and the same on a second run.
 - Refused outside debug mode, with an unsafe name, and in a game version without mod storage.
 
@@ -225,6 +227,35 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   `-Ddebug` on a server). They're logged when a marking changes nothing, an item or tool loses condition, washing,
   crafting, cooking, or filling a sack moves markings or a name, a light source's name moves, or one of the mod's scans
   fails.
+
+## Item dump without the game
+
+`tests\Dump-Items.ps1` writes the same file as `ItemPersonalization.dumpItems` (case 130), using a dedicated server that it
+stops before a world loads or a port opens. It needs the dedicated server from Steam, and pz-tools next to this repo.
+
+The server has its own non-Steam profile, `C:\Development\PZ-Dev-Dump-NoSteam`. Its mods are in `mods\`, its mod list is
+`Mods=` in `Server\servertest.ini`, and the last run's log is `dump-output.txt`.
+
+1. Once, and after a change to `tests\IPersServerDump`, in this repo:
+
+   ```powershell
+   .\tests\Dump-Items.ps1 -Setup
+   ```
+
+2. Deploy what you want to dump, in pz-tools. Other mods are deployed, or taken out with `-Remove`, the same way:
+
+   ```powershell
+   .\scripts\Deploy-PzMods.ps1 ItemPersonalization -NoSteam -CacheDir C:\Development\PZ-Dev-Dump-NoSteam
+   ```
+
+3. Write the dump, in this repo. This one makes `mod_storage\itempersonalization\items-before.csv` in the profile:
+
+   ```powershell
+   .\tests\Dump-Items.ps1 before
+   ```
+
+**Checked 2027-01-01** (42.23.0, with the rules of 0.22.0): with IPersMaterialTest on, the file was identical to the one
+made in game for case 138.
 
 ## In-game cases
 
@@ -2074,6 +2105,8 @@ spawnItems([[
 ### Case 130: Item dump
 
 The debug command writes which markings each item type takes. Its files show what a change to the rules affects.
+
+Cases that only compare dumps can also use [a dump without the game](#item-dump-without-the-game).
 
 **Setup:** debug mode, any game, with only this mod on.
 
