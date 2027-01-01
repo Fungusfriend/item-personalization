@@ -148,8 +148,10 @@
   `sendAddItemToContainer` with the unlit item, and `ISTransferAction:transferItem` still returns it.
 
 ## Testing
-- Before and after a change to which items take which markings, have the user run `ItemPersonalization.dumpItems` in game
-  (`ItemDump.lua`, `TESTING.md` case 130) and compare the files: the offline tests only know a few sample items. A new
+- Before and after a change to which items take which markings, run `tests/Dump-Items.ps1 <name>` and compare the files. It
+  writes the same dump as `ItemPersonalization.dumpItems` in game (`ItemDump.lua`, `TESTING.md` case 130), with a
+  dedicated server and the mods deployed to `PZ-Dev-Dump-NoSteam`. Deploying there needs the user's OK; to try something
+  first, use a throwaway `-DevRoot`. Always compare: the offline tests only know a few sample items. A new
   rule about item types needs a column there. Leave out what differs between items of one type, such as liquids.
 - `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API).
 - In-game checks are in `TESTING.md`.
