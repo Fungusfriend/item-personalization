@@ -10,8 +10,9 @@
   `KIND_IMAGE`.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
 - Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
-  `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is
-  etched or scored, never both (`cutMethod`); wood stays with etching.
+  `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
+  takes both only where its hard part is stated (`METAL_PART_TYPES`, `setMaterials`): don't go by `hasMetal` for a scorable
+  item. Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
 - Weld-marking (what players see; the code says weld) is for etchable items with metal (`isWeldable`: vanilla's
   `hasMetal`, minus aerosol cans and the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld
   (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
@@ -34,7 +35,7 @@
   marking type needs or is ruled out by, and `isUnmarkable` and `NEVER_TAKES` what never takes one whatever it's made
   of. Other mods add to those with `setMaterials`, `setMaterialsByTag`, `block`, and `blockByTag`, which must refuse a tag
   that isn't registered: `hasTag(nil)` is true for items whose script names one. Change those, not the answers built on them: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
-  embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
+  embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`, `SOFT_TYPES`, and `SOFT_PATTERNS`; leather clothing is
   scored and embroidered), `isPaintable` (any material but dough).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
@@ -46,7 +47,8 @@
   radios and TVs can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
   and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
   `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
-- Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`. Bone is etched
+- Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, with leather clothing
+  without a `FabricType`, paper hats, and foil. Bone is etched
   though its categories are excluded (`isBone`). Radios, walkie-talkies, ham radios, and TVs are placeable but
   markable and renamable (`isPlaceableRadio`): `Radios.lua` carries their names and markings through placing and picking
   up. The game adds "(On)" to their names itself, also in `getDisplayName`: read names with `customName` or
