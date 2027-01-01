@@ -7,8 +7,8 @@
 
 .DESCRIPTION
   Starts a dedicated server in debug mode, without Steam, in its own dev profile (PZ-Dev-Dump-NoSteam under the dev
-  root), waits until the IPersServerDump mod has written the dump, and stops it. That's before the server loads a world
-  or opens its ports. The result is <profile>\mod_storage\itempersonalization\items-<Name>.csv.
+  root), waits until the IPersServerDump mod has written the dump, and stops it. That's while the server loads its
+  world, before it opens its ports. The result is <profile>\mod_storage\itempersonalization\items-<Name>.csv.
 
   It dumps with the mods deployed to that profile, and doesn't deploy any itself. Deploy them with pz-tools:
     .\scripts\Deploy-PzMods.ps1 ItemPersonalization -NoSteam -CacheDir C:\Development\PZ-Dev-Dump-NoSteam

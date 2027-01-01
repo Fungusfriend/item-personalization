@@ -12,8 +12,9 @@
     (PZNetKahluaTableImpl type 27); text and index still default to "" and 0 to keep the checks simple.
 
     method is IPers.METHOD_ETCH or IPers.METHOD_SCORE: which marking is added, and for a scratch which
-    tools count and whether anything wears (it must be the marking's IPers.scratchMethod). Etching trains vanilla's Carving skill; scoring trains the material's skill
-    (IPers.scoringPerk: Pottery, Cooking, Carving, or Tailoring).
+    tools count and whether anything wears (it must be the marking's IPers.scratchMethod). Both train the material's skill:
+    etching by IPers.etchingPerk (Blacksmithing, Masonry, Glassmaking, Pottery, or Carving), scoring by IPers.scoringPerk
+    (Pottery, Cooking, Carving, or Tailoring).
 
     complete() runs on the server in multiplayer and on the client in single player. It re-checks
     the rules, changes the item, grants XP, rolls condition loss, and syncs.
@@ -54,10 +55,10 @@ function ItemPersonalizationEtchAction:isDull()
     return self:grade() == "dull"
 end
 
--- The skill that speeds this up and gets the XP: Carving for etching, the material's for scoring.
+-- The material's skill, which speeds this up and gets the XP.
 function ItemPersonalizationEtchAction:perk()
     if self:isScoring() then return IPers.scoringPerk(self.item) end
-    return Perks.Carving
+    return IPers.etchingPerk(self.item)
 end
 
 function ItemPersonalizationEtchAction:perkLevel()

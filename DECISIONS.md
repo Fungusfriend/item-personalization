@@ -1308,3 +1308,37 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** A rustling sound (`CraftPackUnpack`), and a sound for each material. Why: not recorded.
 - **By:** Fungusfriend, from options by Claude. Claude chose that it plays again until the action ends, since it lasts
   about 3 seconds.
+
+### Etching trains the skill of the item's material
+
+- **Date:** 2027-01-01
+- **Decision:** Etching gives XP in the skill that fits the item: Blacksmithing for metal, Masonry for stone, Glassmaking for
+  glass, and Carving for wood and bone. Where that left room:
+  - Fired pottery trains Pottery.
+  - That skill also sets the speed, the wear, and the wording ("Crudely", "Masterfully"), as scoring's does. Markings
+    already made keep their wording.
+  - Items of plastic, fabric, or nothing the mod can tell (445 vanilla types) stay on Carving for now.
+- **Reason:** The XP should be appropriate for the material.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; the points that were left open from a proposal by Claude.
+
+### An item's etching material comes from the XP for crafting it
+
+- **Date:** 2027-01-01
+- **Decision:** What vanilla states (bone, its glass and stone tags, unfired versions of pottery) comes first, then the XP
+  for crafting the item, then whether it contains metal. A short list covers what those get wrong or don't know. It's only
+  used for the skill, not for which markings an item takes.
+- **Reason:** Crafting XP settles 335 etchable vanilla items, and no two recipes disagree on one. It also covers other mods'
+  items.
+- **Rejected:** Working it out from the ingredients: 206 items came out as every material at once, and it adds only about
+  30 useful ones.
+- **By:** Fungusfriend (crafting XP), from a comparison by Claude. Claude chose the details of the list.
+
+### Items whose crafting gives Electrical XP aren't weld-marked
+
+- **Date:** 2027-01-01
+- **Decision:** An item made by a recipe that gives Electrical XP can't be weld-marked. Only the products count.
+- **Reason:** Not recorded for the rule. Ingredients don't count because they include tin cans and metal pipes. The 43
+  vanilla products were already ruled out, so it only changes other mods' items.
+- **Rejected:** Counting the ingredients too.
+- **By:** Fungusfriend; Claude (only the products)

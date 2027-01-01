@@ -17,8 +17,8 @@ local function eq(name, got, want)
 end
 
 -- Stubs ---------------------------------------------------------------------
-local onBoot, server, result, dumped
-Events = { OnGameBoot = { Add = function(fn) onBoot = fn end } }
+local onLoad, server, result, dumped
+Events = { OnLoadMapZones = { Add = function(fn) onLoad = fn end } }
 isServer = function() return server end
 package.preload["ItemPersonalization/ItemDump"] = function() return true end
 ItemPersonalization = { dumpItems = function(name)
@@ -30,22 +30,22 @@ end }
 dofile(testsDir .. "/IPersServerDump/42/media/lua/server/IPersServerDump.lua")
 
 -- What it logs for a dump that returns this, or nil if it logs nothing.
-local function boot(onServer, returns)
+local function loadWorld(onServer, returns)
     server, result, dumped = onServer, returns, nil
     local logged
     local realPrint = print
     print = function(text) logged = text end
-    onBoot()
+    onLoad()
     print = realPrint
     return logged
 end
 
-eq("server dump: written", boot(true, true), "[IPersServerDump] written")
+eq("server dump: written", loadWorld(true, true), "[IPersServerDump] written")
 eq("server dump: the name the script looks for", dumped, "server")
-eq("server dump: refused", boot(true, false), "[IPersServerDump] failed: false")
-local message = boot(true, "error")
+eq("server dump: refused", loadWorld(true, false), "[IPersServerDump] failed: false")
+local message = loadWorld(true, "error")
 eq("server dump: an error is logged", message and message:match("^%[IPersServerDump%] failed: .*no scripts$") ~= nil, true)
-eq("server dump: nothing in the game itself", boot(false, true), nil)
+eq("server dump: nothing in the game itself", loadWorld(false, true), nil)
 eq("server dump: no dump in the game itself", dumped, nil)
 
 print(string.format("%d/%d passed", count - fails, count))

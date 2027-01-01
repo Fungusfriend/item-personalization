@@ -8,7 +8,13 @@
   `Materials.lua` for which markings an item takes, `Core.lua` for the rest.
 - One menu option per marking type: the player describes the marking, with words in double quotes. All are stored as
   `KIND_IMAGE`.
-- "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
+- "Carving" in code and text means only vanilla's Carving skill. The marking is "etching".
+- Etching trains the material's skill (`etchingPerk`, `ETCHING_PERKS`), which also sets its speed, wear, and wording.
+  `etchingMaterial` is only for that, and kept apart from `materialsOf`, which decides the markings: a car door is metal to
+  the first and `hard` to the second, so it isn't weld-marked. Fix a wrong skill in `ETCHING_TYPES` / `ETCHING_PATTERNS`.
+- `RecipeMaterials.lua` reads the recipes' XP once per session. Recipes have no products until a world loads
+  (`ScriptManager.PostWorldDictionaryInit`), so don't ask it earlier, such as in `OnGameBoot`: an empty result isn't kept.
+  Ingredients aren't used: they're too mixed to tell the material, and in electrical recipes they include tin cans.
 - Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
   takes both only where its hard part is stated (`METAL_PART_TYPES`, `setMaterials`): don't go by `hasMetal` for a scorable
@@ -110,6 +116,8 @@
   `processKeepInputItem` still passes 3 for `MayDegradeLight` (`WEAR_MULTIPLIER`: Lua can't read it), that
   `getLoadedScriptBodies` still holds pairs of mod ID and text, and that both defaults are still 10
   (`Item.conditionMax`, `Item.conditionLowerChance`).
+- After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers
+  `OnLoadMapZones`, and `CraftRecipe.getXPAward` / `getOutputs` and `OutputScript.getOutputMapper` (`RecipeMaterials.lua`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`,
   `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), `InventoryItem.hasMetal`, vanilla's timed
@@ -154,6 +162,7 @@
   writes the same dump as `ItemPersonalization.dumpItems` in game (`ItemDump.lua`, `TESTING.md` case 130), with a
   dedicated server and the mods deployed to `PZ-Dev-Dump-NoSteam`. Deploying there needs the user's OK; to try something
   first, use a throwaway `-DevRoot`. Always compare: the offline tests only know a few sample items. A new
-  rule about item types needs a column there. Leave out what differs between items of one type, such as liquids.
+  rule about item types needs a column there. Leave out what differs between items of one type, such as liquids. The
+  server writes it in `OnLoadMapZones`, once recipes have products.
 - `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API).
 - In-game checks are in `TESTING.md`.

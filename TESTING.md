@@ -30,6 +30,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - The time formula, and the wear chances: resilience, skill, blades with no sharpness left, and items (but not tools)
   without condition.
 - Each action's `isValid` / `complete`.
+- The material an item is etched as, in the order of the rules, the skill for each, and that it doesn't change which
+  markings the item takes. What the recipes say: several products, recipes that disagree, electrical ones, and before a
+  world is loaded.
 
 ### Darkness
 
@@ -236,7 +239,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 ## Item dump without the game
 
 `tests\Dump-Items.ps1` writes the same file as `ItemPersonalization.dumpItems` (case 130), using a dedicated server that it
-stops before a world loads or a port opens. It needs the dedicated server from Steam, and pz-tools next to this repo.
+stops while its world loads, before a port opens. It needs the dedicated server from Steam, and pz-tools next to this repo.
 
 The server has its own non-Steam profile, `C:\Development\PZ-Dev-Dump-NoSteam`. Its mods are in `mods\`, its mod list is
 `Mods=` in `Server\servertest.ini`, and the last run's log is `dump-output.txt`.
@@ -262,6 +265,9 @@ The server has its own non-Steam profile, `C:\Development\PZ-Dev-Dump-NoSteam`. 
 **Checked 2027-01-01** (42.23.0, with the rules of 0.22.0): with IPersMaterialTest on, the file was identical to the one
 made in game for case 138.
 
+**Checked 2027-01-01** (42.23.0, with the rules of 0.24.0, in a throwaway profile): written while the world loaded. All
+5,093 types have the same markings as with the rules before; only the `etchmaterial` column is new.
+
 ## In-game cases
 
 Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
@@ -282,7 +288,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 1 | SP | [Menu](#case-1-menu) | 2026-12-27 | pass |
 | 2 | SP | [Rename](#case-2-rename) | 2026-12-28 | pass |
 | 5 | SP | [Etch, scratch out, and save](#case-5-etch-scratch-out-and-save) | 2026-12-28 | pass |
-| 9 | SP | [XP and wear](#case-9-xp-and-wear) | 2026-12-28 | pass |
+| 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
 | 10 | SP | [Etching tools](#case-10-etching-tools) | 2026-12-28 | pass |
 | 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | 2026-12-28 | pass |
 | 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | 2026-12-28 | pass |
@@ -362,7 +368,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | 2026-12-29 | partial pass |
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
 | 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | | |
-| 130 | SP | [Item dump](#case-130-item-dump) | 2026-12-29 | pass |
+| 130 | SP | [Item dump](#case-130-item-dump) | | |
 | 131 | SP | [Same markings after the materials refactor](#case-131-same-markings-after-the-materials-refactor) | 2026-12-30 | pass |
 | 132 | SP | [Items the new rules change](#case-132-items-the-new-rules-change) | 2026-12-30 | pass |
 | 133 | SP | [Remade items](#case-133-remade-items) | 2026-12-30 | pass |
@@ -375,6 +381,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
 | 141 | MP | [Scratch Out syncs on an item with both](#case-141-scratch-out-syncs-on-an-item-with-both) | | |
 | 142 | SP | [Scoring sound](#case-142-scoring-sound) | 2027-01-01 | pass |
+| 143 | SP | [Etching XP by material](#case-143-etching-xp-by-material) | | |
+| 144 | MP | [Etching XP by material in multiplayer](#case-144-etching-xp-by-material-in-multiplayer) | | |
 
 ### Shared items
 
@@ -592,10 +600,10 @@ spawnItems("BaseballBat KitchenKnife")
 spawnItems("Spoon*10 ButterKnife*3")
 ```
 
-**Setup:** sandbox: Minimum personalization slots at 10. A character with no Carving, Maintenance, or Short Blade
-levels. Ten spoons and several fresh butter knives, no other tools.
+**Setup:** sandbox: Minimum personalization slots at 10. A character with no Blacksmithing, Maintenance, or Short
+Blade levels. Ten spoons and several fresh butter knives, no other tools.
 
-1. Etch a spoon. Carving XP goes up by the sandbox amount per etching (check the skills panel or debug).
+1. Etch a spoon. Blacksmithing XP goes up by the sandbox amount per etching (check the skills panel or debug).
 2. Keep etching the spoons, about 30 etchings in total. The spoons and the butter knives each lose 1 condition in about
    1 of 3 etchings, not always both at once.
 3. Put the butter knives away and etch with a kitchen knife. It loses condition too, and gets dull after a while.
@@ -604,7 +612,7 @@ levels. Ten spoons and several fresh butter knives, no other tools.
    spawnItems("KitchenKnife")
    ```
 
-4. Set Carving and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
+4. Set Blacksmithing and Maintenance to 10 and do 20 more. Damage is rare, but still possible.
 
 **Results:**
 
@@ -737,7 +745,7 @@ spawnItems("BaseballBat Nails*20 Lantern_Hurricane Lighter KitchenKnife")
 spawnItems("Spoon*4 ButterKnife KitchenKnife")
 ```
 
-**Setup:** Minimum personalization slots is 10. A has no Carving or Maintenance levels, a few spoons, a butter knife,
+**Setup:** Minimum personalization slots is 10. A has no Blacksmithing or Maintenance levels, a few spoons, a butter knife,
 and a kitchen knife.
 
 1. A etches the spoons with the butter knife until a spoon and the knife have each lost condition. A sees both right
@@ -907,7 +915,7 @@ Embroider both shirts first, five lines in all, since each tool unpicks one and 
   and painting, and `Item name length (characters)`.
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow weld-marking`, `Allow embroidery`, and
   `Allow painting` are there.
-- `Carving XP per etching`, `XP per scoring`, `Welding XP per weld-mark`, `Tailoring XP per embroidery`,
+- `XP per etching`, `XP per scoring`, `Welding XP per weld-mark`, `Tailoring XP per embroidery`,
   `Carpentry XP per painting`,
   `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
   are there.
@@ -1807,16 +1815,17 @@ chances.
 spawnItems("BaseballBat Notebook Crowbar CircularSawblade Toolbox KitchenKnife Screwdriver ButterKnife StoneChisel")
 ```
 
-**Setup:** sandbox: Minimum personalization slots at 10. Carving, Maintenance, and all weapon skills 0. An etched bat, a
-scored notebook, a crowbar, a circular sawblade, a toolbox, a kitchen knife with sharpness left, a screwdriver, a butter
+**Setup:** sandbox: Minimum personalization slots at 10. Carving, Blacksmithing, Maintenance, and all weapon skills 0. An
+etched bat, a scored notebook, a crowbar, a circular sawblade, a toolbox, a kitchen knife with sharpness left, a screwdriver, a butter
 knife, and a stone chisel.
 
 1. With only the kitchen knife, hover over Etch... on the bat, then over the etching in Scratch Out. Both say
    `Chance to damage the item: 2%. Chance to damage the tool: 17%. Higher Carving and Maintenance skill lower both.`
 2. Hover over Etch... on the crowbar (1% item) and the sawblade (3% item: its script sets condition, but no resilience).
+   Both name Blacksmithing instead of Carving.
 3. Hover over Etch... on the toolbox. It has no condition, so the tooltip gives the tool's chance only.
 4. Hover over Score... on the notebook, then over the scoring in Scratch Out. Neither gives a chance.
-5. Set Carving to 2 and Maintenance to 3. The knife's chance is 9%.
+5. Set Carving to 2 and Maintenance to 3. On the bat, the knife's chance is 9%.
 6. Set both back to 0, and use up the knife's sharpness (or set it to 0 in debug). Its chance is 31%.
 7. With only the screwdriver, the tool's chance is 6%. With only the butter knife, it's 33%.
 8. Etch the toolbox ten times. Its condition in the debug item view stays the same.
@@ -2524,6 +2533,54 @@ slow. Sandbox option Minimum personalization slots at 5, so the belt can take bo
 **Results:**
 
 - **2027-01-01, pass** (42.23.0, mod 0.23.1): all steps as described.
+
+### Case 143: Etching XP by material
+
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife*3 Crowbar FrontCarDoor1 StoneBlock MugWhite ClayBowl GlassTumbler BaseballBat BaseballBat_Nails
+    LargeAnimalBone SpearKnife
+]])
+```
+
+**Setup:** sandbox: XP per etching at 5, and Minimum personalization slots at 10. Blacksmithing, Masonry, Glassmaking,
+Pottery, and Carving at 0.
+
+1. Etch each item once, and check the skills after each one. Only one skill gains XP:
+
+   | Item | Skill |
+   |---|---|
+   | crowbar, car door | Blacksmithing |
+   | stone block | Masonry |
+   | glass tumbler | Glassmaking |
+   | white mug, clay bowl | Pottery |
+   | bat, bat with nails, large bone, spear with a knife | Carving |
+
+2. Open Personalize on the car door. There's no Weld-mark option.
+3. Set Blacksmithing to 10, and leave Carving at 0. Etch the crowbar: it's fast, and the line starts with
+   `Masterfully etched with`. Etch the bat: it's slow, and the line starts with `Crudely etched with`.
+4. Scratch out the crowbar's etching. No skill gains XP.
+5. Set XP per etching to 0, restart the game, and etch the bat. No skill gains XP.
+
+### Case 144: Etching XP by material in multiplayer
+
+The server gives the XP, and it reads the recipes itself.
+
+**Items:**
+
+```lua
+spawnItems("KitchenKnife Crowbar BaseballBat_Nails StoneBlock")
+```
+
+**Setup:** a dedicated server that was just started. A has Blacksmithing, Masonry, and Carving at 0.
+
+1. A etches the crowbar, the bat with nails, and the stone block. A gains Blacksmithing, Carving, and Masonry XP, one
+   for each.
+2. A relogs.
+
+**Pass:** the XP survives the relog, and B sees the three markings with the same wording as A.
 
 ## Results
 

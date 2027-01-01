@@ -8,6 +8,8 @@
     That writes items-before.csv to the mod's storage folder. Comparing two dumps shows which items a change to the
     rules affects.
 
+    It needs a loaded world: the recipes have no products before that, and some answers come from them.
+
     It asks the rules in Materials.lua about a new item of each type, and leaves out what differs from one item to the next,
     such as the liquid in a bottle. So two dumps with the same mods and rules are the same.
 ]]
@@ -23,6 +25,7 @@ local COLUMNS = {
     { "unmarkable", IPers.isUnmarkable },
     { "rename", IPers.isRenamable },
     { "etch", IPers.isEtchable },
+    { "etchmaterial", function(item) return IPers.isEtchable(item) and IPers.etchingMaterial(item) end },
     { "score", IPers.scoringMaterial },
     { "weld", function(item)
         if not IPers.isWeldable(item) then return false end
@@ -82,6 +85,10 @@ function IPers.dumpItems(name)
     name = tostring(name or "dump")
     if not name:match("^[%w_-]+$") then
         IPers.log("item dump: use only letters, digits, - and _ in the name")
+        return false
+    end
+    if not IPers.recipesReady() then
+        IPers.log("item dump: load a game first")
         return false
     end
     local lines, failed = IPers.itemDumpLines()
