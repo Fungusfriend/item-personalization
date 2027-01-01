@@ -25,18 +25,19 @@ end
 
 -- 1. What it's made of --------------------------------------------------------------------------------------
 -- The materials. An item can have several: a leather jacket is { leather, cloth }, a metal helmet { metal, cloth }.
---   clay, dough, cardboard, leather, plastic, rubber   soft enough to score (SCORABLE). With several, the first in that
---                                                  order decides the skill and tools. With a hard
---                                                  material too, the item can be both etched and scored.
+--   clay, dough, wax, cardboard, leather, plastic, rubber   soft enough to score (SCORABLE). With several, the first
+--                                                  decides the skill and tools: in the order of ITEM_MATERIALS, else of
+--                                                  SCORABLE. With a hard material too, the item can be both etched and
+--                                                  scored.
 --   metal, bone                                    hard
---   hard                                           hard, but vanilla doesn't say what it is
---   wood, stone, glass, ceramic                    hard. Only other mods state these here: materialsOf gives "hard" for
---                                                  vanilla's. What they're made of, for the skill, is in etchingMaterial.
+--   wood, stone, glass, ceramic                    hard. Only ITEM_MATERIALS and other mods state these here.
+--   hard                                           hard, and nothing says here what it is. What it's etched as, for the
+--                                                  skill, is in etchingMaterial.
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
 --   paper, film, cord                              cutting would ruin them, but they can be painted: thin paper (maps,
 --                                                  letters, paper bags), thin plastic (plastic bags), and rope
 -- Food, animals, and the like have none, even in a metal can.
-IPers.SCORABLE = { "clay", "dough", "cardboard", "leather", "plastic", "rubber" }
+IPers.SCORABLE = { "clay", "dough", "wax", "cardboard", "leather", "plastic", "rubber" }
 
 -- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
 -- Clothing without a vanilla FabricType has hard parts (shoes, hard hats, helmets, belts, armor), so
@@ -204,9 +205,8 @@ IPers.MATERIAL_TYPES = {}
 for material, names in pairs({
     plastic = "Bleach CleaningLiquid2 PetrolCan HalloweenCandyBucket WateredCan Funnel WaterBottle Sportsbottle "
         .. "FeedingBottle WaterDispenserBottle PlasticCup PlasticFork PlasticKnife PlasticSpoon PlasticTray Spork "
-        .. "CuttingBoardPlastic Pipe Lunchbox Lunchbox2 Tacklebox Pills PillsAntiDep PillsBeta PillsSleepingTablets "
-        .. "PillsVitamins CDplayer Disc_Retail VHS_Home VHS_Retail CameraFilm HandTorch Torch FlashLight_AngleHead "
-        .. "FlashLight_AngleHead_Army LighterDisposable Comb Toothbrush Toothbrush_Shiv ToiletBrush CreditCard "
+        .. "CuttingBoardPlastic Pipe Tacklebox Pills PillsAntiDep PillsBeta PillsSleepingTablets "
+        .. "PillsVitamins CDplayer Disc_Retail VHS_Home VHS_Retail CameraFilm LighterDisposable Comb Toothbrush Toothbrush_Shiv ToiletBrush CreditCard "
         .. "CreditCard_Stolen PokerChips GamePieceBlack GamePieceRed GamePieceWhite Dice Dice_00 Dice_10 Dice_12 "
         .. "Dice_20 Dice_4 Dice_6 Dice_8 GuitarPick Bricktoys Yoyo Cube Pen BluePen GreenPen RedPen PenMultiColor "
         .. "PenSpiffo MarkerBlack MarkerBlue MarkerGreen MarkerRed Hat_Cowboy_Plastic RadioRed RadioBlack "
@@ -220,7 +220,13 @@ for material, names in pairs({
         .. "Hat_EarMuff_Protectors Hat_ImprovisedGasMask Hat_ImprovisedGasMask_nofilter Hat_JokeArrow Hat_JokeKnife "
         .. "ShinKneeGuard_L ShinKneeGuard_L_Baseball ShinKneeGuard_L_IceHockey ShinKneeGuard_L_Protective "
         .. "ShinKneeGuard_L_TINT ShinKneeGuard_R ShinKneeGuard_R_Baseball ShinKneeGuard_R_IceHockey "
-        .. "ShinKneeGuard_R_Protective ShinKneeGuard_R_TINT",
+        .. "ShinKneeGuard_R_Protective ShinKneeGuard_R_TINT "
+        -- Eyewear with plastic lenses and frames, helmets with a composite shell, and a hard-shell guitar case.
+        .. "Glasses Glasses_Prescription Glasses_Macho Glasses_NewWave Glasses_Shooting Glasses_Prescription_Shooting "
+        .. "Glasses_SunCheap Glasses_Venetian Glasses_JackieO Glasses_Sun Glasses_CatsEye_Sun Glasses_Cosmetic_CatsEye "
+        .. "Glasses_Cosmetic_Normal Glasses_Cosmetic_Normal_HornRimmed Glasses_Cosmetic_Round_Normal Hat_Army "
+        .. "Hat_ArmyDesert Hat_ArmyDesertNew Hat_SWAT Hat_SPHhelmet Hat_Fireman GolfBall Birdie Guitarcase",
+    wax = "Candle CandleLit Soap2",
     rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
         .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
         .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
@@ -343,15 +349,66 @@ function IPers.isAerosol(item)
     return hasAnyTag(item, IPers.AEROSOL_TAGS)
 end
 
--- Scorable items with metal parts big enough to etch: the leather belt's buckle, and coolers, lunchboxes, flashlights, and
--- spiked crash helmets, football shoulder pads, and leather vambraces. They can be both etched and scored, and weld-marked if nothing else rules that out. A list, since
--- vanilla's hasMetal alone says too little: tires, unfired clay, and some cookie dough have it too.
-IPers.METAL_PART_TYPES = {}
-for name in ("Belt2 Cooler Cooler_Beer Cooler_Meat Cooler_Seafood Cooler_Soda Lunchbox Lunchbox2 HandTorch Torch "
-    .. "FlashLight_AngleHead FlashLight_AngleHead_Army Hat_CrashHelmetFULL_Spiked "
-    .. "Hat_CrashHelmetFULL_Black_Spiked Shoulderpad_Football_Spiked_L Shoulderpad_Football_Spiked_R "
-    .. "Shoulderpads_FootballOnTop_Spiked Vambrace_LeatherSpike_Left Vambrace_LeatherSpike_Right"):gmatch("%S+") do
-    IPers.METAL_PART_TYPES["Base." .. name] = true
+-- Vanilla items with a hard material that vanilla's data doesn't name, or with several materials. For each marking type, the
+-- first material that fits counts, so the main one comes first: a plunger is etched as wood and scored as rubber. Only
+-- parts big enough to mark are listed: not a pencil's ferrule, or a fishing rod's reel. Spears and such with a head of stone,
+-- glass, or bone go by the head, those with a metal one by the shaft. Cloth is added for clothing with a soft part.
+-- It's a list, since vanilla's hasMetal alone says too little: tires, unfired clay, and some cookie dough have it too.
+-- Items of one soft material are in MATERIAL_TYPES.
+IPers.ITEM_MATERIALS = {} -- { [full type] = list of materials }
+for _, entry in ipairs({
+    -- Glasses: the lenses, then the frame.
+    { "glass metal", "Glasses_70s_Gold Glasses_Aviators Glasses_Prescription_Aviators Glasses_HalfMoon Glasses_Reading "
+        .. "Glasses_Round_Shades Glasses_Prescription_Round_Shades Glasses_MonocleLeft Glasses_MonocleRight" },
+    { "glass plastic", "Glasses_Normal Glasses_CatsEye Glasses_Normal_HornRimmed Glasses_Round_Normal "
+        .. "Glasses_Prescription_CatsEye_Sun Glasses_Prescription_JackieO Glasses_Prescription_Sun" },
+    { "plastic metal", "Glasses_Cosmetic_70s_Gold Glasses_Cosmetic_HalfMoon Glasses_Cosmetic_MonocleLeft "
+        .. "Glasses_Cosmetic_MonocleRight Glasses_Round_HoloSkulls" },
+    { "glass leather metal", "Glasses_OldWeldingGoggles" },
+    -- Wood: sports gear, tools, instruments, furniture parts, boxes, games, and raw wood.
+    { "wood", "BaseballBat BaseballBat_Broken Poolcue FieldHockeyStick FieldHockeyStick_Broken IceHockeyStick Gavel "
+        .. "Nightstick RollingPin Broom Broom_Twig Mop HobbyHorse Drumstick GuitarAcoustic Violin BanjoNeck_Broken "
+        .. "GuitarAcousticNeck_Broken GuitarElectricBassNeck_Broken GuitarElectricNeck_Broken Branch_Broken ChairLeg "
+        .. "TableLeg TableLeg_Broken GardenToolHandle_Broken LongHandle_Broken LongStick_Broken Plank_Broken "
+        .. "WoodenStick_Broken Log LargePlank Firewood LargeBranch Sapling UnusableWood Drawer WoodenBenchAnvilMold "
+        .. "WoodenBlockAnvilMold BucketCarvedClayCement BucketCarvedConcreteFull BucketCarvedPlasterFull "
+        .. "BucketCarvedWallpaperPaste Chopsticks SkewersWooden TongueDepressor Pencil PencilSpiffo BastingBrush Brush "
+        .. "Paintbrush PaintbrushCrafted CigarBox CigarBox_Gaming CigarBox_Keepsakes CigarBox_Kids Humidor JewelleryBox "
+        .. "JewelleryBox_Fancy BackgammonBoard CheckerBoard ChessBlack ChessWhite OujaBoard Cork Pinecone "
+        .. "DryFirestarterBlock GreaveWood_Right Shoulderpad_Wood_R ThighWood_R VambraceWood_Right" },
+    { "wood rubber", "Plunger Spear_Plunger" },
+    { "wood plastic", "CanoePadel CanoePadelX2 CanoePadelX2_Broken LaCrosseStick TennisRacket BadmintonRacket BowlingPin" },
+    { "plastic wood", "FishingRod FishingRodBreak" },
+    { "wood leather", "Bellows" },
+    { "wood metal", "SpearHandFork Clipboard" },
+    { "wood glass", "TvAntique Frame BobPic CaseyPic ChrisPic CortmanPic HankPic JamesPic KatePic MariannePic" },
+    { "wood bone", "Cudgel_Bone TreeBranch_Bone" },
+    -- Stone, glass, and bone, also where crafting gives Carving XP, which says wood (RecipeMaterials.lua). The hominid
+    -- skulls are fossils.
+    { "stone", "Hominid_Skull Hominid_Skull_Partial Hominid_Skull_Fragment" },
+    { "stone wood", "SpearStone SpearStoneLong" },
+    { "glass wood", "SpearGlass" },
+    { "bone wood", "Spear_Bone Spear_BoneLong Hatchet_Bone JawboneBovide_Axe JawboneBovide_Club" },
+    { "bone", "Earring_BirdSkull Hat_DeerHeadress NecklaceLong_SkullMammal NecklaceLong_SkullMammal_Multi "
+        .. "NecklaceLong_SkullSmall NecklaceLong_SkullSmall_Multi Necklace_SkullMammal Necklace_SkullMammal_Multi "
+        .. "Necklace_SkullSmall Necklace_SkullSmall_Multi NecklaceLong_Teeth Necklace_Teeth Necklace_Choker_Bone "
+        .. "Necklace_BoarTusk Necklace_BoarTusk_Multi Earring_BoarTusk GreaveBone_Left GreaveBone_Right "
+        .. "Shoulderpad_Bone_L Shoulderpad_Bone_R ThighBone_L ThighBone_R VambraceBone_Left VambraceBone_Right "
+        .. "Cuirass_BasicBone Cuirass_Bone Gloves_BoneGloves Hat_BoneMask Awl_Bone BoneBead_Large Dice_Bone DullBoneKnife "
+        .. "Fleshing_Tool_Bone Fork_Bone Spoon_Bone HatchetHead_Bone KnittingNeedles_Bone SharpBone_Long Whistle_Bone" },
+    { "ceramic", "BrainTan" }, -- the bowl
+    { "metal", "HamRadio1 HamRadio2 HamRadioMakeShift BarricadeCube_Folded" },
+    { "metal cloth", "ClosedUmbrellaBlack ClosedUmbrellaBlue ClosedUmbrellaRed ClosedUmbrellaTINTED ClosedUmbrellaWhite "
+        .. "UmbrellaBlack UmbrellaBlue UmbrellaRed UmbrellaTINTED UmbrellaWhite" },
+    { "plastic metal", "PenFancy Cooler Cooler_Beer Cooler_Meat Cooler_Seafood Cooler_Soda Lunchbox Lunchbox2 HandTorch "
+        .. "Torch FlashLight_AngleHead FlashLight_AngleHead_Army Hat_CrashHelmetFULL_Spiked "
+        .. "Hat_CrashHelmetFULL_Black_Spiked Shoulderpad_Football_Spiked_L Shoulderpad_Football_Spiked_R "
+        .. "Shoulderpads_FootballOnTop_Spiked" },
+    { "leather metal", "Belt2 Vambrace_LeatherSpike_Left Vambrace_LeatherSpike_Right" },
+}) do
+    local materials = {}
+    for material in entry[1]:gmatch("%S+") do materials[#materials + 1] = material end
+    for name in entry[2]:gmatch("%S+") do IPers.ITEM_MATERIALS["Base." .. name] = materials end
 end
 
 -- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor in the lists
@@ -401,17 +458,21 @@ end
 
 -- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
 -- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item of soft
--- material only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
--- What another mod says comes first, and replaces all of it.
+-- material only has a hard material too where that's stated: in ITEM_MATERIALS, or by another mod.
+-- What another mod says comes first, and replaces all of it, ITEM_MATERIALS included.
 function IPers.materialsOf(item)
     local stated = statedMaterials(item)
     if stated then return stated end
     local materials = {}
-    local soft = softMaterial(item)
-    if soft then materials[soft] = true end
     if hasSoftPart(item) then materials.cloth = true end
+    local listed = IPers.ITEM_MATERIALS[item:getFullType()]
+    if listed then
+        for _, name in ipairs(listed) do materials[name] = true end
+        return materials
+    end
+    local soft = softMaterial(item)
     if soft then
-        if IPers.METAL_PART_TYPES[item:getFullType()] then materials.metal = true end
+        materials[soft] = true
     elseif hasHardPart(item) then
         if item:hasMetal() then materials.metal = true end
         if IPers.isBone(item) then materials.bone = true end
@@ -429,8 +490,8 @@ IPers.MARKING_RULES = {
     [IPers.METHOD_WELD] = { needs = { "metal" } },
     [IPers.METHOD_EMBROIDER] = { needs = { "cloth" } },
     [IPers.METHOD_PAINT] = {
-        needs = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard", "cloth", "clay", "cardboard", "leather",
-            "plastic", "rubber", "paper", "film", "cord" },
+        needs = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard", "cloth", "clay", "wax", "cardboard",
+            "leather", "plastic", "rubber", "paper", "film", "cord" },
         ruledOutBy = { "dough" }, -- it's food
     },
 }
@@ -443,8 +504,20 @@ local function firstOf(names, materials)
     return nil
 end
 
+-- The first of the item's ITEM_MATERIALS that's one of names, or nil if there's none, or another mod says what it's made of.
+local function firstListed(item, names)
+    local listed = IPers.ITEM_MATERIALS[item:getFullType()]
+    if not listed or statedMaterials(item) then return nil end
+    for _, material in ipairs(listed) do
+        for _, name in ipairs(names) do
+            if name == material then return material end
+        end
+    end
+    return nil
+end
+
 -- Skill each material trains and speeds up (Perks field names).
-IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", cardboard = "Carving", leather = "Tailoring",
+IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", wax = "Carving", cardboard = "Carving", leather = "Tailoring",
     plastic = "Carving", rubber = "Carving" }
 IPers.ETCHING_PERKS = { metal = "Blacksmith", stone = "Masonry", glass = "Glassmaking", ceramic = "Pottery",
     bone = "Carving", wood = "Carving", hard = "Carving" }
@@ -455,7 +528,8 @@ IPers.ETCHING_PERKS = { metal = "Blacksmith", stone = "Masonry", glass = "Glassm
 IPers.ETCHING_TYPES = {}
 for material, names in pairs({
     metal = "Jack LugWrench TirePump Pliers IceAxe SprayPaint Cashbox HandDrill CarvingFork2 Spatula UnusableMetal "
-        .. "HolePuncher CanPipe Gaffhook Hat_HeadMirrorDOWN Hat_HeadMirrorUP JigLure SCBA SCBA_notank Flightcase",
+        .. "HolePuncher CanPipe Gaffhook Hat_HeadMirrorDOWN Hat_HeadMirrorUP JigLure SCBA SCBA_notank Flightcase "
+        .. "VanSeatsTrunk2",
     ceramic = "MugWhite Mugl MugSpiffo Plate Teacup Bowl CookieJar CookieJar_Bear PotScrubberFrog ClayJarGlazed "
         .. "CanteenClay IronBarMold IronIngotMold SteelBarMold SteelIngotMold",
     glass = "GlassShiv Molotov SnowGlobe Perfume Cologne GunPowder", -- gunpowder comes in a jar
@@ -615,13 +689,13 @@ IPers.NOT_WELDABLE_TYPES = {}
 for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
     .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold "
     .. "GasmaskFilter GasmaskFilterCrafted BBQStarterFluid Laser TritiumSights "
-    .. "CarBatteryCharger Timer Stethoscope CompassDirectional WeldingRods"):gmatch("%S+") do
+    .. "CarBatteryCharger Timer Stethoscope CompassDirectional WeldingRods Clipboard PenFancy"):gmatch("%S+") do
     IPers.NOT_WELDABLE_TYPES["Base." .. name] = true
 end
--- Lua patterns on the full type: specimen jars, clay crucibles, bone and wooden knitting needles, umbrellas, and car
--- batteries.
+-- Lua patterns on the full type: specimen jars, clay crucibles, bone and wooden knitting needles, umbrellas, glasses,
+-- and car batteries.
 IPers.NOT_WELDABLE_PATTERNS = { "^Base%.Specimen_", "^Base%.CeramicCrucible", "^Base%.KnittingNeedles_",
-    "^Base%.Umbrella", "^Base%.CarBattery%d*$" }
+    "^Base%.Umbrella", "^Base%.ClosedUmbrella", "^Base%.Glasses", "^Base%.CarBattery%d*$" }
 
 local function isNeverWeldable(item)
     if IPers.isAerosol(item) then return true end
@@ -685,9 +759,9 @@ function IPers.weldRisk(item)
 end
 
 -- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: paper, cardboard, clay (unfired
--- pottery too), and dough, and these: candles (gasoline dissolves wax), soap, and pictures.
-IPers.DELICATE_MATERIALS = { "paper", "cardboard", "clay", "dough" }
-IPers.DELICATE_TYPES = { ["Base.Candle"] = true, ["Base.CandleLit"] = true, ["Base.Soap2"] = true }
+-- pottery too), dough, and wax (gasoline dissolves it), and pictures. DELICATE_TYPES is for other mods' items.
+IPers.DELICATE_MATERIALS = { "paper", "cardboard", "clay", "dough", "wax" }
+IPers.DELICATE_TYPES = {}
 -- Lua patterns on the full type.
 IPers.DELICATE_PATTERNS = { "^Base%.%a+Pic$" }
 
@@ -709,7 +783,7 @@ local function materialFor(item, method)
     if not rule or (never and never(item)) or isBlocked(item, method) then return nil end
     local materials = IPers.materialsOf(item)
     if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return nil end
-    return firstOf(rule.needs, materials)
+    return firstListed(item, rule.needs) or firstOf(rule.needs, materials)
 end
 
 -- Does the item take the marking type (METHOD_ETCH and so on)?
@@ -736,6 +810,7 @@ end
 
 -- The material the item is etched as (one of ETCHABLE), which decides the skill. The first that says something counts:
 --   another mod (setMaterials); a mix goes by the first in ETCHABLE
+--   ITEM_MATERIALS; a mix goes by the first listed
 --   ETCHING_TYPES and ETCHING_PATTERNS
 --   bone (isBone), and vanilla's tags for glass and stone (ETCHING_TAGS)
 --   fired pottery: there's an unfired version of it
@@ -745,6 +820,8 @@ end
 function IPers.etchingMaterial(item)
     local stated = statedMaterials(item)
     if stated then return firstOf(IPers.ETCHABLE, stated) or "hard" end
+    local listed = firstListed(item, IPers.ETCHABLE)
+    if listed then return listed end
     local fullType = item:getFullType()
     if IPers.ETCHING_TYPES[fullType] then return IPers.ETCHING_TYPES[fullType] end
     for _, entry in ipairs(IPers.ETCHING_PATTERNS) do

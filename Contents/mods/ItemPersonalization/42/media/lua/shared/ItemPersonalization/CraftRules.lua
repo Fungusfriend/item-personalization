@@ -7,7 +7,7 @@
     Crafting.lua works out what a craft used up and calls IPers.planCraft once per craft. The rules:
       * Items a craft keeps, and fuel, hand nothing on. Crafting.lua leaves them out.
       * A product that's one of the used-up items again (IPers.relationOf: a crucible with more iron in it,
-        a lit candle, a fired bowl, an opened seed packet), or the container one of them came in, takes the
+        a lit candle, a fired bowl, an opened seed packet or umbrella), or the container one of them came in, takes the
         markings and name of that item only.
       * An item that's remade (isRemade: melted, forged, ground, spun, burned) hands nothing on.
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products

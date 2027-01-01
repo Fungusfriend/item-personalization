@@ -104,13 +104,13 @@ IPers.recipesReady = function() return worldLoaded end
 eq("dump: written", quietly(IPers.dumpItems, "before"), true)
 eq("dump: file closed", closed, 1)
 eq("dump: sorted, one line per type, without obsolete ones", files["items-before.csv"], table.concat({
-    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub",
-    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes",
-    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes",
-    "Base.Nails,Material,yes,yes,yes,,,,,,,",
-    "Base.Notebook,Literature,,,yes,,,cardboard,,,yes,",
-    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes",
-    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes",
+    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub,materials",
+    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes,metal",
+    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes,metal",
+    "Base.Nails,Material,yes,yes,yes,,,,,,,,metal",
+    "Base.Notebook,Literature,,,yes,,,cardboard,,,yes,,cardboard",
+    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes,metal",
+    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes,cloth",
     "MyMod.Broken,error",
     "MyMod.Missing,no item",
 }, "\n") .. "\n")

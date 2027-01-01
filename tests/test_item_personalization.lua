@@ -1252,6 +1252,7 @@ eq("perk clay", IPers.scoringPerk(unfiredPot), "Pottery")
 eq("perk dough", IPers.scoringPerk(bread), "Cooking")
 eq("perk cardboard", IPers.scoringPerk(notebook), "Carving")
 eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
+eq("perk wax", IPers.scoringPerk(mkItem({ fullType = "Base.Candle" })), "Carving")
 
 -- What an item is etched as, and the skill that trains.
 ;(function()
@@ -1261,6 +1262,7 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
     IPers.isElectricalProduct = function(fullType) return electrical[fullType] == true end
     crafted["Base.BaseballBat_Nails"], crafted["Base.GlassPanel"] = "wood", "glass"
     crafted["Base.BoneClub_Spiked"], crafted["Base.ClayBowl"] = "metal", "wood"
+    crafted["Base.GreaveBone_Left"] = "wood"
     for _, c in ipairs({
         { "metal", "Base.Crowbar", "metal", "Blacksmith", { metal = true } },
         { "crafting XP beats metal", "Base.BaseballBat_Nails", "wood", "Carving", { metal = true } },
@@ -1276,12 +1278,17 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
         { "double car door", "Base.RearCarDoorDouble1", "metal", "Blacksmith" },
         { "trunk lid", "Base.TrunkDoor3", "metal", "Blacksmith" },
         { "trunk", "Base.TrailerTrunk1", "metal", "Blacksmith" },
-        { "van seats", "Base.VanSeatsTrunk2", "hard", "Carving" },
+        { "van seats", "Base.VanSeatsTrunk2", "metal", "Blacksmith" },
         { "paint can", "Base.PaintBlack", "metal", "Blacksmith" },
         { "light paint can", "Base.PaintLightBlue", "metal", "Blacksmith" },
-        { "paintbrush", "Base.Paintbrush", "hard", "Carving" },
+        { "paintbrush", "Base.Paintbrush", "wood", "Carving" },
         { "bomb", "Base.PipeBombSensorV2", "metal", "Blacksmith" },
-        { "unknown", "Base.Cork", "hard", "Carving" },
+        { "unknown", "Base.Necklace_Pearl", "hard", "Carving" },
+        { "several: the first listed, though metal is first in ETCHABLE", "Base.SpearHandFork", "wood", "Carving" },
+        { "several: the first that can be etched", "Base.Glasses_Cosmetic_70s_Gold", "metal", "Blacksmith" },
+        { "stone spear: the head", "Base.SpearStone", "stone", "Masonry" },
+        { "glass spear: the head", "Base.SpearGlass", "glass", "Glassmaking" },
+        { "listed bone beats crafting XP", "Base.GreaveBone_Left", "bone", "Carving" },
         { "gunpowder jar", "Base.GunPowder", "glass", "Glassmaking" },
     }) do
         local opts = c[5] or {}
@@ -1938,20 +1945,21 @@ do -- clothing without a FabricType that isn't hard
     eq("foil is paper, and not cut", materialList(foil) .. " " .. tostring(cutMethod(foil)), "paper nil")
     eq("foil isn't weld-marked", IPers.isWeldable(foil), false)
     -- Hard parts: etched as before.
-    all("emp", "base:hat", "Hat_Army Hat_SWAT Hat_Fireman Hat_SPHhelmet")
+    all("emp", "base:hat", "Hat_DeerHeadress")
     all("emp", "base:hands", "Gloves_BoneGloves")
     all("emp", "base:shinplateright", "GreaveBone_Right GreaveWood_Right ShinKneeGuard_R_Metal")
-    all("ep", "base:eyes", "Glasses_Normal Glasses_OldWeldingGoggles")
+    all("ep", "base:eyes", "Glasses_Aviators Glasses_MonocleLeft")
+    all("esp", "base:eyes", "Glasses_Normal Glasses_OldWeldingGoggles Glasses_Cosmetic_70s_Gold")
     all("smp", "base:hat", "Hat_Cowboy_Plastic Hat_BaseballHelmet_KY")
     -- Plastic and rubber: scored.
     all("smp", "base:hands", "Gloves_IceHockeyGloves Gloves_IceHockeyGloves_Blue")
-    all("smp", "base:hat", "Hat_EarMuff_Protectors Hat_JockeyHelmet03 Hat_RidingHelmet Hat_JokeArrow")
+    all("smp", "base:hat", "Hat_Army Hat_ArmyDesertNew Hat_SWAT Hat_Fireman Hat_SPHhelmet Hat_EarMuff_Protectors Hat_JockeyHelmet03 Hat_RidingHelmet Hat_JokeArrow")
     all("smp", "base:maskfull", "WeldingMask Hat_HalloweenMaskWitch Hat_NBCmask_nofilter Hat_ImprovisedGasMask")
     all("smp", "base:kneeleft", "Kneepad_Left Kneepad_Left_TINT ElbowPad_Right_Military ShinKneeGuard_L_Baseball "
         .. "Shinpad_HockeyGoalie_L_Blue ThighProtective_L")
     all("smp", "base:sportshoulderpad", "Shoulderpad_Football_L Shoulderpads_FootballOnTop Shoulderpads_IceHockeyOnTop "
         .. "Vest_CatcherVest_Red")
-    all("sp", "base:eyes", "Glasses_SkiGoggles Glasses_Groucho Glasses_3dGlasses")
+    all("sp", "base:eyes", "Glasses Glasses_Shooting Glasses_Cosmetic_Normal Glasses_SkiGoggles Glasses_Groucho Glasses_3dGlasses")
     -- Leather shoes, holsters, and armor.
     all("smp", "base:shoes", "Shoes_ArmyBoots Shoes_Fancy Shoes_TrainerTINT Shoes_CowboyBoots_Brown Shoes_CowboyBoots")
     all("smp", "base:beltextra", "HolsterSimple HolsterSimple_Black HolsterDouble Holster_Hide HolsterAnkle")
@@ -1977,16 +1985,18 @@ do -- vanilla items that had nothing hard to etch
     end
     for material, names in pairs({
         plastic = "MayonnaiseEmpty RemouladeEmpty FountainCup FountainCupWater Glue GardeningSprayEmpty RifleCase4 "
-            .. "ShotgunCase1 GloveBox2 LightbarRedBlue Fertilizer Suitcase RadioReceiver",
+            .. "ShotgunCase1 GloveBox2 LightbarRedBlue Fertilizer Suitcase RadioReceiver Guitarcase GolfBall Birdie",
         rubber = "Basketball TennisBall RecoilPad",
         leather = "Wallet Wallet_Hide Handbag Bag_HideSack Football",
+        wax = "Candle Soap2",
         cardboard = "Parcel_Small Present_ExtraLarge ProduceBox_Medium Shoebox CardDeck RatPoison PhotoAlbum",
     }) do
         for name in names:gmatch("%S+") do
             eq(name .. ": scored as", IPers.scoringMaterial(it(name)), material)
             eq(name .. ": only scored", cutMethod(it(name)), "score")
             eq(name .. ": painted", IPers.isPaintable(it(name)), true)
-            eq(name .. ": scrubbed unless it's cardboard", IPers.isDelicate(it(name)), material == "cardboard")
+            eq(name .. ": scrubbed unless it's cardboard or wax", IPers.isDelicate(it(name)),
+                material == "cardboard" or material == "wax")
         end
     end
     for name in ("Tarp BurlapPiece FabricRoll_DenimBlue Tote SeedBag_Farming FirstAidKit_Military FirstAidKit_Camping_New "
@@ -2031,9 +2041,72 @@ do -- vanilla items that had nothing hard to etch
         eq(name .. ": renamed", IPers.isRenamable(it(name, { category = "Material" })), true)
     end
     -- Still etched, and some are near one of the patterns.
-    for _, name in ipairs({ "Guitarcase", "HamRadio1", "Soap2", "Candle", "KatePic", "CigarBox", "Clipboard", "GolfBall" }) do
+    for _, name in ipairs({ "HamRadio1", "KatePic", "CigarBox", "Clipboard", "Necklace_Pearl" }) do
         eq(name .. ": etched", cutMethod(it(name, { category = "Junk" })), "etch")
     end
+end
+
+do -- vanilla items with listed materials
+    local function options(item)
+        local out = {}
+        for _, method in ipairs(IPers.MARKING_TYPES) do
+            if IPers.takesMarking(item, method) then out[#out + 1] = method end
+        end
+        return table.concat(out, " ")
+    end
+    for _, c in ipairs({
+        -- type, materials, marking types, etched as, scored as
+        { "BaseballBat", "wood", "etch paint", "wood" },
+        { "Plunger", "rubber wood", "etch score paint", "wood", "rubber" },
+        { "TennisRacket", "plastic wood", "etch score paint", "wood", "plastic" },
+        { "FishingRod", "plastic wood", "etch score paint", "wood", "plastic" },
+        { "Bellows", "leather wood", "etch score paint", "wood", "leather" },
+        { "Glasses_OldWeldingGoggles", "glass leather metal", "etch score paint", "glass", "leather" },
+        { "Glasses_70s_Gold", "glass metal", "etch paint", "glass" },
+        { "PenFancy", "metal plastic", "etch score paint", "metal", "plastic" },
+        { "Clipboard", "metal wood", "etch paint", "wood" },
+        { "SpearHandFork", "metal wood", "etch weld paint", "wood" },
+        { "BarricadeCube_Folded", "metal", "etch weld paint", "metal" },
+        { "SpearStoneLong", "stone wood", "etch paint", "stone" },
+        { "Hatchet_Bone", "bone wood", "etch paint", "bone" },
+        { "Cudgel_Bone", "bone wood", "etch paint", "wood" },
+        { "TvAntique", "glass wood", "etch paint", "wood" },
+        { "KatePic", "glass wood", "etch paint", "wood" },
+        { "Hominid_Skull", "stone", "etch paint", "stone" },
+        { "BrainTan", "ceramic", "etch paint", "ceramic" },
+        { "ClosedUmbrellaRed", "cloth metal", "etch embroider paint", "metal" },
+        { "UmbrellaRed", "cloth metal", "etch embroider paint", "metal" },
+        { "Candle", "wax", "score paint", "hard", "wax" },
+    }) do
+        local item = mkItem({ fullType = "Base." .. c[1] })
+        eq("listed: " .. c[1] .. " made of", materialList(item), c[2])
+        eq("listed: " .. c[1] .. " takes", options(item), c[3])
+        eq("listed: " .. c[1] .. " etched as", IPers.etchingMaterial(item), c[4])
+        eq("listed: " .. c[1] .. " scored as", IPers.scoringMaterial(item), c[5])
+    end
+    -- What vanilla says about metal doesn't add to a listed item.
+    eq("listed: metal flag ignored", options(mkItem({ fullType = "Base.BaseballBat", metal = true })), "etch paint")
+    -- Each item is in one list only, or the two functions could disagree.
+    local known, problems = {}, {}
+    for _, name in ipairs(IPers.MATERIALS) do known[name] = true end
+    for fullType, materials in pairs(IPers.ITEM_MATERIALS) do
+        local hard = false
+        for _, name in ipairs(materials) do
+            if not known[name] then problems[#problems + 1] = fullType .. " " .. name end
+            hard = hard or IPers.ETCHING_PERKS[name] ~= nil
+        end
+        if not hard then problems[#problems + 1] = fullType .. " has nothing hard" end
+        if IPers.MATERIAL_TYPES[fullType] then problems[#problems + 1] = fullType .. " in MATERIAL_TYPES" end
+        if IPers.ETCHING_TYPES[fullType] then problems[#problems + 1] = fullType .. " in ETCHING_TYPES" end
+    end
+    table.sort(problems)
+    eq("listed: no problems", table.concat(problems, ", "), "")
+    -- Another mod's word replaces the list.
+    local bat = mkItem({ fullType = "Base.SpearGlass" })
+    local stated = IPers.ITEM_MATERIALS["Base.SpearGlass"]
+    IPers.setMaterials("Base.SpearGlass", "wood", "metal")
+    eq("listed: setMaterials replaces it", materialList(bat) .. ", " .. IPers.etchingMaterial(bat), "metal wood, metal")
+    IPers.setMaterials("Base.SpearGlass", stated[1], stated[2])
 end
 
 do -- items with a scorable material and a stated metal part: etched and scored
@@ -2430,9 +2503,9 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     cases[#cases + 1] = { "hurricane lantern", mkItem({ fullType = "Base.Lantern_Hurricane", category = "LightSource",
                                                         dcr = "LightHurricaneLantern" }), nil, true, false, true }
     cases[#cases + 1] = { "lit candle", mkItem({ fullType = "Base.CandleLit", category = "LightSource",
-                                                 dcr = "ExtinguishCandle", unlit = "Base.Candle" }), nil, true, false, true }
+                                                 dcr = "ExtinguishCandle", unlit = "Base.Candle" }), "wax", false, false, true }
     cases[#cases + 1] = { "unlit candle", mkItem({ fullType = "Base.Candle", category = "LightSource",
-                                                   dcr = "LightCandle" }), nil, true, false, true }
+                                                   dcr = "LightCandle" }), "wax", false, false, true }
     cases[#cases + 1] = { "CD player: no world sprite",
                           placeable("Base.CDplayer", "Radio", "Electronics", nil), "plastic", false, false, true }
     cases[#cases + 1] = { "walkie-talkie", placeable("Base.WalkieTalkie1", "Radio", "Communications",
@@ -3087,6 +3160,17 @@ end)()
 
     eq("smaller: 59% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 5.9 }))), "")
     eq("smaller: 60% keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6 }))), "A")
+    eq("smaller: two thirds keep", marksOf(craft({ { items = { plank(1.5, "A") } } }, item("Toy", { weight = 1 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 100
+    local function umbrella(name, weight, custom, ...)
+        return mark(item(name, { weight = weight, name = custom }), ...)
+    end
+    out = craft({ { items = { umbrella("UmbrellaRed", 1.5, "Parasol", "A", "B") } } }, umbrella("ClosedUmbrellaRed", 1))
+    eq("umbrella: closed at any size", marksOf(out) .. " " .. tostring(nameOf(out)), "A,B Parasol")
+    out = craft({ { items = { out } } }, umbrella("UmbrellaRed", 1.5))
+    eq("umbrella: opened again", marksOf(out) .. " " .. tostring(nameOf(out)), "A,B Parasol")
+    eq("umbrella: another color isn't the same",
+        IPers.relationOf(umbrella("UmbrellaRed", 1.5), umbrella("ClosedUmbrellaBlue", 1)), nil)
     SandboxVars.ItemPersonalization.CraftSizeThreshold = 75
     eq("smaller: bat to short bat keeps at 75", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 1.5 }))), "A")
     SandboxVars.ItemPersonalization.CraftSizeThreshold = 76
