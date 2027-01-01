@@ -66,7 +66,7 @@ local function hasTagIn(recipeTags, list)
 end
 
 local function isClay(item)
-    return IPers.CLAY_TYPES[item:getFullType()] == true or IPers.isUnfired(item)
+    return IPers.materialsOf(item).clay == true
 end
 
 -- Does the craft remake source, so that output can't show its markings and isn't what it was? recipeTags: Lua array.

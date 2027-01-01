@@ -71,7 +71,8 @@ How the mod works out the materials, and what's left out:
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a
   `LEATHER_*` tag (hides, tanned leather). Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
   has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and
-  other plastic helmets; rubber boots, gas masks), except for tires (`RUBBER_TAGS`). `SCORING_TYPES` adds other types.
+  other plastic helmets; rubber boots, gas masks), except for tires (`RUBBER_TAGS`). Other mods set theirs with
+  `setMaterials` (see [For other mods](#for-other-mods)).
 - **Weld-marking, besides etching (`isWeldable`; the code calls it welding):** etchable items that vanilla counts as
   containing metal (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails,
   blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
@@ -111,7 +112,7 @@ How the mod works out the materials, and what's left out:
   markings when lit and put out, `isFlameSource`, or seed packets, which keep theirs when opened and filled again,
   `isSeedPacket`); and bundles, a clump of separate items (`BUNDLE_PATTERNS`: types ending in `Bundle`, `Stack`, or
   `Stacks` and a number, such as strip, rag, and twig bundles, rope and wire stacks, log stacks, firewood, and money).
-  This beats every other rule, `SCORING_TYPES` included. Placing and picking up an item, or taking it apart, would lose
+  This beats every other rule, `setMaterials` included. Placing and picking up an item, or taking it apart, would lose
   or hide its markings, and nothing shows them on a placed object.
 - Worn clothing must be taken off first, for every marking.
 
@@ -468,34 +469,75 @@ saved.
 
 ## For other mods
 
+### Which markings your items take
+
+The mod works out what an item is made of from vanilla's data, and that decides which markings it takes. If it gets one of
+your items wrong, use these functions to say what the item is made of and/or block marking types for it. Put your
+definitions in a file in `media/lua/shared` so the client and the server agree.
+
 ```lua
-ItemPersonalization.getMarks(item)                        -- { {method=, kind=, text=, color=, part=}, ... }, never creates mod data
-ItemPersonalization.MATERIAL_TYPES["MyMod.Jug"] = "plastic" -- score a plastic or rubber item ("plastic", "rubber")
-ItemPersonalization.NO_HARD_PARTS_CATEGORIES.Material = true -- stop etching on a display category
-table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")  -- another ItemTag constant name as an etching tool
-table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW") -- another ItemTag constant name that only scratches out
-ItemPersonalization.NOT_WELDABLE_TYPES["MyMod.Radar"] = true -- never weld an item type, though it contains metal
-ItemPersonalization.WELD_WHEN_EMPTY_TYPES["MyMod.ButaneTank"] = true -- weld a drainable item only once it's used up
-ItemPersonalization.WELDING_ROD_TYPES["MyMod.Rods"] = true -- another item type as welding rods
-ItemPersonalization.SOFT_TYPES["MyMod.Banner"] = true     -- embroider another item type
-table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR") -- another ItemTag constant name that can unpick
-ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- another paint
-ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true  -- paint can't be scrubbed off another delicate item type
-ItemPersonalization.SCORING_TYPES["MyMod.WaxTablet"] = "clay" -- score another item type ("clay", "dough", "paper", "leather")
-table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- another ItemTag constant name as a scoring-only tool for one material
-ItemPersonalization.LEATHER_TYPES["MyMod.Rawhide"] = true -- score another leather type that has no FabricType
-table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$") -- a Lua pattern on the full type: never markable
-ItemPersonalization.UNMARKABLE_TYPES["MyMod.Sticker"] = true -- never mark another item type
-table.insert(ItemPersonalization.NOT_WELDABLE_TAGS, "SCREWDRIVER") -- another ItemTag constant name that's never welded
-ItemPersonalization.SEPARABLE_TYPES["MyMod.Kit"] = true   -- a crafted item without OnBreak that comes apart again
-ItemPersonalization.giveBackMarks(kit, part)              -- gives a part you made its own markings back from the kit
-ItemPersonalization.REMADE_TYPES["MyMod.Ore"] = true      -- a raw material whose markings never survive a craft
+setMaterials("MyMod.Jug", "plastic")            -- set what an item type is made of, overriding what the mod works out
+setMaterialsByTag("mymod:plastic", "plastic")   -- set what an item with the given tag is made of
+block("MyMod.Radar", "weld")                    -- block a marking type (or "all") for a given item
+blockByTag("mymod:electronic", "weld")          -- block a marking type for items with a given tag
 ```
 
-Items with an `OnBreak` function in their script need nothing: crafted from parts, they give the parts their markings
-back when they break, if the function makes them with vanilla's `OnBreak.HeadHandler` and `HandleHandler`. For an item
+- **When:** `OnGameBoot` fires once every mod's Lua has loaded, so the order of the mods doesn't matter.
+- **Materials:** `metal`, `bone`, `hard` (wood, stone, glass, and other hard things), `cloth` (any part that can be sewn),
+  `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber`.
+- **Etched or scored, never both:** `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber` can be scored. An item
+  that can be scored cannot be etched. A scorable item can't weld-marked, even if it's metal too, so `"plastic", "metal"`
+  is the same as `"plastic"`. Name the material the marking goes on: `"metal"` if the outside is mostly metal.
+- **Marking types:** `etch`, `score`, `weld`, `embroider`, `paint`, or `all`. When blocked, they get no option in the menu.
+  Markings an item already has stay visible but can't be removed anymore.
+- **Tags:** only your own, not vanilla's (`base:`). Register them in your mod's `media/registries.lua` with
+  `ItemTag.register("mymod:plastic")`. An item with several such tags has all of their materials. `setMaterials` for the
+  item's type overrides its tags.
+- **What still counts:** exclusions built into the mod. Items that never take a marking, such as bundles, tiny items, and
+  placeable items won't be affected by these specifications.
+- **Safeguards:** a call with an unknown name or tag changes nothing, returns `false`, and says why in `console.txt`.
+  Vanilla tags are refused.
+
+**Example:**
+
+```lua
+Events.OnGameBoot.Add(function()
+    if not (ItemPersonalization and ItemPersonalization.setMaterials) then return end
+    ItemPersonalization.setMaterials("MyMod.Jug", "plastic")           -- plastic, can be scored and painted
+    ItemPersonalization.setMaterials("MyMod.Helmet", "metal", "cloth") -- etch, weld-mark, embroider, and paint
+    ItemPersonalization.setMaterialsByTag("mymod:plastic", "plastic")  -- all items with your tag
+    ItemPersonalization.block("MyMod.Radar", "weld")                   -- no weld-marks
+    ItemPersonalization.block("MyMod.Sticker", "all")                  -- no markings at all
+    ItemPersonalization.blockByTag("mymod:electronic", "weld")         -- all items with your tag
+end)
+```
+
+### Other settings and functions
+
+```lua
+ItemPersonalization.getMarks(item)                           -- Read-only check of an item's markings
+ItemPersonalization.NO_HARD_PARTS_CATEGORIES.Material = true -- stop etching for a category
+table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")     -- add an item as an etching tool
+table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW")   -- add an item that only scratches out
+ItemPersonalization.WELD_WHEN_EMPTY_TYPES["MyMod.ButaneTank"] = true -- add an item that can only be welded once it's used up
+ItemPersonalization.WELDING_ROD_TYPES["MyMod.Rods"] = true   -- add an item that works as welding rods
+table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR")  -- add an item that can unpick
+ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- add a paint
+ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true     -- mark an item as delicate (paint can't be scrubbed off)
+table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- add an item that can score a particular material
+table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$")  -- add a Lua pattern of bundle types (never markable)
+table.insert(ItemPersonalization.NOT_WELDABLE_TAGS, "SCREWDRIVER") -- disable welding for an item
+ItemPersonalization.SEPARABLE_TYPES["MyMod.Kit"] = true      -- add a crafted item that can come apart but doesn't have OnBreak
+ItemPersonalization.giveBackMarks(kit, part)                 -- gives a part you made its own markings back when separated
+ItemPersonalization.REMADE_TYPES["MyMod.Ore"] = true         -- a raw material whose markings never survive a craft
+```
+
+Items with an `OnBreak` function in their script are already handled. Crafted from parts, they give the parts their markings
+back when they break if the function makes them with vanilla's `OnBreak.HeadHandler` and `HandleHandler`. For an item
 your mod takes apart in its own code, add it to `SEPARABLE_TYPES`, and call `giveBackMarks` for each part, before you send
 the part to clients. It gives the part the markings it had, and those made on the whole item, in place of its own.
+
+### Check your items
 
 To see which markings your items take, load a game in debug mode (`-debug`) with your mod on, and run this in the Lua
 console:

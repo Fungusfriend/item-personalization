@@ -65,6 +65,7 @@
         "ModData",
         "OnBreak",
         "Perks",
+        "ResourceLocation",
         "SandboxOptionsScreen",
         "SandboxVars",
         "sendAddItemToContainer",
