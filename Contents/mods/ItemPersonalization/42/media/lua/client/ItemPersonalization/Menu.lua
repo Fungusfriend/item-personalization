@@ -30,7 +30,8 @@
                               tools or limits. Client side + syncItemFields, like Rename
     Paints and threads are listed with their icon, which shows a spray can's or spool's color. Only Admin >
     Paint and Custom Marking... pick a color.
-    Items with hard and soft parts (shoes, hard hats) get etching and embroidery.
+    Items with hard and soft parts (shoes, metal helmets) get etching and embroidery. Those with a scorable material and a
+    stated hard part (a leather belt's buckle) get both etching and scoring.
     Too dark to read: every marking option but Admin is greyed out. Renaming works in the dark.
 
     The item (and tools and materials, which can be nearby: Nearby.lua) are moved to the main inventory first, as
@@ -321,7 +322,10 @@ function Menu.onCut(item, playerNum, method)
 end
 
 function Menu.onScratch(item, playerNum, index, key)
-    queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index, IPers.cutMethod(item))
+    local found = IPers.findMarkIndex(item, IPers.ACTION_SCRATCH, index, key)
+    if not found then return end
+    queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index,
+        IPers.scratchMethod(item, IPers.getMarks(item)[found]))
 end
 
 -- A chance as tooltip text, such as "45%". A tiny chance shows as 1%, not as none.
@@ -365,16 +369,23 @@ local function addCutOptions(sub, playerObj, playerNum, item, blocked, method, s
     addTooltip(opt, hint)
 end
 
--- Scratch Out covers etchings or scorings and, on items that can be etched or scored, paintings.
--- method: the item's IPers.cutMethod.
-local function addScratchOptions(sub, playerObj, playerNum, item, blocked, method, supplies)
-    local indexes = IPers.targets(item, IPers.ACTION_SCRATCH)
-    if #indexes == 0 then return end
-    local menu = subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
-    local tool = IPers.findTool(supplies, item, method, true)
-    local blocker = blocked or (not tool and needToolText(item, method, true)) or nil
-    addMarkList(menu, item, playerNum, indexes, Menu.onScratch, blocker,
-        tool and toolTooltip(playerObj, item, tool, method, true))
+-- Scratch Out covers etchings, scorings, and, on items that can be etched or scored, paintings. Each marking has its own
+-- tool and tooltip, since an item can have both etchings and scorings. One whose method the sandbox has off isn't listed.
+local function addScratchOptions(sub, playerObj, playerNum, item, blocked, supplies)
+    local marks, menu = IPers.getMarks(item), nil
+    local blockers, hints = {}, {} -- by method
+    for _, index in ipairs(IPers.targets(item, IPers.ACTION_SCRATCH)) do
+        if IPers.canRemove(item, IPers.ACTION_SCRATCH, index) then
+            local method = IPers.scratchMethod(item, marks[index])
+            if not blockers[method] and not hints[method] then
+                local tool = IPers.findTool(supplies, item, method, true)
+                blockers[method] = blocked or (not tool and needToolText(item, method, true)) or nil
+                hints[method] = tool and toolTooltip(playerObj, item, tool, method, true) or nil
+            end
+            menu = menu or subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
+            addMarkList(menu, item, playerNum, { index }, Menu.onScratch, blockers[method], hints[method])
+        end
+    end
 end
 
 -- Weld-marking (welding in the code) -----------------------------------------------------------------
@@ -767,9 +778,8 @@ function Menu.fill(playerNum, context, items)
     local item = picked[1]
     if not item then return end
 
-    local cut = IPers.cutMethod(item)
-    local etchable = etchOn and cut == IPers.METHOD_ETCH
-    local scorable = scoreOn and cut == IPers.METHOD_SCORE
+    local etchable = etchOn and IPers.isEtchable(item)
+    local scorable = scoreOn and IPers.isScorable(item)
     local weldable = weldOn and IPers.isWeldable(item)
     local embroiderable = embroiderOn and IPers.isEmbroiderable(item)
     local paintable = paintOn and IPers.isPaintable(item)
@@ -809,8 +819,13 @@ function Menu.fill(playerNum, context, items)
     if etchable or scorable or weldable or embroiderable or paintable then
         local supplies = Nearby.items(playerObj)
         if etchable or scorable then
-            addCutOptions(sub, playerObj, playerNum, item, blocked, cut, supplies)
-            addScratchOptions(sub, playerObj, playerNum, item, blocked, cut, supplies)
+            if etchable then
+                addCutOptions(sub, playerObj, playerNum, item, blocked, IPers.METHOD_ETCH, supplies)
+            end
+            if scorable then
+                addCutOptions(sub, playerObj, playerNum, item, blocked, IPers.METHOD_SCORE, supplies)
+            end
+            addScratchOptions(sub, playerObj, playerNum, item, blocked, supplies)
         end
         if weldable then addWeldOptions(sub, playerObj, playerNum, item, blocked, supplies) end
         if embroiderable then addEmbroideryOptions(sub, playerNum, item, blocked, supplies) end

@@ -658,12 +658,16 @@ local PREDICATES = {
     [IPers.ACTION_UNWELD] = function(c) return IPers.methodOf(c) == IPers.METHOD_WELD end,
 }
 
+local function isCuttable(item)
+    return IPers.isEtchable(item) or IPers.isScorable(item)
+end
+
 -- Indexes of the markings an action (ACTION_SCRATCH, _UNPICK, _PAINT_OVER, _SCRUB, _UNWELD) can work on.
 -- Scratching out needs an item that can be etched or scored.
 function IPers.targets(item, action)
     local pred = PREDICATES[action]
     if not pred then return {} end
-    if action == IPers.ACTION_SCRATCH and not IPers.cutMethod(item) then return {} end
+    if action == IPers.ACTION_SCRATCH and not isCuttable(item) then return {} end
     local out = {}
     for i, c in ipairs(IPers.getMarks(item)) do
         if pred(c) then out[#out + 1] = i end
@@ -676,7 +680,7 @@ end
 function IPers.findMarkIndex(item, action, index, expectKey)
     local pred = PREDICATES[action]
     if not pred then return nil end
-    if action == IPers.ACTION_SCRATCH and not IPers.cutMethod(item) then return nil end
+    if action == IPers.ACTION_SCRATCH and not isCuttable(item) then return nil end
     local list = IPers.getMarks(item)
     local function matches(i)
         local c = list[i]
@@ -955,11 +959,11 @@ local ACTION_OPTION = {
     [IPers.ACTION_SCRUB] = "EnablePainting",
 }
 
--- Sandbox option that allows the action on this item. Scratch Out follows the item's cutting
--- method: Allow etching on items that are etched, Allow scoring on items that are scored.
-local function actionOption(item, action)
+-- Sandbox option that allows the action on this marking. Scratch Out follows how the marking is scratched out
+-- (scratchMethod): Allow etching or Allow scoring.
+local function actionOption(item, action, mark)
     if action == IPers.ACTION_SCRATCH then
-        return IPers.cutMethod(item) == IPers.METHOD_SCORE and "EnableScoring" or "EnableEtching"
+        return IPers.scratchMethod(item, mark) == IPers.METHOD_SCORE and "EnableScoring" or "EnableEtching"
     end
     return ACTION_OPTION[action]
 end
@@ -967,11 +971,12 @@ end
 -- Index the removal action would work on, or nil if it can't (sandbox off, no matching marking, scrubbing a
 -- delicate item, or using a torch on one that it would ruin or set off).
 function IPers.canRemove(item, action, index, expectKey)
-    local opt = actionOption(item, action)
+    local found = IPers.findMarkIndex(item, action, index, expectKey)
+    local opt = found and actionOption(item, action, IPers.getMarks(item)[found])
     if not opt or not IPers.option(opt) then return nil end
     if action == IPers.ACTION_SCRUB and IPers.isDelicate(item) then return nil end
     if action == IPers.ACTION_UNWELD and (IPers.weldRisk(item) or not IPers.isWeldable(item)) then return nil end
-    return IPers.findMarkIndex(item, action, index, expectKey)
+    return found
 end
 
 -- skill: the maker's level, or nil to say nothing about it.

@@ -961,7 +961,7 @@ painter.worn[sign] = nil
         { "metal helmet", { class = "Clothing", category = "ProtectiveGear", loc = "base:hat", metal = true }, true },
         { "shirt with metal", { class = "Clothing", loc = "base:tshirt", fabric = "Cotton", metal = true }, false },
         { "canned food", { class = "Food", category = "Food", metal = true }, false },
-        { "plastic with metal", { fullType = "Base.HandTorch", metal = true }, false },
+        { "plastic with metal", { fullType = "Base.LighterDisposable", metal = true }, false },
         { "nails", { fullType = "Base.Nails", metal = true }, false },
         { "electronics", { category = "Electronics", metal = true }, false },
         { "specimen jar", { fullType = "Base.Specimen_Beetles", metal = true }, false },
@@ -1164,7 +1164,7 @@ local jacket = mkItem({ class = "Clothing", category = "Clothing", fabric = "Lea
 local hide = mkItem({ category = "Material", fullType = "Base.Leather_Crude_Small_Tan",
                       tags = { LeatherCrudeTannedSmall = true } })
 local untagged = mkItem({ category = "Material", fullType = "Base.Leather_Crude_Large" }) -- its tag "removed"
-local scoreCases = {
+for _, c in ipairs({
     -- name, item, material, etch, paint
     { "raw clay", rawClay, "clay", false, true },
     { "unfired pot", unfiredPot, "clay", false, true },
@@ -1179,16 +1179,21 @@ local scoreCases = {
     { "missing tag constant: hard good", untagged, nil, true, true },
     { "bat: wood stays etching", mkItem({ class = "HandWeapon", category = "Weapon" }), nil, true, true },
     { "cotton shirt", shirt, nil, false, true },
-}
-for _, c in ipairs(scoreCases) do
+}) do
     eq("material: " .. c[1], IPers.scoringMaterial(c[2]), c[3])
     eq("etchable: " .. c[1], IPers.isEtchable(c[2]), c[4])
     eq("paintable: " .. c[1], IPers.isPaintable(c[2]), c[5])
 end
 eq("leather jacket keeps embroidery", IPers.isEmbroiderable(jacket), true)
-eq("cut method etch", IPers.cutMethod(firedPot), "etch")
-eq("cut method score", IPers.cutMethod(unfiredPot), "score")
-eq("cut method none", IPers.cutMethod(shirt), nil)
+-- "etch", "score", "etch score", or nil.
+local function cutMethod(item)
+    local etch, score = IPers.isEtchable(item), IPers.isScorable(item)
+    if etch and score then return "etch score" end
+    return etch and "etch" or score and "score" or nil
+end
+eq("cut method etch", cutMethod(firedPot), "etch")
+eq("cut method score", cutMethod(unfiredPot), "score")
+eq("cut method none", cutMethod(shirt), nil)
 
 -- Materials: what the marking types go by.
 local function materialList(item)
@@ -1211,11 +1216,14 @@ for _, c in ipairs({
     { "metal ring", mkItem({ class = "Clothing", category = "Accessory", loc = "base:left_ringfinger", metal = true }),
         "metal" },
     { "tusk", mkItem({ category = "AnimalPart", fullType = "Base.PigTusk" }), "bone" },
-    { "flashlight with metal", mkItem({ fullType = "Base.HandTorch", metal = true }), "metal plastic" },
+    { "flashlight", mkItem({ fullType = "Base.HandTorch", metal = true }), "metal plastic" },
+    { "tire with metal", mkItem({ fullType = "Base.NormalTire1", metal = true, tags = { WholeTire = true } }), "rubber" },
+    { "leather belt", mkItem({ class = "Clothing", category = "Accessory", fabric = "Leather", loc = "base:belt",
+        fullType = "Base.Belt2", metal = true }), "cloth leather metal" },
     { "canned food", mkItem({ class = "Food", category = "Food", metal = true }), "" },
 }) do eq("materials: " .. c[1], materialList(c[2]), c[3]) end
-eq("plastic rules out etching and welding", tostring(IPers.isEtchable(mkItem({ fullType = "Base.HandTorch", metal = true })))
-    .. tostring(IPers.isWeldable(mkItem({ fullType = "Base.HandTorch", metal = true }))), "falsefalse")
+eq("a metal part that isn't stated doesn't count", cutMethod(mkItem({ fullType = "Base.LighterDisposable", metal = true })),
+    "score")
 eq("takes: no item", IPers.takesMarking(nil, "etch"), false)
 eq("takes: unknown marking type", IPers.takesMarking(firedPot, "stamp"), false)
 do
@@ -1300,10 +1308,10 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
     IPers.materialsOf(modItem("Jug")).metal = true
     eq("materialsOf: a copy", materialList(modItem("Jug")), "plastic")
 
-    local result, text = call("setMaterials", "MyMod.ReinforcedJug", "plastic", "metal")
-    eq("setMaterials: plastic and metal", result, true)
-    eq("setMaterials: says that metal does nothing", text:find("metal has no effect with plastic", 1, true) ~= nil, true)
-    eq("setMaterials: scored, not etched", takes(modItem("ReinforcedJug", { metal = true })), "sp")
+    good("setMaterials: plastic and metal", "setMaterials", "MyMod.ReinforcedJug", "plastic", "metal")
+    eq("setMaterials: etched, scored, and weld-marked", takes(modItem("ReinforcedJug")), "eswp")
+    good("setMaterials: leather and hard", "setMaterials", "MyMod.Sheath", "leather", "hard")
+    eq("setMaterials: no metal, no weld-marks", takes(modItem("Sheath", { metal = true })), "esp")
 
     bad("setMaterials: unknown material", "unknown name wood", "setMaterials", "MyMod.Bad", "wood")
     bad("setMaterials: one of them unknown", "unknown name wood", "setMaterials", "MyMod.Bad", "cloth", "wood")
@@ -1326,7 +1334,7 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
     good("block: with setMaterials", "block", "MyMod.Helmet", "embroider")
     eq("block: beats setMaterials", takes(modItem("Helmet")), "ewp")
     good("block: score", "block", "MyMod.ReinforcedJug", "score")
-    eq("block: score doesn't bring etching back", takes(modItem("ReinforcedJug", { metal = true })), "p")
+    eq("block: score leaves the others", takes(modItem("ReinforcedJug")), "ewp")
     bad("block: none", "no names given", "block", "MyMod.Bad")
     bad("block: nil", "unknown name nil", "block", "MyMod.Bad", nil)
     bad("block: unknown", "unknown name etching. Use: all, etch, score, weld, embroider, paint", "block", "MyMod.Bad",
@@ -1345,6 +1353,7 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
     end
     eq("by tag: plastic", takes(tagged("T1", "plastic")), "sp")
     eq("by tag: several tags add up", takes(tagged("T2", "metal", "cloth")), "ewmp")
+    eq("by tag: scorable and metal", takes(tagged("T10", "metal", "plastic")), "eswp")
     eq("by tag: two scorable, the first in SCORABLE", IPers.scoringMaterial(tagged("T3", "plastic", "paper")), "paper")
     eq("by tag: clay", takes(tagged("T4", "clay")), "sp")
     eq("by tag: the type's materials win", takes(tagged("Jug", "metal", "cloth")), "sp")
@@ -1576,7 +1585,7 @@ do -- plastic, rubber, and bone
     end
     for _, c in ipairs({
         { it("Bleach", { category = "Household" }), "plastic" }, { it("PetrolCan"), "plastic" },
-        { it("HalloweenCandyBucket", { class = "InventoryContainer" }), "plastic" }, { it("Cooler_Beer"), "plastic" },
+        { it("HalloweenCandyBucket", { class = "InventoryContainer" }), "plastic" }, { it("Tacklebox"), "plastic" },
         { it("WalkieTalkieMakeShift"), "plastic" }, { it("Hat_HardHat_Miner"), "plastic" },
         { wearable("Hat_HardHat", "base:hat"), "plastic" }, { wearable("Shoes_Wellies", "base:shoes"), "rubber" },
         { it("Rubberducky"), "rubber" }, { it("NormalTire2", { tags = { WholeTire = true } }), "rubber" },
@@ -1590,20 +1599,20 @@ do -- plastic, rubber, and bone
     end
     eq("hard hat keeps embroidery", IPers.isEmbroiderable(wearable("Hat_HardHat", "base:hat")), true)
     for _, name in ipairs({ "Bucket", "PaintbucketEmpty", "JerryCan", "TireIron", "TirePump", "Hat_MetalHelmet" }) do
-        eq(name .. " is etched", IPers.cutMethod(it(name)), "etch")
+        eq(name .. " is etched", cutMethod(it(name)), "etch")
     end
     eq("clay tool can't score plastic", IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", it("Bleach")), nil)
 
     for _, c in ipairs({ { "LargeAnimalBone", { AnimalBone = true } }, { "Cow_Skull", { AnimalSkull = true } },
                          { "PigTusk" }, { "JawboneBovide" }, { "LargeBoneClub" } }) do
         local bone = it(c[1], { category = "AnimalPart", tags = c[2] })
-        eq(c[1] .. " is etched", IPers.cutMethod(bone), "etch")
+        eq(c[1] .. " is etched", cutMethod(bone), "etch")
         eq(c[1] .. " is paintable", IPers.isPaintable(bone), true)
     end
     for _, name in ipairs({ "Cow_Head_Angus", "Animal_Brain", "ChickenFeather", "HerbivoreTeeth", "SmallAnimalBone" }) do
-        eq(name .. " can't be cut", IPers.cutMethod(it(name, { category = "AnimalPart" })), nil)
+        eq(name .. " can't be cut", cutMethod(it(name, { category = "AnimalPart" })), nil)
     end
-    eq("skull on a wall is placeable", IPers.cutMethod(it("Cow_Skull_Wall", { category = "Furniture",
+    eq("skull on a wall is placeable", cutMethod(it("Cow_Skull_Wall", { category = "Furniture",
         wos = "constructedobjects_signs_01_56", tags = { AnimalSkull = true } })), nil)
 
     eq("metalworking punch is sharp", IPers.toolGrade(mkItem({ tags = { MetalworkingPunch = true } })), "sharp")
@@ -1698,7 +1707,7 @@ do -- radios and TVs keep their name and markings through placing and picking up
     for name, method in pairs({ RadioRed = "score", RadioBlack = "score", RadioMakeShift = "score", TvBlack = "score",
                                 TvWideScreen = "score", WalkieTalkie1 = "score", HamRadio1 = "etch", HamRadio2 = "etch",
                                 HamRadioMakeShift = "etch", TvAntique = "etch" }) do
-        eq("cut method: " .. name, IPers.cutMethod(radio(name)), method)
+        eq("cut method: " .. name, cutMethod(radio(name)), method)
         eq("paintable: " .. name, IPers.isPaintable(radio(name)), true)
         eq("renamable: " .. name, IPers.isRenamable(radio(name)), true)
     end
@@ -1727,6 +1736,110 @@ do -- radios and TVs keep their name and markings through placing and picking up
     IPers.setCustomName(torch, "Beam (On)")
     eq("only radios lose a typed (On)", torch.name, "Beam (On)")
     getText, getSprite = oldGetText, oldGetSprite
+end
+
+do -- clothing without a FabricType that isn't hard
+    -- What it takes, by the first letters: etch, score, weld, embroider (m), paint.
+    local function takes(fullType, loc, category)
+        local item = mkItem({ class = loc and "Clothing", category = category or "Accessory", loc = loc,
+                              fullType = "Base." .. fullType })
+        return (IPers.isEtchable(item) and "e" or "") .. (IPers.isScorable(item) and "s" or "")
+            .. (IPers.isWeldable(item) and "w" or "") .. (IPers.isEmbroiderable(item) and "m" or "")
+            .. (IPers.isPaintable(item) and "p" or "")
+    end
+    local function all(want, loc, names)
+        for name in names:gmatch("%S+") do eq("clothing: " .. name .. " takes " .. want, takes(name, loc), want) end
+    end
+    -- Soft: no etching.
+    all("mp", "base:hat", "Hat_BaseballCap Hat_BaseballCap_Reverse Hat_BonnieHat_CamoGreen Hat_Beret Hat_BeretArmy "
+        .. "Hat_Beany Hat_Cowboy Hat_Cowboy_Black Hat_Cowboy_White Hat_Fedora_Delmonte Hat_Stovepipe_UncleSam "
+        .. "Hat_VisorRed Hat_Visor_WhiteTINT Hat_PeakedCapYacht Hat_Police Hat_Spiffo Hat_SantaHatGreen Animal_BowtieRed")
+    all("mp", "base:fullhat", "Hat_ShemaghFull Hat_ShemaghFace_Burlap Hat_HeadSack_Tarp")
+    all("mp", "base:mask", "Hat_BalaclavaFull Hat_SurgicalMask")
+    all("mp", "base:hands", "Gloves_FingerlessGloves Gloves_BoxingRed")
+    all("mp", "base:shoes", "Shoes_Slippers Shoes_Twine")
+    all("mp", "base:torsoextravest", "Vest_HighViz Vest_Hunting_Orange")
+    all("mp", "base:torsoextra", "Apron_Tarp")
+    all("mp", "base:lefteye", "Glasses_Eyepatch_Left")
+    all("mp", "base:righteye", "Glasses_Eyepatch_Right")
+    -- Leather and hide: scored.
+    all("smp", "base:hat", "Hat_HideHat Hat_Cowboy_CowHide Hat_Cowboy_Angus Hat_LeatherStripTied")
+    all("smp", "base:hands", "Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Brown")
+    all("smp", "base:shoes", "Shoes_HideBoots")
+    all("smp", "base:gorget", "Gorget_Leather Gorget_LeatherWrap")
+    -- Paper, and foil: scored.
+    all("smp", "base:hat", "Hat_NewspaperHat Hat_PartyHat_Stars Hat_TinFoilHat")
+    local foil = mkItem({ fullType = "Base.Aluminum", category = "Material", metal = true })
+    eq("foil is scored as paper", cutMethod(foil) .. " " .. tostring(IPers.scoringMaterial(foil)), "score paper")
+    eq("foil isn't weld-marked", IPers.isWeldable(foil), false)
+    -- Hard parts: etched as before.
+    all("emp", "base:hat", "Hat_Army Hat_EarMuff_Protectors Hat_Antlers")
+    all("emp", "base:hands", "Gloves_IceHockeyGloves Gloves_BoneGloves")
+    all("emp", "base:shoes", "Shoes_ArmyBoots Shoes_Fancy")
+    all("smp", "base:hat", "Hat_Cowboy_Plastic Hat_BaseballHelmet_KY")
+end
+
+do -- items with a scorable material and a stated metal part: etched and scored
+    local function marked(...)
+        local belt = mkItem({ class = "Clothing", category = "Accessory", fabric = "Leather", loc = "base:belt",
+                              fullType = "Base.Belt2", metal = true })
+        local marks = {}
+        for i, method in ipairs({ ... }) do marks[i] = { method = method, kind = "image", text = method } end
+        IPers.giveMarks(belt, marks)
+        return belt
+    end
+    local sandbox = SandboxVars.ItemPersonalization
+    local belt = marked("etch", "score", "paint")
+    eq("both: belt", cutMethod(belt), "etch score")
+    eq("both: belt weld-marked too", IPers.isWeldable(belt), true)
+    eq("both: flashlight isn't weld-marked",
+        IPers.isWeldable(mkItem({ fullType = "Base.HandTorch", metal = true, tags = { Flashlight = true } })), false)
+    local cooler = mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.Cooler_Beer", metal = true })
+    eq("both: cooler", cutMethod(cooler), "etch score")
+    eq("both: clay with metal is only scored",
+        cutMethod(mkItem({ fullType = "Base.ClayCrudeBenchVisePartsMoldUnfired", metal = true })), "score")
+    local function methods(item)
+        local out = {}
+        for i, mark in ipairs(IPers.getMarks(item)) do out[i] = tostring(IPers.scratchMethod(item, mark)) end
+        return table.concat(out, " ")
+    end
+    eq("both: each marking its own way, paint the gentler one", methods(belt), "etch score score")
+    eq("only scored: an old etching too", methods((function()
+        local glove = mkItem({ class = "Clothing", loc = "base:hands", fullType = "Base.Gloves_FingerlessLeatherGloves" })
+        IPers.giveMarks(glove, { { method = "etch", kind = "image", text = "x" } })
+        return glove
+    end)()), "score")
+    local function removable(item)
+        local out = ""
+        for i = 1, #IPers.getMarks(item) do out = out .. (IPers.canRemove(item, "scratch", i, "") and "y" or "n") end
+        return out
+    end
+    eq("both: all scratched out", removable(belt), "yyy")
+    sandbox.EnableScoring = false
+    eq("both: scoring off", removable(belt), "yny")
+    eq("both: scoring off, paint goes by etching", methods(belt), "etch score etch")
+    sandbox.EnableEtching = false
+    eq("both: both off", removable(belt), "nnn")
+    sandbox.EnableScoring = nil
+    eq("both: etching off", removable(belt), "nyy")
+    sandbox.EnableEtching = nil
+
+    -- The action takes only the marking's own method, so that an etching can't be scratched out without wear, or with
+    -- a tool that's too weak for it.
+    local knife = mkItem({ tags = { SharpKnife = true }, cond = 10 })
+    local chr = mkChar(mkInventory({ belt, knife }), 0, 0, 0)
+    local function scratch(index, method) return A:new(chr, belt, knife, "scratch", key(belt, index), index, method) end
+    eq("both: etching scratched out as an etching", scratch(1, "etch"):isValid(), true)
+    eq("both: not as a scoring", scratch(1, "score"):isValid(), false)
+    eq("both: not as a scoring, complete", scratch(1, "score"):complete(), false)
+    eq("both: nothing scratched out", IPers.getMarks(belt)[1].kind, "image")
+    eq("both: scoring scratched out as a scoring", scratch(2, "score"):isValid(), true)
+    eq("both: not as an etching", scratch(2, "etch"):isValid(), false)
+    eq("both: scratches the scoring out", scratch(2, "score"):complete(), true)
+    eq("both: etch", A:new(chr, belt, knife, "image", "x", 0, "etch"):grade(), "sharp")
+    local clean = marked()
+    eq("both: adds both", tostring(IPers.addEtching(clean, "image", "a")) .. tostring(IPers.addScoring(clean, "image", "b")),
+        "truetrue")
 end
 
 do -- files scratch out, and do nothing else
@@ -2074,7 +2187,7 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         eq("paintable: " .. c[1], IPers.isPaintable(c[2]), c[6])
     end
     local bundle = strip("LeatherStripsBundle")
-    eq("bundle: no cut method", IPers.cutMethod(bundle), nil)
+    eq("bundle: no cut method", cutMethod(bundle), nil)
     eq("bundle is unmarkable", IPers.isUnmarkable(bundle), true)
     eq("adhesive bandage is unmarkable", IPers.isUnmarkable(strip("Bandaid")), true)
     eq("rag isn't unmarkable", IPers.isUnmarkable(strip("RippedSheets")), false)
@@ -2479,7 +2592,7 @@ end)()
         eq("tiny by type: " .. t, IPers.isPaintable(mkItem({ fullType = "Base." .. t })), false)
     end
     for _, t in ipairs({ "Crystal", "Key1", "GoldCoin", "Dice" }) do
-        eq("light but markable: " .. t, IPers.cutMethod(mkItem({ fullType = "Base." .. t })) ~= nil, true)
+        eq("light but markable: " .. t, cutMethod(mkItem({ fullType = "Base." .. t })) ~= nil, true)
     end
 end)()
 
@@ -3378,6 +3491,34 @@ end)()
     choose(find(open(scratchable), "ScratchOut").sub.options[1])
     eq("menu: scratches out with the file", queued[1].tool == items[#items], true)
     table.remove(items)
+
+    -- Both etched and scored: an option each, and each marking is scratched out its own way.
+    do
+        local belt = mkItem({ class = "Clothing", category = "Accessory", fabric = "Leather", loc = "base:belt",
+                              fullType = "Base.Belt2", metal = true })
+        items[#items + 1] = belt
+        IPers.giveMarks(belt, { { method = "etch", kind = "image", text = "E" },
+                                { method = "score", kind = "image", text = "S" } })
+        items[#items + 1] = mkItem({ fullType = "Base.PlasticKnife", tags = { DullKnife = true } })
+        local menu = open(belt)
+        eq("menu: both, a plastic knife can't etch", tostring(find(menu, "Etch").notAvailable)
+            .. tostring(find(menu, "Score").notAvailable), "truefalse")
+        local out = find(menu, "ScratchOut").sub.options
+        eq("menu: both, one Scratch Out list", #out, 2)
+        eq("menu: both, a tool for each", tostring(out[1].notAvailable) .. tostring(out[2].notAvailable), "truefalse")
+        queued = {}
+        choose(out[2])
+        eq("menu: both, scoring scratched out as one", queued[1].method, "score")
+        items[#items] = mkItem({ tags = { SharpKnife = true } })
+        choose(find(open(belt), "ScratchOut").sub.options[1])
+        eq("menu: both, etching scratched out as one", queued[2].method, "etch")
+        SandboxVars.ItemPersonalization.EnableScoring = false
+        eq("menu: both, scoring off", tostring(find(open(belt), "Score") == nil) .. #find(open(belt), "ScratchOut").sub.options,
+            "true1")
+        SandboxVars.ItemPersonalization.EnableScoring = nil
+        table.remove(items)
+        table.remove(items)
+    end
 
     -- The chance to lose condition, in the Etch and Scratch Out tooltips.
     getText = function(key, ...) return select("#", ...) > 0 and key .. "=" .. table.concat({ ... }, "/") or key end

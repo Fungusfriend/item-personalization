@@ -1267,3 +1267,33 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** A Java program that runs only the game's script and Lua loading: it needs a JDK, copies the game's startup
   order, and can break with any update. Only the in-game console: the user has to run every dump.
 - **By:** Fungusfriend (the server dump, and the profile next to the others), from a proposal by Claude; Claude (non-Steam)
+
+### Clothing without hard parts isn't etched
+
+- **Date:** 2027-01-01
+- **Decision:** Soft clothing that vanilla gives no `FabricType` takes embroidery and painting, not etching: hats, caps,
+  masks, gloves, slippers, hunting vests, aprons, eyepatches, and such. Leather and hide ones are scored. Newspaper, party,
+  and tin foil hats, and aluminum foil, count as paper: scoring and painting, no etching or weld-marking. The hats keep
+  embroidery. Ice hockey gloves stay etched. This narrows
+  [Items with hard and soft parts take etching and embroidery](#items-with-hard-and-soft-parts-take-etching-and-embroidery).
+- **Reason:** They have no hard part to etch. No badge is visible on the peaked caps, and the captain's hat's looks
+  embroidered. An etching wouldn't show well on the Spiffo hat's eyes. Tin foil is thin and flexible like paper. Ice hockey
+  gloves have hard outer parts.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, from a list by Claude. Claude chose for the other hats that could go either way, such as cowboy
+  hats and fedoras.
+
+### Items with a stated hard part are both etched and scored
+
+- **Date:** 2027-01-01
+- **Decision:** An item can be both etched and scored, and weld-marked if the hard part is metal, but only where the hard
+  part is stated: by another mod's `setMaterials` or `setMaterialsByTag`, or in `METAL_PART_TYPES` for vanilla's leather
+  belt, coolers, lunchboxes, flashlights, and spiked crash helmets. This changes
+  [Functions for other mods' items](#functions-for-other-mods-items), which rejected it. Where that left room:
+  - Each marking is scratched out its own way: an etching with etching tools and wear, a scoring without wear. A painting
+    on such an item goes by scoring.
+- **Reason:** One or the other is confusing for items of mixed materials, such as leather or plastic with metal parts,
+  which then can't be weld-marked either.
+- **Rejected:** Going by vanilla's metal flag for every scorable item: it would let tires, unfired clay, and cookie dough be
+  etched, and it does nothing for leather clothing. Keeping them exclusive.
+- **By:** Fungusfriend, from a proposal by Claude. Claude chose the vanilla items and how paintings are scratched out.

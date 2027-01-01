@@ -61,12 +61,16 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Scoring
 
-- Which items take it, and that they're never etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
+- Which items take it, and that they aren't etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
   leather clothing, and hides, a missing tag constant, other mods' types.
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
+- Clothing without a `FabricType`: soft types and locations embroidered only, leather, hide, and paper ones scored, and
+  foil. Hard ones, such as ice hockey gloves and boots, are etched as before.
+- Both etched and scored: only where the metal part is stated, and by other mods' materials. Each marking scratched out
+  its own way, also under each sandbox option, and refused with the other method.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
 
 ### Weld-marking
@@ -366,6 +370,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 136 | MP | [Parts and broken items sync](#case-136-parts-and-broken-items-sync) | | |
 | 137 | SP | [Same markings with the fire tags](#case-137-same-markings-with-the-fire-tags) | 2027-01-01 | pass |
 | 138 | SP | [Another mod's materials](#case-138-another-mods-materials) | 2027-01-01 | pass |
+| 139 | SP | [Soft, leather, and paper clothing](#case-139-soft-leather-and-paper-clothing) | 2027-01-01 | pass |
+| 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
 
 ### Shared items
 
@@ -1078,13 +1084,13 @@ spawnItems([[
 ```
 
 1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, leather gloves, and a leather
-   belt. Each has Score..., and no Etch. The gloves and belt also have Embroider.
+   belt. Each has Score..., and only the belt has Etch too. The gloves and belt also have Embroider.
 2. Check the Paint options. They're on the clay, bowl, notebook, leather, gloves, and belt; there are none on the dough.
 3. Open it on a fired clay bowl. It has Etch, not Score.
 4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.` on the clay, bowl,
    and dough, `Needs a knife, awl, screwdriver, chisel, or punch.` on the notebook, leather, gloves, and belt.
 5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on the clay, bowl, and dough, and greyed
-   out on the notebook, leather, gloves, and belt, and on leather strips. On a bat the Etch options stay greyed out.
+   out on the notebook, leather, gloves, and belt, and on leather strips. On a bat and the belt, Etch stays greyed out.
 
 ### Case 52: Score and XP
 
@@ -2302,7 +2308,7 @@ should take more or fewer markings than in 0.21.0.
 
 **Setup:** debug mode, any game, with only this mod on, and `items-rules.csv` from
 [case 132](#case-132-items-the-new-rules-change), made with 0.21.0. Don't run the command with the name `rules` again:
-that replaces the file.
+that replaces the file. Since 0.23.0, the items in [case 139](#case-139-soft-leather-and-paper-clothing) differ too.
 
 1. In the Lua console, run this:
 
@@ -2330,7 +2336,8 @@ A small test mod, `tests\IPersMaterialTest`, adds four items and says what they'
 same markings as in 0.21.0.
 
 **Setup:** 0.22.0 or later deployed to the dev profile (the Mods screen shows the version), debug mode, and
-`items-rules.csv` from [case 132](#case-132-items-the-new-rules-change), as in case 137.
+`items-rules.csv` from [case 132](#case-132-items-the-new-rules-change), as in case 137. Since 0.23.0, the items in
+[case 139](#case-139-soft-leather-and-paper-clothing) differ too.
 
 1. Copy the test mod into the dev profile. In PowerShell, in this repo's folder:
 
@@ -2385,6 +2392,81 @@ same markings as in 0.21.0.
   were in `console.txt`, with no errors from either mod. The jug had Score but no Etch or Weld-mark, and the scoring
   showed on it.
 
+### Case 139: Soft, leather, and paper clothing
+
+Version 0.23.0 no longer etches clothing that has no hard part, and scores leather, hide, and paper clothing that vanilla
+gives no `FabricType`. It also lets the 14 items of [case 140](#case-140-etched-and-scored) be both etched and scored.
+
+**Setup:** 0.23.0 or later deployed (the Mods screen shows the version), debug mode, any game, with only this mod on, and
+`items-rules.csv` from [case 132](#case-132-items-the-new-rules-change). Don't run the command with the name `rules`
+again: that replaces the file.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("clothing")
+   ```
+
+2. Compare the two files, in PowerShell:
+
+   ```powershell
+   git diff --no-index --stat C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-clothing.csv
+   ```
+
+   It says `203 insertions(+), 203 deletions(-)`.
+3. Run it again without `--stat`. The changed lines are:
+   - 171 that are no longer etched, but embroidered: soft hats, masks, gloves, shoes, vests, aprons, and eyepatches. Four
+     couldn't be embroidered before: 3 `Animal_Bowtie*` and `Hat_SantaHatDebug`.
+   - 13 that are scored as leather now, not etched: `Hat_LeatherStripTied`, `Hat_HideHat`, 4 `Hat_Cowboy_*` in cowhide,
+     3 `Gloves_FingerlessLeatherGloves*`, `Shoes_CrudeLeatherFootwear`, `Shoes_HideBoots`, `Gorget_Leather`, and
+     `Gorget_LeatherWrap`.
+   - 5 that are scored as paper now, not etched, and can't be scrubbed: `Hat_NewspaperHat`, `Hat_PartyHat_Stars`,
+     `Hat_PartyHat_TINT`, `Hat_TinFoilHat`, and `Aluminum`, which can't be weld-marked anymore either.
+   - 14 that are etched now, and still scored: `Belt2`, 5 `Cooler*`, `Lunchbox`, `Lunchbox2`, `HandTorch`, `Torch`, 2
+     `FlashLight_AngleHead*`, and 2 `Hat_CrashHelmetFULL_*Spiked`. All but the 4 flashlights can be weld-marked too.
+4. Get these items, with the function from [Setup](#setup):
+
+   ```lua
+   spawnItems("Hat_BaseballCap Hat_Cowboy Vest_HighViz Shoes_HideBoots Hat_TinFoilHat Gloves_IceHockeyGloves KitchenKnife")
+   ```
+
+5. Open Personalize on each. The cap, cowboy hat, and vest have no Etch or Score. The boots and the tin foil hat have
+   Score, and no Etch. The ice hockey gloves have Etch.
+
+**Pass:** no other line changed.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.23.0): only the 203 expected lines changed, and the menus were as in step 5. The
+  file is identical to the [dump without the game](#item-dump-without-the-game) of the same version.
+
+### Case 140: Etched and scored
+
+**Items:**
+
+```lua
+spawnItems("Belt2 Cooler HandTorch NormalTire1 KitchenKnife PlasticKnife PaintRed Paintbrush")
+```
+
+**Setup:** sandbox option Minimum personalization slots at 5.
+
+1. Open Personalize on the belt. It has Etch, Score, Weld-mark, Embroider, and Paint. The cooler has all of those but
+   Embroider, and the flashlight neither Weld-mark nor Embroider. The tire has Score and Paint, and no Etch or Weld-mark.
+2. Etch `"Buckle"`, score `"Strap"`, and paint `"Red"` on the belt. The tooltip shows all three.
+3. Put the kitchen knife out of reach, and keep the plastic knife. Etch is greyed out, and Score isn't.
+4. Open Scratch Out. It lists all three. The etching is greyed out, and the scoring and the painting aren't.
+5. Scratch the scoring out with the plastic knife. It becomes `A scratched-out scoring.`, and the others stay.
+6. Get the kitchen knife back and open Scratch Out. The etching's tooltip gives the chance to lose condition, and the
+   painting's doesn't. Scratch the etching out. It becomes `A scratched-out etching.`
+7. Turn off the sandbox option Allow etching, with a new etching on the cooler and a scoring next to it. Etch is gone, and
+   Scratch Out lists only the scoring. Turn the option back on.
+
+**Pass:** also, no errors from the mod in `console.txt`.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.23.0): all steps as described, with no errors from the mod in `console.txt`.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2412,6 +2494,8 @@ same markings as in 0.21.0.
 | 42.23.0 (Steam build 27379912) | 2026-12-30 | 135 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 137 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 138 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 139 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 140 | pass |
 
 ## Known limits
 
@@ -2455,8 +2539,11 @@ same markings as in 0.21.0.
 - Embroidery covers clothing, `FabricType` items, bags, and the `SOFT_TYPES` list. A soft item
   outside those (from another mod, say) counts as a hard good and gets the etching options instead.
 - Clothing without a `FabricType` takes both etching and embroidery unless its body location is in
-  `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses). A
-  garment from another mod in a new body location takes both.
+  `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses), or it's a
+  vanilla type listed as soft, such as a baseball cap (`SOFT_TYPES`, `SOFT_PATTERNS`). A soft hat from another mod takes
+  both unless that mod says it's cloth (`setMaterials`). A garment from another mod in a new body location takes both.
+- An etching made before 0.23.0 on an item that's only soft now, such as a baseball cap, stays and keeps its slot, but
+  can't be scratched out.
 - Worn clothing can't be marked: take it off first.
 - A marking an admin adds to an item that can't normally be marked is lost when the item is placed, opened, or taken
   apart.

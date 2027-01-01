@@ -24,7 +24,8 @@ end
 
 -- 1. What it's made of --------------------------------------------------------------------------------------
 -- The materials. An item can have several: a leather jacket is { leather, cloth }, a metal helmet { metal, cloth }.
---   clay, dough, paper, leather, plastic, rubber   soft enough to score (SCORABLE); at most one of them
+--   clay, dough, paper, leather, plastic, rubber   soft enough to score (SCORABLE); at most one of them. With a hard
+--                                                  material too, the item can be both etched and scored.
 --   metal, bone                                    hard
 --   hard                                           hard, but vanilla doesn't say what it is: wood, stone, glass, ...
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
@@ -55,6 +56,9 @@ IPers.SOFT_ONLY_LOCATIONS = {
     -- Worn items the game draws as a texture on the body: ties, shin pads, and waistcoats.
     ["base:neck_texture"] = true, ["base:calf_left_texture"] = true, ["base:calf_right_texture"] = true,
     ["base:vesttexture"] = true,
+    -- Hunting and high-visibility vests, aprons, and eyepatches.
+    ["base:torsoextravest"] = true, ["base:torsoextra"] = true,
+    ["base:lefteye"] = true, ["base:righteye"] = true,
 }
 -- Clothing-class items that aren't real garments: wounds, zombie damage, stubble, worn bandages,
 -- makeup. They never show in an inventory; this only guards against debug-spawned copies.
@@ -92,6 +96,32 @@ IPers.SOFT_TYPES = {
     -- Costume ears: clothing without a FabricType in the hat location, but all soft.
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
 }
+-- More clothing without a FabricType that's all soft, in locations that hard items share: hats, masks, gloves, shoes, ...
+for name in ("Hat_Beany Hat_WoolyHat Hat_ChefHat Hat_SurgicalCap Hat_ShowerCap Hat_FishermanRainHat Hat_TarpHat "
+    .. "Hat_Raccoon Hat_EarMuffs Hat_Sweatband Hat_WeddingVeil Hat_HeadSack_Burlap Hat_HeadSack_Cotton "
+    .. "Hat_HeadSack_Garbage Hat_HeadSack_Tarp Hat_BalaclavaFace Hat_BalaclavaFull Hat_SurgicalMask Hat_DustMask "
+    .. "Hat_Cowboy Hat_Cowboy_Black Hat_Cowboy_White Hat_Ranger Hat_Pilgrim Hat_Pirate Hat_Witch Hat_Wizard "
+    .. "Hat_StrawHat Hat_SummerHat Hat_SummerFlowerHat Hat_Jay Hat_Spiffo Hat_Police Hat_Police_Grey Hat_Sheriff "
+    .. "Hat_PeakedCapArmy Hat_PeakedCapYacht Hat_BoxingRed Hat_BoxingBlue Gloves_BoxingRed Gloves_BoxingBlue "
+    .. "Gloves_FingerlessGloves Gloves_Surgical Shoes_Slippers Shoes_BurlapWrap Shoes_Twine RopeBelt Gorget_Burlap "
+    .. "IceHockeyNeckGuard"):gmatch("%S+") do
+    IPers.SOFT_TYPES["Base." .. name] = true
+end
+-- Lua patterns on the full type, for soft clothing with many versions.
+IPers.SOFT_PATTERNS = {
+    "^Base%.Hat_BaseballCap", "^Base%.Hat_BonnieHat", "^Base%.Hat_BucketHat", "^Base%.Hat_Beret", "^Base%.Hat_GolfHat",
+    "^Base%.Hat_WinterHat", "^Base%.Hat_SantaHat", "^Base%.Hat_Shemagh", "^Base%.Hat_Fedora", "^Base%.Hat_Stovepipe",
+    "^Base%.Hat_Visor", "^Base%.Hat_FastFood", "^Base%.Animal_Bowtie",
+}
+
+local function isSoftType(item)
+    local fullType = item:getFullType()
+    if IPers.SOFT_TYPES[fullType] then return true end
+    for _, pattern in ipairs(IPers.SOFT_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
 
 -- Can it be put on a wound? Bandages, strips, and rags: clean, dirty, and sterilized. Only the clean strips and rags
 -- have a FabricType. Adhesive bandages count too, but are never marked (UNMARKABLE_TYPES).
@@ -116,8 +146,7 @@ local function isSoftGood(item)
     if hasFabric(item) then return true end
     if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return true end
     if IPers.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
-    return IPers.SOFT_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.SOFT_TAGS)
-        or isBandage(item) or isFullSack(item)
+    return isSoftType(item) or hasAnyTag(item, IPers.SOFT_TAGS) or isBandage(item) or isFullSack(item)
 end
 
 -- cloth: soft goods, and clothing unless it's all hard.
@@ -130,7 +159,7 @@ local function hasSoftPart(item)
 end
 
 -- Scorable material: the first of these that fits. Wood isn't one: it's hard.
---   plastic, rubber    MATERIAL_TYPES, MATERIAL_PATTERNS, and RUBBER_TAGS, clothing included (hard hats, rubber boots)
+--   listed             MATERIAL_TYPES, MATERIAL_PATTERNS, and RUBBER_TAGS, clothing included (hard hats, rubber boots)
 --   clothing           FabricType Leather
 --   paper              literature (books, notebooks, cards, papers, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
@@ -166,6 +195,13 @@ for material, names in pairs({
         .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
         .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
         .. "Shoulderpad_Tire_L Shoulderpad_Tire_R",
+    -- Leather and hide clothing without a FabricType.
+    leather = "Hat_LeatherStripTied Hat_HideHat Hat_Cowboy_CowHide Hat_Cowboy_Angus Hat_Cowboy_Holstein "
+        .. "Hat_Cowboy_Simmental Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Black "
+        .. "Gloves_FingerlessLeatherGloves_Brown Shoes_CrudeLeatherFootwear Shoes_HideBoots Gorget_Leather "
+        .. "Gorget_LeatherWrap",
+    -- Paper hats, and aluminum foil, which is as thin and flexible as paper.
+    paper = "Hat_NewspaperHat Hat_PartyHat_Stars Hat_PartyHat_TINT Hat_TinFoilHat Aluminum",
 }) do
     for name in names:gmatch("%S+") do IPers.MATERIAL_TYPES["Base." .. name] = material end
 end
@@ -177,7 +213,7 @@ IPers.MATERIAL_PATTERNS = {
     { "^Base%.Hat_FootballHelmet", "plastic" }, { "^Base%.Hat_HockeyHelmet", "plastic" },
     { "^Base%.Hat_RiotHelmet", "plastic" },
 }
--- "plastic", "rubber", or nil.
+-- The material the item is listed with, or nil.
 local function listedMaterial(item)
     local fullType = item:getFullType()
     if IPers.MATERIAL_TYPES[fullType] then return IPers.MATERIAL_TYPES[fullType] end
@@ -244,13 +280,21 @@ function IPers.isAerosol(item)
     return hasAnyTag(item, IPers.AEROSOL_TAGS)
 end
 
+-- Scorable items with metal parts big enough to etch: the leather belt's buckle, and coolers, lunchboxes, flashlights, and
+-- spiked crash helmets. They can be both etched and scored, and weld-marked if nothing else rules that out. A list, since
+-- vanilla's hasMetal alone says too little: tires, unfired clay, and some cookie dough have it too.
+IPers.METAL_PART_TYPES = {}
+for name in ("Belt2 Cooler Cooler_Beer Cooler_Meat Cooler_Seafood Cooler_Soda Lunchbox Lunchbox2 HandTorch Torch "
+    .. "FlashLight_AngleHead FlashLight_AngleHead_Army Hat_CrashHelmetFULL_Spiked "
+    .. "Hat_CrashHelmetFULL_Black_Spiked"):gmatch("%S+") do
+    IPers.METAL_PART_TYPES["Base." .. name] = true
+end
+
 -- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor in the lists
 -- above.
 local function hasHardPart(item)
     if isClothing(item) then
-        if isPseudoClothing(item) or hasFabric(item) or IPers.SOFT_TYPES[item:getFullType()] then
-            return false
-        end
+        if isPseudoClothing(item) or hasFabric(item) or isSoftType(item) then return false end
         return not IPers.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
     end
     for _, cls in ipairs(IPers.NO_HARD_PARTS_CLASSES) do
@@ -281,7 +325,8 @@ local function addFromTags(item, byTag, set)
 end
 
 -- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
--- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts.
+-- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item that can
+-- be scored only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
 -- What another mod says comes first, and replaces all of it: by type, else by all of the item's tags together.
 function IPers.materialsOf(item)
     local materials = {}
@@ -294,21 +339,22 @@ function IPers.materialsOf(item)
     local scorable = scorableMaterial(item)
     if scorable then materials[scorable] = true end
     if hasSoftPart(item) then materials.cloth = true end
-    if hasHardPart(item) then
+    if scorable then
+        if IPers.METAL_PART_TYPES[item:getFullType()] then materials.metal = true end
+    elseif hasHardPart(item) then
         if item:hasMetal() then materials.metal = true end
         if IPers.isBone(item) then materials.bone = true end
-        if not (scorable or materials.metal or materials.bone) then materials.hard = true end
+        if not (materials.metal or materials.bone) then materials.hard = true end
     end
     return materials
 end
 
 -- 2. Rules --------------------------------------------------------------------------------------------------
--- An item takes a marking type if it has one of the materials it needs, and none that rule it out. What can be scored
--- is never etched or weld-marked: the soft material is what the tool would meet.
+-- An item takes a marking type if it has one of the materials it needs, and none that rule it out.
 IPers.MARKING_RULES = {
-    [IPers.METHOD_ETCH] = { needs = { "metal", "bone", "hard" }, ruledOutBy = IPers.SCORABLE },
+    [IPers.METHOD_ETCH] = { needs = { "metal", "bone", "hard" } },
     [IPers.METHOD_SCORE] = { needs = IPers.SCORABLE },
-    [IPers.METHOD_WELD] = { needs = { "metal" }, ruledOutBy = IPers.SCORABLE },
+    [IPers.METHOD_WELD] = { needs = { "metal" } },
     [IPers.METHOD_EMBROIDER] = { needs = { "cloth" } },
     [IPers.METHOD_PAINT] = {
         needs = { "metal", "bone", "hard", "cloth", "clay", "paper", "leather", "plastic", "rubber" },
@@ -571,12 +617,18 @@ function IPers.scoringPerk(item)
     return name and Perks and Perks[name] or nil
 end
 
--- Which cutting marking the item takes: METHOD_ETCH, METHOD_SCORE, or nil. Never both. Scratch Out
--- uses that method's tools.
-function IPers.cutMethod(item)
-    if IPers.isEtchable(item) then return IPers.METHOD_ETCH end
-    if IPers.isScorable(item) then return IPers.METHOD_SCORE end
-    return nil
+-- How a marking on the item is scratched out: METHOD_ETCH or METHOD_SCORE, which decides the tools, the wear, and the
+-- sandbox option, or nil if the item can't be cut. An etching or scoring goes by its own method. Anything else, such as a
+-- painting, goes by what the item takes: if that's both, by scoring, the gentler one, unless the sandbox has it off.
+-- So does an etching on an item that can only be scored, such as one from before the mod knew its material.
+function IPers.scratchMethod(item, mark)
+    local etch, score = IPers.isEtchable(item), IPers.isScorable(item)
+    if not (etch and score) then
+        return etch and IPers.METHOD_ETCH or score and IPers.METHOD_SCORE or nil
+    end
+    local own = IPers.methodOf(mark)
+    if own == IPers.METHOD_ETCH or own == IPers.METHOD_SCORE then return own end
+    return IPers.option("EnableScoring") and IPers.METHOD_SCORE or IPers.METHOD_ETCH
 end
 
 -- 6. For other mods -----------------------------------------------------------------------------------------
@@ -668,16 +720,6 @@ local function entryFor(byTag, tag)
     return entry
 end
 
--- Says so if a material does nothing: what can be scored is never etched or weld-marked.
-local function noteUnused(func, target, set)
-    local scorable = firstOf(IPers.SCORABLE, set)
-    for _, name in ipairs(scorable and IPers.MARKING_RULES[IPers.METHOD_ETCH].needs or {}) do
-        if set[name] then
-            say(func, target, name .. " has no effect with " .. scorable .. ": the item is scored, not etched")
-        end
-    end
-end
-
 -- The materials replace those of an earlier call for the same type.
 function IPers.setMaterials(fullType, ...)
     local set, problem = toMaterials(...)
@@ -687,7 +729,6 @@ function IPers.setMaterials(fullType, ...)
         return false
     end
     materialsByType[fullType] = set
-    noteUnused("setMaterials", fullType, set)
     return true
 end
 

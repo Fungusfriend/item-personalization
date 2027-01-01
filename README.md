@@ -31,9 +31,9 @@ quote).
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Rename Stack (n)... | Shown when several items of the same type and name are selected, such as a collapsed stack (`stackOf`). Moves them to the main inventory, then renames all of them. |
 | Restore Original Names (n) | The same for Restore Original Name. |
-| Etch... | Hard goods. Tooltip shows `Etched with <description>.` |
+| Etch... | Hard goods, and scorable items with a stated hard part, such as a leather belt. Tooltip shows `Etched with <description>.` |
 | Score... | Unfired clay, dough, paper, leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
-| Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings. The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
+| Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings, each with its own tool (`scratchMethod`). The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Weld-mark... | Metal hard goods. Tooltip shows `Welded with <description>.` |
 | Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch. The line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark. It can't be scratched out, painted over, or scrubbed off. |
 | Embroider... | Soft goods. Tooltip shows `Embroidered with <description>.` in the thread's color. With threads of several types or colors in reach, it's a list to pick from (`Embroider ▸`). |
@@ -48,31 +48,40 @@ those (`MARKING_RULES`). Some items never take a marking type, whatever they're 
 
 | Marking | Needs one of | Never with |
 |---|---|---|
-| Etching | metal, bone, hard | a material that can be scored |
+| Etching | metal, bone, hard | |
 | Scoring | clay, dough, paper, leather, plastic, rubber | |
-| Weld-marking | metal | a material that can be scored |
+| Weld-marking | metal | |
 | Embroidery | cloth | |
 | Painting | any material but dough | dough |
 
 "Hard" is anything hard that vanilla doesn't say more about, such as wood, stone, and glass. "Cloth" is any part that can
-be sewn. An item can have several materials: a leather jacket is leather and cloth, a metal helmet metal and cloth.
+be sewn. An item can have several materials: a leather jacket is leather and cloth, a metal helmet metal and cloth. One
+that can be scored has a hard material too only where that's stated (`METAL_PART_TYPES`, or another mod's
+`setMaterials`), since vanilla also counts tires and some cookie dough as containing metal.
 
 How the mod works out the materials, and what's left out:
 
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
   (`NO_HARD_PARTS_CLASSES`, `NO_HARD_PARTS_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
   `isMagazine`; so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and
-  hairspray, which is in the `Appearance` category with worn makeup: `isAerosol`), nor anything that can be scored. Jewelry, watches, and
+  hairspray, which is in the `Appearance` category with worn makeup: `isAerosol`), nor what can be scored, but for the
+  items under "Etching and scoring" below. Jewelry, watches, and
   glasses (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell
   wooden items apart.
-- **Scoring (`scoringMaterial`):** softer material, never etched. Clay: `Base.Clay` and every type ending in `Unfired`
+- **Scoring (`scoringMaterial`):** softer material. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
   `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
   which keep embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a
-  `LEATHER_*` tag (hides, tanned leather). Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
+  `LEATHER_*` tag (hides, tanned leather). Also listed in `MATERIAL_TYPES`: leather and hide clothing without a
+  `FabricType` (fingerless leather gloves, cowhide hats, hide boots, leather gorgets), and as paper, newspaper, party,
+  and tin foil hats, and aluminum foil. Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla
   has no tag for them (bleach bottles, gas cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and
   other plastic helmets; rubber boots, gas masks), except for tires (`RUBBER_TAGS`). Other mods set theirs with
   `setMaterials` (see [For other mods](#for-other-mods)).
+- **Etching and scoring:** scorable items with metal parts big enough to etch (`METAL_PART_TYPES`): the leather belt,
+  coolers, lunchboxes, flashlights, and spiked crash helmets. All but flashlights can be weld-marked too. Scratch Out
+  goes by the marking: an etching needs the etching tools and can cost condition, a scoring doesn't. A painting on such
+  an item is scratched out like a scoring.
 - **Weld-marking, besides etching (`isWeldable`; the code calls it welding):** etchable items that vanilla counts as
   containing metal (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails,
   blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
@@ -92,12 +101,14 @@ How the mod works out the materials, and what's left out:
 - **Embroidery only:** clothing with a vanilla `FabricType`, other items with one (rags, the test vanilla uses for
   patching), bags, sheets, towels, dish cloths, dolls, plush toys, and costume ears (`SOFT_CATEGORIES`, `SOFT_TYPES`),
   pillows and sacks (`SOFT_TAGS`; full ones by what's left of them when they're empty, `EMPTY_SACK_TYPES`), and garments
-  without a `FabricType` that are still all soft, such as underwear, trousers, and tails (`SOFT_ONLY_LOCATIONS`). Dirty
+  without a `FabricType` that are still all soft: by body location, such as underwear, trousers, tails, hunting vests,
+  aprons, and eyepatches (`SOFT_ONLY_LOCATIONS`), or by type, such as baseball caps, beanies, cowboy hats, balaclavas,
+  surgical masks, boxing gloves, and slippers (`SOFT_TYPES`, `SOFT_PATTERNS`). Dirty
   strips and rags, sterilized rags, and gauze bandages have no `FabricType`, so anything that can bandage a wound counts
   too (`InventoryItem.isCanBandage`).
 - **Both:** other clothing without a `FabricType`: shoes, helmets, armor. Etchings and embroidery then share the
-  item's slots. Plastic and rubber ones, such as hard hats and rubber boots, are scored and embroidered, and so is the
-  vanilla leather belt, which has a `FabricType`.
+  item's slots. Plastic, rubber, and paper ones, such as hard hats, rubber boots, and party hats, are scored and
+  embroidered.
 - **Painting:** anything that takes etching, embroidery, or scoring. Not dough, which is food.
 - **Nothing** (`isUnmarkable`): adhesive bandages (`UNMARKABLE_TYPES`); thread, fishing line, twine, string, yarn,
   wire, and steel wool, which are too thin (`isThin`: `THIN_TAGS`, `THIN_TYPES`); seeds, needles, fishing hooks, nails, screws, paper
@@ -485,10 +496,10 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 - **When:** `OnGameBoot` fires once every mod's Lua has loaded, so the order of the mods doesn't matter.
 - **Materials:** `metal`, `bone`, `hard` (wood, stone, glass, and other hard things), `cloth` (any part that can be sewn),
   `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber`.
-- **Etched or scored, never both:** `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber` can be scored. An item
-  that can be scored cannot be etched. A scorable item can't be weld-marked, even if it's metal too, so
-  `"plastic", "metal"` is the same as `"plastic"`. Name the material the marking goes on: `"metal"` if the outside is
-  mostly metal.
+- **Scored, etched, or both:** `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber` can be scored. Name only one of
+  them. `metal`, `bone`, and `hard` can be etched, and `metal` weld-marked too. Name both kinds if the item has parts of
+  each: `"leather", "metal"` can be scored, etched, and weld-marked. Leave out parts that are too small to mark. Without
+  `setMaterials`, an item that the mod scores is never etched or weld-marked, even if it contains metal.
 - **Marking types:** `etch`, `score`, `weld`, `embroider`, `paint`, or `all`. When blocked, they get no option in the menu.
   Markings an item already has stay visible but can't be removed anymore.
 - **Tags:** only your own, not vanilla's (`base:`). Register them in your mod's `media/registries.lua` with
@@ -506,6 +517,7 @@ Events.OnGameBoot.Add(function()
     if not (ItemPersonalization and ItemPersonalization.setMaterials) then return end
     ItemPersonalization.setMaterials("MyMod.Jug", "plastic")           -- plastic, can be scored and painted
     ItemPersonalization.setMaterials("MyMod.Helmet", "metal", "cloth") -- etch, weld-mark, embroider, and paint
+    ItemPersonalization.setMaterials("MyMod.Sheath", "leather", "metal") -- score, etch, weld-mark, and paint
     ItemPersonalization.setMaterialsByTag("mymod:plastic", "plastic")  -- all items with your tag
     ItemPersonalization.block("MyMod.Radar", "weld")                   -- no weld-marks
     ItemPersonalization.block("MyMod.Sticker", "all")                  -- no markings at all
