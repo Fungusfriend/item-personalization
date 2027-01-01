@@ -4,18 +4,22 @@
 - Roleplay item personalization: rename any item; etch, score, weld-mark, embroider, or paint image descriptions or text
   onto items; scratch out, unpick, paint over, scrub off, or (welds) take off markings. Markings live in item mod data
   (`condition:ItemPersonalization_Marks`) and show in an extra box under the item tooltip.
-- Server and client. Rules live in `shared/ItemPersonalization/Core.lua` so the server re-checks what the client offered.
+- Server and client. Rules live in `shared/ItemPersonalization/`, so the server re-checks what the client offered:
+  `Materials.lua` for which markings an item takes, `Core.lua` for the rest.
 - One menu option per marking type: the player describes the marking, with words in double quotes. All are stored as
   `KIND_IMAGE`.
 - "Carving" in code and text means only vanilla's Carving skill, which etching trains. The marking is "etching".
 - Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
-  `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item is
-  etched or scored, never both (`cutMethod`); wood stays with etching.
+  `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
+  takes both only where its hard part is stated (`METAL_PART_TYPES`, `setMaterials`): don't go by `hasMetal` for a scorable
+  item. Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
 - Weld-marking (what players see; the code says weld) is for etchable items with metal (`isWeldable`: vanilla's
-  `hasMetal`, minus the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld (`ACTION_UNWELD`): keep it
-  out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
-  that the character has one, since worn state may reach the client late. No welding or removing welds on aerosol cans,
-  filled tanks, or items holding gasoline or strong alcohol (`weldRisk`).
+  `hasMetal`, minus aerosol cans and the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld
+  (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
+  that the character has one, since worn state may reach the client late. No welding or removing welds on filled tanks,
+  or items holding gasoline or strong alcohol (`weldRisk`).
+- An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
+  only for what the player can change: missing tools, no room, darkness, a filled tank.
 
 ## Multiplayer rules (Build 42)
 - `syncItemModData()` only sends from the server. Item changes from the client go through `item:syncItemFields()`
@@ -27,20 +31,24 @@
 - Character visuals changed on the server (`addDirt`) don't reach clients: finger-paint dirt goes on in `perform()`.
 - Removals pass the marking's `markKey` with its index, because unpicking, scrubbing, and removing welds shift later
   lines up.
-- Which items take what: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
-  embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
-  scored and embroidered), `isPaintable` = etchable, embroiderable, or scorable but not dough (`PAINTABLE_SCORING`).
+- Which items take what (`Materials.lua`): `materialsOf` says what an item is made of, `MARKING_RULES` which materials each
+  marking type needs or is ruled out by, and `isUnmarkable` and `NEVER_TAKES` what never takes one whatever it's made
+  of. Other mods add to those with `setMaterials`, `setMaterialsByTag`, `block`, and `blockByTag`, which must refuse a tag
+  that isn't registered: `hasTag(nil)` is true for items whose script names one. Change those, not the answers built on them: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
+  embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`, `SOFT_TYPES`, and `SOFT_PATTERNS`; leather clothing is
+  scored and embroidered), `isPaintable` (any material but dough).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
   `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or seed packets,
-  `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire), tiny ones
-  (`isTiny`: seeds, needles, nails), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever else matches
+  `isSeedPacket`, which leave an `_Empty` packet), thin items (`isThin`: thread, line, twine, wire, steel wool), tiny ones
+  (`isTiny`: seeds, needles, nails, quicklime), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever else matches
   (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings (`ISMoveableSpriteProps`,
   `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world. Placeable items other than
   radios and TVs can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
   and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
   `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
-- Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`. Bone is etched
+- Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, with leather clothing
+  without a `FabricType`, paper hats, and foil. Bone is etched
   though its categories are excluded (`isBone`). Radios, walkie-talkies, ham radios, and TVs are placeable but
   markable and renamable (`isPlaceableRadio`): `Radios.lua` carries their names and markings through placing and picking
   up. The game adds "(On)" to their names itself, also in `getDisplayName`: read names with `customName` or
@@ -67,12 +75,15 @@
   (`InventoryItem.setTooltip`): it replaces the item's script tooltip.
 - A marking stores its maker's level as `skill`, read before the XP is given, in the skill that marking type trains.
   `formatMark` picks the text by it (`_Crude`, `_Expert`, `_Masterful` keys: whole texts, since word order differs by
-  language), and `Shine.lua` draws the glow and sheen of level 10. A new marking type needs all four texts. A field added
+  language), and `Shine.lua` draws the sheen of level 10. A new marking type needs all four texts. A field added
   to a marking has to be copied in `copyMarkList`, or crafting and drying lose it.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
   `Actions.addOrDropItem` to copy names and markings onto each product before vanilla adds and sends it. It finds what
-  was used up; the rules (kept items, fuel, the same item again, size threshold, merging) are in `CraftRules.lua` and
-  the README's Crafting section. `relationOf` in `Core.lua` tells the same item again. Drying racks have no Lua hook.
+  was used up; the rules (kept items, fuel, the same item again, remade items, size threshold, merging) are in
+  `CraftRules.lua` and the README's Crafting section. `relationOf` in `Core.lua` tells the same item again. Drying racks have no Lua hook.
+- Markings on an item made of parts have a `part` (`Parts.lua`), so each part gets its own back when the item is taken
+  apart (`CraftRules.lua`) or breaks (`Breaking.lua`). `OnBreak` functions have to be wrapped before the first item
+  breaks, because Java looks each one up once and keeps it.
 - Other swaps: hand washing (`Wash.lua`), filling a sack (`Sacks.lua`), ejecting a magazine
   (`Magazines.lua`: its name and markings wait in the gun's mod data), the first ingredient of an evolved recipe
   (`EvolvedRecipes.lua`), and putting out, dropping, or moving a lit light source (`LightSources.lua`).
@@ -103,11 +114,13 @@
   `SyncItemFieldsPacket` (still carries mod data?), `InventoryItem.DoTooltipEmbedded`, `IsoGameCharacter.addDirt`,
   `IsoPlayer.tooDarkToRead` (still false for a player that isn't local?), `InventoryItem.hasMetal`, vanilla's timed
   action `Welding` (animation, sound, and torch model), the
-  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Core.lua`, the paint item types in
+  `ItemTag` constants (including `CLAY_TOOL` and `LEATHER_*`), and body locations in `Materials.lua`, the paint item types in
   `PAINTS`, `Literature.getLockedBy`, `Item.getDisplayName` (falls back to the full type?), and for crafting
   `HandcraftLogic.getRecipeData` / `getCreatedOutputItems`, `CraftRecipeData.getDataForInputScript` /
   `processDestroyAndUsedItems` (still skips fluid containers, still runs after the products are handed out?), and
-  `InputScript.isUsesPartialItem`; for replaced items
+  `InputScript.isUsesPartialItem`, `CraftRecipe.getTags` (still names such as `Forge` and `KilnSmall`?),
+  `InputScript.isHeadPart` / `inheritSharpness` / `inheritCondition`, `InventoryItem.getOnBreak`, and
+  `InventoryItem.setBroken` (still calls `OnBreak` except on a client?); for replaced items
   `InventoryItem.copyConditionModData` (still copies the `condition:`
   prefix?), `ItemUser.UseItem` (still calls `copyConditionStatesFrom`?), `InventoryItem.getItemWhenDry`, and
   `InventoryItem.update` (drying still makes a fresh item?), `IsoWorldInventoryObject.swapItem` (still keeps the item
@@ -118,6 +131,8 @@
   `ISWashClothing:complete` still removes an `ItemAfterCleaning` item, then adds the clean one and calls
   `sendAddItemToContainer`; bundle types still end in `Bundle` or `Stack(s)`; `ISHandcraftAction:performRecipe` still
   calls `Actions.addOrDropItem` for each output, and a fired item's type is still the unfired one's without `Unfired`.
+  `OnBreak.HeadHandler`, `HandleHandler`, and `GroundHandler` still take the item, the player, and the new type first, and
+  still put the piece in the item's container, on the ground, or in the zombie.
   `ISShovelGround` and `ISGetCompost` still call `sendAddItemToContainer` with the filled sack, and
   `ISAddItemInRecipe:complete` still puts the dish in `self.baseItem`.
   `ISInsertMagazine:loadAmmo` and `ISEjectMagazine:unloadAmmo` still move the magazine, the second still calls
@@ -135,5 +150,10 @@
   `sendAddItemToContainer` with the unlit item, and `ISTransferAction:transferItem` still returns it.
 
 ## Testing
+- Before and after a change to which items take which markings, run `tests/Dump-Items.ps1 <name>` and compare the files. It
+  writes the same dump as `ItemPersonalization.dumpItems` in game (`ItemDump.lua`, `TESTING.md` case 130), with a
+  dedicated server and the mods deployed to `PZ-Dev-Dump-NoSteam`. Deploying there needs the user's OK; to try something
+  first, use a throwaway `-DevRoot`. Always compare: the offline tests only know a few sample items. A new
+  rule about item types needs a column there. Leave out what differs between items of one type, such as liquids.
 - `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API).
 - In-game checks are in `TESTING.md`.

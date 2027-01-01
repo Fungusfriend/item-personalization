@@ -869,6 +869,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Filled tanks and items holding flammable liquids can't be welded
 
+- **Status:** Partly superseded 2026-12-29 by
+  [Options a marking type can never use are hidden](#options-a-marking-type-can-never-use-are-hidden): aerosol cans have
+  no option, instead of a tooltip that says why. The rest stands.
 - **Date:** 2026-12-26
 - **Decision:** Sturdy metal items that hold fuel or pressurized gas, such as propane tanks, can be welded, but only
   while they're empty. Containers can't be while they hold gasoline or a liquid with an alcohol stat of 0.4 or more:
@@ -1098,15 +1101,202 @@ text, so an emoji or added word would break links to the entry.
 
 ### A marking's line shows its maker's skill
 
+- **Status:** Partly superseded 2026-12-29 by
+  [Masterful markings have a sheen but no glow](#masterful-markings-have-a-sheen-but-no-glow): no glow. The rest stands.
 - **Date:** 2026-12-29
 - **Decision:** The line starts with a word for the maker's level: Crudely (0 to 2), none (3 to 6), Expertly (7 to 9),
   or Masterfully (10). At level 10, it also glows, and a light passes over its letters from left to right.
-- **Reason:** Not recorded.
+- **Reason:** Adds character to each marking, and the skill words and level 10 sheen reward players who achieve high
+  skill levels.
 - **Rejected:** Stars, a number out of 10, a skill bar, a glow at several levels, fading at low skill, and a skill word
   without a glow. Why: not recorded.
 - **By:** Fungusfriend (the word and glow, from options by Claude; the levels, Expertly, and the light). Claude chose the
   words Crudely and Masterfully, that the level is stored when the marking is made, and that admin markings and older
   ones have no word.
+
+### ~~Items that can't be weld-marked say why~~
+
+- **Status:** ❌ Superseded 2026-12-29 by
+  [Options a marking type can never use are hidden](#options-a-marking-type-can-never-use-are-hidden)
+- **Date:** 2026-12-29
+- **Decision:** Metal items that a torch would ruin or set off show Weld-mark greyed out, and the tooltip says which,
+  as Scrub Off does on delicate items. Before, they had no option. Other mods pick the reason by the value they set in
+  the `NOT_WELDABLE_` lists: `"ruin"` or `"fire"`. `true` still means no option.
+- **Reason:** Players may wonder why they can't weld-mark an item that seems suitable.
+- **Rejected:** Leaving the option hidden, and saying so in the README. Why: not recorded.
+- **By:** Fungusfriend, from a proposal by Claude. Claude chose each vanilla item's reason, the texts, and that items
+  with only a small metal part stay without the option.
+
+### Masterful markings have a sheen but no glow
+
+- **Date:** 2026-12-29
+- **Decision:** At level 10, a marking's line has only the light that passes over its letters.
+- **Reason:** The glow made the words look a little blurry. The markings look better without it.
+- **Rejected:** Keeping the glow (tried in game).
+- **By:** Fungusfriend
+
+### Options a marking type can never use are hidden
+
+- **Date:** 2026-12-29
+- **Decision:** An item that is never suitable for a marking type doesn't show that option. So cameras, lighters, car
+  batteries, and the like have no Weld-mark option, and neither do aerosol cans, which had a greyed-out one. An option is
+  greyed out only for something that can change, such as a filled tank or a missing tool.
+- **Reason:** Players would question why the option shows up if it's not applicable.
+- **Rejected:** Greying the option out with the reason in its tooltip (tried in game).
+- **By:** Fungusfriend. Claude applied it to aerosol cans.
+
+### Materials decide which markings an item takes
+
+- **Date:** 2026-12-29
+- **Decision:** The mod will be refactored so that one place says which materials an item has, and each marking type
+  goes by those, with exceptions on top. It's done in three pull requests: a debug command that lists what every item
+  takes, the refactor without a change in behavior, then functions for other mods.
+- **Reason:** It makes the mod more readable, and it's easier for mod-makers to make their items compatible.
+- **Rejected:** Leaving it as it is, and only adding the functions over today's tables. Why: not recorded.
+- **By:** Fungusfriend. Claude proposed the order, and the list of items first, because the offline tests only cover a
+  few sample items.
+
+### Metadata instead of lists where vanilla has it
+
+- **Date:** 2026-12-30
+- **Decision:** Pillows and sacks are told by their tags, full sacks by the empty sack they leave, bandages by whether they
+  can bandage a wound, and tires by their tag. Leather tags are built from their parts in a loop. Plush toys and the
+  other plastic and rubber items stay listed. Three teddy bears and 11 sacks that could be etched are now embroidered.
+- **Reason:** Listing each item misses some. Vanilla has no tag or field for plush toys, plastic, or rubber.
+- **Rejected:** A regular expression for the leather tags: Lua patterns have no alternation, and the game looks a tag up by
+  its exact name, so there's no list to match against.
+- **By:** Fungusfriend. Claude found the metadata.
+
+### Steel wool can't be marked
+
+- **Date:** 2026-12-30
+- **Decision:** Steel wool counts as a thin item, like thread and wire, and takes no markings.
+- **Reason:** It isn't a solid item but a flexible mesh.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### More items can't be weld-marked
+
+- **Date:** 2026-12-30
+- **Decision:** Calculators can't be weld-marked, and neither can 38 other items like them: watches and pocket watches,
+  flashlights, scopes, magnifying glasses, a radio, and a few single types, such as the stethoscope, compass, and
+  welding rods. Vanilla's tags and classes decide, not only the display category.
+- **Reason:** Welding would ruin a calculator. It was missed because only the display category Electronics was checked, and
+  vanilla lists it as Household.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend for the calculator and the search for others. Claude chose the others.
+
+### Remade items pass on no markings or names
+
+- **Date:** 2026-12-30
+- **Decision:** An item that a craft turns into something very different passes on neither its markings nor its name:
+  limestone, clay, raw fibers, and charcoal in any craft, everything in a furnace, charcoal pit, mill, or loom, metal at a
+  forge, and whatever is taken apart for scrap. Carving, knapping, tanning, and metal worked cold still pass them on.
+  This changes [Details of the crafting rules](#details-of-the-crafting-rules).
+- **Reason:** Quicklime is a powder, so markings on the limestone wouldn't be visible, and it's a very different thing:
+  the item has been transformed, not combined, so its name is no longer relevant.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend for limestone and the principle. Claude chose the other crafts.
+
+### Markings stay linked to the parts of an item
+
+- **Date:** 2026-12-30
+- **Decision:** Markings are merged for good only when the product can't reasonably come apart into its parts. Otherwise each
+  stays linked to its part, all of them show on the product, and each part gets its own back when the product breaks or
+  is taken apart. Where that left room:
+  - All of them stay, even if that's more than the product has slots for. It takes no new ones until there's room.
+  - Markings of parts that don't come back are lost. Those made on the whole product go to the heaviest part that
+    takes them.
+  - A part's name doesn't come back.
+  This changes [Crafting carries names and markings](#crafting-carries-names-and-markings) for such products.
+- **Reason:** Merging is strange once the item is split, or one of the parts breaks or is used up. It came up in
+  Raffle-Rouser, where the bowl given back after a raffle still has the markings of the paper that was used up.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose what the sub-points say.
+
+### Quicklime is tiny
+
+- **Date:** 2026-12-30
+- **Decision:** Quicklime counts as a tiny item, and takes no markings. This adds to
+  [Tiny items are never markable](#tiny-items-are-never-markable).
+- **Reason:** It's a pile made of tiny particles.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend
+
+### Fire starters and tinder are told by their tags
+
+- **Date:** 2026-12-31
+- **Decision:** Items with the tags `START_FIRE`, `LIGHTER_FLUID`, or `IS_FIRE_TINDER` can't be weld-marked. This replaces
+  the listed lighters, lighter fluid, and magnesium items, and covers other mods' items with these tags.
+  `BBQStarterFluid` stays listed, since it has no such tag. This adds to
+  [Metadata instead of lists where vanilla has it](#metadata-instead-of-lists-where-vanilla-has-it).
+- **Reason:** Reduced hard-coding. Other mod items that use these tags will be handled automatically instead of
+  needing to be handled individually by name.
+- **Rejected:** The tag `IS_FIRE_FUEL` (weldable items such as nailed bats have it), the category `FireSource` (it misses
+  the magnesium items and the fluids), and the tag `LIGHTER` (every vanilla item with it also has `START_FIRE`).
+- **By:** Fungusfriend, from a proposal by Claude
+
+### Functions for other mods' items
+
+- **Date:** 2026-12-31
+- **Decision:** Other mods say what their items are made of with `setMaterials` and `setMaterialsByTag`, and rule marking
+  types out with `block` and `blockByTag`. This is the last part of
+  [Materials decide which markings an item takes](#materials-decide-which-markings-an-item-takes). Where that left room:
+  - The materials replace what the mod works out, and blocking everything takes the word `"all"`.
+  - A call with a mistake prints why and changes nothing.
+  - Only a mod's own tags can be used, not vanilla's.
+  - `SCORING_TYPES`, which was only for other mods, is gone. The tables that the functions cover stay in the code for
+    vanilla's items, but the README no longer lists them.
+- **Reason:** It's easier for mod-makers to make their items compatible. Vanilla's tags would change the items of vanilla
+  and of other mods, and an unregistered tag could match unrelated items. Two ways to do the same thing would confuse.
+- **Rejected:** Letting an item be both etched and scored: it's a lot of change for a few items, and naming the main
+  material covers them. Adding to the materials the mod works out: the result is harder to predict, and can't correct a
+  wrong guess.
+- **By:** Fungusfriend, from a proposal by Claude. Fungusfriend raised using a mod's own tags.
+
+### Item dumps from a dedicated server
+
+- **Date:** 2027-01-01
+- **Decision:** `tests/Dump-Items.ps1` writes the item dump with a dedicated server, in a profile of its own next to the
+  other dev profiles. A small mod that isn't shipped, `IPersServerDump`, calls `dumpItems` from `OnGameBoot`, and the
+  script then stops the server. `ItemDump.lua` moved from `client` to `shared`, since a server doesn't run client files.
+  The profile is a non-Steam one.
+- **Reason:** Dumps can be made without playing, by Claude too. The server loads scripts and mods the way the game does. The
+  separate profile lets its mods be managed with regular deployments and its setup be viewed. Without Steam, it needs no
+  connection to Steam and doesn't download Workshop items.
+- **Rejected:** A Java program that runs only the game's script and Lua loading: it needs a JDK, copies the game's startup
+  order, and can break with any update. Only the in-game console: the user has to run every dump.
+- **By:** Fungusfriend (the server dump, and the profile next to the others), from a proposal by Claude; Claude (non-Steam)
+
+### Clothing without hard parts isn't etched
+
+- **Date:** 2027-01-01
+- **Decision:** Soft clothing that vanilla gives no `FabricType` takes embroidery and painting, not etching: hats, caps,
+  masks, gloves, slippers, hunting vests, aprons, eyepatches, and such. Leather and hide ones are scored. Newspaper, party,
+  and tin foil hats, and aluminum foil, count as paper: scoring and painting, no etching or weld-marking. The hats keep
+  embroidery. Ice hockey gloves stay etched. This narrows
+  [Items with hard and soft parts take etching and embroidery](#items-with-hard-and-soft-parts-take-etching-and-embroidery).
+- **Reason:** They have no hard part to etch. No badge is visible on the peaked caps, and the captain's hat's looks
+  embroidered. An etching wouldn't show well on the Spiffo hat's eyes. Tin foil is thin and flexible like paper. Ice hockey
+  gloves have hard outer parts.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, from a list by Claude. Claude chose for the other hats that could go either way, such as cowboy
+  hats and fedoras.
+
+### Items with a stated hard part are both etched and scored
+
+- **Date:** 2027-01-01
+- **Decision:** An item can be both etched and scored, and weld-marked if the hard part is metal, but only where the hard
+  part is stated: by another mod's `setMaterials` or `setMaterialsByTag`, or in `METAL_PART_TYPES` for vanilla's leather
+  belt, coolers, lunchboxes, flashlights, and spiked crash helmets. This changes
+  [Functions for other mods' items](#functions-for-other-mods-items), which rejected it. Where that left room:
+  - Each marking is scratched out its own way: an etching with etching tools and wear, a scoring without wear. A painting
+    on such an item goes by scoring.
+- **Reason:** One or the other is confusing for items of mixed materials, such as leather or plastic with metal parts,
+  which then can't be weld-marked either.
+- **Rejected:** Going by vanilla's metal flag for every scorable item: it would let tires, unfired clay, and cookie dough be
+  etched, and it does nothing for leather clothing. Keeping them exclusive.
+- **By:** Fungusfriend, from a proposal by Claude. Claude chose the vanilla items and how paintings are scratched out.
 
 ### Scoring has a razor's scraping sound
 

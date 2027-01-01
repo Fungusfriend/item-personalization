@@ -1,0 +1,5 @@
+name=Item Personalization server dump
+id=IPersServerDump
+description=Writes Item Personalization's item dump when a debug server starts. Used by tests/Dump-Items.ps1. Not for players.
+require=\ItemPersonalization
+versionMin=42.23.0

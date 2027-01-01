@@ -12,7 +12,7 @@
     (PZNetKahluaTableImpl type 27); text and index still default to "" and 0 to keep the checks simple.
 
     method is IPers.METHOD_ETCH or IPers.METHOD_SCORE: which marking is added, and for a scratch which
-    tools count. Etching trains vanilla's Carving skill; scoring trains the material's skill
+    tools count and whether anything wears (it must be the marking's IPers.scratchMethod). Etching trains vanilla's Carving skill; scoring trains the material's skill
     (IPers.scoringPerk: Pottery, Cooking, Carving, or Tailoring).
 
     complete() runs on the server in multiplayer and on the client in single player. It re-checks
@@ -65,6 +65,12 @@ function ItemPersonalizationEtchAction:perkLevel()
     return perk and self.character:getPerkLevel(perk) or 0
 end
 
+-- Can the marking be scratched out, and with this method? An item can have both etchings and scorings.
+function ItemPersonalizationEtchAction:canScratch()
+    local index = IPers.canRemove(self.item, IPers.ACTION_SCRATCH, self.index, self.text)
+    return index ~= nil and IPers.scratchMethod(self.item, IPers.getMarks(self.item)[index]) == self.method
+end
+
 function ItemPersonalizationEtchAction:isValid()
     if IPers.stoppedByDark(self.character) then return false end
     if not inInventory(self.character, self.item) or not inInventory(self.character, self.tool) then
@@ -72,9 +78,7 @@ function ItemPersonalizationEtchAction:isValid()
     end
     if not self:grade() then return false end
     if IPers.isWorn(self.character, self.item) then return false end
-    if self:isScratch() then
-        return IPers.canRemove(self.item, IPers.ACTION_SCRATCH, self.index, self.text) ~= nil
-    end
+    if self:isScratch() then return self:canScratch() end
     if self:isScoring() then return IPers.canScore(self.item) end
     return IPers.canEtch(self.item)
 end
@@ -135,7 +139,7 @@ function ItemPersonalizationEtchAction:complete()
 
     local changed
     if self:isScratch() then
-        changed = IPers.scratchOut(item, self.index, self.text)
+        changed = self:canScratch() and IPers.scratchOut(item, self.index, self.text)
     else
         local xp
         if self:isScoring() then

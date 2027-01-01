@@ -1,0 +1,36 @@
+module IPersTest
+{
+    item Jug
+    {
+        DisplayCategory = Household,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = Bowl,
+        Tags = iperstest:plastic;base:hasmetal,
+    }
+
+    item Plate
+    {
+        DisplayCategory = Household,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = Bowl,
+    }
+
+    item Radar
+    {
+        DisplayCategory = Household,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = Bowl,
+        Tags = iperstest:noweld;base:hasmetal,
+    }
+
+    item Sticker
+    {
+        DisplayCategory = Household,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = Bowl,
+    }
+}

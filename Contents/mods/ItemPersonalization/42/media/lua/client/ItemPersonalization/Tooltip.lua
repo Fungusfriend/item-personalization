@@ -9,7 +9,7 @@
     script tooltip and holds a single line, so it isn't used. Instead, after vanilla's
     ISToolTipInv.render, a matching box is drawn joined to the bottom of the tooltip (or the top, if
     there is no room below) with one line per marking. Paintings are drawn in their paint's color, and
-    masterful markings with a glow and a sheen (Shine.lua).
+    masterful markings with a sheen (Shine.lua).
 
     Every client draws this from the item's mod data, so other players see markings on items they
     hover (on the floor, in containers, while trading) as long as the item's data reached them.

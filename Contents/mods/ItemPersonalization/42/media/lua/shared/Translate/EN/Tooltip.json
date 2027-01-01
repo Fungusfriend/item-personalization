@@ -52,7 +52,6 @@
     "Tooltip_IPers_NeedWeldingMask": "Needs a welder mask.",
     "Tooltip_IPers_UsesTorchAndRods": "Uses 1 torch fuel and 1 use of a welding rod.",
     "Tooltip_IPers_UsesTorch": "Uses 1 torch fuel.",
-    "Tooltip_IPers_WeldRiskAerosol": "Aerosol cans can't be weld-marked: risk of fire or explosion.",
     "Tooltip_IPers_WeldRiskFilled": "Can't be weld-marked while it's filled: risk of fire or explosion.",
     "Tooltip_IPers_WeldRiskGasoline": "Can't be weld-marked with gasoline in it: risk of fire or explosion.",
     "Tooltip_IPers_WeldRiskAlcohol": "Can't be weld-marked with strong alcohol in it: risk of fire or explosion.",

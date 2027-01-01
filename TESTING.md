@@ -14,8 +14,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Text cleanup and tooltip line formatting, with words in quotes.
 - Skill words: the word for each level, the skill each marking type goes by, none on older, admin, scratched-out, or
   painted-over markings, and the level carried over to another item.
-- Tooltip drawing: the glow and sheen on level 10 markings only, the sheen's place, brightness, pause, and restart, and
-  the white glow of dark lines.
+- Tooltip drawing: the sheen on level 10 markings only, its place, brightness, pause, and restart, and nothing else
+  drawn over or behind the line, dark ones included.
 - Percent signs in the mod's texts are written `%%`, or the game logs a warning.
 - Tool grading and picking: sharp over dull, condition, broken, the etched item never its own tool, a missing `ItemTag`
   constant, files, which only scratch out, and dull tools that are neither weapons nor metal, which only work on what
@@ -61,23 +61,28 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Scoring
 
-- Which items take it, and that they're never etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
+- Which items take it, and that they aren't etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
   leather clothing, and hides, a missing tag constant, other mods' types.
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
+- Clothing without a `FabricType`: soft types and locations embroidered only, leather, hide, and paper ones scored, and
+  foil. Hard ones, such as ice hockey gloves and boots, are etched as before.
+- Both etched and scored: only where the metal part is stated, and by other mods' materials. Each marking scratched out
+  its own way, also under each sandbox option, and refused with the other method.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
 
 ### Weld-marking
 
 - Which items take it: metal hard goods, not soft goods, food, plastic, tiny items, electronics, or the listed types.
+- No weld options on items that can never take one, other mods' entries included.
 - Torch, rods, and mask picking: the worn mask first, not a broken one, never the welded item itself.
 - Torch and rods used and synced, Welding XP, and no damage from adding a weld-mark.
 - Removing: torch and mask only, slot freed, and the damage chance by Welding and Maintenance level.
 - No other removal works on a weld-mark.
-- Fire and explosion risk: aerosol cans, filled and empty tanks, torches, and lanterns, and containers with gasoline,
+- Fire and explosion risk: filled and empty tanks, torches, and lanterns, and containers with gasoline,
   strong or weak alcohol, mixtures, water, or nothing, for adding and removing.
 
 ### Embroidery
@@ -110,6 +115,20 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - `sandbox-options.txt`, the defaults in `Core.lua`, and the texts agree.
 - Reset to Defaults, on stubs of the three screens: placed below the mod's options only, and resets all of them.
 
+### Materials
+
+- What sample items are made of: cloth, leather, metal, bone, hard, plastic, several at once, and none for food.
+- The rules name only known materials, and each scorable one has a skill and an entry for its tools.
+- Functions for other mods (`setMaterials`, `setMaterialsByTag`, `block`, `blockByTag`): what each changes, which one wins,
+  and calls with mistakes, which change nothing and say why. Vanilla's and unregistered tags are refused.
+
+### Item dump
+
+- `test_server_dump.lua`: the mod that writes the dump on a dedicated server logs the line `Dump-Items.ps1` waits for, also
+  when the dump fails, and does nothing in the game itself.
+- One sorted line per item type, obsolete ones left out, broken and missing ones marked, and the same on a second run.
+- Refused outside debug mode, with an unsafe name, and in a game version without mod storage.
+
 ### Menu
 
 - Run with stubs for the game's UI.
@@ -125,11 +144,16 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Leather strips (clean and dirty) scored and embroidered.
 - Dirty and sterilized strips and rags embroidered and never etched, and gauze bandages like rags.
-- Adhesive bandages, bundles, and stacks never marked, not even when listed in `SCORING_TYPES`.
+- Adhesive bandages, bundles, and stacks never marked, not even when `setMaterials` says what they're made of.
 
 ### Crafting, sacks, and cooking
 
-- **What passes nothing on:** kept items, fuel, items that only lose uses, and fluid containers.
+- **What passes nothing on:** kept items, fuel, items that only lose uses, fluid containers, and remade items (limestone,
+  forged, melted, spun, shaped clay, scrap). A glove in a forge craft keeps its markings.
+- **Items made of parts:** each marking linked to its part, also parts of parts and two of one type, more than the slots,
+  back to each part when dismantled, markings on the whole item, and other mods' items.
+- **Breaking:** with stubs of vanilla's handlers: the pieces on the ground, in the inventory, and in a zombie, and
+  another item of the same type nearby. On a server, that each piece is sent again.
 - **Merging:** heavier items first, chance between equally heavy ones, and the product's slot
   limit. One marked item keeps all of its markings.
 - **Size threshold:** just under it, exactly at it, and turned off. One item into several, scraps next to a main
@@ -208,6 +232,35 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   `-Ddebug` on a server). They're logged when a marking changes nothing, an item or tool loses condition, washing,
   crafting, cooking, or filling a sack moves markings or a name, a light source's name moves, or one of the mod's scans
   fails.
+
+## Item dump without the game
+
+`tests\Dump-Items.ps1` writes the same file as `ItemPersonalization.dumpItems` (case 130), using a dedicated server that it
+stops before a world loads or a port opens. It needs the dedicated server from Steam, and pz-tools next to this repo.
+
+The server has its own non-Steam profile, `C:\Development\PZ-Dev-Dump-NoSteam`. Its mods are in `mods\`, its mod list is
+`Mods=` in `Server\servertest.ini`, and the last run's log is `dump-output.txt`.
+
+1. Once, and after a change to `tests\IPersServerDump`, in this repo:
+
+   ```powershell
+   .\tests\Dump-Items.ps1 -Setup
+   ```
+
+2. Deploy what you want to dump, in pz-tools. Other mods are deployed, or taken out with `-Remove`, the same way:
+
+   ```powershell
+   .\scripts\Deploy-PzMods.ps1 ItemPersonalization -NoSteam -CacheDir C:\Development\PZ-Dev-Dump-NoSteam
+   ```
+
+3. Write the dump, in this repo. This one makes `mod_storage\itempersonalization\items-before.csv` in the profile:
+
+   ```powershell
+   .\tests\Dump-Items.ps1 before
+   ```
+
+**Checked 2027-01-01** (42.23.0, with the rules of 0.22.0): with IPersMaterialTest on, the file was identical to the one
+made in game for case 138.
 
 ## In-game cases
 
@@ -306,9 +359,22 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 124 | SP | [Painting XP](#case-124-painting-xp) | | |
 | 125 | SP | [Admin rename and custom markings](#case-125-admin-rename-and-custom-markings) | | |
 | 126 | MP | [Admin rename and custom markings sync](#case-126-admin-rename-and-custom-markings-sync) | | |
-| 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | | |
+| 127 | SP | [Skill words and sheen](#case-127-skill-words-and-sheen) | 2026-12-29 | partial pass |
 | 128 | MP | [Skill words sync](#case-128-skill-words-sync) | | |
-| 130 | SP | [Scoring sound](#case-130-scoring-sound) | | |
+| 129 | SP | [Items that never take weld-marks](#case-129-items-that-never-take-weld-marks) | | |
+| 130 | SP | [Item dump](#case-130-item-dump) | 2026-12-29 | pass |
+| 131 | SP | [Same markings after the materials refactor](#case-131-same-markings-after-the-materials-refactor) | 2026-12-30 | pass |
+| 132 | SP | [Items the new rules change](#case-132-items-the-new-rules-change) | 2026-12-30 | pass |
+| 133 | SP | [Remade items](#case-133-remade-items) | 2026-12-30 | pass |
+| 134 | SP | [Parts keep their own markings](#case-134-parts-keep-their-own-markings) | 2026-12-30 | pass |
+| 135 | SP | [Broken items](#case-135-broken-items) | 2026-12-30 | pass |
+| 136 | MP | [Parts and broken items sync](#case-136-parts-and-broken-items-sync) | | |
+| 137 | SP | [Same markings with the fire tags](#case-137-same-markings-with-the-fire-tags) | 2027-01-01 | pass |
+| 138 | SP | [Another mod's materials](#case-138-another-mods-materials) | 2027-01-01 | pass |
+| 139 | SP | [Soft, leather, and paper clothing](#case-139-soft-leather-and-paper-clothing) | 2027-01-01 | pass |
+| 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
+| 141 | MP | [Scratch Out syncs on an item with both](#case-141-scratch-out-syncs-on-an-item-with-both) | | |
+| 142 | SP | [Scoring sound](#case-142-scoring-sound) | | |
 
 ### Shared items
 
@@ -400,7 +466,8 @@ For cases [82](#case-82-merge-markings) and [83](#case-83-marking-preservation-t
 
 ```lua
 spawnItems([[
-    HuntingKnifeBlade*2 SmallHandle*2 OldAxeHead*3 LongHandle*3 Hammer Log Saw Sheet*3 KitchenKnife Needle Thread
+    HuntingKnifeBlade SmallHandle*4 Plank*12 Nails*12 Wire*3 IronBandSmall*6 Hammer Log Saw Sheet*3 KitchenKnife
+    Needle Thread
 ]])
 ```
 
@@ -727,7 +794,7 @@ Step 2:
 spawnItems([[
     Bandaid Bullets9mm LeatherStripsBundle RippedSheetsBundle TwigsBundle RopeStack WireStack LogStacks2
     FirewoodBundle MoneyBundle NailsBox BandageBox FishingLine Twine Wire ElectricWire Yarn Nails Screws Paperclip
-    FishingHook CarrotSeed GoldScrap GolfTee Ruby CigaretteSingle
+    FishingHook CarrotSeed GoldScrap GolfTee Ruby CigaretteSingle Quicklime SteelWool
 ]])
 ```
 
@@ -759,9 +826,9 @@ world.
    - Adhesive bandage and loose round.
    - Bundles: leather strips, rags, twigs, rope stack, wire stack, two-log stack, firewood, and money.
    - Boxes: `Base.NailsBox` and `Base.BandageBox`.
-   - Thin items: thread, fishing line, twine, wire, electrical wire, and yarn.
+   - Thin items: thread, fishing line, twine, wire, electrical wire, yarn, and steel wool.
    - Tiny items: nails, screws, a paper clip, a needle, a fishing hook, carrot seeds, gold scrap, a golf tee, a ruby,
-     and a single cigarette.
+     quicklime, and a single cigarette.
 3. Right-click these. There's no Personalize option at all (no Rename either).
    - Placeable items: the chair, bookshelf, and curtain, `Base.TentBlue`, `Base.SleepingBag_Spiffo`,
      `Base.DeerLeather_Fur_Tan`, and `Base.Generator`.
@@ -1020,13 +1087,13 @@ spawnItems([[
 ```
 
 1. Open Personalize on clay, an unfired clay bowl, bread dough, a notebook, tanned leather, leather gloves, and a leather
-   belt. Each has Score..., and no Etch. The gloves and belt also have Embroider.
+   belt. Each has Score..., and only the belt has Etch too. The gloves and belt also have Embroider.
 2. Check the Paint options. They're on the clay, bowl, notebook, leather, gloves, and belt; there are none on the dough.
 3. Open it on a fired clay bowl. It has Etch, not Score.
 4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.` on the clay, bowl,
    and dough, `Needs a knife, awl, screwdriver, chisel, or punch.` on the notebook, leather, gloves, and belt.
 5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on the clay, bowl, and dough, and greyed
-   out on the notebook, leather, gloves, and belt, and on leather strips. On a bat the Etch options stay greyed out.
+   out on the notebook, leather, gloves, and belt, and on leather strips. On a bat and the belt, Etch stays greyed out.
 
 ### Case 52: Score and XP
 
@@ -1294,17 +1361,19 @@ spawnItems("EmptySandbag*2 Shovel Needle Thread Apple")
 
 ### Case 82: Merge markings
 
-Crafting the knife and the axe needs Maintenance 1.
+The bucket can't come apart again, so markings merge onto it. The knife can: see
+[case 134](#case-134-parts-keep-their-own-markings). Crafting the knife needs Maintenance 1, and the bucket Carpentry 2.
 
 **Items:** [Crafting items](#crafting-items).
 
 1. Etch `Blade 1`, `Blade 2`, and `Blade 3` on a hunting knife blade (`Base.HuntingKnifeBlade`), and `Handle` on a small
    handle. Etch `Mine` on a hammer. Craft the knife.
-   - The knife shows the three blade lines: the blade is heavier, and there are 3 slots.
+   - The knife shows all four lines, though it has 3 slots. It takes no more markings.
    - The hammer still shows `Mine`, and the knife doesn't.
-2. Do it again with one line on each part. The knife shows both.
-3. Etch two lines each on an axe head (`Base.OldAxeHead`) and a large handle (`Base.LongHandle`), which weigh the same.
-   Craft the axe a few times. Three of the four lines stay, not always the same three.
+2. Etch two lines each on two planks, and one on a small handle. Craft a wooden bucket (`Base.BucketLargeWood`) with them.
+   It has 4 slots: it shows the planks' four lines and not the handle's, because planks are heavier.
+3. Etch two lines each on three of four planks, and craft a wooden bucket a few times. Four of the six lines stay, not
+   always the same four.
 4. Embroider a sheet and rename it `Escape`. Craft a sheet rope. It's named `Escape` and shows the line.
 
 ### Case 83: Marking preservation threshold
@@ -1725,9 +1794,7 @@ spawnItems([[
 8. Empty the flask and pour whiskey in: `Can't be weld-marked with strong alcohol in it: risk of fire or explosion.`
 9. Top the flask up with at least as much water as whiskey. It can be weld-marked.
 10. Empty it and pour wine in. It can be weld-marked. Empty it and pour perfume in. It can't.
-11. Open Personalize on the insect repellent. Weld-mark is greyed out:
-    `Aerosol cans can't be weld-marked: risk of fire or explosion.`
-12. Open it on the hairspray. It's the same.
+11. Open Personalize on the insect repellent and the hairspray. Neither has a Weld-mark option.
 
 ### Case 114: Wear and damage chances
 
@@ -1985,17 +2052,25 @@ spawnItems([[
 1. Set Carving to 0 and etch a bat. The line starts with `Crudely etched with`.
 2. Etch it at Carving 2, 3, 6, 7, and 9. The lines start with `Crudely etched with`, `Etched with` (3 and 6), and
    `Expertly etched with` (7 and 9). The first line hasn't changed.
-3. Etch it at Carving 10. The line starts with `Masterfully etched with` and has a faint glow. A light passes over its
-   letters from left to right, brightest in the middle, then again about 2 seconds later. The letters don't move.
+3. Etch it at Carving 10. The line starts with `Masterfully etched with` and is as sharp as the others. A light
+   passes over its letters from left to right, brightest in the middle, then again about 2 seconds later. The letters
+   don't move.
 4. Move the mouse off the bat and back on. The light starts at the first letter again.
-5. Paint the second bat white, black, and red at Carpentry 10. All three lines glow, and the light passes over them
-   together. The black line is readable, on its grey band. On the white line, you see the light around the letters.
+5. Paint the second bat white, black, and red at Carpentry 10. The light passes over all three lines together. The
+   black line is readable, on its grey band. On the white line, you see the light around the letters.
 6. Set Carpentry back to 0. At Pottery 10, score the bowl. At Tailoring 10, embroider the T-shirt. At Welding 10,
    weld-mark the crowbar. Each line starts with `Masterfully` and shines.
 7. Open Scratch Out on the first bat. Its list has the same words. Scratch out the masterful etching. The line is
-   `A scratched-out etching.`, without a glow.
+   `A scratched-out etching.`, without the light.
 8. Pick Admin ▸ Etch on the crowbar. The line has no word for skill, and neither has the older item's.
 9. Save, quit, and load. The lines are the same.
+
+**Results:**
+
+- **2026-12-29, pass** (42.23.0, mod 0.17.0), in single player. The glow made the words a little blurry, and the sheen
+  looked great. 0.18.1 takes the glow out, so the case has to be run again.
+- **2026-12-29, partial pass** (42.23.0, mod 0.18.1): only the look of the masterful text, which is better without the
+  glow.
 
 ### Case 128: Skill words sync
 
@@ -2007,19 +2082,436 @@ spawnItems("BaseballBat KitchenKnife")
 
 **Setup:** A has Carving 10, and B has Carving 0.
 
-1. A etches the bat and drops it. B hovers it, and sees `Masterfully etched with`, the glow, and the light.
+1. A etches the bat and drops it. B hovers it, and sees `Masterfully etched with` and the light.
 2. B picks it up and etches it with the knife. The new line starts with `Crudely etched with`, for A too once B drops it.
 
-### Case 130: Scoring sound
+### Case 129: Items that never take weld-marks
+
+Metal items that a torch would ruin or set off have no Weld-mark option, instead of a greyed-out one.
 
 **Items:**
 
 ```lua
-spawnItems("Notebook LeatherStrips ClayBowlUnfired BaseballBat KitchenKnife")
+spawnItems([[
+    Camera GuitarElectric CarBattery1 Lighter Calculator WoodenMallet InsectRepellent BlowTorch WeldingRods WeldingMask
+]])
+```
+
+**Setup:** debug mode, for step 2.
+
+1. Open Personalize on the camera, electric guitar, car battery, lighter, calculator, wooden mallet, and insect
+   repellent. None has a Weld-mark option. The other markings are there.
+2. Add a weld-mark to the camera with the Admin options. There's no Remove Weld-mark option. The Admin options can
+   remove it.
+
+**Results:**
+
+- **2026-12-29, pass** (42.23.0, mod 0.18.1), with the steps of that version: Weld-mark was greyed out on all but the
+  mallet and the insect repellent (not in the case then), and its tooltip said why. 0.19.0 hides the option instead, so
+  the case had to be run again.
+- **2026-12-29, pass** (42.23.0, mod 0.19.0).
+
+### Case 130: Item dump
+
+The debug command writes which markings each item type takes. Its files show what a change to the rules affects.
+
+Cases that only compare dumps can also use [a dump without the game](#item-dump-without-the-game).
+
+**Setup:** debug mode, any game, with only this mod on.
+
+1. In the Lua console, run this. The game may freeze for a moment.
+
+   ```lua
+   ItemPersonalization.dumpItems("before")
+   ```
+
+2. `console.txt` says `item dump: <n> item types, <n> unreadable, written to items-before.csv`.
+3. Run it again with the name `again`.
+4. Compare the two files, in PowerShell. It prints nothing:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-before.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-again.csv
+   ```
+
+5. Look up a few types in the file, such as `Base.Crowbar`, `Base.Notebook`, `Base.Camera`, and `Base.Nails`. They
+   take what the Personalize menu offers for them.
+
+**Pass:** both files are the same, few or no types are unreadable, and the types in step 5 are right.
+
+**Results:**
+
+- **2026-12-29, pass** (42.23.0, mod 0.20.0): 5,093 item types, none unreadable, and both files the same.
+
+### Case 131: Same markings after the materials refactor
+
+Version 0.20.1 bases the markings on materials. No item should take more or fewer markings than in 0.20.0.
+
+**Setup:** debug mode, any game, with only this mod on, and `items-before.csv` from case 130, made with 0.20.0. Don't
+run the command with the name `before` again: that replaces the file.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("after")
+   ```
+
+2. Compare the two files, in PowerShell. It prints nothing:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-before.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-after.csv
+   ```
+
+3. Open the Personalize menu of a crowbar, a notebook, a leather jacket, and a camera. The options are as before: the
+   camera has no Weld-mark option.
+
+**Pass:** both files are the same, and the menus are as before.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.20.1): both files the same. The menus of three of the four items in step 3 were
+  checked, and right.
+
+### Case 132: Items the new rules change
+
+Version 0.21.0 tells sacks, pillows, bandages, and electronics by vanilla's own data. Only the items below should change.
+
+**Setup:** debug mode, any game, with only this mod on, and `items-after.csv` from
+[case 131](#case-131-same-markings-after-the-materials-refactor), made with 0.20.1.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("rules")
+   ```
+
+2. Compare the two files, in PowerShell:
+
+   ```powershell
+   git diff --no-index --stat C:\Development\PZ-Dev\mod_storage\itempersonalization\items-after.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv
+   ```
+
+   It says `55 insertions(+), 55 deletions(-)`.
+3. Run it again without `--stat`. The changed lines are:
+   - 14 that are embroidered now, not etched: `ToyBear`, `ToyBear_Crafted_Burlap`, `ToyBear_Crafted_Cotton`,
+     `Bag_DeadMice`, `Bag_DeadRats`, `Bag_DeadRoaches`, `Bag_Gunny`, `Bag_Laundry`, `Bag_LaundryHospital`,
+     `Bag_LaundryLinen`, `Bag_Mail`, `Bag_TreasureBag`, `WheatSack`, and `WheatSeedSack`.
+   - `SteelWool` and `Quicklime`, which are unmarkable now.
+   - 39 that can't be weld-marked now: 16 `WristWatch_*`, `AlarmClock2`, `Pocketwatch`, `Bullhorn`, `Calculator`,
+     `SheepElectricShears`, `Flashlight_Crafted`, `Lantern_CraftedElectric`, `PenLight`, `Loupe`, `MagnifyingGlass`,
+     `RedDot`, `x2Scope`, `x4Scope`, `x8Scope`, `GunLight`, `ManPackRadio`, `CarBatteryCharger`,
+     `CompassDirectional`, `Laser`, `Stethoscope`, `Timer`, `TritiumSights`, and `WeldingRods`.
+
+**Pass:** no other line changed.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): 55 lines changed out of 5,093, exactly those in step 3.
+
+### Case 133: Remade items
+
+**Setup:** a small kiln and a primitive forge, built with the debug build cheat, and all recipes known (debug menu).
+
+**Items:**
+
+```lua
+spawnItems("Limestone*2 Log*2 Lighter Charcoal*6 MetalBar Hammer Tongs KitchenKnife PaintRed Paintbrush")
+```
+
+1. Etch a line on both limestones and rename one `Rocky`. Fire them in the kiln. The quicklime has no line and its default
+   name, and it can't be marked.
+2. Etch a line on the steel rod (`Base.MetalBar`). Forge it into a bar. The bar has no line.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0).
+
+### Case 134: Parts keep their own markings
+
+Crafting and dismantling the knife needs Maintenance 1.
+
+**Setup:** Minimum personalization slots at 2 or more. At 1, the spear's 3 slots are full after step 2.
+
+**Items:**
+
+```lua
+spawnItems("HuntingKnifeBlade SmallHandle LongStick DuctTape*2 Hammer KitchenKnife*2 PaintRed Paintbrush")
+```
+
+1. Etch `Blade` on the hunting knife blade and `Grip` on the small handle. Craft the hunting knife. It shows both lines.
+2. Etch `Shaft` on the long stick. Craft a spear from the knife and the stick, with duct tape. It shows all three.
+3. Paint a line on the spear.
+4. Reclaim the knife from the spear.
+   - The knife shows `Blade` and `Grip`. It may look different: vanilla gives back a plain hunting knife for a forged
+     one.
+   - The long stick shows `Shaft`.
+   - The long stick has the painted line too, because it's heavier than the knife.
+5. Dismantle the knife. The blade shows `Blade`. `Grip` is gone with the handle.
+
+**Pass:** no part shows another part's line.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): the spear was full after step 2 until the slot limit was raised, which is in
+  the setup now.
+
+### Case 135: Broken items
+
+**Setup:** debug mode, a zombie nearby.
+
+**Items:**
+
+```lua
+spawnItems("HuntingKnife*2 LongStick*2 DuctTape*4 BaseballBat KitchenKnife")
+```
+
+1. Etch `Head` on a hunting knife and `Shaft` on a long stick. Craft a spear from them, with duct tape. Equip it.
+2. Drop the other hunting knife, without markings, at your feet.
+3. Break the spear in the Lua console:
+
+   ```lua
+   getPlayer():getPrimaryHandItem():setCondition(0)
+   ```
+
+   - The hunting knife that falls to the ground shows `Head`. The one from step 2 shows nothing.
+   - The broken long stick in your hands shows `Shaft`.
+4. Etch `Slugger` on the baseball bat, equip it, and break it the same way. The broken bat shows `Slugger`.
+5. Make another marked spear as in step 1. In the Lua console, set it to break soon, then hit a zombie until it does:
+
+   ```lua
+   getPlayer():getPrimaryHandItem():setCondition(1)
+   ```
+
+   The knife shows `Head`, whether it's on the ground or in the zombie. If it's in the zombie, kill it and take the
+   knife from its body.
+
+**Pass:** also, `console.txt` has no `breaking:` line with an error. It has a `breaking: markings moved to` line per piece.
+
+**Results:**
+
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): five pieces logged, and no errors from the mod in `console.txt`.
+
+### Case 136: Parts and broken items sync
+
+**Setup:** two clients. A has the items from [case 135](#case-135-broken-items) and a zombie nearby.
+
+1. A crafts a marked spear, as in step 1 of case 135.
+2. A lowers its condition to 1 with the admin's Edit Item, then hits a zombie until it breaks.
+3. Without a relog, A sees `Shaft` on the broken long stick, and A and B both see `Head` on the knife: on the ground, or
+   on the zombie's body once it's dead.
+4. The knife is there once, not twice, and can be picked up.
+5. A does steps 1 to 4 of [case 134](#case-134-parts-keep-their-own-markings), and sees the same lines as it says there.
+6. Both relog. The lines are still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors.
+
+### Case 137: Same markings with the fire tags
+
+Version 0.21.1 tells lighters, fire starters, lighter fluid, and tinder by vanilla's tags, not by type. No vanilla item
+should take more or fewer markings than in 0.21.0.
+
+**Setup:** debug mode, any game, with only this mod on, and `items-rules.csv` from
+[case 132](#case-132-items-the-new-rules-change), made with 0.21.0. Don't run the command with the name `rules` again:
+that replaces the file. Since 0.23.0, the items in [case 139](#case-139-soft-leather-and-paper-clothing) differ too.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("fire")
+   ```
+
+2. Compare the two files, in PowerShell. It prints nothing:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-fire.csv
+   ```
+
+**Pass:** both files are the same.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.22.0): checked with the dump from [case 138](#case-138-another-mods-materials)
+  instead of one of its own, so the test mod was on. Apart from that mod's four items, it was the same as
+  `items-rules.csv`.
+
+### Case 138: Another mod's materials
+
+A small test mod, `tests\IPersMaterialTest`, adds four items and says what they're made of. Vanilla's items should take the
+same markings as in 0.21.0.
+
+**Setup:** 0.22.0 or later deployed to the dev profile (the Mods screen shows the version), debug mode, and
+`items-rules.csv` from [case 132](#case-132-items-the-new-rules-change), as in case 137. Since 0.23.0, the items in
+[case 139](#case-139-soft-leather-and-paper-clothing) differ too.
+
+1. Copy the test mod into the dev profile. In PowerShell, in this repo's folder:
+
+   ```powershell
+   Copy-Item -Recurse tests\IPersMaterialTest C:\Development\PZ-Dev\mods\
+   ```
+
+2. Turn on this mod and Item Personalization material test, no others, and load a new game.
+3. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("functions")
+   ```
+
+4. Compare the two files, in PowerShell:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-functions.csv
+   ```
+
+   Only these four lines are added, and none changed:
+
+   ```text
+   IPersTest.Jug,Household,yes,,yes,,plastic,,,yes,yes
+   IPersTest.Plate,Household,,,yes,yes,,yes,yes,yes,yes
+   IPersTest.Radar,Household,yes,,yes,yes,,,,yes,yes
+   IPersTest.Sticker,Household,,,yes,,,,,,
+   ```
+
+5. Look in `console.txt` for the test mod's three mistakes. They're there each time the game loads its Lua:
+
+   ```text
+   [ItemPersonalization] setMaterialsByTag(iperstest:missing): no such tag. Register it in your mod's media/registries.lua
+   [ItemPersonalization] setMaterialsByTag(base:hasmetal): vanilla's tags can't be used here, only a mod's own
+   [ItemPersonalization] setMaterials(IPersTest.Radar): unknown name wood. Use: metal, bone, hard, cloth, clay, dough, paper, leather, plastic, rubber
+   ```
+
+6. Get the jug and a knife:
+
+   ```lua
+   getPlayer():getInventory():AddItem("IPersTest.Jug") getPlayer():getInventory():AddItem("Base.KitchenKnife")
+   ```
+
+7. Open Personalize on the jug. It has Score, but no Etch or Weld-mark. Score it.
+8. Turn the test mod off, and delete `C:\Development\PZ-Dev\mods\IPersMaterialTest`.
+
+**Pass:** also, the scoring shows on the jug.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.22.0): only the four expected lines were added to the dump, and the three mistakes
+  were in `console.txt`, with no errors from either mod. The jug had Score but no Etch or Weld-mark, and the scoring
+  showed on it.
+
+### Case 139: Soft, leather, and paper clothing
+
+Version 0.23.0 no longer etches clothing that has no hard part, and scores leather, hide, and paper clothing that vanilla
+gives no `FabricType`. It also lets the 14 items of [case 140](#case-140-etched-and-scored) be both etched and scored.
+
+**Setup:** 0.23.0 or later deployed (the Mods screen shows the version), debug mode, any game, with only this mod on, and
+`items-rules.csv` from [case 132](#case-132-items-the-new-rules-change). Don't run the command with the name `rules`
+again: that replaces the file.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("clothing")
+   ```
+
+2. Compare the two files, in PowerShell:
+
+   ```powershell
+   git diff --no-index --stat C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-clothing.csv
+   ```
+
+   It says `203 insertions(+), 203 deletions(-)`.
+3. Run it again without `--stat`. The changed lines are:
+   - 171 that are no longer etched, but embroidered: soft hats, masks, gloves, shoes, vests, aprons, and eyepatches. Four
+     couldn't be embroidered before: 3 `Animal_Bowtie*` and `Hat_SantaHatDebug`.
+   - 13 that are scored as leather now, not etched: `Hat_LeatherStripTied`, `Hat_HideHat`, 4 `Hat_Cowboy_*` in cowhide,
+     3 `Gloves_FingerlessLeatherGloves*`, `Shoes_CrudeLeatherFootwear`, `Shoes_HideBoots`, `Gorget_Leather`, and
+     `Gorget_LeatherWrap`.
+   - 5 that are scored as paper now, not etched, and can't be scrubbed: `Hat_NewspaperHat`, `Hat_PartyHat_Stars`,
+     `Hat_PartyHat_TINT`, `Hat_TinFoilHat`, and `Aluminum`, which can't be weld-marked anymore either.
+   - 14 that are etched now, and still scored: `Belt2`, 5 `Cooler*`, `Lunchbox`, `Lunchbox2`, `HandTorch`, `Torch`, 2
+     `FlashLight_AngleHead*`, and 2 `Hat_CrashHelmetFULL_*Spiked`. All but the 4 flashlights can be weld-marked too.
+4. Get these items, with the function from [Setup](#setup):
+
+   ```lua
+   spawnItems("Hat_BaseballCap Hat_Cowboy Vest_HighViz Shoes_HideBoots Hat_TinFoilHat Gloves_IceHockeyGloves KitchenKnife")
+   ```
+
+5. Open Personalize on each. The cap, cowboy hat, and vest have no Etch or Score. The boots and the tin foil hat have
+   Score, and no Etch. The ice hockey gloves have Etch.
+
+**Pass:** no other line changed.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.23.0): only the 203 expected lines changed, and the menus were as in step 5. The
+  file is identical to the [dump without the game](#item-dump-without-the-game) of the same version.
+
+### Case 140: Etched and scored
+
+**Items:**
+
+```lua
+spawnItems("Belt2 Cooler HandTorch NormalTire1 KitchenKnife PlasticKnife PaintRed Paintbrush")
+```
+
+**Setup:** sandbox option Minimum personalization slots at 5.
+
+1. Open Personalize on the belt. It has Etch, Score, Weld-mark, Embroider, and Paint. The cooler has all of those but
+   Embroider, and the flashlight neither Weld-mark nor Embroider. The tire has Score and Paint, and no Etch or Weld-mark.
+2. Etch `"Buckle"`, score `"Strap"`, and paint `"Red"` on the belt. The tooltip shows all three.
+3. Put the kitchen knife out of reach, and keep the plastic knife. Etch is greyed out, and Score isn't.
+4. Open Scratch Out. It lists all three. The etching is greyed out, and the scoring and the painting aren't.
+5. Scratch the scoring out with the plastic knife. It becomes `A scratched-out scoring.`, and the others stay.
+6. Get the kitchen knife back and open Scratch Out. The etching's tooltip gives the chance to lose condition, and the
+   painting's doesn't. Scratch the etching out. It becomes `A scratched-out etching.`
+7. Turn off the sandbox option Allow etching, with a new etching on the cooler and a scoring next to it. Etch is gone, and
+   Scratch Out lists only the scoring. Turn the option back on.
+
+**Pass:** also, no errors from the mod in `console.txt`.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.23.0): all steps as described, with no errors from the mod in `console.txt`.
+
+### Case 141: Scratch Out syncs on an item with both
+
+On an item that's both etched and scored, the client sends how a marking is scratched out, and the server refuses it if
+that isn't the marking's own way. [Case 140](#case-140-etched-and-scored) checks the same in single player.
+
+**Items:**
+
+```lua
+spawnItems("Belt2 KitchenKnife PlasticKnife PaintRed Paintbrush")
+```
+
+**Setup:** two clients, 0.23.0 or later on the server and both clients, and the server's sandbox option Minimum
+personalization slots at 5. The server runs with `-Ddebug`, for its log.
+
+1. A etches `"Strap"`, scores `"Strap"`, and paints `"Red"` on the belt, then drops it. B hovers it, and sees all three.
+2. A drops the plastic knife, and B picks up the belt and the plastic knife. A keeps the kitchen knife.
+3. B opens Scratch Out. The etching is greyed out, and the scoring and the painting aren't.
+4. B scratches the scoring out. It becomes `A scratched-out scoring.`, and the etching with the same words stays.
+5. B scratches the painting out. It becomes `A scratched-out painting.`
+6. B drops the belt. A hovers it, and sees the etching and both scratched-out lines.
+7. A picks it up and scratches the etching out with the kitchen knife. While that action still runs, A opens Scratch Out
+   again and picks the etching once more, if it's still listed. It becomes `A scratched-out etching.` once, and the other
+   lines stay.
+8. A drops the belt. B hovers it, and sees three scratched-out lines.
+9. Both relog. The lines are still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors, and no `lost condition` line from steps 4 and 5. Those
+from step 7 are fine, and so is a `complete: nothing changed` from its second action.
+
+**If it fails:** if a marking stays readable after the action, and the server log has `complete: nothing changed` in step 4
+or 5, or for the first action of step 7, the server refused the way the client chose (`scratchMethod`).
+
+### Case 142: Scoring sound
+
+**Items:**
+
+```lua
+spawnItems("Notebook LeatherStrips ClayBowlUnfired BaseballBat Belt2 KitchenKnife")
 ```
 
 **Setup:** Sound Volume above 50%, since the sound is quiet. Carving, Tailoring, and Pottery at 0, so the actions are
-slow.
+slow. Sandbox option Minimum personalization slots at 5, so the belt can take both markings.
 
 1. Score the notebook with a text of about 60 characters. A light scraping sound plays, and plays again until the
    scoring is done, without an obvious gap.
@@ -2027,6 +2519,7 @@ slow.
 3. Score the bowl. It has the same sound.
 4. Scratch out the notebook's scoring. It has the same sound.
 5. Etch the bat, then scratch the etching out. Both still have the wood carving sound.
+6. Etch and score the belt, then scratch out both. Each marking has its own sound, for adding and scratching out.
 
 ## Results
 
@@ -2043,6 +2536,20 @@ slow.
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 15 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 14 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-28 | 123 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 127 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 127 | partial pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 129 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-29 | 130 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 131 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 132 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 133 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 134 | pass |
+| 42.23.0 (Steam build 27379912) | 2026-12-30 | 135 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 137 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 138 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 139 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 140 | pass |
 
 ## Known limits
 
@@ -2079,15 +2586,18 @@ slow.
     (vanilla's floor update packet carries no mod data).
   - The list forgets a towel not seen for an in-game year (`AWAY_MAX_HOURS`).
 - Scoring picks items by type, class, and tag, because B42 items have no material. Wood stays with etching. A soft
-  material from another mod gets scoring only if added to `SCORING_TYPES`.
+  material from another mod gets scoring only if that mod says so (`setMaterials`).
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the
-  category to `EXCLUDED_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
+  category to `NO_HARD_PARTS_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
   embroidery instead.
 - Embroidery covers clothing, `FabricType` items, bags, and the `SOFT_TYPES` list. A soft item
   outside those (from another mod, say) counts as a hard good and gets the etching options instead.
 - Clothing without a `FabricType` takes both etching and embroidery unless its body location is in
-  `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses). A
-  garment from another mod in a new body location takes both.
+  `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses), or it's a
+  vanilla type listed as soft, such as a baseball cap (`SOFT_TYPES`, `SOFT_PATTERNS`). A soft hat from another mod takes
+  both unless that mod says it's cloth (`setMaterials`). A garment from another mod in a new body location takes both.
+- An etching made before 0.23.0 on an item that's only soft now, such as a baseball cap, stays and keeps its slot, but
+  can't be scratched out.
 - Worn clothing can't be marked: take it off first.
 - A marking an admin adds to an item that can't normally be marked is lost when the item is placed, opened, or taken
   apart.

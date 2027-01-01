@@ -1,0 +1,773 @@
+-- Copyright (C) 2026 Fungusfriend
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+--[[
+    Item Personalization: which markings an item takes.
+
+      1. What it's made of: materialsOf(item) gives the materials the markings go by.
+      2. Rules: MARKING_RULES says which materials each marking type needs, and which rule it out.
+      3. Never: items that take no markings at all (isUnmarkable), or never a certain type (NEVER_TAKES), whatever
+         they're made of. They get no option in the menu.
+      4. Not now, or not that removal: weldRisk and isDelicate. The menu greys the option out and says why.
+      5. The answers: isEtchable, isScorable, isWeldable, isEmbroiderable, isPaintable.
+      6. For other mods: setMaterials and setMaterialsByTag replace 1 for their items, block and blockByTag add to 3.
+
+    Core.lua loads this file. Sandbox options and free slots are checked there (canEtch and the like).
+]]
+
+local IPers = ItemPersonalization
+local hasAnyTag = IPers.hasAnyTag
+
+local function nonEmpty(s)
+    return s ~= nil and s ~= ""
+end
+
+-- 1. What it's made of --------------------------------------------------------------------------------------
+-- The materials. An item can have several: a leather jacket is { leather, cloth }, a metal helmet { metal, cloth }.
+--   clay, dough, paper, leather, plastic, rubber   soft enough to score (SCORABLE); at most one of them. With a hard
+--                                                  material too, the item can be both etched and scored.
+--   metal, bone                                    hard
+--   hard                                           hard, but vanilla doesn't say what it is: wood, stone, glass, ...
+--   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
+-- Food, animals, and the like have none, even in a metal can.
+IPers.SCORABLE = { "clay", "dough", "paper", "leather", "plastic", "rubber" }
+
+-- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
+-- Clothing without a vanilla FabricType has hard parts (shoes, hard hats, helmets, belts, armor), so
+-- it takes etching as well as embroidery, except garments listed as soft only. Jewelry, watches, and
+-- glasses have no soft part: etching only.
+IPers.HARD_ONLY_LOCATIONS = {
+    ["base:necklace"] = true, ["base:necklace_long"] = true, ["base:ears"] = true, ["base:eartop"] = true,
+    ["base:nose"] = true, ["base:bellybutton"] = true, ["base:eyes"] = true,
+    ["base:left_ringfinger"] = true, ["base:right_ringfinger"] = true,
+    ["base:left_middlefinger"] = true, ["base:right_middlefinger"] = true,
+    ["base:leftwrist"] = true, ["base:rightwrist"] = true,
+}
+IPers.SOFT_ONLY_LOCATIONS = {
+    ["base:underweartop"] = true, ["base:underwear"] = true, ["base:underwearbottom"] = true,
+    ["base:underwearextra1"] = true, ["base:underwearextra2"] = true, ["base:socks"] = true,
+    ["base:tshirt"] = true, ["base:shortsleeveshirt"] = true, ["base:shirt"] = true, ["base:tanktop"] = true,
+    ["base:sweater"] = true, ["base:sweaterhat"] = true, ["base:jacket"] = true, ["base:jacket_bulky"] = true,
+    ["base:jacket_down"] = true, ["base:jackethat"] = true, ["base:jackethat_bulky"] = true, ["base:dress"] = true, ["base:longdress"] = true, ["base:skirt"] = true,
+    ["base:longskirt"] = true, ["base:pants"] = true, ["base:pants_skinny"] = true, ["base:pantsextra"] = true,
+    ["base:shortpants"] = true, ["base:shortsshort"] = true, ["base:legs1"] = true, ["base:torso1legs1"] = true,
+    ["base:fulltop"] = true, ["base:bathrobe"] = true, ["base:boilersuit"] = true, ["base:jacketsuit"] = true,
+    ["base:jersey"] = true, ["base:neck"] = true, ["base:scarf"] = true, ["base:tail"] = true,
+    -- Worn items the game draws as a texture on the body: ties, shin pads, and waistcoats.
+    ["base:neck_texture"] = true, ["base:calf_left_texture"] = true, ["base:calf_right_texture"] = true,
+    ["base:vesttexture"] = true,
+    -- Hunting and high-visibility vests, aprons, and eyepatches.
+    ["base:torsoextravest"] = true, ["base:torsoextra"] = true,
+    ["base:lefteye"] = true, ["base:righteye"] = true,
+}
+-- Clothing-class items that aren't real garments: wounds, zombie damage, stubble, worn bandages,
+-- makeup. They never show in an inventory; this only guards against debug-spawned copies.
+IPers.PSEUDO_CLOTHING_CATEGORIES = {
+    ZedDmg = true, Wound = true, Bandage = true, MaleBody = true, Appearance = true,
+}
+
+local function bodyLocation(item)
+    local loc = item.getBodyLocation and item:getBodyLocation()
+    if loc == nil then return "" end
+    return string.lower(tostring(loc))
+end
+
+local function hasFabric(item)
+    local fabric = item:getFabricType()
+    return fabric ~= nil and fabric ~= ""
+end
+
+-- Soft goods outside clothing: bags, plushies, sheets, ...
+-- Teddy bears share the category "Teddy Bear"; other plush toys are listed below.
+IPers.SOFT_CATEGORIES = { Bag = true, ["Teddy Bear"] = true }
+-- Pillows, burlap sacks (the empty one, wheat, dead rats, ...), and large sacks (gunny, laundry, mail).
+IPers.SOFT_TAGS = { "PILLOW", "BURLAP_BAG", "LARGE_SACK" }
+-- Items that leave one of these behind when they're used up are full sacks: sand, gravel, dirt, compost, ...
+IPers.EMPTY_SACK_TYPES = { ["Base.EmptySandbag"] = true }
+IPers.SOFT_TYPES = {
+    ["Base.Sheet"] = true, ["Base.SheetRope"] = true, ["Base.BathTowel"] = true, ["Base.BathTowelWet"] = true,
+    ["Base.DishCloth"] = true, ["Base.DishClothWet"] = true, ["Base.Doll"] = true,
+    -- Plush toys (their display categories are animal names that also hold keyrings and specimens).
+    ["Base.Spiffo"] = true, ["Base.SpiffoBig"] = true, ["Base.BorisBadger"] = true,
+    ["Base.FluffyfootBunny"] = true, ["Base.FreddyFox"] = true, ["Base.FurbertSquirrel"] = true,
+    ["Base.JacquesBeaver"] = true, ["Base.MoleyMole"] = true, ["Base.PancakeHedgehog"] = true,
+    ["Base.PanchoDog"] = true, ["Base.Plushabug"] = true, ["Base.TrashGoblin"] = true,
+    ["Base.EyeOfCthulhu"] = true,
+    -- Costume ears: clothing without a FabricType in the hat location, but all soft.
+    ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
+}
+-- More clothing without a FabricType that's all soft, in locations that hard items share: hats, masks, gloves, shoes, ...
+for name in ("Hat_Beany Hat_WoolyHat Hat_ChefHat Hat_SurgicalCap Hat_ShowerCap Hat_FishermanRainHat Hat_TarpHat "
+    .. "Hat_Raccoon Hat_EarMuffs Hat_Sweatband Hat_WeddingVeil Hat_HeadSack_Burlap Hat_HeadSack_Cotton "
+    .. "Hat_HeadSack_Garbage Hat_HeadSack_Tarp Hat_BalaclavaFace Hat_BalaclavaFull Hat_SurgicalMask Hat_DustMask "
+    .. "Hat_Cowboy Hat_Cowboy_Black Hat_Cowboy_White Hat_Ranger Hat_Pilgrim Hat_Pirate Hat_Witch Hat_Wizard "
+    .. "Hat_StrawHat Hat_SummerHat Hat_SummerFlowerHat Hat_Jay Hat_Spiffo Hat_Police Hat_Police_Grey Hat_Sheriff "
+    .. "Hat_PeakedCapArmy Hat_PeakedCapYacht Hat_BoxingRed Hat_BoxingBlue Gloves_BoxingRed Gloves_BoxingBlue "
+    .. "Gloves_FingerlessGloves Gloves_Surgical Shoes_Slippers Shoes_BurlapWrap Shoes_Twine RopeBelt Gorget_Burlap "
+    .. "IceHockeyNeckGuard"):gmatch("%S+") do
+    IPers.SOFT_TYPES["Base." .. name] = true
+end
+-- Lua patterns on the full type, for soft clothing with many versions.
+IPers.SOFT_PATTERNS = {
+    "^Base%.Hat_BaseballCap", "^Base%.Hat_BonnieHat", "^Base%.Hat_BucketHat", "^Base%.Hat_Beret", "^Base%.Hat_GolfHat",
+    "^Base%.Hat_WinterHat", "^Base%.Hat_SantaHat", "^Base%.Hat_Shemagh", "^Base%.Hat_Fedora", "^Base%.Hat_Stovepipe",
+    "^Base%.Hat_Visor", "^Base%.Hat_FastFood", "^Base%.Animal_Bowtie",
+}
+
+local function isSoftType(item)
+    local fullType = item:getFullType()
+    if IPers.SOFT_TYPES[fullType] then return true end
+    for _, pattern in ipairs(IPers.SOFT_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
+-- Can it be put on a wound? Bandages, strips, and rags: clean, dirty, and sterilized. Only the clean strips and rags
+-- have a FabricType. Adhesive bandages count too, but are never marked (UNMARKABLE_TYPES).
+local function isBandage(item)
+    return item.isCanBandage ~= nil and item:isCanBandage()
+end
+
+local function isFullSack(item)
+    return IPers.EMPTY_SACK_TYPES[IPers.emptyType(item) or ""] == true
+end
+
+local function isClothing(item)
+    return instanceof(item, "Clothing")
+end
+
+local function isPseudoClothing(item)
+    return IPers.PSEUDO_CLOTHING_CATEGORIES[item:getDisplayCategory() or ""] == true
+end
+
+-- Soft goods that aren't clothing.
+local function isSoftGood(item)
+    if hasFabric(item) then return true end
+    if instanceof(item, "InventoryContainer") and item:canBeEquipped() then return true end
+    if IPers.SOFT_CATEGORIES[item:getDisplayCategory() or ""] then return true end
+    return isSoftType(item) or hasAnyTag(item, IPers.SOFT_TAGS) or isBandage(item) or isFullSack(item)
+end
+
+-- cloth: soft goods, and clothing unless it's all hard.
+local function hasSoftPart(item)
+    if isClothing(item) then
+        if isPseudoClothing(item) then return false end
+        return hasFabric(item) or not IPers.HARD_ONLY_LOCATIONS[bodyLocation(item)]
+    end
+    return isSoftGood(item)
+end
+
+-- Scorable material: the first of these that fits. Wood isn't one: it's hard.
+--   listed             MATERIAL_TYPES, MATERIAL_PATTERNS, and RUBBER_TAGS, clothing included (hard hats, rubber boots)
+--   clothing           FabricType Leather
+--   paper              literature (books, notebooks, cards, papers, seed packets) and maps
+--   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
+--   dough              food whose type ends in "Dough" (bread, pie, and cookie dough; not doughnuts)
+--   leather            other items with FabricType Leather (leather strips), LEATHER_TYPES (leather without a
+--                      FabricType), and hides and leather (the LEATHER_* tags)
+IPers.CLAY_TYPES = { ["Base.Clay"] = true }
+IPers.UNFIRED_PATTERN = "Unfired$"
+IPers.DOUGH_PATTERN = "Dough$"
+IPers.LEATHER_TYPES = { ["Base.LeatherStripsDirty"] = true }
+-- Vanilla's tags for hides and leather: LEATHER_CRUDE_LARGE, LEATHER_FUR_TANNED_SMALL, ...
+IPers.LEATHER_TAGS = {}
+for _, kind in ipairs({ "CRUDE", "CRUDE_TANNED", "CRUDE_WET", "FULL", "FUR", "FUR_TANNED", "FUR_WET" }) do
+    for _, size in ipairs({ "LARGE", "MEDIUM", "SMALL" }) do
+        IPers.LEATHER_TAGS[#IPers.LEATHER_TAGS + 1] = "LEATHER_" .. kind .. "_" .. size
+    end
+end
+-- Plastic and rubber items. Of these, vanilla only has a tag for car tires (RUBBER_TAGS), so the rest are listed: only
+-- those that are mostly plastic or rubber, and not too thin to score (plastic bags, tarps, rubber bands).
+IPers.RUBBER_TAGS = { "WHOLE_TIRE" }
+IPers.MATERIAL_TYPES = {}
+for material, names in pairs({
+    plastic = "Bleach CleaningLiquid2 PetrolCan HalloweenCandyBucket WateredCan Funnel WaterBottle Sportsbottle "
+        .. "FeedingBottle WaterDispenserBottle PlasticCup PlasticFork PlasticKnife PlasticSpoon PlasticTray Spork "
+        .. "CuttingBoardPlastic Pipe Lunchbox Lunchbox2 Tacklebox Pills PillsAntiDep PillsBeta PillsSleepingTablets "
+        .. "PillsVitamins CDplayer Disc_Retail VHS_Home VHS_Retail CameraFilm HandTorch Torch FlashLight_AngleHead "
+        .. "FlashLight_AngleHead_Army LighterDisposable Comb Toothbrush Toothbrush_Shiv ToiletBrush CreditCard "
+        .. "CreditCard_Stolen PokerChips GamePieceBlack GamePieceRed GamePieceWhite Dice Dice_00 Dice_10 Dice_12 "
+        .. "Dice_20 Dice_4 Dice_6 Dice_8 GuitarPick Bricktoys Yoyo Cube Pen BluePen GreenPen RedPen PenMultiColor "
+        .. "PenSpiffo MarkerBlack MarkerBlue MarkerGreen MarkerRed Hat_Cowboy_Plastic RadioRed RadioBlack "
+        .. "RadioMakeShift TvBlack TvWideScreen",
+    rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
+        .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
+        .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
+        .. "Shoulderpad_Tire_L Shoulderpad_Tire_R",
+    -- Leather and hide clothing without a FabricType.
+    leather = "Hat_LeatherStripTied Hat_HideHat Hat_Cowboy_CowHide Hat_Cowboy_Angus Hat_Cowboy_Holstein "
+        .. "Hat_Cowboy_Simmental Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Black "
+        .. "Gloves_FingerlessLeatherGloves_Brown Shoes_CrudeLeatherFootwear Shoes_HideBoots Gorget_Leather "
+        .. "Gorget_LeatherWrap",
+    -- Paper hats, and aluminum foil, which is as thin and flexible as paper.
+    paper = "Hat_NewspaperHat Hat_PartyHat_Stars Hat_PartyHat_TINT Hat_TinFoilHat Aluminum",
+}) do
+    for name in names:gmatch("%S+") do IPers.MATERIAL_TYPES["Base." .. name] = material end
+end
+-- Lua patterns on the full type, for items with many versions.
+IPers.MATERIAL_PATTERNS = {
+    { "^Base%.WalkieTalkie", "plastic" }, { "^Base%.Cooler", "plastic" }, { "^Base%.Bag_ProtectiveCase", "plastic" },
+    { "^Base%.Hat_HardHat", "plastic" }, { "^Base%.Hat_BaseballHelmet", "plastic" },
+    { "^Base%.Hat_BicycleHelmet", "plastic" }, { "^Base%.Hat_CrashHelmet", "plastic" },
+    { "^Base%.Hat_FootballHelmet", "plastic" }, { "^Base%.Hat_HockeyHelmet", "plastic" },
+    { "^Base%.Hat_RiotHelmet", "plastic" },
+}
+-- The material the item is listed with, or nil.
+local function listedMaterial(item)
+    local fullType = item:getFullType()
+    if IPers.MATERIAL_TYPES[fullType] then return IPers.MATERIAL_TYPES[fullType] end
+    for _, entry in ipairs(IPers.MATERIAL_PATTERNS) do
+        if fullType:match(entry[1]) then return entry[2] end
+    end
+    return hasAnyTag(item, IPers.RUBBER_TAGS) and "rubber" or nil
+end
+
+function IPers.isUnfired(item)
+    return item ~= nil and item:getFullType():match(IPers.UNFIRED_PATTERN) ~= nil
+end
+
+local function scorableMaterial(item)
+    local fullType = item:getFullType()
+    local listed = listedMaterial(item)
+    if listed then return listed end
+    if isClothing(item) then
+        if isPseudoClothing(item) then return nil end
+        return item:getFabricType() == "Leather" and "leather" or nil
+    end
+    if instanceof(item, "Literature") or instanceof(item, "MapItem") then return "paper" end
+    if IPers.CLAY_TYPES[fullType] or IPers.isUnfired(item) then return "clay" end
+    if (instanceof(item, "Food") or item:getDisplayCategory() == "Food") and fullType:match(IPers.DOUGH_PATTERN) then
+        return "dough"
+    end
+    if item:getFabricType() == "Leather" or IPers.LEATHER_TYPES[fullType] then return "leather" end
+    if hasAnyTag(item, IPers.LEATHER_TAGS) then return "leather" end
+    return nil
+end
+
+-- Classes and display categories without hard parts: food, paper, animals, and body parts.
+IPers.NO_HARD_PARTS_CLASSES = { "Food", "Literature", "MapItem", "AnimalInventoryItem" }
+IPers.NO_HARD_PARTS_CATEGORIES = {
+    Food = true, Clothing = true, Literature = true, SkillBook = true, Cartography = true,
+    Bag = true, Ammo = true, AnimalPart = true, AnimalPartWeapon = true, Animal = true, Corpse = true,
+    -- Never in an inventory (character visuals, internal items); guards against debug-spawned copies.
+    Bandage = true, Wound = true, ZedDmg = true, MaleBody = true, Appearance = true, Hidden = true,
+}
+
+-- Gun magazines share the Ammo category with loose rounds, but keep their markings in a gun (Magazines.lua).
+-- Rounds don't: loading deletes them.
+function IPers.isMagazine(item)
+    return item:getMaxAmmo() > 0 and not instanceof(item, "HandWeapon")
+end
+
+-- Bone and tusk share their categories with heads, brains, and feathers, but are hard goods. Not bone pieces and
+-- teeth, which are a handful of small bits.
+IPers.BONE_TAGS = { "ANIMAL_BONE", "ANIMAL_SKULL" }
+IPers.BONE_TYPES = {
+    ["Base.PigTusk"] = true, ["Base.JawboneBovide"] = true, ["Base.BoneClub"] = true,
+    ["Base.BoneClub_Spiked"] = true, ["Base.LargeBoneClub"] = true, ["Base.LargeBoneClub_Spiked"] = true,
+}
+
+function IPers.isBone(item)
+    return IPers.BONE_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.BONE_TAGS)
+end
+
+-- Aerosol cans: never weldable, but they take the other markings, also hairspray, which shares its
+-- category with worn makeup.
+IPers.AEROSOL_TAGS = { "AEROSOL" }
+
+function IPers.isAerosol(item)
+    return hasAnyTag(item, IPers.AEROSOL_TAGS)
+end
+
+-- Scorable items with metal parts big enough to etch: the leather belt's buckle, and coolers, lunchboxes, flashlights, and
+-- spiked crash helmets. They can be both etched and scored, and weld-marked if nothing else rules that out. A list, since
+-- vanilla's hasMetal alone says too little: tires, unfired clay, and some cookie dough have it too.
+IPers.METAL_PART_TYPES = {}
+for name in ("Belt2 Cooler Cooler_Beer Cooler_Meat Cooler_Seafood Cooler_Soda Lunchbox Lunchbox2 HandTorch Torch "
+    .. "FlashLight_AngleHead FlashLight_AngleHead_Army Hat_CrashHelmetFULL_Spiked "
+    .. "Hat_CrashHelmetFULL_Black_Spiked"):gmatch("%S+") do
+    IPers.METAL_PART_TYPES["Base." .. name] = true
+end
+
+-- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor in the lists
+-- above.
+local function hasHardPart(item)
+    if isClothing(item) then
+        if isPseudoClothing(item) or hasFabric(item) or isSoftType(item) then return false end
+        return not IPers.SOFT_ONLY_LOCATIONS[bodyLocation(item)]
+    end
+    for _, cls in ipairs(IPers.NO_HARD_PARTS_CLASSES) do
+        if instanceof(item, cls) then return false end
+    end
+    if IPers.NO_HARD_PARTS_CATEGORIES[item:getDisplayCategory() or ""] and not IPers.isMagazine(item)
+        and not IPers.isBone(item) and not IPers.isAerosol(item) then
+        return false
+    end
+    -- Toolboxes, crates, and cases aren't wearable, so they aren't soft goods.
+    return not isSoftGood(item)
+end
+
+-- What other mods say their items are made of (section 6).
+local materialsByType = {} -- { [full type] = set of materials }
+local materialsByTag = {} -- { { tag = ItemTag, set = set of materials }, ... }
+
+-- Puts what the item's entries in byTag say into set. Returns true if there were any.
+local function addFromTags(item, byTag, set)
+    local found = false
+    for _, entry in ipairs(byTag) do
+        if item:hasTag(entry.tag) then
+            found = true
+            for name in pairs(entry.set) do set[name] = true end
+        end
+    end
+    return found
+end
+
+-- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
+-- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item that can
+-- be scored only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
+-- What another mod says comes first, and replaces all of it: by type, else by all of the item's tags together.
+function IPers.materialsOf(item)
+    local materials = {}
+    local set = materialsByType[item:getFullType()]
+    if set then
+        for name in pairs(set) do materials[name] = true end
+        return materials
+    end
+    if addFromTags(item, materialsByTag, materials) then return materials end
+    local scorable = scorableMaterial(item)
+    if scorable then materials[scorable] = true end
+    if hasSoftPart(item) then materials.cloth = true end
+    if scorable then
+        if IPers.METAL_PART_TYPES[item:getFullType()] then materials.metal = true end
+    elseif hasHardPart(item) then
+        if item:hasMetal() then materials.metal = true end
+        if IPers.isBone(item) then materials.bone = true end
+        if not (materials.metal or materials.bone) then materials.hard = true end
+    end
+    return materials
+end
+
+-- 2. Rules --------------------------------------------------------------------------------------------------
+-- An item takes a marking type if it has one of the materials it needs, and none that rule it out.
+IPers.MARKING_RULES = {
+    [IPers.METHOD_ETCH] = { needs = { "metal", "bone", "hard" } },
+    [IPers.METHOD_SCORE] = { needs = IPers.SCORABLE },
+    [IPers.METHOD_WELD] = { needs = { "metal" } },
+    [IPers.METHOD_EMBROIDER] = { needs = { "cloth" } },
+    [IPers.METHOD_PAINT] = {
+        needs = { "metal", "bone", "hard", "cloth", "clay", "paper", "leather", "plastic", "rubber" },
+        ruledOutBy = { "dough" }, -- it's food
+    },
+}
+
+-- The first of the listed materials in the set, or nil.
+local function firstOf(names, materials)
+    for _, name in ipairs(names) do
+        if materials[name] then return name end
+    end
+    return nil
+end
+
+-- Skill each material trains and speeds up (Perks field names).
+IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring",
+    plastic = "Carving", rubber = "Carving" }
+
+-- 3. Never --------------------------------------------------------------------------------------------------
+-- Bundles: a clump of separate items tied or stacked together (strip and rag bundles, twigs, rope and
+-- wire stacks, log stacks, firewood, money). Never markable: unbundling makes new items anyway. Lua
+-- patterns on the full type.
+IPers.BUNDLE_PATTERNS = { "Bundle$", "Stacks?%d*$" }
+
+function IPers.isBundle(item)
+    local fullType = item:getFullType()
+    for _, pattern in ipairs(IPers.BUNDLE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
+-- Other items that are never markable: adhesive bandages (thin, temporary, and a marking would make a
+-- weak bandage weaker).
+IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
+
+-- Thread, fishing line, twine, wire, and steel wool (a mesh of fine wire): too thin to mark.
+IPers.THIN_TAGS = { "THREAD", "FISHING_LINE", "TWINE", "WIRE" }
+IPers.THIN_TYPES = {
+    ["Base.String"] = true, ["Base.Yarn"] = true, ["Base.AnimalSinew"] = true, ["Base.ElectricWire"] = true,
+    ["Base.BarbedWire"] = true, ["Base.SteelWool"] = true,
+}
+
+function IPers.isThin(item)
+    return IPers.THIN_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.THIN_TAGS)
+end
+
+-- Too small to mark: seeds, needles, fishing hooks, tiny hardware, cut gems, and quicklime, a pile of tiny particles. A
+-- list, not a weight limit: keys, coins, and business cards weigh as little, and can be marked.
+IPers.TINY_TAGS = { "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }
+IPers.TINY_TYPES = {
+    ["Base.Nails"] = true, ["Base.Screws"] = true, ["Base.Paperclip"] = true, ["Base.GoldScrap"] = true,
+    ["Base.SilverScrap"] = true, ["Base.GolfTee"] = true, ["Base.CigaretteSingle"] = true,
+    ["Base.CigaretteRolled"] = true, ["Base.Cigarillo"] = true, ["Base.SutureNeedle"] = true,
+    ["Base.Amethyst"] = true, ["Base.Diamond"] = true, ["Base.Emerald"] = true, ["Base.Ruby"] = true,
+    ["Base.Sapphire"] = true, ["Base.Quicklime"] = true,
+}
+
+function IPers.isTiny(item)
+    return IPers.TINY_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.TINY_TAGS)
+end
+
+-- Items placed through their own systems rather than as moveables: traps turn into a trap object and
+-- come back as a fresh item (TrapBO:create, ISRemoveTrapAction:complete).
+IPers.PLACED_TYPES = {
+    ["Base.TrapBox"] = true, ["Base.TrapCage"] = true, ["Base.TrapCrate"] = true, ["Base.TrapMouse"] = true,
+    ["Base.TrapSnare"] = true, ["Base.TrapStick"] = true,
+}
+
+-- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
+-- (the Moveable class, Radio included, with a world sprite), generators (a script world sprite), and
+-- PLACED_TYPES. Nothing shows markings or a name on a placed object. Most items also lose them, or have them hidden, when
+-- they're placed and picked up (ISMoveableSpriteProps, ISTakeGenerator). TVs and radios don't: see isPlaceableRadio.
+function IPers.isPlaceable(item)
+    if IPers.PLACED_TYPES[item:getFullType()] then return true end
+    if nonEmpty(item:getWorldObjectSprite()) then return true end
+    return instanceof(item, "Moveable") and nonEmpty(item:getWorldSprite())
+end
+
+-- Placeable radios, walkie-talkies, ham radios, and TVs: Radios.lua keeps their names and markings through placing
+-- and picking up, so they can be marked and renamed. Not a TV of several tiles (vanilla has none, a mod might):
+-- vanilla finds the item to place by its name (ISMoveableSpriteProps:findInInventoryMultiSprite).
+function IPers.isPlaceableRadio(item)
+    if not instanceof(item, "Radio") or not IPers.isPlaceable(item) then return false end
+    local sprite = nonEmpty(item:getWorldSprite()) and getSprite(item:getWorldSprite())
+    return not (sprite and sprite:getSpriteGrid())
+end
+
+-- Lua patterns on the full type for items that a craft unpacks before use: packed tents and sleeping bags.
+IPers.CRAFT_USE_PATTERNS = { "_Packed$" }
+
+function IPers.isPacked(item)
+    local fullType = item:getFullType()
+    for _, pattern in ipairs(IPers.CRAFT_USE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
+-- Items that have to go through crafting to be used or moved: a double-click recipe (opening a box, carton,
+-- or pack, unstacking a bundle) or CRAFT_USE_PATTERNS. Most of these crafts take one item apart into many, so
+-- markings would be lost. Lighting and putting out a candle or lantern, and opening a seed packet, are such
+-- recipes too, but keep the markings (carryLight, isSamePacket).
+function IPers.isCraftUsed(item)
+    if IPers.isPacked(item) then return true end
+    return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item) and not IPers.isSeedPacket(item)
+end
+
+-- Bundles, placeable items (not radios and TVs), craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no
+-- etching, scoring, embroidery, or painting, whatever else matches.
+function IPers.isUnmarkable(item)
+    return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item)
+        or (IPers.isPlaceable(item) and not IPers.isPlaceableRadio(item))
+        or IPers.isCraftUsed(item) or IPers.isThin(item) or IPers.isTiny(item)
+end
+
+-- Rename: any item but placeable ones, which come back from the world as a fresh item with its
+-- default name (not radios and TVs), and packed ones, which unpack into a placeable item.
+function IPers.isRenamable(item)
+    if IPers.isPacked(item) then return false end
+    return not IPers.isPlaceable(item) or IPers.isPlaceableRadio(item)
+end
+
+-- Welding: hard goods that vanilla counts as containing metal (InventoryItem.hasMetal: a MetalValue or the HasMetal
+-- tag), so also wooden weapons with metal parts. Not items that count only for a small metal part, or that a torch
+-- would ruin or set off: aerosol cans, electronics, and the lists below. Those get no weld options at all. Only what a
+-- player can change (weldRisk) greys them out and says why.
+-- Vanilla puts electronics in many display categories (a calculator is Household), so its tags count too.
+IPers.NOT_WELDABLE_CATEGORIES = { Electronics = true }
+IPers.NOT_WELDABLE_TAGS = { "MISC_ELECTRONIC", "USES_BATTERY", "FLASHLIGHT", "OPTICS", "MAGNIFIER", "CAMERA",
+    "START_FIRE", "LIGHTER_FLUID", "IS_FIRE_TINDER" } -- lighters and fire starters, their fluid, and thin metal that burns
+IPers.NOT_WELDABLE_CLASSES = { "AlarmClock", "AlarmClockClothing" } -- clocks, and pocket and wrist watches
+IPers.NOT_WELDABLE_TYPES = {}
+for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
+    .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold HolsterDouble "
+    .. "Holster_Hide GasmaskFilter GasmaskFilterCrafted BBQStarterFluid Laser TritiumSights "
+    .. "CarBatteryCharger Timer Stethoscope CompassDirectional WeldingRods"):gmatch("%S+") do
+    IPers.NOT_WELDABLE_TYPES["Base." .. name] = true
+end
+-- Lua patterns on the full type: specimen jars, clay crucibles, bone and wooden knitting needles, umbrellas, and car
+-- batteries.
+IPers.NOT_WELDABLE_PATTERNS = { "^Base%.Specimen_", "^Base%.CeramicCrucible", "^Base%.KnittingNeedles_",
+    "^Base%.Umbrella", "^Base%.CarBattery%d*$" }
+
+local function isNeverWeldable(item)
+    if IPers.isAerosol(item) then return true end
+    local fullType = item:getFullType()
+    if IPers.NOT_WELDABLE_TYPES[fullType] or IPers.NOT_WELDABLE_CATEGORIES[item:getDisplayCategory() or ""] then
+        return true
+    end
+    if hasAnyTag(item, IPers.NOT_WELDABLE_TAGS) then return true end
+    for _, class in ipairs(IPers.NOT_WELDABLE_CLASSES) do
+        if instanceof(item, class) then return true end
+    end
+    for _, pattern in ipairs(IPers.NOT_WELDABLE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
+-- Marking type -> function(item) that returns true if the item never takes it, whatever it's made of.
+IPers.NEVER_TAKES = { [IPers.METHOD_WELD] = isNeverWeldable }
+
+-- Marking types that other mods ruled out for their items (section 6).
+local blockedByType = {} -- { [full type] = set of marking types }
+local blockedByTag = {} -- { { tag = ItemTag, set = set of marking types }, ... }
+
+local function isBlocked(item, method)
+    local set = blockedByType[item:getFullType()]
+    if set and set[method] then return true end
+    for _, entry in ipairs(blockedByTag) do
+        if entry.set[method] and item:hasTag(entry.tag) then return true end
+    end
+    return false
+end
+
+-- 4. Not now, or not that removal ---------------------------------------------------------------------------
+-- Metal items filled with fuel or pressurized gas: weldable only once they're empty (no uses left).
+IPers.WELD_WHEN_EMPTY_TYPES = {
+    ["Base.BlowTorch"] = true, ["Base.PropaneTank"] = true, ["Base.Propane_Refill"] = true,
+    ["Base.Lantern_Propane"] = true, ["Base.Oxygen_Tank"] = true, ["Base.Extinguisher"] = true,
+}
+for _, kind in ipairs({ "", "_Copper", "_Forged", "_Gold", "_Silver" }) do
+    IPers.WELD_WHEN_EMPTY_TYPES["Base.Lantern_Hurricane" .. kind] = true
+    IPers.WELD_WHEN_EMPTY_TYPES["Base.Lantern_Hurricane" .. kind .. "Lit"] = true
+end
+
+-- Alcohol content from which a liquid burns. Vanilla's spirits are 0.4, cologne 0.7, perfume 0.8, and rubbing alcohol
+-- 1.0; wine and beer are well under.
+IPers.FLAMMABLE_ALCOHOL = 0.4
+
+-- Why a torch near the item could start a fire or an explosion now: "Filled" (WELD_WHEN_EMPTY_TYPES),
+-- "Gasoline" (any amount, also mixed), "Alcohol" (the whole mixture is strong enough, by the same formula as vanilla's
+-- disinfecting in ISHealthPanel), or nil. No welding and no removing welds then.
+function IPers.weldRisk(item)
+    if IPers.WELD_WHEN_EMPTY_TYPES[item:getFullType()] and item:getCurrentUses() > 0 then return "Filled" end
+    local fc = Fluid and item:getFluidContainer()
+    if not fc or fc:getAmount() <= 0 then return nil end
+    if fc:contains(Fluid.Petrol) then return "Gasoline" end
+    -- The container's alcohol is the total of its liquids. The 0.001 is for rounding.
+    if fc:getProperties():getAlcohol() / fc:getAmount() + 0.001 >= IPers.FLAMMABLE_ALCOHOL then return "Alcohol" end
+    return nil
+end
+
+-- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: what's scored as paper, clay
+-- (unfired pottery too), or dough, and these: paper that isn't literature, candles (gasoline dissolves wax), and
+-- soap.
+IPers.DELICATE_SCORING = { paper = true, clay = true, dough = true }
+IPers.DELICATE_TYPES = {
+    ["Base.CardDeck"] = true, ["Base.TarotCardDeck"] = true, ["Base.Money"] = true, ["Base.PaperNapkins2"] = true,
+    ["Base.Tissue"] = true, ["Base.ToiletPaper"] = true, ["Base.CigaretteRollingPapers"] = true,
+    ["Base.CigarettePack"] = true, ["Base.PaperBag"] = true, ["Base.PhotoAlbum"] = true,
+    ["Base.PhotoAlbum_Old"] = true, ["Base.PlasterPowder"] = true, ["Base.ConcretePowder"] = true,
+    ["Base.WallpaperPastePowder"] = true, ["Base.Candle"] = true, ["Base.CandleLit"] = true, ["Base.Soap2"] = true,
+}
+-- Lua patterns on the full type: paper bags from restaurants, parcels, gifts, rolls of wallpaper, and pictures.
+IPers.DELICATE_PATTERNS = { "^Base%.Paperbag_", "^Base%.Parcel_", "^Base%.Present_", "^Base%.Wallpaper_", "^Base%.%a+Pic$" }
+
+function IPers.isDelicate(item)
+    if IPers.DELICATE_SCORING[IPers.scoringMaterial(item) or ""] then return true end
+    local fullType = item:getFullType()
+    if IPers.DELICATE_TYPES[fullType] then return true end
+    for _, pattern in ipairs(IPers.DELICATE_PATTERNS) do
+        if fullType:match(pattern) then return true end
+    end
+    return false
+end
+
+-- 5. The answers --------------------------------------------------------------------------------------------
+-- The first material that lets the item take the marking type, or nil if it doesn't take it.
+local function materialFor(item, method)
+    if not item or IPers.isUnmarkable(item) then return nil end
+    local rule, never = IPers.MARKING_RULES[method], IPers.NEVER_TAKES[method]
+    if not rule or (never and never(item)) or isBlocked(item, method) then return nil end
+    local materials = IPers.materialsOf(item)
+    if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return nil end
+    return firstOf(rule.needs, materials)
+end
+
+-- Does the item take the marking type (METHOD_ETCH and so on)?
+function IPers.takesMarking(item, method)
+    return materialFor(item, method) ~= nil
+end
+
+function IPers.isEtchable(item) return IPers.takesMarking(item, IPers.METHOD_ETCH) end
+function IPers.isScorable(item) return IPers.takesMarking(item, IPers.METHOD_SCORE) end
+function IPers.isWeldable(item) return IPers.takesMarking(item, IPers.METHOD_WELD) end
+function IPers.isEmbroiderable(item) return IPers.takesMarking(item, IPers.METHOD_EMBROIDER) end
+function IPers.isPaintable(item) return IPers.takesMarking(item, IPers.METHOD_PAINT) end
+
+-- The material the item is scored as (one of SCORABLE), or nil if it can't be scored.
+function IPers.scoringMaterial(item)
+    return materialFor(item, IPers.METHOD_SCORE)
+end
+
+-- The Perks entry scoring this item trains, or nil.
+function IPers.scoringPerk(item)
+    local name = IPers.SCORING_PERKS[IPers.scoringMaterial(item) or ""]
+    return name and Perks and Perks[name] or nil
+end
+
+-- How a marking on the item is scratched out: METHOD_ETCH or METHOD_SCORE, which decides the tools, the wear, and the
+-- sandbox option, or nil if the item can't be cut. An etching or scoring goes by its own method. Anything else, such as a
+-- painting, goes by what the item takes: if that's both, by scoring, the gentler one, unless the sandbox has it off.
+-- So does an etching on an item that can only be scored, such as one from before the mod knew its material.
+function IPers.scratchMethod(item, mark)
+    local etch, score = IPers.isEtchable(item), IPers.isScorable(item)
+    if not (etch and score) then
+        return etch and IPers.METHOD_ETCH or score and IPers.METHOD_SCORE or nil
+    end
+    local own = IPers.methodOf(mark)
+    if own == IPers.METHOD_ETCH or own == IPers.METHOD_SCORE then return own end
+    return IPers.option("EnableScoring") and IPers.METHOD_SCORE or IPers.METHOD_ETCH
+end
+
+-- 6. For other mods -----------------------------------------------------------------------------------------
+-- Call these from media/lua/shared, so that the client and the server agree, in Events.OnGameBoot: by then every mod's
+-- Lua has loaded. A call with a mistake in it changes nothing, returns false, and says why in the console, also without
+-- debug mode.
+--   setMaterials("MyMod.Jug", "plastic")               what an item type is made of, in place of what the mod works out
+--   setMaterialsByTag("mymod:plastic", "plastic")      the same for all items with a tag of your own
+--   block("MyMod.Radar", "weld")                       marking types it never takes, or "all"
+--   blockByTag("mymod:electronic", "weld")             the same for all items with a tag of your own
+IPers.MATERIALS = { "metal", "bone", "hard", "cloth" }
+for _, name in ipairs(IPers.SCORABLE) do IPers.MATERIALS[#IPers.MATERIALS + 1] = name end
+IPers.MARKING_TYPES = { IPers.METHOD_ETCH, IPers.METHOD_SCORE, IPers.METHOD_WELD, IPers.METHOD_EMBROIDER,
+    IPers.METHOD_PAINT }
+
+local function say(func, target, message)
+    print("[ItemPersonalization] " .. func .. "(" .. tostring(target) .. "): " .. message)
+end
+
+local function contains(names, name)
+    for _, n in ipairs(names) do
+        if n == name then return true end
+    end
+    return false
+end
+
+-- The arguments as a set, or nil and what's wrong with them. known: the names allowed.
+local function toSet(known, ...)
+    local count = select("#", ...) -- counts a nil too, such as a misspelled variable
+    local set = {}
+    for i = 1, count do
+        local name = select(i, ...)
+        if not contains(known, name) then
+            return nil, "unknown name " .. tostring(name) .. ". Use: " .. table.concat(known, ", ")
+        end
+        set[name] = true
+    end
+    if count == 0 then return nil, "no names given. Use: " .. table.concat(known, ", ") end
+    return set
+end
+
+local function toMaterials(...)
+    local set, problem = toSet(IPers.MATERIALS, ...)
+    if not set then return nil, problem end
+    local scorable = {}
+    for _, name in ipairs(IPers.SCORABLE) do
+        if set[name] then scorable[#scorable + 1] = name end
+    end
+    if #scorable > 1 then return nil, "only one of these can be scored: " .. table.concat(scorable, ", ") end
+    return set
+end
+
+local BLOCKABLE = { "all" }
+for _, method in ipairs(IPers.MARKING_TYPES) do BLOCKABLE[#BLOCKABLE + 1] = method end
+
+local function toMethods(...)
+    local set, problem = toSet(BLOCKABLE, ...)
+    if not set then return nil, problem end
+    if set.all then
+        set = {}
+        for _, method in ipairs(IPers.MARKING_TYPES) do set[method] = true end
+    end
+    return set
+end
+
+local function typeProblem(fullType)
+    if type(fullType) == "string" and fullType:match("^[^%.]+%..+$") then return nil end
+    return "not a full item type, such as MyMod.Jug"
+end
+
+-- The ItemTag with that id, or nil and what's wrong. A tag that isn't registered must never get through: the game puts
+-- nil in the tags of an item whose script names one, so hasTag(nil) is true for all such items (Item.DoParam, build
+-- 27379912). Vanilla's tags would change the items of vanilla and of other mods.
+local function findTag(id)
+    local namespace = type(id) == "string" and id:match("^([^:]+):.+$")
+    if not namespace then return nil, "not a tag id, such as mymod:plastic" end
+    if namespace:lower() == "base" then return nil, "vanilla's tags can't be used here, only a mod's own" end
+    local tag = ItemTag.get(ResourceLocation.of(id))
+    if not tag then return nil, "no such tag. Register it in your mod's media/registries.lua" end
+    return tag
+end
+
+local function entryFor(byTag, tag)
+    for _, entry in ipairs(byTag) do
+        if entry.tag == tag then return entry end
+    end
+    local entry = { tag = tag, set = {} }
+    byTag[#byTag + 1] = entry
+    return entry
+end
+
+-- The materials replace those of an earlier call for the same type.
+function IPers.setMaterials(fullType, ...)
+    local set, problem = toMaterials(...)
+    problem = typeProblem(fullType) or problem
+    if problem or not set then
+        say("setMaterials", fullType, problem)
+        return false
+    end
+    materialsByType[fullType] = set
+    return true
+end
+
+-- An item with several such tags has all of their materials. If more than one can be scored, the first in SCORABLE
+-- counts. setMaterials for the item's type beats its tags.
+function IPers.setMaterialsByTag(tagId, ...)
+    local set, problem = toMaterials(...)
+    local tag, tagProblem = findTag(tagId)
+    problem = tagProblem or problem
+    if problem or not set then
+        say("setMaterialsByTag", tagId, problem)
+        return false
+    end
+    entryFor(materialsByTag, tag).set = set
+    return true
+end
+
+-- Adds to what earlier calls blocked.
+function IPers.block(fullType, ...)
+    local set, problem = toMethods(...)
+    problem = typeProblem(fullType) or problem
+    if problem or not set then
+        say("block", fullType, problem)
+        return false
+    end
+    blockedByType[fullType] = blockedByType[fullType] or {}
+    for method in pairs(set) do blockedByType[fullType][method] = true end
+    return true
+end
+
+function IPers.blockByTag(tagId, ...)
+    local set, problem = toMethods(...)
+    local tag, tagProblem = findTag(tagId)
+    problem = tagProblem or problem
+    if problem or not set then
+        say("blockByTag", tagId, problem)
+        return false
+    end
+    local entry = entryFor(blockedByTag, tag)
+    for method in pairs(set) do entry.set[method] = true end
+    return true
+end
