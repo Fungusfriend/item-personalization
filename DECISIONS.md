@@ -613,8 +613,6 @@ text, so an emoji or added word would break links to the entry.
 
 ### Crafting carries names and markings
 
-- **Status:** Partly superseded 2027-01-01 by
-  [The default size threshold is 67%](#the-default-size-threshold-is-67): the default isn't 60% anymore. The rest stands.
 - **Date:** 2026-12-25
 - **Decision:** Crafting passes on names and markings, instead of losing them outside kiln firing (as
   [Markings survive items being used up](#markings-survive-items-being-used-up) had it):
@@ -1457,8 +1455,9 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Leaving it to the threshold.
 - **By:** Fungusfriend, from a proposal by Claude
 
-### The default size threshold is 67%
+### ~~The default size threshold is 67%~~
 
+- **Status:** ❌ Superseded 2027-01-01 by [The default size threshold is 60% again](#the-default-size-threshold-is-60-again).
 - **Date:** 2027-01-01
 - **Decision:** An item used up in crafting keeps its name and markings on a product of 67% of its weight or more, instead of
   60%. The percentage is rounded to a whole number before it's compared, so a product of two thirds of the weight keeps them.
@@ -1466,3 +1465,13 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Two thirds, 66.66%, rounds to 67%.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend; Claude (rounding in the comparison)
+
+### The default size threshold is 60% again
+
+- **Date:** 2027-01-01
+- **Decision:** The default goes back to 60%, and the percentage isn't rounded anymore, as in
+  [Crafting carries names and markings](#crafting-carries-names-and-markings). The 67% default was never merged.
+- **Reason:** 60% gives products of two thirds of the weight some room to keep their markings. The default will matter less once
+  players choose which part to mark, but it should still make sense.
+- **Rejected:** 67%.
+- **By:** Fungusfriend; Claude (dropping the rounding, which was only there for 67%)

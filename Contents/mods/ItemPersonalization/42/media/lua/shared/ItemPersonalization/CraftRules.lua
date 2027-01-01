@@ -27,12 +27,12 @@ require "ItemPersonalization/Parts"
 
 local IPers = ItemPersonalization
 
--- Does output weigh so little compared to source that source's markings and name are lost? The percentage is rounded to a
--- whole number, so two thirds are 67%. Exactly at the threshold they're kept; the 0.0001 is for float errors.
+-- Does output weigh so little compared to source that source's markings and name are lost? Exactly at the
+-- threshold they're kept; the 0.0001 is for rounding.
 function IPers.isMuchSmaller(source, output)
     local percent = IPers.option("CraftSizeThreshold")
     if percent <= 0 then return false end
-    return output:getActualWeight() < source:getActualWeight() * (percent - 0.5) / 100 - 0.0001
+    return output:getActualWeight() < source:getActualWeight() * percent / 100 - 0.0001
 end
 
 -- Crafts that turn an item into something so different that nothing on its surface is left ---------------------------

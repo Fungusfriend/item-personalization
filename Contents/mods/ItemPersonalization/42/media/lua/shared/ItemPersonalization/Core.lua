@@ -76,7 +76,7 @@ IPers.DEFAULTS = {
     ScoringXp = 5,
     WeldingXp = 5,
     WeldDamageChance = 90,
-    CraftSizeThreshold = 67,
+    CraftSizeThreshold = 60,
 }
 
 function IPers.option(name)

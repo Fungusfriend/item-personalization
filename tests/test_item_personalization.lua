@@ -3158,11 +3158,9 @@ end)()
     mark(ten[4], "n")
     eq("merge: many small into one larger", marksOf(craft({ { items = ten } }, item("Spikes", { weight = 1 }))), "n")
 
-    eq("smaller: 66.4% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6.64 }))), "")
-    eq("smaller: 66.6% is 67%, keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6.66 }))), "A")
+    eq("smaller: 59% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 5.9 }))), "")
+    eq("smaller: 60% keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6 }))), "A")
     eq("smaller: two thirds keep", marksOf(craft({ { items = { plank(1.5, "A") } } }, item("Toy", { weight = 1 }))), "A")
-    SandboxVars.ItemPersonalization.CraftSizeThreshold = 68
-    eq("smaller: two thirds lose at 68", marksOf(craft({ { items = { plank(1.5, "A") } } }, item("Toy", { weight = 1 }))), "")
     SandboxVars.ItemPersonalization.CraftSizeThreshold = 100
     local function umbrella(name, weight, custom, ...)
         return mark(item(name, { weight = weight, name = custom }), ...)

@@ -346,8 +346,8 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   several items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
   decides between equally heavy ones.
   With as many products of one type as items of one type, it's one to one.
-- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs less than 67%
-  of it, rounded to a whole percent, so two thirds is enough (Marking preservation threshold). They're also lost when it's cut into several equal pieces. Parts of an item
+- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs less than 60%
+  of it (Marking preservation threshold). They're also lost when it's cut into several equal pieces. Parts of an item
   always get their own back.
 - **Names** go to the product only when one item turns into one other. Several merged items don't name the product,
   and parts don't get a name of their own back.
@@ -377,7 +377,7 @@ name. The pot's own name comes back when it's empty.
 | Tailoring XP per embroidery | 3 | 0–100 |
 | Carpentry XP per painting | 3 | 0–100 |
 | Weld-mark removal damage chance (%) | 90 | 0–100 |
-| Marking preservation threshold (%) | 67 | 0–100 (0: size never matters) |
+| Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
 
 Reset to Defaults, below the options, sets them all back. It's on all three screens that show them: the admin panel (and
 debug menu), a new single player game, and a hosted server's settings. Nothing changes until the page is applied or
