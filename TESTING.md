@@ -72,9 +72,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
 - Clothing without a `FabricType`: soft types and locations embroidered only, and leather, hide, and plastic ones
-  scored, such as boots and ice hockey gloves. Hard ones, such as military helmets, are etched.
+  scored, such as boots, ice hockey gloves, and military helmets. Hard ones, such as bone armor, are etched.
 - Vanilla items by material: scored, fabric, no markings at all, and only painted (paper, film, and cord). Literature is
   scored if it's thick, by weight or pages.
+- Listed vanilla items (`ITEM_MATERIALS`): their materials, marking types, and the material each type goes by, another
+  mod's materials instead, and no item in two lists.
 - Both etched and scored: only where the metal part is stated, and by other mods' materials. Each marking scratched out
   its own way, also under each sandbox option, and refused with the other method.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
@@ -274,6 +276,11 @@ made in game for case 138.
 types changed, each as decided in DECISIONS.md: 381 of the 571 that were etched as `hard`, 10 related items, and 580 books,
 maps, and other paper items whose material is `cardboard`, `paper`, or `plastic` now.
 
+**Checked 2027-01-01** (42.23.0, with the rules of 0.26.0, in a throwaway profile): compared with the rules of 0.25.0, 212 of
+the 5,093 types changed, each as decided in DECISIONS.md: 181 of the 190 that were etched as `hard`, 26 bone items, and 5
+open umbrellas. 27 aren't etched anymore, 53 can be scored now, 10 embroidered, and 2 weld-marked. The `materials` column is
+new.
+
 ## In-game cases
 
 Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
@@ -390,6 +397,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 143 | SP | [Etching XP by material](#case-143-etching-xp-by-material) | | |
 | 144 | MP | [Etching XP by material in multiplayer](#case-144-etching-xp-by-material-in-multiplayer) | | |
 | 145 | SP | [Items without a hard part](#case-145-items-without-a-hard-part) | | |
+| 146 | SP | [Items with listed materials](#case-146-items-with-listed-materials) | | |
+| 147 | MP | [Listed materials sync](#case-147-listed-materials-sync) | | |
 
 ### Shared items
 
@@ -828,7 +837,7 @@ world.
 1. Open Personalize on these. Each has Rename... and the options named here. Metal items may have a Weld-mark option,
    too ([case 107](#case-107-weld-marking-menu)).
    - **Etch and Paint, no Embroider:** toolbox, blue fox keyring, bug keyring, insect specimen case, gold ring,
-     wristwatch, glasses, key, large bone (`Base.LargeAnimalBone`), cow skull, pig tusk, and bovid jawbone.
+     wristwatch, glasses (`Base.Glasses_Normal`, which have Score too), key, large bone (`Base.LargeAnimalBone`), cow skull, pig tusk, and bovid jawbone.
    - **Etch and Paint, with Weld-mark greyed out:** insect repellent and hairspray. Spray paint has Etch and Paint, but
      no Weld-mark at all.
    - **Embroider and Paint, no Etch or Score:** T-shirt, school bag, Spiffo plush, bunny ears, bunny tail, Plumpabug,
@@ -2591,7 +2600,7 @@ spawnItems("KitchenKnife Crowbar BaseballBat_Nails StoneBlock")
 
 ### Case 145: Items without a hard part
 
-Version 0.25.0 no longer etches vanilla items that have nothing hard to etch.
+Version 0.25.0 no longer etches vanilla items that have nothing hard to etch. Since 0.26.0, the army helmet isn't either.
 
 **Items:**
 
@@ -2614,7 +2623,7 @@ spawnItems([[
    | tarp, bulletproof vest | Embroider, Paint |
    | plastic bag, rope, sheet of paper, map, aluminum foil | Paint |
    | duct tape, sponge | none |
-   | army helmet | Etch, Embroider, Paint |
+   | army helmet | Score, Embroider, Paint |
    | spiked football shoulder pad | Etch, Score, Weld-mark, Embroider, Paint |
    | gunpowder | Etch, Paint |
 
@@ -2623,6 +2632,72 @@ spawnItems([[
    the bag and the rope. On the other two the line is greyed out: `Gasoline and scrubbing would ruin it.`
 
 **Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 146: Items with listed materials
+
+Version 0.26.0 gives vanilla items that were only `hard` their own materials.
+
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife Needle Thread PaintRed Paintbrush Sponge PetrolCan BlowTorch WeldingRods WeldingMask BaseballBat Plunger
+    TennisRacket FishingRod SpearStone SpearGlass SpearHandFork Hatchet_Bone Glasses_Aviators Glasses_Normal Glasses_Shooting
+    ClosedUmbrellaRed Frame Clipboard Candle Soap2 Hat_Army Necklace_Pearl
+]])
+```
+
+**Setup:** gasoline in the gas can. Sandbox: XP per etching and per scoring at 5, and Minimum personalization slots at 10.
+Carving, Masonry, Glassmaking, and Blacksmithing at 0.
+
+1. Open Personalize on each of these. Each has Rename..., Paint, and the options named here, and no others that add a marking:
+
+   | Item | Options |
+   |---|---|
+   | bat, stone spear, glass spear, bone hatchet, aviator glasses, frame, clipboard, pearl necklace | Etch |
+   | plunger, tennis racket, fishing rod, prescription glasses (`Base.Glasses_Normal`) | Etch, Score |
+   | hand fork spear | Etch, Weld-mark |
+   | shooting glasses, candle, soap | Score |
+   | closed umbrella | Etch, Embroider |
+   | army helmet | Score, Embroider |
+
+2. Etch each of these once. Only the skill named here gains XP:
+
+   | Item | Skill |
+   |---|---|
+   | bat, plunger, hand fork spear, bone hatchet, frame | Carving |
+   | stone spear | Masonry |
+   | glass spear, aviator glasses | Glassmaking |
+   | closed umbrella | Blacksmithing |
+
+3. Score the plunger and the candle. Each gives Carving XP.
+4. Scratch out the plunger's scoring, then its etching. Each works, and says `scoring` or `etching`.
+5. Embroider the umbrella, then open it. The open umbrella has both markings, and its menu has Embroider too. Close it. They're
+   still there.
+6. Paint a line on the candle and the bat, and open Scrub Off ▸ on each. It works on the bat. On the candle the line is greyed
+   out: `Gasoline and scrubbing would ruin it.`
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 147: Listed materials sync
+
+The server works out the material itself, for the XP and for what it accepts.
+
+**Items:**
+
+```lua
+spawnItems("KitchenKnife Needle Thread SpearStone Plunger Candle ClosedUmbrellaRed")
+```
+
+**Setup:** a dedicated server and two clients. A has Masonry and Carving at 0.
+
+1. A etches the stone spear. A gains Masonry XP.
+2. A etches and scores the plunger, and scores the candle. A gains Carving XP for each.
+3. A embroiders the umbrella.
+4. A drops all four. B sees the same lines on them.
+5. A relogs. The XP is still there.
+
+**Pass:** as in the steps, with no `ItemPersonalization` errors in the server's log.
 
 ## Results
 

@@ -31,8 +31,8 @@ quote).
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Rename Stack (n)... | Shown when several items of the same type and name are selected, such as a collapsed stack (`stackOf`). Moves them to the main inventory, then renames all of them. |
 | Restore Original Names (n) | The same for Restore Original Name. |
-| Etch... | Hard goods, and scorable items with a stated hard part, such as a leather belt. Tooltip shows `Etched with <description>.` |
-| Score... | Unfired clay, dough, cardboard (with books and magazines), leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
+| Etch... | Hard goods, and scorable items with a stated hard part, such as a leather belt or a plunger. Tooltip shows `Etched with <description>.` |
+| Score... | Unfired clay, dough, wax (candles and soap), cardboard (with books and magazines), leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
 | Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings, each with its own tool (`scratchMethod`). The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Weld-mark... | Metal hard goods. Tooltip shows `Welded with <description>.` |
 | Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch. The line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark. It can't be scratched out, painted over, or scrubbed off. |
@@ -49,22 +49,28 @@ those (`MARKING_RULES`). Some items never take a marking type, whatever they're 
 | Marking | Needs one of | Never with |
 |---|---|---|
 | Etching | metal, stone, glass, ceramic, bone, wood, hard | |
-| Scoring | clay, dough, cardboard, leather, plastic, rubber | |
+| Scoring | clay, dough, wax, cardboard, leather, plastic, rubber | |
 | Weld-marking | metal | |
 | Embroidery | cloth | |
 | Painting | any material but dough | dough |
 
-"Hard" is anything hard that vanilla doesn't say more about, such as wood, stone, and glass. The mod gives its own items
-only "hard": stone, glass, ceramic, and wood here are for other mods (`setMaterials`). Which skill an etching trains is
+"Hard" is anything hard that vanilla doesn't say more about. Wood, stone, glass, and ceramic are only stated for listed
+items (`ITEM_MATERIALS`) and by other mods (`setMaterials`). For the rest, which skill an etching trains is
 worked out separately (see the etching rules). "Cloth" is any part that can
 be sewn. An item can have several materials: a leather jacket is leather and cloth, a metal helmet metal and cloth. One
-that can be scored has a hard material too only where that's stated (`METAL_PART_TYPES`, or another mod's
+that can be scored has a hard material too only where that's stated (`ITEM_MATERIALS`, or another mod's
 `setMaterials`), since vanilla also counts tires and some cookie dough as containing metal. Paper (single sheets
 and other thin paper), film (thin plastic, such as plastic bags), and cord (rope) can only be painted: cutting would ruin
 them. Cardboard is also thick paper, such as books.
 
 How the mod works out the materials, and what's left out:
 
+- **Listed items (`ITEM_MATERIALS`):** about 200 vanilla items whose material vanilla's data doesn't give, or that have
+  several: sports gear, wooden tools, instruments, glasses, umbrellas, picture frames, bone armor, and so on. The list
+  replaces what's worked out below, except that clothing with a soft part can still be embroidered. Each item's main
+  material comes first, and the first that fits a marking type decides its skill and tools: a plunger (wood, rubber) is
+  etched as wood and scored as rubber. Spears and axes with a head of stone, glass, or bone go by the head, spears with
+  a metal one by the shaft. Parts too small to mark are left out, such as a pencil's ferrule or a fishing rod's reel.
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
   (`NO_HARD_PARTS_CLASSES`, `NO_HARD_PARTS_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
   `isMagazine`; so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and
@@ -78,22 +84,24 @@ How the mod works out the materials, and what's left out:
   embroidery too), `LEATHER_TYPES` (leather without a `FabricType`: dirty leather strips), and items with a `LEATHER_*`
   tag (hides, tanned leather). Also listed in `MATERIAL_TYPES`: leather and hide clothing without a `FabricType`
   (fingerless leather gloves, cowhide hats, hide boots, leather gorgets), shoes, holsters, wallets, purses, and leather
-  balls and pads; and as cardboard, boxes, parcels, gifts, card decks, and armor made from magazines. A bottle, tube, box,
+  balls and pads; as cardboard, boxes, parcels, gifts, card decks, and armor made from magazines; and as wax, candles and soap. A bottle, tube, box,
   or bag of something goes by what holds it: glue is plastic, and a bag of plaster powder is paper.
   Plastic and rubber: `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, since vanilla has no tag for them (bleach bottles, gas
-  cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and other plastic helmets, sports and
+  cans, coolers, walkie-talkies, radios, newer TVs, flashlights, hard hats and other plastic helmets, military, SWAT, pilot, and firefighter helmets, which have a composite
+  shell, sunglasses, sports and
   protective pads, ice hockey gloves, gun cases, goggles, ID cards; rubber boots, gas masks, basketballs), except for tires
   (`RUBBER_TAGS`). Other mods set theirs with `setMaterials` (see [For other mods](#for-other-mods)).
-- **Etching and scoring:** scorable items with metal parts big enough to etch (`METAL_PART_TYPES`): the leather belt,
-  coolers, lunchboxes, flashlights, and spiked crash helmets, football shoulder pads, and leather vambraces. All but
-  flashlights can be weld-marked too. Scratch Out goes by the marking: an etching needs the etching tools and can cost
+- **Etching and scoring:** listed items (`ITEM_MATERIALS`) with both a hard and a softer material. With metal parts: the
+  leather belt, coolers, lunchboxes, flashlights, the fountain pen, and spiked crash helmets, football shoulder pads, and
+  leather vambraces. All but flashlights and the pen can be weld-marked too. Others: plungers, canoe paddles, rackets,
+  the lacrosse stick, bowling pin, fishing rod, and bellows, and glasses with plastic frames or lenses. Scratch Out goes by the marking: an etching needs the etching tools and can cost
   condition, a scoring doesn't. A painting on such an item is scratched out like a scoring.
 - **Weld-marking, besides etching (`isWeldable`; the code calls it welding):** etchable items that vanilla counts as
   containing metal (`InventoryItem.hasMetal`: a `MetalValue` or the `HasMetal` tag), so also wooden weapons with nails,
   blades, or other metal parts. Not items that count only for a small metal part, or that a torch would ruin or set off
   (`NOT_WELDABLE_CATEGORIES`, `NOT_WELDABLE_TAGS`, `NOT_WELDABLE_CLASSES`, `NOT_WELDABLE_TYPES`,
   `NOT_WELDABLE_PATTERNS`): electronics (by tag too, since vanilla lists a calculator as Household), watches and clocks,
-  flashlights, cameras, scopes, magnifying glasses, car batteries, specimen jars, clay crucibles, electric guitars,
+  flashlights, cameras, scopes, magnifying glasses, glasses, umbrellas, car batteries, specimen jars, clay crucibles, electric guitars,
   lighters, fire starters, and tinder (by tag), and such. Nor aerosol cans (tag `Aerosol`, such as insect
   repellent), nor anything whose crafting gives Electrical XP (`isElectricalProduct`). They have no weld options at all.
   - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
@@ -113,7 +121,7 @@ How the mod works out the materials, and what's left out:
   car seats, and friendship bracelets, and bulletproof vests and the body armor made from them, whose plates are inside.
   Dirty strips and rags, sterilized rags, and gauze bandages have no `FabricType`, so anything that can bandage a wound
   counts too (`InventoryItem.isCanBandage`).
-- **Both:** other clothing without a `FabricType`, such as military helmets and metal or bone armor. Etchings and
+- **Both:** other clothing without a `FabricType`, such as metal or bone armor, and umbrellas. Etchings and
   embroidery then share the item's slots. Plastic, rubber, and leather ones, such as hard hats, rubber boots, and
   shoes, and armor made from magazines, are scored and embroidered.
 - **Painting only:** what cutting would ruin. Paper: maps, and thin `Literature`, such as letters, cards, photos, seed
@@ -192,14 +200,15 @@ Etching rules:
   The material (`etchingMaterial`) is the first of these that says something:
   1. Another mod's `setMaterials` or `setMaterialsByTag`. Of several hard materials, the first in this order counts:
      metal, stone, glass, ceramic, bone, wood, hard.
-  2. A list of items that vanilla's data gets wrong or says nothing about (`ETCHING_TYPES`, `ETCHING_PATTERNS`), such
+  2. The item's own list (`ITEM_MATERIALS`): the first in it that can be etched.
+  3. A list of items that vanilla's data gets wrong or says nothing about (`ETCHING_TYPES`, `ETCHING_PATTERNS`), such
      as car doors, mugs, and spears with a knife on them (wood).
-  3. Large bones, skulls, tusks, and bone clubs (`isBone`).
-  4. Vanilla's tags for glass and stone.
-  5. Fired pottery: items that have an unfired version.
-  6. The XP that crafting the item gives (`RecipeMaterials.lua`): Carpentry or Carving for wood, Masonry or Knapping for
+  4. Large bones, skulls, tusks, and bone clubs (`isBone`).
+  5. Vanilla's tags for glass and stone.
+  6. Fired pottery: items that have an unfired version.
+  7. The XP that crafting the item gives (`RecipeMaterials.lua`): Carpentry or Carving for wood, Masonry or Knapping for
      stone, Glassmaking for glass, Blacksmithing or Welding for metal. So a bat with nails is wood.
-  7. Whether vanilla counts it as containing metal.
+  8. Whether vanilla counts it as containing metal.
 
   It changes only the skill, not which markings an item takes: a car door can't be weld-marked, since vanilla doesn't
   count it as containing metal.
@@ -224,7 +233,7 @@ Scoring rules (same action as etching, `method = "score"`):
 
 - **Tools:** the etching tools and weaker dull ones like the plastic knife, plus per material the tools in
   `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for clay and dough, nothing extra for the others.
-- **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for cardboard, plastic, and
+- **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for wax, cardboard, plastic, and
   rubber, Tailoring for leather. It counts in the etching time formula.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
@@ -280,8 +289,8 @@ Painting rules:
   which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). The tooltip shows the amount as the game
   does (`FluidUtil.getAmountFormatted`). Takes 150 ticks. A scratched-out painting can't be scrubbed off.
 - **Delicate items (`isDelicate`):** gasoline and scrubbing would ruin them, so paint can't be scrubbed off: paper,
-  cardboard, unfired clay and pottery (`DELICATE_MATERIALS`), and `DELICATE_TYPES` and `DELICATE_PATTERNS` (candles, soap, and framed
-  pictures). It can still be painted over
+  cardboard, unfired clay and pottery, and wax (`DELICATE_MATERIALS`), and `DELICATE_TYPES` (for other mods) and
+  `DELICATE_PATTERNS` (framed pictures). It can still be painted over
   or, where the item can be cut, scratched out.
 - No condition loss.
 
@@ -535,18 +544,18 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 
 - **When:** `OnGameBoot` fires once every mod's Lua has loaded, so the order of the mods doesn't matter.
 - **Materials:** `metal`, `stone`, `glass`, `ceramic` (fired pottery), `bone`, `wood`, `hard` (any other hard thing), `cloth`
-  (any part that can be sewn), `clay` (unfired), `dough`, `cardboard` (also books and other thick paper), `leather`,
+  (any part that can be sewn), `clay` (unfired), `dough`, `wax` (also soap), `cardboard` (also books and other thick paper), `leather`,
   `plastic`, `rubber`, `paper` (single sheets, bags), `film` (thin plastic, such as a bag), and `cord` (rope, cables).
 - **Painted only:** `paper`, `film`, and `cord`, which cutting would ruin. Paint can be scrubbed off `film` and `cord`, but
-  not off `paper` or `cardboard`.
-- **Scored, etched, or both:** `clay`, `dough`, `cardboard`, `leather`, `plastic`, and `rubber` can be
+  not off `paper`, `cardboard`, or `wax`.
+- **Scored, etched, or both:** `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, and `rubber` can be
   scored. `metal`, `stone`, `glass`, `ceramic`, `bone`, `wood`, and `hard` can be etched, and `metal` weld-marked too. Name
   both kinds if the item has parts of each: `"leather", "metal"` can be scored, etched, and weld-marked. Leave out parts
   that are too small to mark. If you name no materials, the mod works them out, and an item of yours that it scores that way
-  isn't etched or weld-marked, even if it contains metal. Only some vanilla items, such as the leather belt, are both scored
+  isn't etched or weld-marked, even if it contains metal. Only some vanilla items, such as the leather belt and the plunger, are both scored
   and etched without being named here (see "Etching and scoring" above).
-- **Scoring skill:** Pottery for `clay`, Cooking for `dough`, Tailoring for `leather`, and Carving for `cardboard`, `plastic`,
-  and `rubber`. With several, the first of `clay`, `dough`, `cardboard`, `leather`, `plastic`, and `rubber` counts, whatever
+- **Scoring skill:** Pottery for `clay`, Cooking for `dough`, Tailoring for `leather`, and Carving for `wax`, `cardboard`, `plastic`,
+  and `rubber`. With several, the first of `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, and `rubber` counts, whatever
   order you name them in. It also decides whether a clay tool works. Any `dough` rules out painting.
 - **Etching skill:** goes by the material too: Blacksmithing for `metal`, Masonry for `stone`, Glassmaking for `glass`,
   Pottery for `ceramic`, and Carving for `bone`, `wood`, and `hard`. With several, the first in that order counts. To

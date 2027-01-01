@@ -12,12 +12,16 @@
 - Etching trains the material's skill (`etchingPerk`, `ETCHING_PERKS`), which also sets its speed, wear, and wording.
   `etchingMaterial` is only for that, and kept apart from `materialsOf`, which decides the markings: a car door is metal to
   the first and `hard` to the second, so it isn't weld-marked. Fix a wrong skill in `ETCHING_TYPES` / `ETCHING_PATTERNS`.
+- `ITEM_MATERIALS` lists vanilla items whose hard material vanilla doesn't name, or with several materials, and both functions
+  go by it. The order counts: the first material that fits a marking type decides its skill and tools, so the main one comes
+  first. Naming a metal allows weld-marking: rule it out in the `NOT_WELDABLE_` lists where a torch would ruin the item. Leave
+  out parts too small to mark. Items of one soft material go in `MATERIAL_TYPES`; an item is in one list only (a test checks).
 - `RecipeMaterials.lua` reads the recipes' XP once per session. Recipes have no products until a world loads
   (`ScriptManager.PostWorldDictionaryInit`), so don't ask it earlier, such as in `OnGameBoot`: an empty result isn't kept.
   Ingredients aren't used: they're too mixed to tell the material, and in electrical recipes they include tin cans.
-- Scoring is etching for softer material (unfired clay, dough, cardboard, leather, plastic, rubber). It shares
+- Scoring is etching for softer material (unfired clay, dough, wax, cardboard, leather, plastic, rubber). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
-  takes both only where its hard part is stated (`METAL_PART_TYPES`, `setMaterials`): don't go by `hasMetal` for a scorable
+  takes both only where its hard part is stated (`ITEM_MATERIALS`, `setMaterials`): don't go by `hasMetal` for a scorable
   item. Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
 - Weld-marking (what players see; the code says weld) is for etchable items with metal (`isWeldable`: vanilla's
   `hasMetal`, minus aerosol cans and the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld

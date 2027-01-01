@@ -1354,6 +1354,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Vanilla items without a hard part aren't etched
 
+- **Status:** Partly superseded 2027-01-01 by
+  [Military, SWAT, pilot, and firefighter helmets are plastic](#military-swat-pilot-and-firefighter-helmets-are-plastic),
+  they aren't etched anymore. The rest stands.
 - **Date:** 2027-01-01
 - **Decision:** The vanilla items that were etched only because the mod couldn't tell their material are sorted by it. Of 571,
   190 stay etched, and a jar of gunpowder is etched as glass. The others are scored as plastic, rubber, leather, or cardboard,
@@ -1403,3 +1406,41 @@ text, so an emoji or added word would break links to the entry.
   would let them decide the skill.
 - **Rejected:** Keeping the refusal. Going by the order of the names: tags have no order, so the two functions would differ.
 - **By:** Fungusfriend, from options by Claude
+
+### Vanilla items have listed materials, the main one first
+
+- **Date:** 2027-01-01
+- **Decision:** The vanilla items that were etched as `hard` get specific materials, often several, in one list
+  (`ITEM_MATERIALS`). For each marking type, the first listed material that fits decides the skill, speed, and tools. The same
+  list decides which markings the item takes. Only the pearl necklace and developer entries stay `hard`. Where that left room:
+  - Parts too small to mark are left out, such as a pencil's ferrule and the metal parts of a fishing rod.
+  - Glasses have glass or plastic lenses, some with metal frames. Antique TVs and picture frames are wood and glass.
+    Umbrellas are metal and fabric, open or closed, so they can be embroidered.
+  - Spears with a stone, glass, or bone head go by the head. Those with a metal head stay wood.
+  - 26 items of bone, tusk, or teeth that counted as wood because crafting them gives Carving XP are bone, two of them bone
+    and wood.
+  - Glasses, umbrellas, the clipboard, and the fountain pen can't be weld-marked.
+- **Reason:** A mostly wooden tool with a metal part shouldn't train Blacksmithing by default. Carving looks wrong for stone
+  and glass spears. The list can also serve to let players choose the material.
+- **Rejected:** Working the materials out from recipe ingredients, as in
+  [An item's etching material comes from the XP for crafting it](#an-items-etching-material-comes-from-the-xp-for-crafting-it).
+- **By:** Fungusfriend, from a list by Claude. Fungusfriend chose the materials of the hobby horse, chess pieces, fishing rods,
+  TV, umbrellas, and picture frames. Claude applied the umbrellas' to the open ones.
+
+### Candles and soap are wax, which is scored
+
+- **Date:** 2027-01-01
+- **Decision:** `wax` is a new material that can be scored and painted, also for other mods. Candles and soap have it, so they
+  aren't etched anymore. Scoring it trains Carving, and paint can't be scrubbed off it, as before.
+- **Reason:** Candles and soap are wax.
+- **Rejected:** Leaving them `hard`.
+- **By:** Fungusfriend; Claude (the skill, and no scrubbing for any wax item)
+
+### Military, SWAT, pilot, and firefighter helmets are plastic
+
+- **Date:** 2027-01-01
+- **Decision:** The six helmets are scored as plastic, not etched. They can still be embroidered. This changes
+  [Vanilla items without a hard part aren't etched](#vanilla-items-without-a-hard-part-arent-etched), which kept them etched.
+- **Reason:** They have composite shells, and hard hats and riot helmets are plastic already.
+- **Rejected:** Keeping them etched.
+- **By:** Fungusfriend, from a proposal by Claude

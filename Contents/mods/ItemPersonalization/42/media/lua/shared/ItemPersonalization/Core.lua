@@ -157,8 +157,8 @@ IPers.SHARP_TOOL_TAGS = {
 }
 IPers.DULL_TOOL_TAGS = { "DULL_KNIFE", "SCREWDRIVER" }
 -- Scoring takes the etching tools, and for each material (see scoringMaterial) these too, as sharp.
-IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, cardboard = {}, leather = {},
-    plastic = {}, rubber = {} }
+IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, wax = {}, cardboard = {},
+    leather = {}, plastic = {}, rubber = {} }
 -- Scratching out takes all of those, and these too, as sharp. They can't etch or score.
 IPers.SCRATCH_TOOL_TAGS = { "FILE" }
 

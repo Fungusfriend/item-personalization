@@ -18,6 +18,15 @@ require "ItemPersonalization/Core"
 
 local IPers = ItemPersonalization
 
+-- All of the item's materials, in the order of MATERIALS.
+local function materials(item)
+    local set, names = IPers.materialsOf(item), {}
+    for _, name in ipairs(IPers.MATERIALS) do
+        if set[name] then names[#names + 1] = name end
+    end
+    return table.concat(names, " ")
+end
+
 -- Name and value of each column after the type. A value is text, or true or false (yes, or empty).
 local COLUMNS = {
     { "category", function(item) return item:getDisplayCategory() end },
@@ -34,6 +43,7 @@ local COLUMNS = {
     { "embroider", IPers.isEmbroiderable },
     { "paint", IPers.isPaintable },
     { "scrub", function(item) return IPers.isPaintable(item) and not IPers.isDelicate(item) end },
+    { "materials", materials },
 }
 
 local function cell(value)
