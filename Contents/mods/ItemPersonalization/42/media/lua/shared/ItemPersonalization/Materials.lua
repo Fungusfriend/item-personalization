@@ -9,7 +9,8 @@
       3. Never: items that take no markings at all (isUnmarkable), or never a certain type (NEVER_TAKES), whatever
          they're made of. They get no option in the menu.
       4. Not now, or not that removal: weldRisk and isDelicate. The menu greys the option out and says why.
-      5. The answers: isEtchable, isScorable, isWeldable, isEmbroiderable, isPaintable.
+      5. The answers: isEtchable, isScorable, isWeldable, isEmbroiderable, isPaintable, and the skill that etching or
+         scoring trains (etchingPerk, scoringPerk).
       6. For other mods: setMaterials and setMaterialsByTag replace 1 for their items, block and blockByTag add to 3.
 
     Core.lua loads this file. Sandbox options and free slots are checked there (canEtch and the like).
@@ -27,7 +28,9 @@ end
 --   clay, dough, paper, leather, plastic, rubber   soft enough to score (SCORABLE); at most one of them. With a hard
 --                                                  material too, the item can be both etched and scored.
 --   metal, bone                                    hard
---   hard                                           hard, but vanilla doesn't say what it is: wood, stone, glass, ...
+--   hard                                           hard, but vanilla doesn't say what it is
+--   wood, stone, glass, ceramic                    hard. Only other mods state these here: materialsOf gives "hard" for
+--                                                  vanilla's. What they're made of, for the skill, is in etchingMaterial.
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
 -- Food, animals, and the like have none, even in a metal can.
 IPers.SCORABLE = { "clay", "dough", "paper", "leather", "plastic", "rubber" }
@@ -324,18 +327,25 @@ local function addFromTags(item, byTag, set)
     return found
 end
 
--- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
--- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item that can
--- be scored only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
--- What another mod says comes first, and replaces all of it: by type, else by all of the item's tags together.
-function IPers.materialsOf(item)
+-- What another mod says the item is made of, as a new set, or nil: by type, else by all of the item's tags together.
+local function statedMaterials(item)
     local materials = {}
     local set = materialsByType[item:getFullType()]
     if set then
         for name in pairs(set) do materials[name] = true end
         return materials
     end
-    if addFromTags(item, materialsByTag, materials) then return materials end
+    return addFromTags(item, materialsByTag, materials) and materials or nil
+end
+
+-- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
+-- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item that can
+-- be scored only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
+-- What another mod says comes first, and replaces all of it.
+function IPers.materialsOf(item)
+    local stated = statedMaterials(item)
+    if stated then return stated end
+    local materials = {}
     local scorable = scorableMaterial(item)
     if scorable then materials[scorable] = true end
     if hasSoftPart(item) then materials.cloth = true end
@@ -351,13 +361,15 @@ end
 
 -- 2. Rules --------------------------------------------------------------------------------------------------
 -- An item takes a marking type if it has one of the materials it needs, and none that rule it out.
+IPers.ETCHABLE = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard" }
 IPers.MARKING_RULES = {
-    [IPers.METHOD_ETCH] = { needs = { "metal", "bone", "hard" } },
+    [IPers.METHOD_ETCH] = { needs = IPers.ETCHABLE },
     [IPers.METHOD_SCORE] = { needs = IPers.SCORABLE },
     [IPers.METHOD_WELD] = { needs = { "metal" } },
     [IPers.METHOD_EMBROIDER] = { needs = { "cloth" } },
     [IPers.METHOD_PAINT] = {
-        needs = { "metal", "bone", "hard", "cloth", "clay", "paper", "leather", "plastic", "rubber" },
+        needs = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard", "cloth", "clay", "paper", "leather",
+            "plastic", "rubber" },
         ruledOutBy = { "dough" }, -- it's food
     },
 }
@@ -373,6 +385,44 @@ end
 -- Skill each material trains and speeds up (Perks field names).
 IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring",
     plastic = "Carving", rubber = "Carving" }
+IPers.ETCHING_PERKS = { metal = "Blacksmith", stone = "Masonry", glass = "Glassmaking", ceramic = "Pottery",
+    bone = "Carving", wood = "Carving", hard = "Carving" }
+
+-- The material an item is etched as, for the skill only. It doesn't change which markings the item takes: a car door is
+-- metal here, but vanilla doesn't count it as containing metal, so it can't be weld-marked. Most come from vanilla's data
+-- (etchingMaterial). Listed here are those it gets wrong or says nothing about.
+IPers.ETCHING_TYPES = {}
+for material, names in pairs({
+    metal = "Jack LugWrench TirePump Pliers IceAxe SprayPaint Cashbox HandDrill CarvingFork2 Spatula UnusableMetal "
+        .. "HolePuncher CanPipe Gaffhook Hat_HeadMirrorDOWN Hat_HeadMirrorUP JigLure SCBA SCBA_notank Flightcase",
+    ceramic = "MugWhite Mugl MugSpiffo Plate Teacup Bowl CookieJar CookieJar_Bear PotScrubberFrog ClayJarGlazed "
+        .. "CanteenClay IronBarMold IronIngotMold SteelBarMold SteelIngotMold",
+    glass = "MayonnaiseEmpty RemouladeEmpty GlassShiv Molotov SnowGlobe Perfume Cologne",
+    stone = "FlatStone LargeStone HammerStone FlintKnife StoneKnifeLong AxeStone StoneAxeLarge StoneMaul Mace_Stone "
+        .. "LongMace_Stone Crystal Crystal_Large MortarPestle NecklaceLong_Amber Necklace_YingYang",
+    -- Mostly wood, but vanilla counts them as containing metal. Nailed bats and such are told by their recipes.
+    wood = "SpearCrude SpearCrudeLong SpearFightingKnife SpearHuntingKnife SpearKnife SpearKnifeSmall SpearLargeKnife "
+        .. "SpearLong SpearScissors SpearScrapKnife SpearScrewdriver SpearShort SpearSteakKnife Rake LeafRake "
+        .. "WoodenMallet BucketWood Banjo GuitarElectric GuitarElectricBass Splint Broom_BarbedWire "
+        .. "IceHockeyStick_BarbedWire Plunger_BarbedWire LongHandle_Railspike TreeBranch_Railspike ShortBat_RailSpike "
+        .. "TableLeg_Chain",
+}) do
+    for name in names:gmatch("%S+") do IPers.ETCHING_TYPES["Base." .. name] = material end
+end
+-- Lua patterns on the full type, for items with many versions.
+IPers.ETCHING_PATTERNS = {
+    -- Car parts, paint cans, and homemade bombs.
+    { "^Base%.%a+GasTank%d$", "metal" }, { "^Base%.%a+CarMuffler%d$", "metal" }, { "^Base%.%a+Suspension%d$", "metal" },
+    { "^Base%.BigTrunk%d$", "metal" }, { "^Base%.NormalTrunk%d$", "metal" }, { "^Base%.SmallTrunk%d$", "metal" },
+    { "^Base%.TrailerTrunk%d$", "metal" }, { "^Base%.%a+Door%d$", "metal" }, { "^Base%.RearCarDoorDouble%d$", "metal" },
+    { "^Base%.HoodOrnament_", "metal" }, { "^Base%.Paint%u%l+$", "metal" }, { "^Base%.PaintLight%a+$", "metal" },
+    { "^Base%.PipeBomb", "metal" }, { "^Base%.Aerosolbomb", "metal" }, { "^Base%.NoiseTrap", "metal" },
+    { "^Base%.FlameTrap", "metal" }, { "^Base%.SmokeBomb", "metal" },
+    { "^Base%.ChristmasOrnament_", "glass" }, { "^Base%.LightBulb", "glass" },
+    { "^Base%.CeramicCrucible", "ceramic" }, -- also with iron, steel, or glass in them
+}
+-- Vanilla's tags that say what an item is made of.
+IPers.ETCHING_TAGS = { { "GLASS", "glass" }, { "STONE", "stone" }, { "WHETSTONE", "stone" } }
 
 -- 3. Never --------------------------------------------------------------------------------------------------
 -- Bundles: a clump of separate items tied or stacked together (strip and rag bundles, twigs, rope and
@@ -503,6 +553,7 @@ IPers.NOT_WELDABLE_PATTERNS = { "^Base%.Specimen_", "^Base%.CeramicCrucible", "^
 local function isNeverWeldable(item)
     if IPers.isAerosol(item) then return true end
     local fullType = item:getFullType()
+    if IPers.isElectricalProduct(fullType) then return true end
     if IPers.NOT_WELDABLE_TYPES[fullType] or IPers.NOT_WELDABLE_CATEGORIES[item:getDisplayCategory() or ""] then
         return true
     end
@@ -617,6 +668,35 @@ function IPers.scoringPerk(item)
     return name and Perks and Perks[name] or nil
 end
 
+-- The material the item is etched as (one of ETCHABLE), which decides the skill. The first that says something counts:
+--   another mod (setMaterials); a mix goes by the first in ETCHABLE
+--   ETCHING_TYPES and ETCHING_PATTERNS
+--   bone (isBone), and vanilla's tags for glass and stone (ETCHING_TAGS)
+--   fired pottery: there's an unfired version of it
+--   the XP for crafting it (RecipeMaterials.lua)
+--   metal: what vanilla counts as containing metal
+-- "hard" if nothing does.
+function IPers.etchingMaterial(item)
+    local stated = statedMaterials(item)
+    if stated then return firstOf(IPers.ETCHABLE, stated) or "hard" end
+    local fullType = item:getFullType()
+    if IPers.ETCHING_TYPES[fullType] then return IPers.ETCHING_TYPES[fullType] end
+    for _, entry in ipairs(IPers.ETCHING_PATTERNS) do
+        if fullType:match(entry[1]) then return entry[2] end
+    end
+    if IPers.isBone(item) then return "bone" end
+    for _, entry in ipairs(IPers.ETCHING_TAGS) do
+        if hasAnyTag(item, { entry[1] }) then return entry[2] end
+    end
+    if getScriptManager():getItem(fullType .. "Unfired") then return "ceramic" end
+    return IPers.craftedMaterial(fullType) or (item:hasMetal() and "metal") or "hard"
+end
+
+-- The Perks entry etching this item trains.
+function IPers.etchingPerk(item)
+    return Perks[IPers.ETCHING_PERKS[IPers.etchingMaterial(item)]] or Perks.Carving
+end
+
 -- How a marking on the item is scratched out: METHOD_ETCH or METHOD_SCORE, which decides the tools, the wear, and the
 -- sandbox option, or nil if the item can't be cut. An etching or scoring goes by its own method. Anything else, such as a
 -- painting, goes by what the item takes: if that's both, by scoring, the gentler one, unless the sandbox has it off.
@@ -639,7 +719,7 @@ end
 --   setMaterialsByTag("mymod:plastic", "plastic")      the same for all items with a tag of your own
 --   block("MyMod.Radar", "weld")                       marking types it never takes, or "all"
 --   blockByTag("mymod:electronic", "weld")             the same for all items with a tag of your own
-IPers.MATERIALS = { "metal", "bone", "hard", "cloth" }
+IPers.MATERIALS = { "metal", "bone", "wood", "stone", "glass", "ceramic", "hard", "cloth" }
 for _, name in ipairs(IPers.SCORABLE) do IPers.MATERIALS[#IPers.MATERIALS + 1] = name end
 IPers.MARKING_TYPES = { IPers.METHOD_ETCH, IPers.METHOD_SCORE, IPers.METHOD_WELD, IPers.METHOD_EMBROIDER,
     IPers.METHOD_PAINT }

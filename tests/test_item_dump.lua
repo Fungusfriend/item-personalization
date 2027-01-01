@@ -45,9 +45,12 @@ getScriptManager = function()
             getReplaceOnExtinguish = function() return nil end,
         }
     end
-    return { getAllItems = function()
-        return { size = function() return #scripts end, get = function(_, i) return scripts[i + 1] end }
-    end }
+    return {
+        getAllItems = function()
+            return { size = function() return #scripts end, get = function(_, i) return scripts[i + 1] end }
+        end,
+        getItem = function(_, _name) return nil end,
+    }
 end
 ---@return any
 instanceItem = function(item)
@@ -93,17 +96,20 @@ end
 require "ItemPersonalization/ItemDump"
 local IPers = ItemPersonalization
 
+local worldLoaded = true
+IPers.recipesReady = function() return worldLoaded end
+
 -- The file ------------------------------------------------------------------
 eq("dump: written", quietly(IPers.dumpItems, "before"), true)
 eq("dump: file closed", closed, 1)
 eq("dump: sorted, one line per type, without obsolete ones", files["items-before.csv"], table.concat({
-    "type,category,metal,unmarkable,rename,etch,score,weld,embroider,paint,scrub",
-    "Base.Crowbar,Tool,yes,,yes,yes,,yes,,yes,yes",
-    "Base.Lighter,Junk,yes,,yes,yes,,,,yes,yes",
-    "Base.Nails,Material,yes,yes,yes,,,,,,",
-    "Base.Notebook,Literature,,,yes,,paper,,,yes,",
-    "Base.PropaneTank,Material,yes,,yes,yes,,when empty,,yes,yes",
-    "Base.Sheet,House  hold,,,yes,,,,yes,yes,yes",
+    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub",
+    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes",
+    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes",
+    "Base.Nails,Material,yes,yes,yes,,,,,,,",
+    "Base.Notebook,Literature,,,yes,,,paper,,,yes,",
+    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes",
+    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes",
     "MyMod.Broken,error",
     "MyMod.Missing,no item",
 }, "\n") .. "\n")
@@ -118,6 +124,10 @@ for _, name in ipairs({ "../x", "a b", "a.exe", "" }) do
     eq("dump: refuses the name '" .. name .. "'", quietly(IPers.dumpItems, name), false)
 end
 eq("dump: file can't be written", quietly(IPers.dumpItems, "locked"), false)
+worldLoaded = false
+eq("dump: before a world is loaded", quietly(IPers.dumpItems, "early"), false)
+eq("dump: says why", logged[#logged], "[ItemPersonalization] item dump: load a game first")
+worldLoaded = true
 local savedStorage = getModStorage
 rawset(_G, "getModStorage", nil)
 eq("dump: game without mod storage", quietly(IPers.dumpItems, "old"), false)

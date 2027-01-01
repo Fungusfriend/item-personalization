@@ -338,12 +338,13 @@ end
 local function etchDamageText(playerObj, item, tool)
     local itemWears, toolWears = IPers.canWear(item), tool:getConditionMax() > 0
     if not itemWears and not toolWears then return nil end
-    local carving = playerObj:getPerkLevel(Perks.Carving)
-    local itemChance = percent(IPers.itemWearChance(item, playerObj, carving))
-    local toolChance = percent(IPers.toolWearChance(tool, playerObj, carving))
-    if not toolWears then return getText("Tooltip_IPers_EtchDamageItem", itemChance) end
-    if not itemWears then return getText("Tooltip_IPers_EtchDamageTool", toolChance) end
-    return getText("Tooltip_IPers_EtchDamage", itemChance, toolChance)
+    local perk = IPers.etchingPerk(item)
+    local level, skill = playerObj:getPerkLevel(perk), perk:getName()
+    local itemChance = percent(IPers.itemWearChance(item, playerObj, level))
+    local toolChance = percent(IPers.toolWearChance(tool, playerObj, level))
+    if not toolWears then return getText("Tooltip_IPers_EtchDamageItem", itemChance, skill) end
+    if not itemWears then return getText("Tooltip_IPers_EtchDamageTool", toolChance, skill) end
+    return getText("Tooltip_IPers_EtchDamage", itemChance, toolChance, skill)
 end
 
 local function toolTooltip(playerObj, item, tool, method, scratching)

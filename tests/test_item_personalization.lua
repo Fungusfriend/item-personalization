@@ -34,10 +34,13 @@ ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal", LIMESTONE =
             SEWING_NEEDLE = "SewingNeedle", THREAD = "Thread", HEAVY_THREAD = "HeavyThread",
             SCISSORS = "Scissors", RAZOR = "Razor",
             PAINTBRUSH = "Paintbrush", PAINT = "Paint", CLEAN_STAINS = "CleanStains", CLAY_TOOL = "ClayTool",
+            GLASS = "Glass", STONE = "Stone", -- not WHETSTONE, as if it were removed
             AEROSOL = "Aerosol", BLOW_TORCH = "BlowTorch", WELDING_MASK = "WeldingMask",
             LEATHER_CRUDE_TANNED_SMALL = "LeatherCrudeTannedSmall" } -- other LEATHER_ tags "removed"
 Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring", Pottery = "Pottery",
-          Cooking = "Cooking", MetalWelding = "MetalWelding", Woodwork = "Woodwork" }
+          Cooking = "Cooking", MetalWelding = "MetalWelding", Woodwork = "Woodwork", Blacksmith = "Blacksmith",
+          Masonry = "Masonry", Glassmaking = "Glassmaking", FlintKnapping = "FlintKnapping", Electricity = "Electricity" }
+string.getName = function(perk) return perk end -- the perks here are only names
 Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
 -- As in the game for less than 1 L: whole milliliters.
@@ -98,7 +101,10 @@ getScriptManager = function()
     script("Candle")
     script(nil)
     for _, kind in ipairs({ "", "_Copper", "_Forged", "_Gold", "_Silver" }) do script("Base.Lantern_Hurricane" .. kind) end
-    return { getAllItems = function() return list end, getItem = function(_, _) return nil end }
+    -- What recipes say about their products has its own tests (test_recipe_materials.lua).
+    return { getAllItems = function() return list end, getAllCraftRecipes = function() return ArrayList.new() end,
+             ---@return any
+             getItem = function(_, name) return name == "Base.ClayBowlUnfired" and {} or nil end }
 end
 
 local mkCraftData
@@ -1228,7 +1234,7 @@ eq("takes: no item", IPers.takesMarking(nil, "etch"), false)
 eq("takes: unknown marking type", IPers.takesMarking(firedPot, "stamp"), false)
 do
     local known = {}
-    for name in ("metal bone hard cloth " .. table.concat(IPers.SCORABLE, " ")):gmatch("%S+") do known[name] = true end
+    for name in ("metal bone wood stone glass ceramic hard cloth " .. table.concat(IPers.SCORABLE, " ")):gmatch("%S+") do known[name] = true end
     for method, rule in pairs(IPers.MARKING_RULES) do
         for _, list in ipairs({ rule.needs, rule.ruledOutBy or {} }) do
             for _, name in ipairs(list) do eq("rule " .. method .. ": material " .. name, known[name], true) end
@@ -1243,6 +1249,81 @@ eq("perk clay", IPers.scoringPerk(unfiredPot), "Pottery")
 eq("perk dough", IPers.scoringPerk(bread), "Cooking")
 eq("perk paper", IPers.scoringPerk(notebook), "Carving")
 eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
+
+-- What an item is etched as, and the skill that trains.
+;(function()
+    local crafted, electrical = {}, {}
+    local oldCrafted, oldElectrical = IPers.craftedMaterial, IPers.isElectricalProduct
+    IPers.craftedMaterial = function(fullType) return crafted[fullType] end
+    IPers.isElectricalProduct = function(fullType) return electrical[fullType] == true end
+    crafted["Base.BaseballBat_Nails"], crafted["Base.GlassPanel"] = "wood", "glass"
+    crafted["Base.BoneClub_Spiked"], crafted["Base.ClayBowl"] = "metal", "wood"
+    for _, c in ipairs({
+        { "metal", "Base.Crowbar", "metal", "Blacksmith", { metal = true } },
+        { "crafting XP beats metal", "Base.BaseballBat_Nails", "wood", "Carving", { metal = true } },
+        { "crafting XP", "Base.GlassPanel", "glass", "Glassmaking" },
+        { "bone beats crafting XP", "Base.BoneClub_Spiked", "bone", "Carving", { metal = true } },
+        { "glass tag", "Base.GlassTumbler", "glass", "Glassmaking", { tags = { Glass = true } } },
+        { "stone tag", "Base.Limestone", "stone", "Masonry", { tags = { Stone = true } } },
+        { "fired pottery beats crafting XP", "Base.ClayBowl", "ceramic", "Pottery" },
+        { "listed: wood, though it has metal", "Base.SpearKnife", "wood", "Carving", { metal = true } },
+        { "listed: stone, though it has metal", "Base.StoneMaul", "stone", "Masonry", { metal = true } },
+        { "listed: crucible with iron", "Base.CeramicCrucible_Iron", "ceramic", "Pottery", { metal = true } },
+        { "car door", "Base.FrontCarDoor2", "metal", "Blacksmith" },
+        { "double car door", "Base.RearCarDoorDouble1", "metal", "Blacksmith" },
+        { "trunk lid", "Base.TrunkDoor3", "metal", "Blacksmith" },
+        { "trunk", "Base.TrailerTrunk1", "metal", "Blacksmith" },
+        { "van seats", "Base.VanSeatsTrunk2", "hard", "Carving" },
+        { "paint can", "Base.PaintBlack", "metal", "Blacksmith" },
+        { "light paint can", "Base.PaintLightBlue", "metal", "Blacksmith" },
+        { "paintbrush", "Base.Paintbrush", "hard", "Carving" },
+        { "bomb", "Base.PipeBombSensorV2", "metal", "Blacksmith" },
+        { "unknown", "Base.Sponge", "hard", "Carving" },
+    }) do
+        local opts = c[5] or {}
+        opts.fullType = c[2]
+        eq("etched as: " .. c[1], IPers.etchingMaterial(mkItem(opts)), c[3])
+        eq("etching skill: " .. c[1], IPers.etchingPerk(mkItem(opts)), c[4])
+    end
+    for _, name in ipairs(IPers.ETCHABLE) do eq("etching skill: " .. name, Perks[IPers.ETCHING_PERKS[name]] ~= nil, true) end
+    local lists = { { IPers.ETCHING_TYPES, 1 }, { IPers.ETCHING_PATTERNS, 2 }, { IPers.ETCHING_TAGS, 2 } }
+    local unknown = {}
+    for _, list in ipairs(lists) do
+        for key, value in pairs(list[1]) do
+            local material = list[2] == 2 and value[2] or value
+            if not IPers.ETCHING_PERKS[material] then unknown[#unknown + 1] = tostring(key) end
+        end
+    end
+    eq("etching lists: known materials only", table.concat(unknown, " "), "")
+
+    -- The skill is a matter of its own: what the item takes doesn't change.
+    local door = mkItem({ fullType = "Base.EngineDoor1", category = "VehicleMaintenance" })
+    eq("car door: no weld-marks", IPers.isWeldable(door), false)
+    eq("car door: material for the markings", materialList(door), "hard")
+    local gadget = mkItem({ fullType = "MyMod.Gadget", metal = true })
+    eq("electrical recipe: before", IPers.isWeldable(gadget), true)
+    electrical["MyMod.Gadget"] = true
+    eq("electrical recipe: no weld-marks", IPers.isWeldable(gadget), false)
+    eq("electrical recipe: still etched", IPers.isEtchable(gadget), true)
+
+    -- The action goes by that skill: the XP, the time, and the level kept with the marking.
+    local knife = mkItem({ tags = { SharpKnife = true } })
+    local pan = mkItem({ fullType = "Base.Pan", category = "Cooking", metal = true })
+    local smith = mkChar(mkInventory({ knife, pan }), 10)
+    smith.levels.Blacksmith = 5
+    local action = ItemPersonalizationEtchAction:new(smith, pan, knife, "image", "0123456789")
+    eq("etching metal: time by Blacksmithing", action.maxTime, 136)
+    local before = #xpGiven
+    eq("etching metal: done", action:complete(), true)
+    eq("etching metal: one skill gets XP", #xpGiven, before + 1)
+    eq("etching metal: Blacksmithing XP", xpGiven[#xpGiven][1] .. xpGiven[#xpGiven][2], "Blacksmith5")
+    eq("etching metal: level kept", IPers.getMarks(pan)[1].skill, 5)
+    eq("etching metal: wear by Blacksmithing", knife.checks, "5 3 false")
+    eq("scratching metal out: by Blacksmithing too",
+        ItemPersonalizationEtchAction:new(smith, pan, knife, "scratch", "", 1).maxTime, 80)
+    xpGiven[#xpGiven] = nil
+    IPers.craftedMaterial, IPers.isElectricalProduct = oldCrafted, oldElectrical
+end)()
 
 -- For other mods. What these calls set can't be taken back, so each test has its own item type or tag.
 ;(function()
@@ -1313,8 +1394,18 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
     good("setMaterials: leather and hard", "setMaterials", "MyMod.Sheath", "leather", "hard")
     eq("setMaterials: no metal, no weld-marks", takes(modItem("Sheath", { metal = true })), "esp")
 
-    bad("setMaterials: unknown material", "unknown name wood", "setMaterials", "MyMod.Bad", "wood")
-    bad("setMaterials: one of them unknown", "unknown name wood", "setMaterials", "MyMod.Bad", "cloth", "wood")
+    for name, perk in pairs({ wood = "Carving", stone = "Masonry", glass = "Glassmaking", ceramic = "Pottery" }) do
+        local item = modItem("Of" .. name, { metal = true })
+        good("setMaterials: " .. name, "setMaterials", "MyMod.Of" .. name, name)
+        eq("setMaterials: " .. name .. " is etched and painted", takes(item), "ep")
+        eq("setMaterials: " .. name .. " trains its skill", IPers.etchingPerk(item), perk)
+    end
+    good("setMaterials: wood and metal", "setMaterials", "MyMod.Axe", "wood", "metal")
+    eq("setMaterials: a mix trains metal's skill", IPers.etchingPerk(modItem("Axe")), "Blacksmith")
+    eq("setMaterials: hard trains Carving", IPers.etchingPerk(modItem("Sheath", { metal = true })), "Carving")
+
+    bad("setMaterials: unknown material", "unknown name mud", "setMaterials", "MyMod.Bad", "mud")
+    bad("setMaterials: one of them unknown", "unknown name mud", "setMaterials", "MyMod.Bad", "cloth", "mud")
     bad("setMaterials: nil", "unknown name nil", "setMaterials", "MyMod.Bad", nil)
     bad("setMaterials: nil after another", "unknown name nil", "setMaterials", "MyMod.Bad", "cloth", nil)
     bad("setMaterials: a table", "unknown name table", "setMaterials", "MyMod.Bad", { "cloth" })
@@ -1375,7 +1466,7 @@ eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
         bad(name .. ": empty", "not a tag id", name, "", value)
         bad(name .. ": nothing after the colon", "not a tag id", name, "mymod:", value)
         bad(name .. ": nil", "not a tag id", name, nil, value)
-        bad(name .. ": unknown value", "unknown name wood", name, "mymod:plastic", "wood")
+        bad(name .. ": unknown value", "unknown name mud", name, "mymod:plastic", "mud")
     end
     -- In the game, an item whose script names a tag that isn't registered has nil among its tags.
     local broken = modItem("T9", { metal = true })
@@ -3573,7 +3664,7 @@ end)()
     -- The chance to lose condition, in the Etch and Scratch Out tooltips.
     getText = function(key, ...) return select("#", ...) > 0 and key .. "=" .. table.concat({ ... }, "/") or key end
     local function damage(option)
-        return option.toolTip.description:match("IPers_EtchDamage(%a*=[%d%%/]+)") or "none"
+        return option.toolTip.description:match("IPers_EtchDamage(%a*=[%d%%/]+%a*)") or "none"
     end
     local function etchAndScratch(item)
         local menu = open(item)
@@ -3587,21 +3678,24 @@ end)()
     local solid = etched({ fullType = "Base.Toolbox", category = "Tool", resilience = 5 })
     local unbreakable = etched({ fullType = "Base.Toolbox", category = "Tool", script = "Weight = 1" })
     items[#items + 1] = mkItem({ tags = { SharpKnife = true }, resilience = 2 })
-    eq("menu: damage chances", etchAndScratch(solid), "=7%/17% =7%/17%")
-    eq("menu: only the tool has condition", etchAndScratch(unbreakable), "Tool=17% Tool=17%")
+    eq("menu: damage chances", etchAndScratch(solid), "=7%/17%/Carving =7%/17%/Carving")
+    eq("menu: only the tool has condition", etchAndScratch(unbreakable), "Tool=17%/Carving Tool=17%/Carving")
     solid.cond = 0
-    eq("menu: a broken item can't lose condition", etchAndScratch(solid), "Tool=17% Tool=17%")
+    eq("menu: a broken item can't lose condition", etchAndScratch(solid), "Tool=17%/Carving Tool=17%/Carving")
     solid.cond = 10
     chr.levels.Carving, chr.levels.Maintenance = 2, 3
-    eq("menu: skill lowers the damage chances", etchAndScratch(solid), "=5%/9% =5%/9%")
+    eq("menu: skill lowers the damage chances", etchAndScratch(solid), "=5%/9%/Carving =5%/9%/Carving")
     chr.levels.Carving, chr.levels.Maintenance = 0, 0
+    solid.metal, chr.levels.Blacksmith = true, 5
+    eq("menu: a metal item goes by Blacksmithing", etchAndScratch(solid), "=5%/9%/Blacksmith =5%/9%/Blacksmith")
+    solid.metal, chr.levels.Blacksmith = false, nil
     eq("menu: a tiny chance isn't 0%", etchAndScratch(etched({ fullType = "Base.Toolbox", category = "Tool", resilience = 200 })),
-        "=1%/17% =1%/17%")
+        "=1%/17%/Carving =1%/17%/Carving")
     items[#items] = mkItem({ tags = { SharpKnife = true }, condMax = 0, cond = 0 })
-    eq("menu: only the item has condition", etchAndScratch(solid), "Item=7% Item=7%")
+    eq("menu: only the item has condition", etchAndScratch(solid), "Item=7%/Carving Item=7%/Carving")
     eq("menu: neither has condition", etchAndScratch(unbreakable), "none none")
     items[#items] = mkItem({ class = "HandWeapon", tags = { DullKnife = true }, resilience = 6 })
-    eq("menu: a dull tool goes by its own resilience", etchAndScratch(solid), "=7%/6% =7%/6%")
+    eq("menu: a dull tool goes by its own resilience", etchAndScratch(solid), "=7%/6%/Carving =7%/6%/Carving")
     local scoredClay = open(pot)
     eq("menu: scoring has no damage chance", damage(find(scoredClay, "Score")) .. " "
         .. damage(find(scoredClay, "ScratchOut").sub.options[1]), "none none")

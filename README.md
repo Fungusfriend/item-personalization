@@ -48,13 +48,15 @@ those (`MARKING_RULES`). Some items never take a marking type, whatever they're 
 
 | Marking | Needs one of | Never with |
 |---|---|---|
-| Etching | metal, bone, hard | |
+| Etching | metal, stone, glass, ceramic, bone, wood, hard | |
 | Scoring | clay, dough, paper, leather, plastic, rubber | |
 | Weld-marking | metal | |
 | Embroidery | cloth | |
 | Painting | any material but dough | dough |
 
-"Hard" is anything hard that vanilla doesn't say more about, such as wood, stone, and glass. "Cloth" is any part that can
+"Hard" is anything hard that vanilla doesn't say more about, such as wood, stone, and glass. The mod gives its own items
+only "hard": stone, glass, ceramic, and wood here are for other mods (`setMaterials`). Which skill an etching trains is
+worked out separately (see the etching rules). "Cloth" is any part that can
 be sewn. An item can have several materials: a leather jacket is leather and cloth, a metal helmet metal and cloth. One
 that can be scored has a hard material too only where that's stated (`METAL_PART_TYPES`, or another mod's
 `setMaterials`), since vanilla also counts tires and some cookie dough as containing metal.
@@ -66,8 +68,7 @@ How the mod works out the materials, and what's left out:
   `isMagazine`; so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and
   hairspray, which is in the `Appearance` category with worn makeup: `isAerosol`), nor what can be scored, but for the
   items under "Etching and scoring" below. Jewelry, watches, and
-  glasses (`HARD_ONLY_LOCATIONS`) are clothing with no soft part. Wood stays here: B42 has no material field to tell
-  wooden items apart.
+  glasses (`HARD_ONLY_LOCATIONS`) are clothing with no soft part.
 - **Scoring (`scoringMaterial`):** softer material. Clay: `Base.Clay` and every type ending in `Unfired`
   (`CLAY_TYPES`, `UNFIRED_PATTERN`). Dough: food types ending in `Dough` (`DOUGH_PATTERN`; not doughnuts). Paper: the
   `Literature` and `MapItem` classes. Leather: any item with `FabricType` Leather (leather clothing and leather strips,
@@ -89,7 +90,7 @@ How the mod works out the materials, and what's left out:
   `NOT_WELDABLE_PATTERNS`): electronics (by tag too, since vanilla lists a calculator as Household), watches and clocks,
   flashlights, cameras, scopes, magnifying glasses, car batteries, specimen jars, clay crucibles, electric guitars,
   lighters, fire starters, and tinder (by tag), and such. Nor aerosol cans (tag `Aerosol`, such as insect
-  repellent). They have no weld options at all.
+  repellent), nor anything whose crafting gives Electrical XP (`isElectricalProduct`). They have no weld options at all.
   - **Fire and explosion risk (`weldRisk`):** welding torches, propane tanks and lantern bottles, propane and hurricane
     lanterns, oxygen tanks, and fire extinguishers (`WELD_WHEN_EMPTY_TYPES`) can be weld-marked only with no uses left.
     Any item with gasoline in it cannot be weld-marked, even if mixed. The same goes for an item whose contents are
@@ -166,10 +167,35 @@ Etching rules:
   markings out, as sharp, but can't etch or score. A dull tool that's neither a weapon nor metal
   (`InventoryItem.hasMetal`), such as the plastic knife, is too weak for etching or for scratching out on an item that
   takes etching, so it only works on what can be scored.
-- **Time:** 120 ticks + 5 per character; scratching out 100. Each Carving level is 4% faster. Dull ×1.5.
-- **XP:** Carving XP (vanilla's Carving skill) per finished etching (sandbox, default 5). None for scratching out.
+- **Skill (`etchingPerk`):** the one that fits the item's material (`ETCHING_PERKS`). It gets the XP, makes etching and
+  scratching out faster, lowers the wear, and decides how well made the marking looks.
+
+  | Material | Skill |
+  |---|---|
+  | metal | Blacksmithing |
+  | stone | Masonry |
+  | glass | Glassmaking |
+  | ceramic (fired pottery) | Pottery |
+  | wood, bone, and anything else | Carving |
+
+  The material (`etchingMaterial`) is the first of these that says something:
+  1. Another mod's `setMaterials` or `setMaterialsByTag`. Of several hard materials, the first in this order counts:
+     metal, stone, glass, ceramic, bone, wood, hard.
+  2. A list of items that vanilla's data gets wrong or says nothing about (`ETCHING_TYPES`, `ETCHING_PATTERNS`), such
+     as car doors, mugs, and spears with a knife on them (wood).
+  3. Large bones, skulls, tusks, and bone clubs (`isBone`).
+  4. Vanilla's tags for glass and stone.
+  5. Fired pottery: items that have an unfired version.
+  6. The XP that crafting the item gives (`RecipeMaterials.lua`): Carpentry or Carving for wood, Masonry or Knapping for
+     stone, Glassmaking for glass, Blacksmithing or Welding for metal. So a bat with nails is wood.
+  7. Whether vanilla counts it as containing metal.
+
+  It changes only the skill, not which markings an item takes: a car door can't be weld-marked, since vanilla doesn't
+  count it as containing metal.
+- **Time:** 120 ticks + 5 per character; scratching out 100. Each level of the skill is 4% faster. Dull ×1.5.
+- **XP:** 5 per finished etching (sandbox). None for scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition, as a tool does in vanilla's crafting. The
-  chance is 1 in (resilience × 3 + Carving + Maintenance, plus half the weapon skill if it's a weapon), so skill never
+  chance is 1 in (resilience × 3 + the skill + Maintenance, plus half the weapon skill if it's a weapon), so skill never
   brings it to 0%.
   - **Resilience** is the script's `ConditionLowerChanceOneIn`, the value vanilla uses for wear in combat and crafting:
     2 for a kitchen knife, 6 for a screwdriver, 20 for a baseball bat. Without skill, that's 17%, 6%, and 2%.
@@ -188,7 +214,7 @@ Scoring rules (same action as etching, `method = "score"`):
 - **Tools:** the etching tools and weaker dull ones like the plastic knife, plus per material the tools in
   `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for clay and dough, nothing extra for the others.
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for paper, plastic, and
-  rubber, Tailoring for leather. It takes Carving's place in the etching time formula.
+  rubber, Tailoring for leather. It counts in the etching time formula.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
 - **Sound:** vanilla's razor scrape (`ShaveRazor`), as etching's sounds like wood. It lasts about 3 seconds, so
@@ -324,7 +350,7 @@ name. The pot's own name comes back when it's empty.
 | Minimum personalization slots | 1 | 1–10 (all items have this many if scaling is off) |
 | Personalization length (characters) | 80 | 10–200 |
 | Item name length (characters) | 32 | 8–100 (vanilla Rename: 28) |
-| Carving XP per etching | 5 | 0–100 |
+| XP per etching (the material's skill) | 5 | 0–100 |
 | XP per scoring (the material's skill) | 5 | 0–100 |
 | Welding XP per weld-mark | 5 | 0–100 |
 | Tailoring XP per embroidery | 3 | 0–100 |
@@ -457,7 +483,8 @@ saved.
 | File | What it does |
 |---|---|
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool and paint rules, marking and name data, text cleanup, time, and wear formulas. |
-| `shared/ItemPersonalization/Materials.lua` | What each item is made of, and which markings it takes. |
+| `shared/ItemPersonalization/Materials.lua` | What each item is made of, which markings it takes, and which skill etching or scoring it trains. |
+| `shared/ItemPersonalization/RecipeMaterials.lua` | What the crafting recipes say about the items they make, by the XP they give. |
 | `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
 | `shared/ItemPersonalization/Parts.lua` | Which part of an item each marking is on, and sharing them out when it comes apart. |
 | `shared/ItemPersonalization/Breaking.lua` | Gives the pieces of a broken item their markings. |
@@ -496,12 +523,15 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 ```
 
 - **When:** `OnGameBoot` fires once every mod's Lua has loaded, so the order of the mods doesn't matter.
-- **Materials:** `metal`, `bone`, `hard` (wood, stone, glass, and other hard things), `cloth` (any part that can be sewn),
-  `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber`.
+- **Materials:** `metal`, `stone`, `glass`, `ceramic` (fired pottery), `bone`, `wood`, `hard` (any other hard thing), `cloth`
+  (any part that can be sewn), `clay` (unfired), `dough`, `paper`, `leather`, `plastic`, and `rubber`.
 - **Scored, etched, or both:** `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber` can be scored. Name only one of
-  them. `metal`, `bone`, and `hard` can be etched, and `metal` weld-marked too. Name both kinds if the item has parts of
+  them. `metal`, `stone`, `glass`, `ceramic`, `bone`, `wood`, and `hard` can be etched, and `metal` weld-marked too. Name both kinds if the item has parts of
   each: `"leather", "metal"` can be scored, etched, and weld-marked. Leave out parts that are too small to mark. Without
   `setMaterials`, an item that the mod scores is never etched or weld-marked, even if it contains metal.
+- **Etching skill:** goes by the material too: Blacksmithing for `metal`, Masonry for `stone`, Glassmaking for `glass`,
+  Pottery for `ceramic`, and Carving for `bone`, `wood`, and `hard`. With several, the first in that order counts. To
+  change only the skill, use `ETCHING_TYPES` below.
 - **Marking types:** `etch`, `score`, `weld`, `embroider`, `paint`, or `all`. When blocked, they get no option in the menu.
   Markings an item already has stay visible but can't be removed anymore.
 - **Tags:** only your own, not vanilla's (`base:`). Register them in your mod's `media/registries.lua` with
@@ -537,6 +567,7 @@ table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW")   -- items with this 
 ItemPersonalization.WELD_WHEN_EMPTY_TYPES["MyMod.ButaneTank"] = true -- add an item that can only be welded once it's used up
 ItemPersonalization.WELDING_ROD_TYPES["MyMod.Rods"] = true   -- add an item that works as welding rods
 table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR")  -- items with this vanilla tag can unpick
+ItemPersonalization.ETCHING_TYPES["MyMod.Statue"] = "stone" -- the material that decides which skill etching trains
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- add a paint
 ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true     -- mark an item as delicate (paint can't be scrubbed off)
 table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- items with this vanilla tag can score this material
@@ -570,6 +601,7 @@ game version 42.23 or later.
 | `type`, `category`, `metal` | The item's full type, its display category, and whether vanilla counts it as containing metal. |
 | `unmarkable` | It takes no markings, whatever else matches (bundles, placeable, tiny, or thin items, and such). |
 | `rename`, `etch`, `embroider`, `paint` | Whether it can be renamed or take that marking. |
+| `etchmaterial` | The material that decides which skill etching trains, if it can be etched. |
 | `score` | The material it's scored as, if it can be. |
 | `weld` | `yes`, or `when empty` for `WELD_WHEN_EMPTY_TYPES`. Gasoline or strong alcohol in an item isn't considered. |
 | `scrub` | Whether paint can be scrubbed off it. |

@@ -531,6 +531,7 @@ local function isSamePacket(source, output)
 end
 
 -- Which items take which marking ------------------------------------------------------------------
+require "ItemPersonalization/RecipeMaterials"
 require "ItemPersonalization/Materials"
 
 -- Worn clothing can't be marked: vanilla's own patch action skips its item sync for worn clothing,
@@ -873,16 +874,16 @@ function IPers.wearTool(tool, character, skillLevel)
     return tool:damageCheck(wearSkill(tool, character, skillLevel), IPers.WEAR_MULTIPLIER, false)
 end
 
--- Etching (and scoring) length in ticks. Longer text takes longer; each Carving level (for scoring,
--- the material's skill) is 4% faster; a dull tool takes half again as long.
-function IPers.duration(kind, textLength, carvingLevel, dull)
+-- Etching (and scoring) length in ticks. Longer text takes longer; each level of the material's skill is 4% faster; a
+-- dull tool takes half again as long.
+function IPers.duration(kind, textLength, skillLevel, dull)
     local t
     if kind == IPers.ACTION_SCRATCH then
         t = 100
     else
         t = 120 + 5 * (textLength or 0)
     end
-    t = t * (1 - 0.04 * (carvingLevel or 0))
+    t = t * (1 - 0.04 * (skillLevel or 0))
     if dull then t = t * 1.5 end
     return math.floor(t)
 end
