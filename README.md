@@ -332,7 +332,8 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   the recipe only takes uses from, such as thread, tape, wire, twine, or a sack of sand.
 - **The same item again** keeps its name and markings, and gets none from the other ingredients: a crucible filled,
   topped up, or emptied, a mug filled by a coffee machine, a pot shared out into bowls (the bowls keep theirs too), a
-  lit candle, a fired bowl, a saw with a new blade, a seed packet opened or filled again.
+  lit candle, a fired bowl, a saw with a new blade, a seed packet opened or filled again,
+  an umbrella opened or closed.
 - **Remade items** pass nothing on, since nothing of their surface is left (`isRemade`): whatever is melted in a furnace,
   burned to charcoal, ground, or spun or woven, metal that's forged (a wooden handle in the same craft keeps its
   markings), and anything taken apart for scrap. In any craft: limestone (4 limestone into 4 quicklime), clay shaped into
@@ -345,8 +346,8 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   several items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
   decides between equally heavy ones.
   With as many products of one type as items of one type, it's one to one.
-- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs less than 60%
-  of it (Marking preservation threshold). They're also lost when it's cut into several equal pieces. Parts of an item
+- **Much smaller products** get nothing: an item's name and markings are lost if the product weighs less than 67%
+  of it, rounded to a whole percent, so two thirds is enough (Marking preservation threshold). They're also lost when it's cut into several equal pieces. Parts of an item
   always get their own back.
 - **Names** go to the product only when one item turns into one other. Several merged items don't name the product,
   and parts don't get a name of their own back.
@@ -376,7 +377,7 @@ name. The pot's own name comes back when it's empty.
 | Tailoring XP per embroidery | 3 | 0–100 |
 | Carpentry XP per painting | 3 | 0–100 |
 | Weld-mark removal damage chance (%) | 90 | 0–100 |
-| Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
+| Marking preservation threshold (%) | 67 | 0–100 (0: size never matters) |
 
 Reset to Defaults, below the options, sets them all back. It's on all three screens that show them: the admin panel (and
 debug menu), a new single player game, and a hosted server's settings. Nothing changes until the page is applied or

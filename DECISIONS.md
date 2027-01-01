@@ -613,6 +613,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Crafting carries names and markings
 
+- **Status:** Partly superseded 2027-01-01 by
+  [The default size threshold is 67%](#the-default-size-threshold-is-67): the default isn't 60% anymore. The rest stands.
 - **Date:** 2026-12-25
 - **Decision:** Crafting passes on names and markings, instead of losing them outside kiln firing (as
   [Markings survive items being used up](#markings-survive-items-being-used-up) had it):
@@ -1444,3 +1446,23 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** They have composite shells, and hard hats and riot helmets are plastic already.
 - **Rejected:** Keeping them etched.
 - **By:** Fungusfriend, from a proposal by Claude
+
+### An open and a closed umbrella are the same item
+
+- **Date:** 2027-01-01
+- **Decision:** Opening or closing an umbrella keeps its name and markings at any size threshold, as lighting a candle does. The
+  two are told by their type names (`Umbrella...` and `ClosedUmbrella...`), which also covers other mods' umbrellas named
+  that way.
+- **Reason:** A closed umbrella weighs two thirds of an open one, so a higher threshold would have wiped it on closing.
+- **Rejected:** Leaving it to the threshold.
+- **By:** Fungusfriend, from a proposal by Claude
+
+### The default size threshold is 67%
+
+- **Date:** 2027-01-01
+- **Decision:** An item used up in crafting keeps its name and markings on a product of 67% of its weight or more, instead of
+  60%. The percentage is rounded to a whole number before it's compared, so a product of two thirds of the weight keeps them.
+  This changes [Crafting carries names and markings](#crafting-carries-names-and-markings).
+- **Reason:** Two thirds, 66.66%, rounds to 67%.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend; Claude (rounding in the comparison)

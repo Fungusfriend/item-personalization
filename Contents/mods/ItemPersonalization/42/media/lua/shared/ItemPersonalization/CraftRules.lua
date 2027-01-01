@@ -7,7 +7,7 @@
     Crafting.lua works out what a craft used up and calls IPers.planCraft once per craft. The rules:
       * Items a craft keeps, and fuel, hand nothing on. Crafting.lua leaves them out.
       * A product that's one of the used-up items again (IPers.relationOf: a crucible with more iron in it,
-        a lit candle, a fired bowl, an opened seed packet), or the container one of them came in, takes the
+        a lit candle, a fired bowl, an opened seed packet or umbrella), or the container one of them came in, takes the
         markings and name of that item only.
       * An item that's remade (isRemade: melted, forged, ground, spun, burned) hands nothing on.
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products
@@ -27,12 +27,12 @@ require "ItemPersonalization/Parts"
 
 local IPers = ItemPersonalization
 
--- Does output weigh so little compared to source that source's markings and name are lost? Exactly at the
--- threshold they're kept; the 0.0001 is for rounding.
+-- Does output weigh so little compared to source that source's markings and name are lost? The percentage is rounded to a
+-- whole number, so two thirds are 67%. Exactly at the threshold they're kept; the 0.0001 is for float errors.
 function IPers.isMuchSmaller(source, output)
     local percent = IPers.option("CraftSizeThreshold")
     if percent <= 0 then return false end
-    return output:getActualWeight() < source:getActualWeight() * percent / 100 - 0.0001
+    return output:getActualWeight() < source:getActualWeight() * (percent - 0.5) / 100 - 0.0001
 end
 
 -- Crafts that turn an item into something so different that nothing on its surface is left ---------------------------

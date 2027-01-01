@@ -76,7 +76,7 @@ IPers.DEFAULTS = {
     ScoringXp = 5,
     WeldingXp = 5,
     WeldDamageChance = 90,
-    CraftSizeThreshold = 60,
+    CraftSizeThreshold = 67,
 }
 
 function IPers.option(name)
@@ -1151,6 +1151,17 @@ local function isSameLight(source, output)
     return IPers.unlitType(source) == to or IPers.unlitType(output) == from
 end
 
+-- The open umbrella's type for a closed one. nil for other items.
+local function openedType(item)
+    local module, name = item:getFullType():match("^(.-%.)Closed(Umbrella.*)$")
+    return module and module .. name
+end
+
+-- Is output the same umbrella as source, opened or closed?
+local function isSameUmbrella(source, output)
+    return openedType(source) == output:getFullType() or openedType(output) == source:getFullType()
+end
+
 -- Made in a bowl that recipes give back, with nothing in the item's script to say so.
 IPers.HELD_IN = { ["Base.CakeBatter"] = "Base.Bowl", ["Base.BrainTan"] = "Base.Bowl" }
 
@@ -1370,7 +1381,9 @@ end
 function IPers.relationOf(source, output)
     local from, to = source:getFullType(), output:getFullType()
     if from == to then return IPers.SAME, true end
-    if isSameLight(source, output) or isSamePacket(source, output) then return IPers.SAME end
+    if isSameLight(source, output) or isSamePacket(source, output) or isSameUmbrella(source, output) then
+        return IPers.SAME
+    end
     if IPers.isUnfired(source) and from:gsub(IPers.UNFIRED_PATTERN, "") == to then return IPers.SAME end
     local fromEmpty, toEmpty = IPers.emptyType(source), IPers.emptyType(output)
     if fromEmpty == to then return IPers.EMPTIED end

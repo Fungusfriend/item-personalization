@@ -3158,8 +3158,21 @@ end)()
     mark(ten[4], "n")
     eq("merge: many small into one larger", marksOf(craft({ { items = ten } }, item("Spikes", { weight = 1 }))), "n")
 
-    eq("smaller: 59% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 5.9 }))), "")
-    eq("smaller: 60% keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6 }))), "A")
+    eq("smaller: 66.4% loses", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6.64 }))), "")
+    eq("smaller: 66.6% is 67%, keeps", marksOf(craft({ { items = { plank(10, "A") } } }, item("Toy", { weight = 6.66 }))), "A")
+    eq("smaller: two thirds keep", marksOf(craft({ { items = { plank(1.5, "A") } } }, item("Toy", { weight = 1 }))), "A")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 68
+    eq("smaller: two thirds lose at 68", marksOf(craft({ { items = { plank(1.5, "A") } } }, item("Toy", { weight = 1 }))), "")
+    SandboxVars.ItemPersonalization.CraftSizeThreshold = 100
+    local function umbrella(name, weight, custom, ...)
+        return mark(item(name, { weight = weight, name = custom }), ...)
+    end
+    out = craft({ { items = { umbrella("UmbrellaRed", 1.5, "Parasol", "A", "B") } } }, umbrella("ClosedUmbrellaRed", 1))
+    eq("umbrella: closed at any size", marksOf(out) .. " " .. tostring(nameOf(out)), "A,B Parasol")
+    out = craft({ { items = { out } } }, umbrella("UmbrellaRed", 1.5))
+    eq("umbrella: opened again", marksOf(out) .. " " .. tostring(nameOf(out)), "A,B Parasol")
+    eq("umbrella: another color isn't the same",
+        IPers.relationOf(umbrella("UmbrellaRed", 1.5), umbrella("ClosedUmbrellaBlue", 1)), nil)
     SandboxVars.ItemPersonalization.CraftSizeThreshold = 75
     eq("smaller: bat to short bat keeps at 75", marksOf(craft({ { items = { plank(2, "A") } } }, item("Toy", { weight = 1.5 }))), "A")
     SandboxVars.ItemPersonalization.CraftSizeThreshold = 76

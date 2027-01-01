@@ -132,7 +132,7 @@ option ItemPersonalization.WeldDamageChance = {
 
 option ItemPersonalization.CraftSizeThreshold = {
 	type = integer,
-	default = 60,
+	default = 67,
 	min = 0,
 	max = 100,
 	page = ItemPersonalization,

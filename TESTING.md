@@ -491,7 +491,7 @@ For cases [82](#case-82-merge-markings) and [83](#case-83-marking-preservation-t
 ```lua
 spawnItems([[
     HuntingKnifeBlade SmallHandle*4 Plank*12 Nails*12 Wire*3 IronBandSmall*6 Hammer Log Saw Sheet*3 KitchenKnife
-    Needle Thread
+    Needle Thread UmbrellaRed
 ]])
 ```
 
@@ -1407,6 +1407,8 @@ The bucket can't come apart again, so markings merge onto it. The knife can: see
 2. Set Marking preservation threshold to 80, and craft a sheet rope from an embroidered sheet. The rope weighs
    80% of the sheet, so it shows the line.
 3. Set it to 81, and do it again. The line is gone.
+4. Set it to 100. Open an umbrella, rename it `Parasol`, and etch it. Close it, and open it again. It keeps the name and the
+   line each time.
 
 ### Case 84: Crucible
 
@@ -2672,8 +2674,8 @@ Carving, Masonry, Glassmaking, and Blacksmithing at 0.
 
 3. Score the plunger and the candle. Each gives Carving XP.
 4. Scratch out the plunger's scoring, then its etching. Each works, and says `scoring` or `etching`.
-5. Embroider the umbrella, then open it. The open umbrella has both markings, and its menu has Embroider too. Close it. They're
-   still there.
+5. Embroider the umbrella and rename it `Parasol`, then open it. The open umbrella has the name and both markings, and its menu
+   has Embroider too. Close it. They're still there.
 6. Paint a line on the candle and the bat, and open Scrub Off ▸ on each. It works on the bat. On the candle the line is greyed
    out: `Gasoline and scrubbing would ruin it.`
 
@@ -2693,8 +2695,8 @@ spawnItems("KitchenKnife Needle Thread SpearStone Plunger Candle ClosedUmbrellaR
 
 1. A etches the stone spear. A gains Masonry XP.
 2. A etches and scores the plunger, and scores the candle. A gains Carving XP for each.
-3. A embroiders the umbrella.
-4. A drops all four. B sees the same lines on them.
+3. A embroiders the umbrella, renames it, opens it, and closes it. It keeps the name and the line.
+4. A drops all four. B sees the same names and lines on them.
 5. A relogs. The XP is still there.
 
 **Pass:** as in the steps, with no `ItemPersonalization` errors in the server's log.
