@@ -69,7 +69,7 @@ function ItemPersonalizationPaintAction:isValid()
     if self:isScrub() or self:isPaintOver() then
         return IPers.canRemove(self.item, self.kind, self.index, self.text) ~= nil
     end
-    return IPers.canPaint(self.item)
+    return IPers.canPaint(self.item, self.part, self.material)
 end
 
 function ItemPersonalizationPaintAction:update()
@@ -159,7 +159,7 @@ function ItemPersonalizationPaintAction:complete()
             changed = IPers.paintOver(item, self.index, self.text, color)
         else
             local skill = self.character:getPerkLevel(Perks.Woodwork)
-            changed = IPers.addPainting(item, self.kind, self.text, color, skill)
+            changed = IPers.addPainting(item, self.kind, self.text, color, skill, self.part, self.material)
             local xp = IPers.option("PaintingXp")
             if changed and xp > 0 then addXp(self.character, Perks.Woodwork, xp) end
         end
@@ -183,8 +183,9 @@ end
 
 -- kind: IPers.KIND_IMAGE, IPers.ACTION_PAINT_OVER, or IPers.ACTION_SCRUB.
 -- text: the painting, or for a paint-over or scrub the marking's IPers.markKey. index: the marking to
--- paint over or scrub (0 otherwise). supply and tool: see the header.
-function ItemPersonalizationPaintAction:new(character, item, kind, text, index, supply, tool)
+-- paint over or scrub (0 otherwise). supply and tool: see the header. part and material: where a new painting goes
+-- (IPers.findSpot), nil for the others.
+function ItemPersonalizationPaintAction:new(character, item, kind, text, index, supply, tool, part, material)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.kind = kind
@@ -192,6 +193,8 @@ function ItemPersonalizationPaintAction:new(character, item, kind, text, index, 
     o.index = index or 0
     o.supply = supply
     o.tool = tool
+    o.part = part
+    o.material = material
     o.maxTime = o:getDuration()
     return o
 end

@@ -37,6 +37,20 @@ for _, name in ipairs({ "ContextMenu", "IG_UI", "Sandbox", "Tooltip" }) do
     end
 end
 
+-- Every material a player can pick (MATERIALS in Materials.lua) has its text.
+local menuFile = assert(io.open(folder .. "ContextMenu.json", "rb"))
+local menuTexts = menuFile:read("*a")
+menuFile:close()
+local rules = assert(io.open(repo .. "/Contents/mods/ItemPersonalization/42/media/lua/shared/ItemPersonalization/Materials.lua", "rb"))
+local named = 0
+for material in rules:read("*a"):match("IPers%.MATERIALS = (%b{})"):gmatch('"(%w+)"') do
+    named = named + 1
+    check("material has a text: " .. material,
+        menuTexts:find('"ContextMenu_IPers_Material_' .. material .. '"', 1, true) ~= nil)
+end
+rules:close()
+check("materials found", named > 10)
+
 -- Every reason a weld option can be greyed out for (weldRisk in Materials.lua) has its text.
 local tooltips = assert(io.open(folder .. "Tooltip.json", "rb"))
 local tooltipTexts = tooltips:read("*a")

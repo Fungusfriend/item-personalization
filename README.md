@@ -15,6 +15,7 @@ Welded with a jagged lightning bolt.
 Welded with "Unit 7".
 Expertly embroidered with a red rose.            (in the thread's color)
 Embroidered with "Property of Carl".             (in the thread's color)
+Etched with a wolf's head. (Hunting Knife Blade) (on an item made of parts)
 Crudely painted with a skull and crossbones.     (in the paint's color)
 Painted with "MINDY EATS BUGS".                  (in the paint's color)
 ```
@@ -24,6 +25,11 @@ Painted with "MINDY EATS BUGS".                  (in the paint's color)
 Right-click an item → **Personalize**. Each marking type has one option: the player describes the marking, and puts any
 words in double quotes. A period is added unless the description ends with `.`, `!`, or `?` (also inside a closing
 quote).
+
+An item made of parts, such as a knife, axe, spear, or belt, asks where the marking goes: `Etch ▸ Hunting Knife Blade`. If
+the part (or an item in one piece) has several materials that fit, it asks for the material next: `Paint ▸ Plastic`. That
+decides the skill, tools, and speed, now and when the marking is scratched out. With one choice, there's no submenu, and the
+option's tooltip names the part. See [Parts and materials](#parts-and-materials).
 
 | Option | What it does |
 |---|---|
@@ -42,6 +48,27 @@ quote).
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
 | Admin ▸ | Admins only (`canEditMarks`). Renames any item, adds any marking to any item, also a custom one (any text and color, shown as written), and removes any marking for good. |
+
+### Parts and materials
+
+- **Which items have parts (`ITEM_PARTS` in `PartList.lua`):** 113 vanilla items, from what they break into, are dismantled
+  into, or are made from. 102 have a head and a handle: axes, hammers, knives, swords, spears, garden tools, maces, and bats
+  and sticks with a blade on them. Seven ammo straps and holsters and the leather belt have a buckle and leather strips. Three
+  pairs of football shoulder pads have a left and a right half. Other mods add theirs with `setParts`.
+- **Parts of parts:** a spear with a hunting knife has three: the knife's blade, its handle, and the long stick.
+- **What a part takes:** what an item of the part's type takes (`IPers.spots`). So a spear can be weld-marked on its metal
+  head, but not on the stick. What the whole item never takes, such as a weld-mark on electronics, its parts don't either.
+  Wear, being worn, and the fire risk of welding go by the whole item.
+- **Which materials it asks for (`materialChoices`):** those that fit the marking type, the default first. Leather's lining
+  isn't asked for: a leather jacket is painted on the leather.
+- **The tooltip** names the part after the line, in the viewer's language. The lists to remove a marking do too.
+- **Older markings** have no part or material. They count on the heaviest part that takes them, and come off by the item's
+  default, as before. On shoulder pads, that's the left half.
+- **On a server**, the action sends the part and the material, and the server checks that the item has both, and that the
+  material takes the marking (`findSpot`).
+- **Admin options** don't ask for a part.
+
+### Which items take what
 
 Which items take what (`Materials.lua`): each item has a set of materials (`materialsOf`), and each marking type goes by
 those (`MARKING_RULES`). Some items never take a marking type, whatever they're made of (`isUnmarkable`, `NEVER_TAKES`).
@@ -70,7 +97,7 @@ How the mod works out the materials, and what's left out:
   replaces what's worked out below, except that clothing with a soft part can still be embroidered. Each item's main
   material comes first, and the first that fits a marking type decides its skill and tools: a plunger (wood, rubber) is
   etched as wood and scored as rubber. Spears and axes with a head of stone, glass, or bone go by the head, spears with
-  a metal one by the shaft. Parts too small to mark are left out, such as a pencil's ferrule or a fishing rod's reel.
+  a metal one by the shaft, but that only counts for older markings, since these ask for the part now. Parts too small to mark are left out, such as a pencil's ferrule or a fishing rod's reel.
 - **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
   (`NO_HARD_PARTS_CLASSES`, `NO_HARD_PARTS_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
   `isMagazine`; so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and
@@ -93,7 +120,8 @@ How the mod works out the materials, and what's left out:
   (`RUBBER_TAGS`). Other mods set theirs with `setMaterials` (see [For other mods](#for-other-mods)).
 - **Etching and scoring:** listed items (`ITEM_MATERIALS`) with both a hard and a softer material. With metal parts: the
   leather belt, coolers, lunchboxes, flashlights, the fountain pen, and spiked crash helmets, football shoulder pads, and
-  leather vambraces. All but flashlights and the pen can be weld-marked too. Others: plungers, canoe paddles, rackets,
+  leather vambraces. All but the belt, flashlights, and the pen can be weld-marked too. Ammo straps and holsters with a buckle
+  take both as well, each on its own part. Others: plungers, canoe paddles, rackets,
   the lacrosse stick, bowling pin, fishing rod, and bellows, and glasses with plastic frames or lenses. Scratch Out goes by the marking: an etching needs the etching tools and can cost
   condition, a scoring doesn't. A painting on such an item is scratched out like a scoring.
 - **Weld-marking, besides etching (`isWeldable`; the code calls it welding):** etchable items that vanilla counts as
@@ -294,7 +322,7 @@ Painting rules:
   or, where the item can be cut, scratched out.
 - No condition loss.
 
-All markings share the item's slots. Scratched-out and painted-over markings keep their slot, so a defaced item can't be
+All markings share the item's slots, or those of the part they're on. Scratched-out and painted-over markings keep their slot, so a defaced item can't be
 wiped clean for free; unpicking, scrubbing off, and removing a weld-mark free it.
 
 How many slots an item has depends on its size (`IPers.maxMarks`, `SLOT_WEIGHTS`), going by the item type's own weight,
@@ -304,8 +332,11 @@ so what's in a pot or bag doesn't count:
 |---|---|---|---|
 | Under 0.3 | the minimum | 1 | rings, keys, mugs, gun magazines |
 | 0.3 to under 1 | minimum + 1 | 2 | screwdrivers, notebooks, caps |
-| 1 to under 4 | minimum + 2 | 3 | bats, axes, shirts, pots |
+| 1 to under 4 | minimum + 2 | 3 | bats, shirts, pots |
 | 4 and up | minimum + 3 | 4 | shotguns, logs |
+
+On an item made of parts, each part has slots by its own weight, and the item has all of them together: 5 on a hunting knife,
+6 on an axe, and 8 on a spear made with that knife. A full part is greyed out, while the others still take markings.
 
 The minimum is the sandbox option Minimum personalization slots. With scaling off, every item has the minimum. An item
 over its limit, such as a small one crafted from a big one, keeps its markings and takes no new ones.
@@ -340,8 +371,10 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   pottery, charcoal into coke, and raw fibers, wool, cotton balls, and dried tobacco.
 - **Items made of parts** (`Parts.lua`): when the product can break or be dismantled, such as a spear, knife, or axe, each
   marking stays linked to the part it's on. The product shows them all, also more than it has slots for. When it
-  breaks or is dismantled, each part gets its own markings back, and those of parts that are gone, such as leather
-  strips, are gone too. Markings made on the whole product go to the heaviest part that can take them.
+  breaks or is dismantled, each part gets its own markings back, and those of parts that are gone, such as the leather
+  strips a spearhead is tied on with, are gone too. Markings made on the product have the part the player picked. Older ones and
+  an admin's, which have none, go to the heaviest part that can take them. Cutting up a belt and dividing shoulder pads work
+  the same way, and so does sewing a belt from a buckle and strips.
 - **Other used-up items** merge their markings onto the product, or onto the heaviest one if there are several. If
   several items have markings and they don't all fit in the product's slots, those of heavier items go first, and chance
   decides between equally heavy ones.
@@ -387,7 +420,9 @@ saved.
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
   `{ method = "etch"|"score"|"weld"|"embroider"|"paint"|"custom", kind = "image"|"scratched"|"paintedover", text = "...",
-  color = { r, g, b } (paint, thread, and custom), skill = 0-10 (the maker's level) }`.
+  color = { r, g, b } (paint, thread, and custom), skill = 0-10 (the maker's level),
+  part = "handle:Base.LongStick", material = "wood" }`. `part` is a path for a part of a part:
+  `"head:Base.HuntingKnife/handle:Base.SmallHandle"`.
   Only the raw text is stored; the prefix is added when drawn, so it follows each viewer's language. Mod data is saved
   with the item and goes with it between containers and players.
 - **Multiplayer sync (B42):** `syncItemModData()` only sends from the server. So:
@@ -402,7 +437,7 @@ saved.
   - Finger-paint dirt goes on in `perform()`, on the acting client: `addDirt` on the server sends nothing to clients.
   - B42 rebuilds the action on the server by calling `new()` with the fields named like its parameters, so each
     parameter is stored under its own name. A nil field is sent as a null marker and arrives as nil.
-  - Removals queued from a menu carry the marking's key (`markKey`: method, kind, and text) as well as its index.
+  - Removals queued from a menu carry the marking's key (`markKey`: method, kind, part, material, and text) as well as its index.
     Unpicking, scrubbing, or removing a weld-mark shifts later lines up, so a removal queued from an older menu finds
     its line by key.
 - **Tooltip:** the item tooltip is drawn in Java with no Lua hook. Vanilla's one free-text slot (mod data `Tooltip`)
@@ -505,6 +540,7 @@ saved.
 |---|---|
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool and paint rules, marking and name data, text cleanup, time, and wear formulas. |
 | `shared/ItemPersonalization/Materials.lua` | What each item is made of, which markings it takes, and which skill etching or scoring it trains. |
+| `shared/ItemPersonalization/PartList.lua` | Which parts an item has, and on which part and in which material a marking can go. |
 | `shared/ItemPersonalization/RecipeMaterials.lua` | What the crafting recipes say about the items they make, by the XP they give. |
 | `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
 | `shared/ItemPersonalization/Parts.lua` | Which part of an item each marking is on, and sharing them out when it comes apart. |
@@ -539,6 +575,7 @@ definitions in a file in `media/lua/shared` so the client and the server agree.
 ```lua
 setMaterials("MyMod.Jug", "plastic")            -- set what an item type is made of, overriding what the mod works out
 setMaterialsByTag("mymod:plastic", "plastic")   -- set what an item with the given tag is made of
+setParts("MyMod.Trident", "head:MyMod.Prongs", "handle:Base.LongStick") -- set the parts a player can pick from
 block("MyMod.Radar", "weld")                    -- block a marking type (or "all") for a given item
 blockByTag("mymod:electronic", "weld")          -- block a marking type for items with a given tag
 ```
@@ -561,6 +598,12 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 - **Etching skill:** goes by the material too: Blacksmithing for `metal`, Masonry for `stone`, Glassmaking for `glass`,
   Pottery for `ceramic`, and Carving for `bone`, `wood`, and `hard`. With several, the first in that order counts. To
   change only the skill, use `ETCHING_TYPES` below.
+- **The order only sets the default:** players choose the material if several fit the marking type.
+- **Parts (`setParts`):** each is a role and a full item type: `head:`, `handle:`, `left:`, `right:`, or only `:`. Each part
+  takes what an item of its type takes, and has its own slots. If your item comes apart into items of those types or roles,
+  each gets its own markings back (see below for items your own code takes apart). A part can have parts of its own. Two parts
+  with the same role and type can't be told apart when the item comes apart, so avoid that. Without any parts, `setParts` makes
+  the item one piece. An item you gave materials with `setMaterials` is one piece unless you also give it parts.
 - **Marking types:** `etch`, `score`, `weld`, `embroider`, `paint`, or `all`. When blocked, they get no option in the menu.
   Markings an item already has stay visible but can't be removed anymore.
 - **Tags:** only your own, not vanilla's (`base:`). Register them in your mod's `media/registries.lua` with
@@ -580,6 +623,7 @@ Events.OnGameBoot.Add(function()
     ItemPersonalization.setMaterials("MyMod.Helmet", "metal", "cloth") -- etch, weld-mark, embroider, and paint
     ItemPersonalization.setMaterials("MyMod.Sheath", "leather", "metal") -- score, etch, weld-mark, and paint
     ItemPersonalization.setMaterialsByTag("mymod:plastic", "plastic")  -- all items with your tag
+    ItemPersonalization.setParts("MyMod.Trident", "head:MyMod.Prongs", "handle:Base.LongStick") -- two parts to pick from
     ItemPersonalization.block("MyMod.Radar", "weld")                   -- no weld-marks
     ItemPersonalization.block("MyMod.Sticker", "all")                  -- no markings at all
     ItemPersonalization.blockByTag("mymod:electronic", "weld")         -- all items with your tag
@@ -630,10 +674,12 @@ game version 42.23 or later.
 | `type`, `category`, `metal` | The item's full type, its display category, and whether vanilla counts it as containing metal. |
 | `unmarkable` | It takes no markings, whatever else matches (bundles, placeable, tiny, or thin items, and such). |
 | `rename`, `etch`, `embroider`, `paint` | Whether it can be renamed or take that marking. |
-| `etchmaterial` | The material that decides which skill etching trains, if it can be etched. |
-| `score` | The material it's scored as, if it can be. |
+| `etchmaterial` | The materials it can be etched in, which decide the skill: one entry per part that can be etched, and `wood/glass` if a player can choose, the default first. |
+| `score` | The same for scoring. |
 | `weld` | `yes`, or `when empty` for `WELD_WHEN_EMPTY_TYPES`. Gasoline or strong alcohol in an item isn't considered. |
 | `scrub` | Whether paint can be scrubbed off it. |
+| `materials` | Everything the whole item is made of. |
+| `parts` | The parts a player can pick from. |
 
 A line with only `no item` or `error` is a type the game couldn't make an item of, or that the mod couldn't read.
 

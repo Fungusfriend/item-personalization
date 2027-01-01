@@ -54,7 +54,7 @@ function ItemPersonalizationWeldAction:isValid()
     if self:isRemoval() then
         return IPers.canRemove(self.item, IPers.ACTION_UNWELD, self.index, self.text) ~= nil
     end
-    return IPers.canWeld(self.item)
+    return IPers.canWeld(self.item, self.part, self.material)
 end
 
 function ItemPersonalizationWeldAction:update()
@@ -104,7 +104,7 @@ function ItemPersonalizationWeldAction:complete()
     if self:isRemoval() then
         changed = IPers.unweld(item, self.index, self.text)
     else
-        changed = IPers.addWeld(item, self.kind, self.text, self:perkLevel())
+        changed = IPers.addWeld(item, self.kind, self.text, self:perkLevel(), self.part, self.material)
     end
     if not changed then
         IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
@@ -135,7 +135,8 @@ end
 
 -- kind: IPers.KIND_IMAGE or IPers.ACTION_UNWELD.
 -- text: the weld, or for a removal the marking's IPers.markKey. index: the marking to remove (0 otherwise).
-function ItemPersonalizationWeldAction:new(character, item, torch, rods, kind, text, index)
+-- part and material: where a new weld goes (IPers.findSpot), nil for a removal.
+function ItemPersonalizationWeldAction:new(character, item, torch, rods, kind, text, index, part, material)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.torch = torch
@@ -143,6 +144,8 @@ function ItemPersonalizationWeldAction:new(character, item, torch, rods, kind, t
     o.kind = kind
     o.text = text or ""
     o.index = index or 0
+    o.part = part
+    o.material = material
     o.maxTime = o:getDuration()
     return o
 end

@@ -456,6 +456,8 @@ local function statedMaterials(item)
     return addFromTags(item, materialsByTag, materials) and materials or nil
 end
 
+function IPers.hasStatedMaterials(item) return statedMaterials(item) ~= nil end
+
 -- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
 -- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item of soft
 -- material only has a hard material too where that's stated: in ITEM_MATERIALS, or by another mod.
@@ -495,6 +497,13 @@ IPers.MARKING_RULES = {
         ruledOutBy = { "dough" }, -- it's food
     },
 }
+
+local function contains(names, name)
+    for _, n in ipairs(names) do
+        if n == name then return true end
+    end
+    return false
+end
 
 -- The first of the listed materials in the set, or nil.
 local function firstOf(names, materials)
@@ -758,15 +767,18 @@ function IPers.weldRisk(item)
     return nil
 end
 
--- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: paper, cardboard, clay (unfired
+-- Paint can't be scrubbed off an item, or a part, that gasoline and scrubbing would ruin: paper, cardboard, clay (unfired
 -- pottery too), dough, and wax (gasoline dissolves it), and pictures. DELICATE_TYPES is for other mods' items.
 IPers.DELICATE_MATERIALS = { "paper", "cardboard", "clay", "dough", "wax" }
 IPers.DELICATE_TYPES = {}
 -- Lua patterns on the full type.
 IPers.DELICATE_PATTERNS = { "^Base%.%a+Pic$" }
 
-function IPers.isDelicate(item)
-    if firstOf(IPers.DELICATE_MATERIALS, IPers.materialsOf(item)) then return true end
+-- mark: the painting, which goes by what it's on and the material it was made in. Without one, the whole item counts.
+function IPers.isDelicate(item, mark)
+    local target, material = mark and IPers.markTarget(item, mark) or item, mark and IPers.markMaterial(item, mark)
+    local materials = material and { [material] = true } or IPers.materialsOf(target)
+    if firstOf(IPers.DELICATE_MATERIALS, materials) then return true end
     local fullType = item:getFullType()
     if IPers.DELICATE_TYPES[fullType] then return true end
     for _, pattern in ipairs(IPers.DELICATE_PATTERNS) do
@@ -776,19 +788,57 @@ function IPers.isDelicate(item)
 end
 
 -- 5. The answers --------------------------------------------------------------------------------------------
--- The first material that lets the item take the marking type, or nil if it doesn't take it.
-local function materialFor(item, method)
-    if not item or IPers.isUnmarkable(item) then return nil end
-    local rule, never = IPers.MARKING_RULES[method], IPers.NEVER_TAKES[method]
-    if not rule or (never and never(item)) or isBlocked(item, method) then return nil end
-    local materials = IPers.materialsOf(item)
-    if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return nil end
-    return firstListed(item, rule.needs) or firstOf(rule.needs, materials)
+-- Does the item never take the marking type, whatever it's made of?
+function IPers.isRuledOut(item, method)
+    local never = IPers.NEVER_TAKES[method]
+    return (never ~= nil and never(item)) or isBlocked(item, method)
 end
 
--- Does the item take the marking type (METHOD_ETCH and so on)?
+-- The materials the marking type can be made in on the item, taken as one piece: a list, the default first. Empty if it
+-- doesn't take it. A hard material that isn't stated is the one it's etched as. Paint on leather is on the leather: the
+-- cloth is the lining.
+function IPers.materialChoices(item, method)
+    local rule, out = IPers.MARKING_RULES[method], {}
+    if not rule or not item or IPers.isUnmarkable(item) or IPers.isRuledOut(item, method) then return out end
+    local materials = IPers.materialsOf(item)
+    if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return out end
+    local stated = IPers.hasStatedMaterials(item)
+    local listed = not stated and IPers.ITEM_MATERIALS[item:getFullType()] or nil
+    local seen = {}
+    local function add(names)
+        for _, name in ipairs(names) do
+            if materials[name] and contains(rule.needs, name) and not (name == "cloth" and seen.leather) then
+                if not stated and not listed and method ~= IPers.METHOD_WELD and contains(IPers.ETCHABLE, name) then
+                    name = IPers.etchingMaterial(item)
+                end
+                if not seen[name] then out[#out + 1] = name end
+                seen[name] = true
+            end
+        end
+    end
+    add(listed or {})
+    add(rule.needs)
+    if seen.leather and seen.cloth then -- the cloth came first
+        for i, name in ipairs(out) do
+            if name == "cloth" then
+                table.remove(out, i)
+                break
+            end
+        end
+    end
+    return out
+end
+
+-- Is the material (also "metal" for a car door, see etchingMaterial) one the item has, taken as one piece?
+function IPers.hasMaterial(item, material)
+    if IPers.materialsOf(item)[material] then return true end
+    return contains(IPers.ETCHABLE, material) and #IPers.materialChoices(item, IPers.METHOD_ETCH) > 0
+        and IPers.etchingMaterial(item) == material
+end
+
+-- Does the item, or one of its parts, take the marking type (METHOD_ETCH and so on)?
 function IPers.takesMarking(item, method)
-    return materialFor(item, method) ~= nil
+    return #IPers.spots(item, method) > 0
 end
 
 function IPers.isEtchable(item) return IPers.takesMarking(item, IPers.METHOD_ETCH) end
@@ -797,18 +847,19 @@ function IPers.isWeldable(item) return IPers.takesMarking(item, IPers.METHOD_WEL
 function IPers.isEmbroiderable(item) return IPers.takesMarking(item, IPers.METHOD_EMBROIDER) end
 function IPers.isPaintable(item) return IPers.takesMarking(item, IPers.METHOD_PAINT) end
 
--- The material the item is scored as (one of SCORABLE), or nil if it can't be scored.
+-- The material the item is scored as by default (one of SCORABLE), or nil if it can't be scored.
 function IPers.scoringMaterial(item)
-    return materialFor(item, IPers.METHOD_SCORE)
+    local spot = IPers.spots(item, IPers.METHOD_SCORE)[1]
+    return spot and spot.materials[1]
 end
 
--- The Perks entry scoring this item trains, or nil.
-function IPers.scoringPerk(item)
-    local name = IPers.SCORING_PERKS[IPers.scoringMaterial(item) or ""]
+-- The Perks entry scoring this item trains, or nil. material: the one it's scored in, nil for the default.
+function IPers.scoringPerk(item, material)
+    local name = IPers.SCORING_PERKS[material or IPers.scoringMaterial(item) or ""]
     return name and Perks and Perks[name] or nil
 end
 
--- The material the item is etched as (one of ETCHABLE), which decides the skill. The first that says something counts:
+-- The material the item, taken as one piece, is etched as (one of ETCHABLE) by default, which decides the skill. The first that says something counts:
 --   another mod (setMaterials); a mix goes by the first in ETCHABLE
 --   ITEM_MATERIALS; a mix goes by the first listed
 --   ETCHING_TYPES and ETCHING_PATTERNS
@@ -835,17 +886,24 @@ function IPers.etchingMaterial(item)
     return IPers.craftedMaterial(fullType) or (item:hasMetal() and "metal") or "hard"
 end
 
--- The Perks entry etching this item trains.
-function IPers.etchingPerk(item)
-    return Perks[IPers.ETCHING_PERKS[IPers.etchingMaterial(item)]] or Perks.Carving
+-- The Perks entry etching this item trains. material: the one it's etched in, nil for the default.
+function IPers.etchingPerk(item, material)
+    return Perks[IPers.ETCHING_PERKS[material or IPers.etchingMaterial(item)]] or Perks.Carving
 end
 
 -- How a marking on the item is scratched out: METHOD_ETCH or METHOD_SCORE, which decides the tools, the wear, and the
--- sandbox option, or nil if the item can't be cut. An etching or scoring goes by its own method. Anything else, such as a
--- painting, goes by what the item takes: if that's both, by scoring, the gentler one, unless the sandbox has it off.
+-- sandbox option, or nil if it can't be cut out. It goes by the part the marking is on and the material it was made in: one
+-- on fabric can't be cut out. For one without a material, an etching or scoring goes by its own method. Anything else, such
+-- as a painting, goes by what the part takes: if that's both, by scoring, the gentler one, unless the sandbox has it off.
 -- So does an etching on an item that can only be scored, such as one from before the mod knew its material.
 function IPers.scratchMethod(item, mark)
-    local etch, score = IPers.isEtchable(item), IPers.isScorable(item)
+    if IPers.isUnmarkable(item) then return nil end
+    local target, material = IPers.markTarget(item, mark), IPers.markMaterial(item, mark)
+    local etch, score = IPers.isEtchable(target), IPers.isScorable(target)
+    if material then
+        if contains(IPers.SCORABLE, material) then return score and IPers.METHOD_SCORE or nil end
+        return etch and contains(IPers.ETCHABLE, material) and IPers.METHOD_ETCH or nil
+    end
     if not (etch and score) then
         return etch and IPers.METHOD_ETCH or score and IPers.METHOD_SCORE or nil
     end
@@ -862,6 +920,7 @@ end
 --   setMaterialsByTag("mymod:plastic", "plastic")      the same for all items with a tag of your own
 --   block("MyMod.Radar", "weld")                       marking types it never takes, or "all"
 --   blockByTag("mymod:electronic", "weld")             the same for all items with a tag of your own
+--   setParts("MyMod.Trident", "head:MyMod.TridentHead", "handle:Base.LongStick")    what it consists of (PartList.lua)
 IPers.MATERIALS = { "metal", "bone", "wood", "stone", "glass", "ceramic", "hard", "cloth", "paper", "film",
     "cord" }
 for _, name in ipairs(IPers.SCORABLE) do IPers.MATERIALS[#IPers.MATERIALS + 1] = name end
@@ -870,13 +929,6 @@ IPers.MARKING_TYPES = { IPers.METHOD_ETCH, IPers.METHOD_SCORE, IPers.METHOD_WELD
 
 local function say(func, target, message)
     print("[ItemPersonalization] " .. func .. "(" .. tostring(target) .. "): " .. message)
-end
-
-local function contains(names, name)
-    for _, n in ipairs(names) do
-        if n == name then return true end
-    end
-    return false
 end
 
 -- The arguments as a set, or nil and what's wrong with them. known: the names allowed.

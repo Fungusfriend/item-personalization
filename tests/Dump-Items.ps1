@@ -10,6 +10,9 @@
   root), waits until the IPersServerDump mod has written the dump, and stops it. That's while the server loads its
   world, before it opens its ports. The result is <profile>\mod_storage\itempersonalization\items-<Name>.csv.
 
+  It also prints how the mod's list of parts (PartList.lua) differs from what the game's OnBreak functions give, and
+  which items come apart that the list leaves out.
+
   It dumps with the mods deployed to that profile, and doesn't deploy any itself. Deploy them with pz-tools:
     .\scripts\Deploy-PzMods.ps1 ItemPersonalization -NoSteam -CacheDir C:\Development\PZ-Dev-Dump-NoSteam
 
@@ -139,5 +142,7 @@ $out = Join-Path $storage "items-$Name.csv"
 if ($Name -ne 'server') { Move-Item -LiteralPath $written -Destination $out -Force }
 Select-String -LiteralPath $log -Pattern 'item dump: (\d+ item types, \d+ unreadable)' | Select-Object -First 1 |
     ForEach-Object { Write-Host $_.Matches[0].Groups[1].Value }
+Select-String -LiteralPath $log -Pattern '\[IPersBreakCheck\] (.*)$' |
+    ForEach-Object { Write-Host "Parts: $($_.Matches[0].Groups[1].Value.Trim())" }
 Write-Host ("Written in {0:n0} s: {1}" -f ((Get-Date) - $started).TotalSeconds, $out)
 exit 0

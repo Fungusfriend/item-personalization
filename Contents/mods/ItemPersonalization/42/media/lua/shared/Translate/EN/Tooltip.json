@@ -3,6 +3,8 @@
     "Tooltip_IPers_EtchedWith_Crude": "Crudely etched with %1",
     "Tooltip_IPers_EtchedWith_Expert": "Expertly etched with %1",
     "Tooltip_IPers_EtchedWith_Masterful": "Masterfully etched with %1",
+    "Tooltip_IPers_OnPart": "(%1)",
+    "Tooltip_IPers_OnlyPart": "On: %1",
     "Tooltip_IPers_ScratchedOut": "A scratched-out etching.",
     "Tooltip_IPers_NeedTool": "Needs a knife, awl, screwdriver, chisel, or punch.",
     "Tooltip_IPers_UsingTool": "Using: %1",

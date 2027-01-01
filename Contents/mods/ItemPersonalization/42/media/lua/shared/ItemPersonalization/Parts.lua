@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    Item Personalization: markings on the parts of an item, such as the head and handle of a spear.
+    Item Personalization: markings on the parts of an item, such as the head and handle of a spear. Which parts an item
+    has, for a player to pick from, is in PartList.lua.
 
     When a craft puts items together into one that can come apart again (isSeparable), each marking remembers
     the part it's on (mark.part), and the item shows them all. When it breaks (Breaking.lua) or is taken apart
@@ -10,17 +11,16 @@
     such as a used-up leather strip, are gone with them.
 
     mark.part is a string: "<role>:<full type>" of the part, with "#2" and so on after it if there are several
-    alike. The role is "head", "handle", or empty. A part can have parts of its own: a marking on the handle of a
+    alike. The role is "head", "handle", "left", "right", or empty. A part can have parts of its own: a marking on the handle of a
     knife that's bound to a spear has "head:Base.LargeKnife/handle:Base.SmallHandle", and gets its
-    "handle:Base.SmallHandle" back with the knife. A marking without a part was made on the whole item.
+    "handle:Base.SmallHandle" back with the knife. A marking without a part was made on the whole item: one in one piece,
+    or any item before 0.27.0.
 ]]
 
 local IPers = ItemPersonalization
 
-IPers.ROLE_HEAD = "head"
-IPers.ROLE_HANDLE = "handle"
-
--- Items that come apart without an OnBreak function in their script. The vanilla ones can be dismantled. Other mods can
+-- Items that come apart without an OnBreak function in their script, or parts in PartList.lua. The vanilla ones can be
+-- dismantled. Other mods can
 -- add theirs, and give the parts their markings with IPers.giveBackMarks.
 IPers.SEPARABLE_TYPES = {
     ["Base.CrudeKnife"] = true, ["Base.LongCrudeKnife"] = true, ["Base.StoneKnifeLong"] = true,
@@ -41,20 +41,21 @@ end
 
 -- Can the item break or be taken apart into its parts?
 function IPers.isSeparable(item)
-    if IPers.SEPARABLE_TYPES[item:getFullType()] then return true end
+    if IPers.SEPARABLE_TYPES[item:getFullType()] or IPers.directParts(item) then return true end
     local onBreak = item.getOnBreak and item:getOnBreak()
     return onBreak ~= nil and onBreak ~= ""
 end
 
 -- A copy of the marking with another part, or none.
 local function withPart(mark, part)
-    return { method = mark.method, kind = mark.kind, text = mark.text, color = mark.color, skill = mark.skill, part = part }
+    return { method = mark.method, kind = mark.kind, text = mark.text, color = mark.color, skill = mark.skill,
+        part = part, material = mark.material }
 end
 
--- The markings without their parts, for an item that can't come apart.
-function IPers.withoutParts(marks)
+-- The markings without their parts, for an item that can't come apart. keep(mark): true for those that keep theirs.
+function IPers.withoutParts(marks, keep)
     local out = {}
-    for i, mark in ipairs(marks) do out[i] = withPart(mark, nil) end
+    for i, mark in ipairs(marks) do out[i] = withPart(mark, keep and keep(mark) and mark.part or nil) end
     return out
 end
 
@@ -72,11 +73,7 @@ function IPers.linkMarks(items, roles)
     return out
 end
 
--- The outermost part a marking is on, and the part of that part, or nil.
-local function splitPart(part)
-    local first, rest = part:match("^([^/]*)/(.+)$")
-    return first or part, rest
-end
+local splitPart = IPers.splitPart
 
 -- Which of the made items is each part? The same type first, then the one with the same role: a long stick comes back as
 -- a broken one, and a forged knife as a plain one. Returns { [part] = item }.
@@ -102,18 +99,39 @@ local function matchParts(parts, made)
     return itemOf
 end
 
+-- The role of a piece that an item was taken apart into: as the part of its type has in PartList.lua, else handle or head.
+-- Whether it's listed is the second result.
+function IPers.roleOfPiece(source, piece)
+    for _, part in ipairs(IPers.directParts(source) or {}) do
+        if part.type == piece:getFullType() then return part.role, true end
+    end
+    return IPers.isHandle(piece) and IPers.ROLE_HANDLE or IPers.ROLE_HEAD, false
+end
+
 -- Where a marking on the whole item goes: to the heaviest piece that takes that kind of marking, if it isn't much
--- smaller than the item was. nil if there's none.
+-- smaller than the item was. nil if there's none. The size doesn't count for the halves of a pair, and the buckle and
+-- leather of a belt: none of them is the main part.
 local function pieceFor(mark, source, made)
     local method, best = IPers.methodOf(mark), nil
     for _, m in ipairs(made) do
-        if m.role and not IPers.isMuchSmaller(source, m.item)
+        local main = m.role == IPers.ROLE_HEAD or m.role == IPers.ROLE_HANDLE
+        if m.role and not (main and IPers.isMuchSmaller(source, m.item))
             and (not IPers.MARKING_RULES[method] or IPers.takesMarking(m.item, method))
             and (not best or m.item:getActualWeight() > best:getActualWeight()) then
             best = m.item
         end
     end
     return best
+end
+
+-- A handle can come back with a stump of the blade: then the piece isn't the part itself, but has it. Returns the part's
+-- name within the piece, or nil if the piece is the part.
+local function partWithin(part, piece)
+    for _, p in ipairs(IPers.directParts(piece) or {}) do
+        local name = p.role .. ":" .. p.type
+        if name == part then return name end
+    end
+    return nil
 end
 
 -- Shares out the markings of an item that came apart. source: the item. marks: its markings. made: Lua array of
@@ -136,6 +154,7 @@ function IPers.shareMarks(source, marks, made)
             local part
             part, rest = splitPart(mark.part)
             item = itemOf[part]
+            if item and not rest then rest = partWithin(part, item) end
         else
             item = pieceFor(mark, source, made)
         end

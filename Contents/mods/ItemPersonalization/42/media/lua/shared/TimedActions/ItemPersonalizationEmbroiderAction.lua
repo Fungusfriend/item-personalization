@@ -57,7 +57,7 @@ function ItemPersonalizationEmbroiderAction:isValid()
     if not inInventory(self.character, self.thread) or not IPers.isUsableThread(self.thread) then
         return false
     end
-    return IPers.canEmbroider(self.item)
+    return IPers.canEmbroider(self.item, self.part, self.material)
 end
 
 function ItemPersonalizationEmbroiderAction:update()
@@ -110,7 +110,7 @@ function ItemPersonalizationEmbroiderAction:complete()
     else
         if not IPers.isUsableThread(self.thread) then return false end
         local color, skill = IPers.threadColor(self.thread), chr:getPerkLevel(Perks.Tailoring)
-        if not IPers.addEmbroidery(item, self.kind, self.text, color, skill) then
+        if not IPers.addEmbroidery(item, self.kind, self.text, color, skill, self.part, self.material) then
             IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")
             return false
         end
@@ -134,7 +134,8 @@ end
 -- text: the embroidery to sew, or for an unpick the IPers.markKey of the one to remove.
 -- index: the embroidery to unpick (0 otherwise). tool: a needle to embroider, any unpick tool
 -- (IPers.UNPICK_TOOL_TAGS) to unpick. thread: nil only for an unpick.
-function ItemPersonalizationEmbroiderAction:new(character, item, tool, kind, text, index, thread)
+-- part and material: where a new embroidery goes (IPers.findSpot), nil for an unpick.
+function ItemPersonalizationEmbroiderAction:new(character, item, tool, kind, text, index, thread, part, material)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.tool = tool
@@ -142,6 +143,8 @@ function ItemPersonalizationEmbroiderAction:new(character, item, tool, kind, tex
     o.text = text or ""
     o.index = index or 0
     o.thread = thread
+    o.part = part
+    o.material = material
     o.maxTime = o:getDuration()
     return o
 end

@@ -46,9 +46,22 @@ function ItemPersonalizationEtchAction:isScoring()
     return self.method == IPers.METHOD_SCORE
 end
 
+-- What's cut, as an item to ask about its material (PartList.lua), and the material, or nil for its default.
+function ItemPersonalizationEtchAction:target()
+    if not self:isScratch() then
+        local spot, material = IPers.findSpot(self.item, self.method, self.part, self.material)
+        return spot and spot.item or self.item, material
+    end
+    local index = IPers.findMarkIndex(self.item, IPers.ACTION_SCRATCH, self.index, self.text)
+    local mark = index and IPers.getMarks(self.item)[index]
+    if not mark then return self.item, nil end
+    return IPers.markTarget(self.item, mark), IPers.markMaterial(self.item, mark)
+end
+
 -- "sharp", "dull", or nil if the tool can't do this.
 function ItemPersonalizationEtchAction:grade()
-    return IPers.toolGrade(self.tool, self.method, self.item, self:isScratch())
+    local target, material = self:target()
+    return IPers.toolGrade(self.tool, self.method, target, self:isScratch(), material)
 end
 
 function ItemPersonalizationEtchAction:isDull()
@@ -57,8 +70,9 @@ end
 
 -- The material's skill, which speeds this up and gets the XP.
 function ItemPersonalizationEtchAction:perk()
-    if self:isScoring() then return IPers.scoringPerk(self.item) end
-    return IPers.etchingPerk(self.item)
+    local target, material = self:target()
+    if self:isScoring() then return IPers.scoringPerk(target, material) end
+    return IPers.etchingPerk(target, material)
 end
 
 function ItemPersonalizationEtchAction:perkLevel()
@@ -80,8 +94,8 @@ function ItemPersonalizationEtchAction:isValid()
     if not self:grade() then return false end
     if IPers.isWorn(self.character, self.item) then return false end
     if self:isScratch() then return self:canScratch() end
-    if self:isScoring() then return IPers.canScore(self.item) end
-    return IPers.canEtch(self.item)
+    if self:isScoring() then return IPers.canScore(self.item, self.part, self.material) end
+    return IPers.canEtch(self.item, self.part, self.material)
 end
 
 function ItemPersonalizationEtchAction:update()
@@ -138,19 +152,20 @@ function ItemPersonalizationEtchAction:complete()
     local item, tool, chr = self.item, self.tool, self.character
     if not self:grade() or IPers.isWorn(chr, item) then return false end
 
+    -- Before the change: a scratched-out marking no longer says what it was made in.
+    local perk, level = self:perk(), self:perkLevel()
     local changed
     if self:isScratch() then
         changed = self:canScratch() and IPers.scratchOut(item, self.index, self.text)
     else
         local xp
         if self:isScoring() then
-            changed = IPers.addScoring(item, self.kind, self.text, self:perk() and self:perkLevel())
+            changed = IPers.addScoring(item, self.kind, self.text, perk and level, self.part, self.material)
             xp = IPers.option("ScoringXp")
         else
-            changed = IPers.addEtching(item, self.kind, self.text, self:perkLevel())
+            changed = IPers.addEtching(item, self.kind, self.text, level, self.part, self.material)
             xp = IPers.option("EtchingXp")
         end
-        local perk = self:perk()
         if changed and perk and xp > 0 then addXp(chr, perk, xp) end
     end
     if not changed then
@@ -164,8 +179,8 @@ function ItemPersonalizationEtchAction:complete()
         item:syncItemFields()
         return true
     end
-    if IPers.wearItem(item, chr, self:perkLevel()) then IPers.log("etched item lost condition") end
-    if IPers.wearTool(tool, chr, self:perkLevel()) then
+    if IPers.wearItem(item, chr, level) then IPers.log("etched item lost condition") end
+    if IPers.wearTool(tool, chr, level) then
         IPers.log("tool lost condition or sharpness")
         tool:syncItemFields()
     end
@@ -183,8 +198,9 @@ end
 
 -- kind: IPers.KIND_IMAGE or IPers.ACTION_SCRATCH.
 -- text: the marking, or for a scratch the marking's IPers.markKey. index: the marking to scratch out
--- (0 otherwise). method: IPers.METHOD_ETCH (default) or IPers.METHOD_SCORE.
-function ItemPersonalizationEtchAction:new(character, item, tool, kind, text, index, method)
+-- (0 otherwise). method: IPers.METHOD_ETCH (default) or IPers.METHOD_SCORE. part and material: where a new marking goes
+-- (IPers.findSpot), nil for a scratch.
+function ItemPersonalizationEtchAction:new(character, item, tool, kind, text, index, method, part, material)
     local o = ISBaseTimedAction.new(self, character)
     o.item = item
     o.tool = tool
@@ -192,6 +208,8 @@ function ItemPersonalizationEtchAction:new(character, item, tool, kind, text, in
     o.text = text or ""
     o.index = index or 0
     o.method = method or IPers.METHOD_ETCH
+    o.part = part
+    o.material = material
     o.maxTime = o:getDuration()
     return o
 end
