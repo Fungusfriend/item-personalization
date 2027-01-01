@@ -15,7 +15,7 @@
 - `RecipeMaterials.lua` reads the recipes' XP once per session. Recipes have no products until a world loads
   (`ScriptManager.PostWorldDictionaryInit`), so don't ask it earlier, such as in `OnGameBoot`: an empty result isn't kept.
   Ingredients aren't used: they're too mixed to tell the material, and in electrical recipes they include tin cans.
-- Scoring is etching for softer material (unfired clay, dough, paper, leather, plastic, rubber). It shares
+- Scoring is etching for softer material (unfired clay, dough, cardboard, leather, plastic, rubber). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
   takes both only where its hard part is stated (`METAL_PART_TYPES`, `setMaterials`): don't go by `hasMetal` for a scorable
   item. Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
@@ -54,7 +54,8 @@
   and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
   `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
 - Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, with leather clothing
-  without a `FabricType`, paper hats, and foil. Bone is etched
+  without a `FabricType`, cardboard, paper, film (plastic bags), and cord (rope). The last three are only painted: cutting
+  would ruin them. Literature is `cardboard` if it's thick (`isThickPaper`), else `paper`. Bone is etched
   though its categories are excluded (`isBone`). Radios, walkie-talkies, ham radios, and TVs are placeable but
   markable and renamable (`isPlaceableRadio`): `Radios.lua` carries their names and markings through placing and picking
   up. The game adds "(On)" to their names itself, also in `getDisplayName`: read names with `customName` or

@@ -25,15 +25,18 @@ end
 
 -- 1. What it's made of --------------------------------------------------------------------------------------
 -- The materials. An item can have several: a leather jacket is { leather, cloth }, a metal helmet { metal, cloth }.
---   clay, dough, paper, leather, plastic, rubber   soft enough to score (SCORABLE); at most one of them. With a hard
+--   clay, dough, cardboard, leather, plastic, rubber   soft enough to score (SCORABLE). With several, the first in that
+--                                                  order decides the skill and tools. With a hard
 --                                                  material too, the item can be both etched and scored.
 --   metal, bone                                    hard
 --   hard                                           hard, but vanilla doesn't say what it is
 --   wood, stone, glass, ceramic                    hard. Only other mods state these here: materialsOf gives "hard" for
 --                                                  vanilla's. What they're made of, for the skill, is in etchingMaterial.
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
+--   paper, film, cord                              cutting would ruin them, but they can be painted: thin paper (maps,
+--                                                  letters, paper bags), thin plastic (plastic bags), and rope
 -- Food, animals, and the like have none, even in a metal can.
-IPers.SCORABLE = { "clay", "dough", "paper", "leather", "plastic", "rubber" }
+IPers.SCORABLE = { "clay", "dough", "cardboard", "leather", "plastic", "rubber" }
 
 -- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
 -- Clothing without a vanilla FabricType has hard parts (shoes, hard hats, helmets, belts, armor), so
@@ -99,6 +102,12 @@ IPers.SOFT_TYPES = {
     -- Costume ears: clothing without a FabricType in the hat location, but all soft.
     ["Base.Hat_BunnyEarsBlack"] = true, ["Base.Hat_BunnyEarsWhite"] = true, ["Base.Hat_FurryEars"] = true,
 }
+-- Fabric and tarps, cloth bags and pouches, and other things of fabric: rag filters, ammo straps, the mouse toy.
+for name in ("BurlapPiece CheeseCloth OvenMitt Doily Tarp TarpPiece Bag_TarpSack Bag_Dancer Tote Tote_Bags "
+    .. "Tote_Clothing DiceBag GemBag SeedBag SeedBag_Farming ToolRoll_Fabric FirstAidKit_Military RagFilter AmmoStraps "
+    .. "CatToy"):gmatch("%S+") do
+    IPers.SOFT_TYPES["Base." .. name] = true
+end
 -- More clothing without a FabricType that's all soft, in locations that hard items share: hats, masks, gloves, shoes, ...
 for name in ("Hat_Beany Hat_WoolyHat Hat_ChefHat Hat_SurgicalCap Hat_ShowerCap Hat_FishermanRainHat Hat_TarpHat "
     .. "Hat_Raccoon Hat_EarMuffs Hat_Sweatband Hat_WeddingVeil Hat_HeadSack_Burlap Hat_HeadSack_Cotton "
@@ -107,14 +116,18 @@ for name in ("Hat_Beany Hat_WoolyHat Hat_ChefHat Hat_SurgicalCap Hat_ShowerCap H
     .. "Hat_StrawHat Hat_SummerHat Hat_SummerFlowerHat Hat_Jay Hat_Spiffo Hat_Police Hat_Police_Grey Hat_Sheriff "
     .. "Hat_PeakedCapArmy Hat_PeakedCapYacht Hat_BoxingRed Hat_BoxingBlue Gloves_BoxingRed Gloves_BoxingBlue "
     .. "Gloves_FingerlessGloves Gloves_Surgical Shoes_Slippers Shoes_BurlapWrap Shoes_Twine RopeBelt Gorget_Burlap "
-    .. "IceHockeyNeckGuard"):gmatch("%S+") do
+    .. "IceHockeyNeckGuard HazmatSuit SpiffoSuit HolsterSimple_Green Holster_DuctTape Hat_Antlers "
+    .. "Hat_GoldStar"):gmatch("%S+") do
     IPers.SOFT_TYPES["Base." .. name] = true
 end
--- Lua patterns on the full type, for soft clothing with many versions.
+-- Lua patterns on the full type, for soft items with many versions. Bulletproof vests and the body armor made from them
+-- count as fabric: their plates are inside.
 IPers.SOFT_PATTERNS = {
     "^Base%.Hat_BaseballCap", "^Base%.Hat_BonnieHat", "^Base%.Hat_BucketHat", "^Base%.Hat_Beret", "^Base%.Hat_GolfHat",
     "^Base%.Hat_WinterHat", "^Base%.Hat_SantaHat", "^Base%.Hat_Shemagh", "^Base%.Hat_Fedora", "^Base%.Hat_Stovepipe",
     "^Base%.Hat_Visor", "^Base%.Hat_FastFood", "^Base%.Animal_Bowtie",
+    "^Base%.Vest_Bullet", "^Base%.%a+_?BodyArmour_", "^Base%.Bracelet_%a+Friendship", "^Base%.FabricRoll_",
+    "^Base%.FirstAidKit_Camping", "^Base%.NormalCarSeat%d$",
 }
 
 local function isSoftType(item)
@@ -152,23 +165,26 @@ local function isSoftGood(item)
     return isSoftType(item) or hasAnyTag(item, IPers.SOFT_TAGS) or isBandage(item) or isFullSack(item)
 end
 
--- cloth: soft goods, and clothing unless it's all hard.
+-- cloth: soft goods, and clothing unless it's all hard. Friendship bracelets are soft, though jewelry isn't.
 local function hasSoftPart(item)
     if isClothing(item) then
         if isPseudoClothing(item) then return false end
-        return hasFabric(item) or not IPers.HARD_ONLY_LOCATIONS[bodyLocation(item)]
+        return hasFabric(item) or isSoftType(item) or not IPers.HARD_ONLY_LOCATIONS[bodyLocation(item)]
     end
     return isSoftGood(item)
 end
 
--- Scorable material: the first of these that fits. Wood isn't one: it's hard.
+-- Soft material: the first of these that fits. All but paper, film, and cord can be scored. Wood isn't one: it's hard.
 --   listed             MATERIAL_TYPES, MATERIAL_PATTERNS, and RUBBER_TAGS, clothing included (hard hats, rubber boots)
 --   clothing           FabricType Leather
---   paper              literature (books, notebooks, cards, papers, seed packets) and maps
+--   cardboard          thick literature, such as books, magazines, and notebooks: THICK_PAPER_WEIGHT or more, or several
+--                      pages
+--   paper              other literature (letters, cards, photos, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
 --   dough              food whose type ends in "Dough" (bread, pie, and cookie dough; not doughnuts)
 --   leather            other items with FabricType Leather (leather strips), LEATHER_TYPES (leather without a
 --                      FabricType), and hides and leather (the LEATHER_* tags)
+IPers.THICK_PAPER_WEIGHT = 0.3
 IPers.CLAY_TYPES = { ["Base.Clay"] = true }
 IPers.UNFIRED_PATTERN = "Unfired$"
 IPers.DOUGH_PATTERN = "Dough$"
@@ -181,7 +197,8 @@ for _, kind in ipairs({ "CRUDE", "CRUDE_TANNED", "CRUDE_WET", "FULL", "FUR", "FU
     end
 end
 -- Plastic and rubber items. Of these, vanilla only has a tag for car tires (RUBBER_TAGS), so the rest are listed: only
--- those that are mostly plastic or rubber, and not too thin to score (plastic bags, tarps, rubber bands).
+-- those that are mostly plastic or rubber, and not too thin to score (plastic bags, tarps, rubber bands). A bottle, tube,
+-- box, or bag of something goes by what holds it: glue is plastic, and plaster powder is paper.
 IPers.RUBBER_TAGS = { "WHOLE_TIRE" }
 IPers.MATERIAL_TYPES = {}
 for material, names in pairs({
@@ -193,18 +210,43 @@ for material, names in pairs({
         .. "CreditCard_Stolen PokerChips GamePieceBlack GamePieceRed GamePieceWhite Dice Dice_00 Dice_10 Dice_12 "
         .. "Dice_20 Dice_4 Dice_6 Dice_8 GuitarPick Bricktoys Yoyo Cube Pen BluePen GreenPen RedPen PenMultiColor "
         .. "PenSpiffo MarkerBlack MarkerBlue MarkerGreen MarkerRed Hat_Cowboy_Plastic RadioRed RadioBlack "
-        .. "RadioMakeShift TvBlack TvWideScreen",
+        .. "RadioMakeShift TvBlack TvWideScreen MayonnaiseEmpty RemouladeEmpty FountainCup FountainCupWater "
+        .. "Disinfectant CorrectionFluid SlugRepellent Glue Woodglue Epoxy Toothpaste IndustrialDye "
+        .. "IDcard IDcard_Blank IDcard_Female IDcard_Male IDcard_Stolen PressID "
+        .. "WaterPurificationTablets TobaccoChewing Fertilizer MakeupCase_Professional PencilCase PencilCase_Gaming "
+        .. "TakeoutBox_Styrofoam Suitcase MeasuringTape Bobber MinnowLure PoolBall Keytar RadioReceiver RadioTransmitter "
+        .. "ScannerModule RespiratorFilters RespiratorFiltersRecharged Glasses_Groucho Glasses_Novelty_Xray "
+        .. "Glasses_SafetyGoggles Glasses_SkiGoggles Glasses_SwimmingGoggles WeldingMask Hat_HockeyMask Hat_RidingHelmet "
+        .. "Hat_EarMuff_Protectors Hat_ImprovisedGasMask Hat_ImprovisedGasMask_nofilter Hat_JokeArrow Hat_JokeKnife "
+        .. "ShinKneeGuard_L ShinKneeGuard_L_Baseball ShinKneeGuard_L_IceHockey ShinKneeGuard_L_Protective "
+        .. "ShinKneeGuard_L_TINT ShinKneeGuard_R ShinKneeGuard_R_Baseball ShinKneeGuard_R_IceHockey "
+        .. "ShinKneeGuard_R_Protective ShinKneeGuard_R_TINT",
     rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
         .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
         .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
-        .. "Shoulderpad_Tire_L Shoulderpad_Tire_R",
-    -- Leather and hide clothing without a FabricType.
+        .. "Shoulderpad_Tire_L Shoulderpad_Tire_R Basketball TennisBall RecoilPad Hat_BuildersRespirator "
+        .. "Hat_BuildersRespirator_nofilter Hat_NBCmask Hat_NBCmask_nofilter",
+    -- Leather and hide without a FabricType: clothing, shoes, holsters, bags, wallets, and balls.
     leather = "Hat_LeatherStripTied Hat_HideHat Hat_Cowboy_CowHide Hat_Cowboy_Angus Hat_Cowboy_Holstein "
         .. "Hat_Cowboy_Simmental Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Black "
         .. "Gloves_FingerlessLeatherGloves_Brown Shoes_CrudeLeatherFootwear Shoes_HideBoots Gorget_Leather "
-        .. "Gorget_LeatherWrap",
-    -- Paper hats, and aluminum foil, which is as thin and flexible as paper.
-    paper = "Hat_NewspaperHat Hat_PartyHat_Stars Hat_PartyHat_TINT Hat_TinFoilHat Aluminum",
+        .. "Gorget_LeatherWrap Shoes_ArmyBoots Shoes_ArmyBootsDesert Shoes_Black Shoes_BlackBoots Shoes_BlueTrainers "
+        .. "Shoes_Bowling Shoes_Brown Shoes_Fancy Shoes_HikingBoots Shoes_Random Shoes_RedTrainers Shoes_RidingBoots "
+        .. "Shoes_Sandals Shoes_Strapped Shoes_TrainerTINT Shoes_WorkBoots HolsterAnkle HolsterDouble HolsterSimple "
+        .. "HolsterSimple_Black HolsterSimple_Brown Holster_Hide Codpiece_Leather ElbowPad_Left_Leather "
+        .. "ElbowPad_Right_Leather Kneepad_Left_Leather Kneepad_Right_Leather Handbag Purse ToolRoll_Leather Bag_HideSack "
+        .. "Bag_DoctorBag Bag_LeatherWaterBag Baseball Football SoccerBall BookFancy_Prop",
+    -- Boxes, decks of cards, and what comes in a box, and armor made from magazines.
+    cardboard = "Cuirass_Magazine Shoebox Hatbox TakeoutBox_Chinese Garbagebag_box PhotoAlbum PhotoAlbum_Old CardDeck "
+        .. "TarotCardDeck CigarettePack TissueBox Matchbox Matches BakingSoda RatPoison Sparklers Crayons Book_Prop "
+        .. "Firecracker Firecracker_Crafted SuspiciousPackage Glasses_3dGlasses",
+    -- Paper hats, paper bags, and aluminum foil, which is as thin and flexible as paper. The sewing pattern is as heavy as
+    -- thick literature, but thin.
+    paper = "Hat_NewspaperHat Hat_PartyHat_Stars Hat_PartyHat_TINT Hat_TinFoilHat Aluminum PaperBag Lunchbag "
+        .. "CigaretteRollingPapers Money PaperNapkins2 ToiletPaper PlasterPowder ConcretePowder WallpaperPastePowder "
+        .. "AlcoholWipes SewingPattern",
+    film = "Garbagebag Bag_TrashBag",
+    cord = "Rope",
 }) do
     for name in names:gmatch("%S+") do IPers.MATERIAL_TYPES["Base." .. name] = material end
 end
@@ -214,7 +256,18 @@ IPers.MATERIAL_PATTERNS = {
     { "^Base%.Hat_HardHat", "plastic" }, { "^Base%.Hat_BaseballHelmet", "plastic" },
     { "^Base%.Hat_BicycleHelmet", "plastic" }, { "^Base%.Hat_CrashHelmet", "plastic" },
     { "^Base%.Hat_FootballHelmet", "plastic" }, { "^Base%.Hat_HockeyHelmet", "plastic" },
-    { "^Base%.Hat_RiotHelmet", "plastic" },
+    { "^Base%.Hat_RiotHelmet", "plastic" }, { "^Base%.Hat_JockeyHelmet", "plastic" },
+    { "^Base%.Hat_HalloweenMask", "plastic" }, { "^Base%.Gloves_IceHockeyGloves", "plastic" },
+    { "^Base%.ElbowPad_", "plastic" }, { "^Base%.Kneepad_", "plastic" }, { "^Base%.Shinpad_HockeyGoalie_", "plastic" },
+    { "^Base%.Shoulderpads?_Football", "plastic" }, { "^Base%.Shoulderpads_IceHockey", "plastic" },
+    { "^Base%.ThighProtective_", "plastic" }, { "^Base%.Vest_CatcherVest", "plastic" },
+    { "^Base%.RifleCase%d$", "plastic" }, { "^Base%.ShotgunCase%d$", "plastic" }, { "^Base%.GardeningSpray", "plastic" },
+    { "^Base%.GloveBox%d$", "plastic" }, { "^Base%.Lightbar", "plastic" },
+    { "^Base%.Shoes_CowboyBoots", "leather" }, { "^Base%.Vambrace_Leather", "leather" }, { "^Base%.Wallet", "leather" },
+    { "^Base%.Paperbag_", "paper" }, { "^Base%.Parcel_", "cardboard" }, { "^Base%.Present_", "cardboard" },
+    { "^Base%.ProduceBox_", "cardboard" }, { "^Base%.Wallpaper_", "paper" },
+    { "^Base%.Plasticbag", "film" }, { "^Base%.GroceryBag", "film" },
+    { "^Base%.%a+Magazine_[LR]", "cardboard" }, -- armor made from magazines
 }
 -- The material the item is listed with, or nil.
 local function listedMaterial(item)
@@ -230,7 +283,13 @@ function IPers.isUnfired(item)
     return item ~= nil and item:getFullType():match(IPers.UNFIRED_PATTERN) ~= nil
 end
 
-local function scorableMaterial(item)
+-- Thick enough to score: by the type's weight, or the pages of a notebook, whatever it has in it.
+local function isThickPaper(item)
+    return IPers.typeWeight(item) + 0.0001 >= IPers.THICK_PAPER_WEIGHT -- weights are floats: 0.3 may come out just under
+        or item:getNumberOfPages() > 1 or item:getPageToWrite() > 1
+end
+
+local function softMaterial(item)
     local fullType = item:getFullType()
     local listed = listedMaterial(item)
     if listed then return listed end
@@ -238,7 +297,8 @@ local function scorableMaterial(item)
         if isPseudoClothing(item) then return nil end
         return item:getFabricType() == "Leather" and "leather" or nil
     end
-    if instanceof(item, "Literature") or instanceof(item, "MapItem") then return "paper" end
+    if instanceof(item, "MapItem") then return "paper" end
+    if instanceof(item, "Literature") then return isThickPaper(item) and "cardboard" or "paper" end
     if IPers.CLAY_TYPES[fullType] or IPers.isUnfired(item) then return "clay" end
     if (instanceof(item, "Food") or item:getDisplayCategory() == "Food") and fullType:match(IPers.DOUGH_PATTERN) then
         return "dough"
@@ -284,12 +344,13 @@ function IPers.isAerosol(item)
 end
 
 -- Scorable items with metal parts big enough to etch: the leather belt's buckle, and coolers, lunchboxes, flashlights, and
--- spiked crash helmets. They can be both etched and scored, and weld-marked if nothing else rules that out. A list, since
+-- spiked crash helmets, football shoulder pads, and leather vambraces. They can be both etched and scored, and weld-marked if nothing else rules that out. A list, since
 -- vanilla's hasMetal alone says too little: tires, unfired clay, and some cookie dough have it too.
 IPers.METAL_PART_TYPES = {}
 for name in ("Belt2 Cooler Cooler_Beer Cooler_Meat Cooler_Seafood Cooler_Soda Lunchbox Lunchbox2 HandTorch Torch "
     .. "FlashLight_AngleHead FlashLight_AngleHead_Army Hat_CrashHelmetFULL_Spiked "
-    .. "Hat_CrashHelmetFULL_Black_Spiked"):gmatch("%S+") do
+    .. "Hat_CrashHelmetFULL_Black_Spiked Shoulderpad_Football_Spiked_L Shoulderpad_Football_Spiked_R "
+    .. "Shoulderpads_FootballOnTop_Spiked Vambrace_LeatherSpike_Left Vambrace_LeatherSpike_Right"):gmatch("%S+") do
     IPers.METAL_PART_TYPES["Base." .. name] = true
 end
 
@@ -339,17 +400,17 @@ local function statedMaterials(item)
 end
 
 -- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
--- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item that can
--- be scored only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
+-- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item of soft
+-- material only has a hard material too where that's stated: METAL_PART_TYPES here, or by another mod.
 -- What another mod says comes first, and replaces all of it.
 function IPers.materialsOf(item)
     local stated = statedMaterials(item)
     if stated then return stated end
     local materials = {}
-    local scorable = scorableMaterial(item)
-    if scorable then materials[scorable] = true end
+    local soft = softMaterial(item)
+    if soft then materials[soft] = true end
     if hasSoftPart(item) then materials.cloth = true end
-    if scorable then
+    if soft then
         if IPers.METAL_PART_TYPES[item:getFullType()] then materials.metal = true end
     elseif hasHardPart(item) then
         if item:hasMetal() then materials.metal = true end
@@ -368,8 +429,8 @@ IPers.MARKING_RULES = {
     [IPers.METHOD_WELD] = { needs = { "metal" } },
     [IPers.METHOD_EMBROIDER] = { needs = { "cloth" } },
     [IPers.METHOD_PAINT] = {
-        needs = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard", "cloth", "clay", "paper", "leather",
-            "plastic", "rubber" },
+        needs = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard", "cloth", "clay", "cardboard", "leather",
+            "plastic", "rubber", "paper", "film", "cord" },
         ruledOutBy = { "dough" }, -- it's food
     },
 }
@@ -383,7 +444,7 @@ local function firstOf(names, materials)
 end
 
 -- Skill each material trains and speeds up (Perks field names).
-IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", paper = "Carving", leather = "Tailoring",
+IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", cardboard = "Carving", leather = "Tailoring",
     plastic = "Carving", rubber = "Carving" }
 IPers.ETCHING_PERKS = { metal = "Blacksmith", stone = "Masonry", glass = "Glassmaking", ceramic = "Pottery",
     bone = "Carving", wood = "Carving", hard = "Carving" }
@@ -397,7 +458,7 @@ for material, names in pairs({
         .. "HolePuncher CanPipe Gaffhook Hat_HeadMirrorDOWN Hat_HeadMirrorUP JigLure SCBA SCBA_notank Flightcase",
     ceramic = "MugWhite Mugl MugSpiffo Plate Teacup Bowl CookieJar CookieJar_Bear PotScrubberFrog ClayJarGlazed "
         .. "CanteenClay IronBarMold IronIngotMold SteelBarMold SteelIngotMold",
-    glass = "MayonnaiseEmpty RemouladeEmpty GlassShiv Molotov SnowGlobe Perfume Cologne",
+    glass = "GlassShiv Molotov SnowGlobe Perfume Cologne GunPowder", -- gunpowder comes in a jar
     stone = "FlatStone LargeStone HammerStone FlintKnife StoneKnifeLong AxeStone StoneAxeLarge StoneMaul Mace_Stone "
         .. "LongMace_Stone Crystal Crystal_Large MortarPestle NecklaceLong_Amber Necklace_YingYang",
     -- Mostly wood, but vanilla counts them as containing metal. Nailed bats and such are told by their recipes.
@@ -439,29 +500,41 @@ function IPers.isBundle(item)
 end
 
 -- Other items that are never markable: adhesive bandages (thin, temporary, and a marking would make a
--- weak bandage weaker).
-IPers.UNMARKABLE_TYPES = { ["Base.Bandaid"] = true }
+-- weak bandage weaker), and what has nothing firm to mark: loose fibers, tobacco, cotton balls, poultices, tissues,
+-- sponges, cold packs, charcoal, fishing nets, Christmas greenery, and frogs.
+IPers.UNMARKABLE_TYPES = {}
+for name in ("Bandaid FurTuft_Black FurTuft_Browndark FurTuft_Brownlight FurTuft_Grey FurTuft_White DryerLint FlaxBroken "
+    .. "FlaxDried FlaxHeckled FlaxScutched FlaxTow HempBroken HempScutched Dogbane WoolRaw TobaccoLoose TobaccoDried "
+    .. "CottonBalls AlcoholedCottonBalls ComfreyCataplasm PlantainCataplasm WildGarlicCataplasm Tissue Sponge Coldpack "
+    .. "Charcoal CharcoalCrafted Coke FishingNet BrokenFishingNet FishingTrash ChristmasHanging ChristmasWreath "
+    .. "Frog"):gmatch("%S+") do
+    IPers.UNMARKABLE_TYPES["Base." .. name] = true
+end
 
--- Thread, fishing line, twine, wire, and steel wool (a mesh of fine wire): too thin to mark.
+-- Thread, fishing line, twine, wire, steel wool (a mesh of fine wire), tape, zip ties, rubber bands, drinking
+-- straws, and twigs: too thin to mark.
 IPers.THIN_TAGS = { "THREAD", "FISHING_LINE", "TWINE", "WIRE" }
 IPers.THIN_TYPES = {
     ["Base.String"] = true, ["Base.Yarn"] = true, ["Base.AnimalSinew"] = true, ["Base.ElectricWire"] = true,
-    ["Base.BarbedWire"] = true, ["Base.SteelWool"] = true,
+    ["Base.BarbedWire"] = true, ["Base.SteelWool"] = true, ["Base.DuctTape"] = true,
+    ["Base.Scotchtape"] = true, ["Base.FiberglassTape"] = true, ["Base.Zipties"] = true, ["Base.RubberBand"] = true,
+    ["Base.Straw2"] = true, ["Base.Twigs"] = true,
 }
 
 function IPers.isThin(item)
     return IPers.THIN_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.THIN_TAGS)
 end
 
--- Too small to mark: seeds, needles, fishing hooks, tiny hardware, cut gems, and quicklime, a pile of tiny particles. A
--- list, not a weight limit: keys, coins, and business cards weigh as little, and can be marked.
+-- Too small to mark: seeds, needles, fishing hooks, tiny hardware, cut gems, buttons, splinters, cap gun caps, cocktail
+-- umbrellas, and quicklime and glitter, piles of tiny particles. A list, not a weight limit: keys, coins, and business cards weigh as little, and can be marked.
 IPers.TINY_TAGS = { "IS_SEED", "SEWING_NEEDLE", "FISHING_HOOK" }
 IPers.TINY_TYPES = {
     ["Base.Nails"] = true, ["Base.Screws"] = true, ["Base.Paperclip"] = true, ["Base.GoldScrap"] = true,
     ["Base.SilverScrap"] = true, ["Base.GolfTee"] = true, ["Base.CigaretteSingle"] = true,
     ["Base.CigaretteRolled"] = true, ["Base.Cigarillo"] = true, ["Base.SutureNeedle"] = true,
     ["Base.Amethyst"] = true, ["Base.Diamond"] = true, ["Base.Emerald"] = true, ["Base.Ruby"] = true,
-    ["Base.Sapphire"] = true, ["Base.Quicklime"] = true,
+    ["Base.Sapphire"] = true, ["Base.Quicklime"] = true, ["Base.Button"] = true, ["Base.Splinters"] = true,
+    ["Base.CapGunCap"] = true, ["Base.CocktailUmbrella"] = true, ["Base.Clitter"] = true, -- vanilla's name for glitter
 }
 
 function IPers.isTiny(item)
@@ -540,8 +613,8 @@ IPers.NOT_WELDABLE_TAGS = { "MISC_ELECTRONIC", "USES_BATTERY", "FLASHLIGHT", "OP
 IPers.NOT_WELDABLE_CLASSES = { "AlarmClock", "AlarmClockClothing" } -- clocks, and pocket and wrist watches
 IPers.NOT_WELDABLE_TYPES = {}
 for name in ("WoodenMallet Splint StoneMaul StoneAxeLarge Mace_Stone Cudgel_Bone Banjo GuitarElectric "
-    .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold HolsterDouble "
-    .. "Holster_Hide GasmaskFilter GasmaskFilterCrafted BBQStarterFluid Laser TritiumSights "
+    .. "GuitarElectricBass WoodenCrudeBenchVisePartsMold ClayCrudeBenchVisePartsMold "
+    .. "GasmaskFilter GasmaskFilterCrafted BBQStarterFluid Laser TritiumSights "
     .. "CarBatteryCharger Timer Stethoscope CompassDirectional WeldingRods"):gmatch("%S+") do
     IPers.NOT_WELDABLE_TYPES["Base." .. name] = true
 end
@@ -611,22 +684,15 @@ function IPers.weldRisk(item)
     return nil
 end
 
--- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: what's scored as paper, clay
--- (unfired pottery too), or dough, and these: paper that isn't literature, candles (gasoline dissolves wax), and
--- soap.
-IPers.DELICATE_SCORING = { paper = true, clay = true, dough = true }
-IPers.DELICATE_TYPES = {
-    ["Base.CardDeck"] = true, ["Base.TarotCardDeck"] = true, ["Base.Money"] = true, ["Base.PaperNapkins2"] = true,
-    ["Base.Tissue"] = true, ["Base.ToiletPaper"] = true, ["Base.CigaretteRollingPapers"] = true,
-    ["Base.CigarettePack"] = true, ["Base.PaperBag"] = true, ["Base.PhotoAlbum"] = true,
-    ["Base.PhotoAlbum_Old"] = true, ["Base.PlasterPowder"] = true, ["Base.ConcretePowder"] = true,
-    ["Base.WallpaperPastePowder"] = true, ["Base.Candle"] = true, ["Base.CandleLit"] = true, ["Base.Soap2"] = true,
-}
--- Lua patterns on the full type: paper bags from restaurants, parcels, gifts, rolls of wallpaper, and pictures.
-IPers.DELICATE_PATTERNS = { "^Base%.Paperbag_", "^Base%.Parcel_", "^Base%.Present_", "^Base%.Wallpaper_", "^Base%.%a+Pic$" }
+-- Paint can't be scrubbed off an item that gasoline and scrubbing would ruin: paper, cardboard, clay (unfired
+-- pottery too), and dough, and these: candles (gasoline dissolves wax), soap, and pictures.
+IPers.DELICATE_MATERIALS = { "paper", "cardboard", "clay", "dough" }
+IPers.DELICATE_TYPES = { ["Base.Candle"] = true, ["Base.CandleLit"] = true, ["Base.Soap2"] = true }
+-- Lua patterns on the full type.
+IPers.DELICATE_PATTERNS = { "^Base%.%a+Pic$" }
 
 function IPers.isDelicate(item)
-    if IPers.DELICATE_SCORING[IPers.scoringMaterial(item) or ""] then return true end
+    if firstOf(IPers.DELICATE_MATERIALS, IPers.materialsOf(item)) then return true end
     local fullType = item:getFullType()
     if IPers.DELICATE_TYPES[fullType] then return true end
     for _, pattern in ipairs(IPers.DELICATE_PATTERNS) do
@@ -719,7 +785,8 @@ end
 --   setMaterialsByTag("mymod:plastic", "plastic")      the same for all items with a tag of your own
 --   block("MyMod.Radar", "weld")                       marking types it never takes, or "all"
 --   blockByTag("mymod:electronic", "weld")             the same for all items with a tag of your own
-IPers.MATERIALS = { "metal", "bone", "wood", "stone", "glass", "ceramic", "hard", "cloth" }
+IPers.MATERIALS = { "metal", "bone", "wood", "stone", "glass", "ceramic", "hard", "cloth", "paper", "film",
+    "cord" }
 for _, name in ipairs(IPers.SCORABLE) do IPers.MATERIALS[#IPers.MATERIALS + 1] = name end
 IPers.MARKING_TYPES = { IPers.METHOD_ETCH, IPers.METHOD_SCORE, IPers.METHOD_WELD, IPers.METHOD_EMBROIDER,
     IPers.METHOD_PAINT }
@@ -747,17 +814,6 @@ local function toSet(known, ...)
         set[name] = true
     end
     if count == 0 then return nil, "no names given. Use: " .. table.concat(known, ", ") end
-    return set
-end
-
-local function toMaterials(...)
-    local set, problem = toSet(IPers.MATERIALS, ...)
-    if not set then return nil, problem end
-    local scorable = {}
-    for _, name in ipairs(IPers.SCORABLE) do
-        if set[name] then scorable[#scorable + 1] = name end
-    end
-    if #scorable > 1 then return nil, "only one of these can be scored: " .. table.concat(scorable, ", ") end
     return set
 end
 
@@ -802,7 +858,7 @@ end
 
 -- The materials replace those of an earlier call for the same type.
 function IPers.setMaterials(fullType, ...)
-    local set, problem = toMaterials(...)
+    local set, problem = toSet(IPers.MATERIALS, ...)
     problem = typeProblem(fullType) or problem
     if problem or not set then
         say("setMaterials", fullType, problem)
@@ -815,7 +871,7 @@ end
 -- An item with several such tags has all of their materials. If more than one can be scored, the first in SCORABLE
 -- counts. setMaterials for the item's type beats its tags.
 function IPers.setMaterialsByTag(tagId, ...)
-    local set, problem = toMaterials(...)
+    local set, problem = toSet(IPers.MATERIALS, ...)
     local tag, tagProblem = findTag(tagId)
     problem = tagProblem or problem
     if problem or not set then

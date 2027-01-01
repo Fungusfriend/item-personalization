@@ -64,15 +64,17 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 ### Scoring
 
-- Which items take it, and that they aren't etched: clay, unfired pottery, dough but not doughnuts, paper, maps,
-  leather clothing, and hides, a missing tag constant, other mods' types.
+- Which items take it, and that they aren't etched: clay, unfired pottery, dough but not doughnuts, notebooks, not
+  maps, leather clothing, and hides, a missing tag constant, other mods' types.
 - Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
-- Clothing without a `FabricType`: soft types and locations embroidered only, leather, hide, and paper ones scored, and
-  foil. Hard ones, such as ice hockey gloves and boots, are etched as before.
+- Clothing without a `FabricType`: soft types and locations embroidered only, and leather, hide, and plastic ones
+  scored, such as boots and ice hockey gloves. Hard ones, such as military helmets, are etched.
+- Vanilla items by material: scored, fabric, no markings at all, and only painted (paper, film, and cord). Literature is
+  scored if it's thick, by weight or pages.
 - Both etched and scored: only where the metal part is stated, and by other mods' materials. Each marking scratched out
   its own way, also under each sandbox option, and refused with the other method.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
@@ -268,6 +270,10 @@ made in game for case 138.
 **Checked 2027-01-01** (42.23.0, with the rules of 0.24.0, in a throwaway profile): written while the world loaded. All
 5,093 types have the same markings as with the rules before; only the `etchmaterial` column is new.
 
+**Checked 2027-01-01** (42.23.0, with the rules of 0.25.0, in a throwaway profile): compared with 0.24.0, 971 of the 5,093
+types changed, each as decided in DECISIONS.md: 381 of the 571 that were etched as `hard`, 10 related items, and 580 books,
+maps, and other paper items whose material is `cardboard`, `paper`, or `plastic` now.
+
 ## In-game cases
 
 Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
@@ -383,6 +389,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 142 | SP | [Scoring sound](#case-142-scoring-sound) | 2027-01-01 | pass |
 | 143 | SP | [Etching XP by material](#case-143-etching-xp-by-material) | | |
 | 144 | MP | [Etching XP by material in multiplayer](#case-144-etching-xp-by-material-in-multiplayer) | | |
+| 145 | SP | [Items without a hard part](#case-145-items-without-a-hard-part) | | |
 
 ### Shared items
 
@@ -926,8 +933,7 @@ Embroider both shirts first, five lines in all, since each tool unpicks one and 
 
 **Setup:** needle, thread, and a knife in the inventory.
 
-1. Open Personalize on a hard hat and army boots. The hard hat has the Score and Embroider options, the boots Etch and
-   Embroider.
+1. Open Personalize on a hard hat and army boots. Both have the Score and Embroider options, and no Etch.
 2. Score `Unit 7` and embroider `Bob` on the hard hat. Both lines show (terracotta and the thread's color) and share the
    3 slots.
 3. Open Scratch Out and Unpick. Scratch Out lists only the scoring, Unpick only the embroidery.
@@ -2409,7 +2415,8 @@ same markings as in 0.21.0.
 Version 0.23.0 no longer etches clothing that has no hard part, and scores leather, hide, and paper clothing that vanilla
 gives no `FabricType`. It also lets the 14 items of [case 140](#case-140-etched-and-scored) be both etched and scored.
 
-**Setup:** 0.23.0 or later deployed (the Mods screen shows the version), debug mode, any game, with only this mod on, and
+**Setup:** 0.23.0 deployed (the Mods screen shows the version; later versions change other items, such as the ice hockey
+gloves in [case 145](#case-145-items-without-a-hard-part)), debug mode, any game, with only this mod on, and
 `items-rules.csv` from [case 132](#case-132-items-the-new-rules-change). Don't run the command with the name `rules`
 again: that replaces the file.
 
@@ -2581,6 +2588,41 @@ spawnItems("KitchenKnife Crowbar BaseballBat_Nails StoneBlock")
 2. A relogs.
 
 **Pass:** the XP survives the relog, and B sees the three markings with the same wording as A.
+
+### Case 145: Items without a hard part
+
+Version 0.25.0 no longer etches vanilla items that have nothing hard to etch.
+
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife Needle Thread PaintRed Paintbrush Sponge PetrolCan Gloves_IceHockeyGloves Kneepad_Left MayonnaiseEmpty
+    FountainCup Shoes_ArmyBoots Wallet Basketball Shoebox Tarp Vest_BulletPolice Plasticbag DuctTape Rope Hat_Army
+    Shoulderpad_Football_Spiked_L GunPowder Book SheetPaper2 Map IDcard Aluminum
+]])
+```
+
+**Setup:** gasoline in the gas can. Tailoring, Carving, and Glassmaking below 10.
+
+1. Open Personalize on each of these. Each has Rename... and the options named here:
+
+   | Item | Options |
+   |---|---|
+   | ice hockey gloves, knee pad, army boots | Score, Embroider, Paint |
+   | mayonnaise bottle, fountain cup, wallet, basketball, shoebox, book, ID card | Score, Paint |
+   | tarp, bulletproof vest | Embroider, Paint |
+   | plastic bag, rope, sheet of paper, map, aluminum foil | Paint |
+   | duct tape, sponge | none |
+   | army helmet | Etch, Embroider, Paint |
+   | spiked football shoulder pad | Etch, Score, Weld-mark, Embroider, Paint |
+   | gunpowder | Etch, Paint |
+
+2. Score the boots: Tailoring XP goes up. Score the gloves: Carving XP goes up. Etch the gunpowder: Glassmaking XP goes up.
+3. Paint a line on the plastic bag, the rope, the sheet of paper, and the shoebox, and open Scrub Off ▸ on each. It works on
+   the bag and the rope. On the other two the line is greyed out: `Gasoline and scrubbing would ruin it.`
+
+**Pass:** as in the steps, with no errors in `console.txt`.
 
 ## Results
 
