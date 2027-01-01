@@ -374,7 +374,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 139 | SP | [Soft, leather, and paper clothing](#case-139-soft-leather-and-paper-clothing) | 2027-01-01 | pass |
 | 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
 | 141 | MP | [Scratch Out syncs on an item with both](#case-141-scratch-out-syncs-on-an-item-with-both) | | |
-| 142 | SP | [Scoring sound](#case-142-scoring-sound) | | |
+| 142 | SP | [Scoring sound](#case-142-scoring-sound) | 2027-01-01 | pass |
 
 ### Shared items
 
@@ -2521,6 +2521,10 @@ slow. Sandbox option Minimum personalization slots at 5, so the belt can take bo
 5. Etch the bat, then scratch the etching out. Both still have the wood carving sound.
 6. Etch and score the belt, then scratch out both. Each marking has its own sound, for adding and scratching out.
 
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.23.1): all steps as described.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2550,6 +2554,7 @@ slow. Sandbox option Minimum personalization slots at 5, so the belt can take bo
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 138 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 139 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 140 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 142 | pass |
 
 ## Known limits
 
