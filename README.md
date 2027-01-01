@@ -486,8 +486,9 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 - **Materials:** `metal`, `bone`, `hard` (wood, stone, glass, and other hard things), `cloth` (any part that can be sewn),
   `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber`.
 - **Etched or scored, never both:** `clay`, `dough`, `paper`, `leather`, `plastic`, and `rubber` can be scored. An item
-  that can be scored cannot be etched. A scorable item can't weld-marked, even if it's metal too, so `"plastic", "metal"`
-  is the same as `"plastic"`. Name the material the marking goes on: `"metal"` if the outside is mostly metal.
+  that can be scored cannot be etched. A scorable item can't be weld-marked, even if it's metal too, so
+  `"plastic", "metal"` is the same as `"plastic"`. Name the material the marking goes on: `"metal"` if the outside is
+  mostly metal.
 - **Marking types:** `etch`, `score`, `weld`, `embroider`, `paint`, or `all`. When blocked, they get no option in the menu.
   Markings an item already has stay visible but can't be removed anymore.
 - **Tags:** only your own, not vanilla's (`base:`). Register them in your mod's `media/registries.lua` with
@@ -517,16 +518,16 @@ end)
 ```lua
 ItemPersonalization.getMarks(item)                           -- Read-only check of an item's markings
 ItemPersonalization.NO_HARD_PARTS_CATEGORIES.Material = true -- stop etching for a category
-table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")     -- add an item as an etching tool
-table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW")   -- add an item that only scratches out
+table.insert(ItemPersonalization.SHARP_TOOL_TAGS, "SAW")     -- items with this vanilla tag can etch
+table.insert(ItemPersonalization.SCRATCH_TOOL_TAGS, "SAW")   -- items with this vanilla tag can only scratch out
 ItemPersonalization.WELD_WHEN_EMPTY_TYPES["MyMod.ButaneTank"] = true -- add an item that can only be welded once it's used up
 ItemPersonalization.WELDING_ROD_TYPES["MyMod.Rods"] = true   -- add an item that works as welding rods
-table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR")  -- add an item that can unpick
+table.insert(ItemPersonalization.UNPICK_TOOL_TAGS, "SHEAR")  -- items with this vanilla tag can unpick
 ItemPersonalization.PAINTS["MyMod.GoldPaint"] = { style = "can", r = 0.85, g = 0.7, b = 0.2 } -- add a paint
 ItemPersonalization.DELICATE_TYPES["MyMod.Photo"] = true     -- mark an item as delicate (paint can't be scrubbed off)
-table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- add an item that can score a particular material
+table.insert(ItemPersonalization.SCORING_TOOL_TAGS.leather, "SAW") -- items with this vanilla tag can score this material
 table.insert(ItemPersonalization.BUNDLE_PATTERNS, "Crate$")  -- add a Lua pattern of bundle types (never markable)
-table.insert(ItemPersonalization.NOT_WELDABLE_TAGS, "SCREWDRIVER") -- disable welding for an item
+table.insert(ItemPersonalization.NOT_WELDABLE_TAGS, "SCREWDRIVER") -- items with this vanilla tag can't be weld-marked
 ItemPersonalization.SEPARABLE_TYPES["MyMod.Kit"] = true      -- add a crafted item that can come apart but doesn't have OnBreak
 ItemPersonalization.giveBackMarks(kit, part)                 -- gives a part you made its own markings back when separated
 ItemPersonalization.REMADE_TYPES["MyMod.Ore"] = true         -- a raw material whose markings never survive a craft
