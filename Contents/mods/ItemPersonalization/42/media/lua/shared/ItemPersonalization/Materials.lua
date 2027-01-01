@@ -10,6 +10,7 @@
          they're made of. They get no option in the menu.
       4. Not now, or not that removal: weldRisk and isDelicate. The menu greys the option out and says why.
       5. The answers: isEtchable, isScorable, isWeldable, isEmbroiderable, isPaintable.
+      6. For other mods: setMaterials and setMaterialsByTag replace 1 for their items, block and blockByTag add to 3.
 
     Core.lua loads this file. Sandbox options and free slots are checked there (canEtch and the like).
 ]]
@@ -129,7 +130,6 @@ local function hasSoftPart(item)
 end
 
 -- Scorable material: the first of these that fits. Wood isn't one: it's hard.
---   SCORING_TYPES      full types from other mods, e.g. ["MyMod.WaxTablet"] = "clay"
 --   plastic, rubber    MATERIAL_TYPES, MATERIAL_PATTERNS, and RUBBER_TAGS, clothing included (hard hats, rubber boots)
 --   clothing           FabricType Leather
 --   paper              literature (books, notebooks, cards, papers, seed packets) and maps
@@ -137,7 +137,6 @@ end
 --   dough              food whose type ends in "Dough" (bread, pie, and cookie dough; not doughnuts)
 --   leather            other items with FabricType Leather (leather strips), LEATHER_TYPES (leather without a
 --                      FabricType), and hides and leather (the LEATHER_* tags)
-IPers.SCORING_TYPES = {}
 IPers.CLAY_TYPES = { ["Base.Clay"] = true }
 IPers.UNFIRED_PATTERN = "Unfired$"
 IPers.DOUGH_PATTERN = "Dough$"
@@ -194,7 +193,6 @@ end
 
 local function scorableMaterial(item)
     local fullType = item:getFullType()
-    if IPers.SCORING_TYPES[fullType] then return IPers.SCORING_TYPES[fullType] end
     local listed = listedMaterial(item)
     if listed then return listed end
     if isClothing(item) then
@@ -266,10 +264,33 @@ local function hasHardPart(item)
     return not isSoftGood(item)
 end
 
+-- What other mods say their items are made of (section 6).
+local materialsByType = {} -- { [full type] = set of materials }
+local materialsByTag = {} -- { { tag = ItemTag, set = set of materials }, ... }
+
+-- Puts what the item's entries in byTag say into set. Returns true if there were any.
+local function addFromTags(item, byTag, set)
+    local found = false
+    for _, entry in ipairs(byTag) do
+        if item:hasTag(entry.tag) then
+            found = true
+            for name in pairs(entry.set) do set[name] = true end
+        end
+    end
+    return found
+end
+
 -- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
 -- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts.
+-- What another mod says comes first, and replaces all of it: by type, else by all of the item's tags together.
 function IPers.materialsOf(item)
     local materials = {}
+    local set = materialsByType[item:getFullType()]
+    if set then
+        for name in pairs(set) do materials[name] = true end
+        return materials
+    end
+    if addFromTags(item, materialsByTag, materials) then return materials end
     local scorable = scorableMaterial(item)
     if scorable then materials[scorable] = true end
     if hasSoftPart(item) then materials.cloth = true end
@@ -452,6 +473,19 @@ end
 -- Marking type -> function(item) that returns true if the item never takes it, whatever it's made of.
 IPers.NEVER_TAKES = { [IPers.METHOD_WELD] = isNeverWeldable }
 
+-- Marking types that other mods ruled out for their items (section 6).
+local blockedByType = {} -- { [full type] = set of marking types }
+local blockedByTag = {} -- { { tag = ItemTag, set = set of marking types }, ... }
+
+local function isBlocked(item, method)
+    local set = blockedByType[item:getFullType()]
+    if set and set[method] then return true end
+    for _, entry in ipairs(blockedByTag) do
+        if entry.set[method] and item:hasTag(entry.tag) then return true end
+    end
+    return false
+end
+
 -- 4. Not now, or not that removal ---------------------------------------------------------------------------
 -- Metal items filled with fuel or pressurized gas: weldable only once they're empty (no uses left).
 IPers.WELD_WHEN_EMPTY_TYPES = {
@@ -509,7 +543,7 @@ end
 local function materialFor(item, method)
     if not item or IPers.isUnmarkable(item) then return nil end
     local rule, never = IPers.MARKING_RULES[method], IPers.NEVER_TAKES[method]
-    if not rule or (never and never(item)) then return nil end
+    if not rule or (never and never(item)) or isBlocked(item, method) then return nil end
     local materials = IPers.materialsOf(item)
     if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return nil end
     return firstOf(rule.needs, materials)
@@ -543,4 +577,156 @@ function IPers.cutMethod(item)
     if IPers.isEtchable(item) then return IPers.METHOD_ETCH end
     if IPers.isScorable(item) then return IPers.METHOD_SCORE end
     return nil
+end
+
+-- 6. For other mods -----------------------------------------------------------------------------------------
+-- Call these from media/lua/shared, so that the client and the server agree, in Events.OnGameBoot: by then every mod's
+-- Lua has loaded. A call with a mistake in it changes nothing, returns false, and says why in the console, also without
+-- debug mode.
+--   setMaterials("MyMod.Jug", "plastic")               what an item type is made of, in place of what the mod works out
+--   setMaterialsByTag("mymod:plastic", "plastic")      the same for all items with a tag of your own
+--   block("MyMod.Radar", "weld")                       marking types it never takes, or "all"
+--   blockByTag("mymod:electronic", "weld")             the same for all items with a tag of your own
+IPers.MATERIALS = { "metal", "bone", "hard", "cloth" }
+for _, name in ipairs(IPers.SCORABLE) do IPers.MATERIALS[#IPers.MATERIALS + 1] = name end
+IPers.MARKING_TYPES = { IPers.METHOD_ETCH, IPers.METHOD_SCORE, IPers.METHOD_WELD, IPers.METHOD_EMBROIDER,
+    IPers.METHOD_PAINT }
+
+local function say(func, target, message)
+    print("[ItemPersonalization] " .. func .. "(" .. tostring(target) .. "): " .. message)
+end
+
+local function contains(names, name)
+    for _, n in ipairs(names) do
+        if n == name then return true end
+    end
+    return false
+end
+
+-- The arguments as a set, or nil and what's wrong with them. known: the names allowed.
+local function toSet(known, ...)
+    local count = select("#", ...) -- counts a nil too, such as a misspelled variable
+    local set = {}
+    for i = 1, count do
+        local name = select(i, ...)
+        if not contains(known, name) then
+            return nil, "unknown name " .. tostring(name) .. ". Use: " .. table.concat(known, ", ")
+        end
+        set[name] = true
+    end
+    if count == 0 then return nil, "no names given. Use: " .. table.concat(known, ", ") end
+    return set
+end
+
+local function toMaterials(...)
+    local set, problem = toSet(IPers.MATERIALS, ...)
+    if not set then return nil, problem end
+    local scorable = {}
+    for _, name in ipairs(IPers.SCORABLE) do
+        if set[name] then scorable[#scorable + 1] = name end
+    end
+    if #scorable > 1 then return nil, "only one of these can be scored: " .. table.concat(scorable, ", ") end
+    return set
+end
+
+local BLOCKABLE = { "all" }
+for _, method in ipairs(IPers.MARKING_TYPES) do BLOCKABLE[#BLOCKABLE + 1] = method end
+
+local function toMethods(...)
+    local set, problem = toSet(BLOCKABLE, ...)
+    if not set then return nil, problem end
+    if set.all then
+        set = {}
+        for _, method in ipairs(IPers.MARKING_TYPES) do set[method] = true end
+    end
+    return set
+end
+
+local function typeProblem(fullType)
+    if type(fullType) == "string" and fullType:match("^[^%.]+%..+$") then return nil end
+    return "not a full item type, such as MyMod.Jug"
+end
+
+-- The ItemTag with that id, or nil and what's wrong. A tag that isn't registered must never get through: the game puts
+-- nil in the tags of an item whose script names one, so hasTag(nil) is true for all such items (Item.DoParam, build
+-- 27379912). Vanilla's tags would change the items of vanilla and of other mods.
+local function findTag(id)
+    local namespace = type(id) == "string" and id:match("^([^:]+):.+$")
+    if not namespace then return nil, "not a tag id, such as mymod:plastic" end
+    if namespace:lower() == "base" then return nil, "vanilla's tags can't be used here, only a mod's own" end
+    local tag = ItemTag.get(ResourceLocation.of(id))
+    if not tag then return nil, "no such tag. Register it in your mod's media/registries.lua" end
+    return tag
+end
+
+local function entryFor(byTag, tag)
+    for _, entry in ipairs(byTag) do
+        if entry.tag == tag then return entry end
+    end
+    local entry = { tag = tag, set = {} }
+    byTag[#byTag + 1] = entry
+    return entry
+end
+
+-- Says so if a material does nothing: what can be scored is never etched or weld-marked.
+local function noteUnused(func, target, set)
+    local scorable = firstOf(IPers.SCORABLE, set)
+    for _, name in ipairs(scorable and IPers.MARKING_RULES[IPers.METHOD_ETCH].needs or {}) do
+        if set[name] then
+            say(func, target, name .. " has no effect with " .. scorable .. ": the item is scored, not etched")
+        end
+    end
+end
+
+-- The materials replace those of an earlier call for the same type.
+function IPers.setMaterials(fullType, ...)
+    local set, problem = toMaterials(...)
+    problem = typeProblem(fullType) or problem
+    if problem or not set then
+        say("setMaterials", fullType, problem)
+        return false
+    end
+    materialsByType[fullType] = set
+    noteUnused("setMaterials", fullType, set)
+    return true
+end
+
+-- An item with several such tags has all of their materials. If more than one can be scored, the first in SCORABLE
+-- counts. setMaterials for the item's type beats its tags.
+function IPers.setMaterialsByTag(tagId, ...)
+    local set, problem = toMaterials(...)
+    local tag, tagProblem = findTag(tagId)
+    problem = tagProblem or problem
+    if problem or not set then
+        say("setMaterialsByTag", tagId, problem)
+        return false
+    end
+    entryFor(materialsByTag, tag).set = set
+    return true
+end
+
+-- Adds to what earlier calls blocked.
+function IPers.block(fullType, ...)
+    local set, problem = toMethods(...)
+    problem = typeProblem(fullType) or problem
+    if problem or not set then
+        say("block", fullType, problem)
+        return false
+    end
+    blockedByType[fullType] = blockedByType[fullType] or {}
+    for method in pairs(set) do blockedByType[fullType][method] = true end
+    return true
+end
+
+function IPers.blockByTag(tagId, ...)
+    local set, problem = toMethods(...)
+    local tag, tagProblem = findTag(tagId)
+    problem = tagProblem or problem
+    if problem or not set then
+        say("blockByTag", tagId, problem)
+        return false
+    end
+    local entry = entryFor(blockedByTag, tag)
+    for method in pairs(set) do entry.set[method] = true end
+    return true
 end

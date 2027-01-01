@@ -1,0 +1,4 @@
+name=Item Personalization material test
+id=IPersMaterialTest
+description=Test items for Item Personalization's functions for other mods. Not for players.
+versionMin=42.23.0

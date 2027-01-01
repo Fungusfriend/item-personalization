@@ -1235,3 +1235,21 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** The tag `IS_FIRE_FUEL` (weldable items such as nailed bats have it), the category `FireSource` (it misses
   the magnesium items and the fluids), and the tag `LIGHTER` (every vanilla item with it also has `START_FIRE`).
 - **By:** Fungusfriend, from a proposal by Claude
+
+### Functions for other mods' items
+
+- **Date:** 2026-12-31
+- **Decision:** Other mods say what their items are made of with `setMaterials` and `setMaterialsByTag`, and rule marking
+  types out with `block` and `blockByTag`. This is the last part of
+  [Materials decide which markings an item takes](#materials-decide-which-markings-an-item-takes). Where that left room:
+  - The materials replace what the mod works out, and blocking everything takes the word `"all"`.
+  - A call with a mistake prints why and changes nothing.
+  - Only a mod's own tags can be used, not vanilla's.
+  - `SCORING_TYPES`, which was only for other mods, is gone. The tables that the functions cover stay in the code for
+    vanilla's items, but the README no longer lists them.
+- **Reason:** It's easier for mod-makers to make their items compatible. Vanilla's tags would change the items of vanilla
+  and of other mods, and an unregistered tag could match unrelated items. Two ways to do the same thing would confuse.
+- **Rejected:** Letting an item be both etched and scored: it's a lot of change for a few items, and naming the main
+  material covers them. Adding to the materials the mod works out: the result is harder to predict, and can't correct a
+  wrong guess.
+- **By:** Fungusfriend, from a proposal by Claude. Fungusfriend raised using a mod's own tags.

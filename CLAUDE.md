@@ -32,7 +32,8 @@
   lines up.
 - Which items take what (`Materials.lua`): `materialsOf` says what an item is made of, `MARKING_RULES` which materials each
   marking type needs or is ruled out by, and `isUnmarkable` and `NEVER_TAKES` what never takes one whatever it's made
-  of. Change those, not the answers built on them: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
+  of. Other mods add to those with `setMaterials`, `setMaterialsByTag`, `block`, and `blockByTag`, which must refuse a tag
+  that isn't registered: `hasTag(nil)` is true for items whose script names one. Change those, not the answers built on them: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`; leather clothing is
   scored and embroidered), `isPaintable` (any material but dough).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite

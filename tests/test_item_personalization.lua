@@ -1235,9 +1235,145 @@ eq("perk clay", IPers.scoringPerk(unfiredPot), "Pottery")
 eq("perk dough", IPers.scoringPerk(bread), "Cooking")
 eq("perk paper", IPers.scoringPerk(notebook), "Carving")
 eq("perk leather", IPers.scoringPerk(jacket), "Tailoring")
-IPers.SCORING_TYPES["MyMod.WaxTablet"] = "clay"
-eq("other mod's type", IPers.scoringMaterial(mkItem({ fullType = "MyMod.WaxTablet" })), "clay")
-IPers.SCORING_TYPES["MyMod.WaxTablet"] = nil
+
+-- For other mods. What these calls set can't be taken back, so each test has its own item type or tag.
+;(function()
+    local printed = {}
+    local oldPrint, oldGet, oldLocation = print, ItemTag.get, ResourceLocation
+    ResourceLocation = { of = function(id) return id:lower() end } -- the game's are lower case too
+    local registered = {}
+    for _, name in ipairs({ "plastic", "metal", "cloth", "paper", "nowelding", "nomarks", "clay" }) do
+        registered["mymod:" .. name] = "Tag_" .. name
+    end
+    ---@return any
+    ItemTag.get = function(id) return registered[id] end
+    -- Calls the function with print caught. Returns its result, and what it printed.
+    local function call(name, ...)
+        printed = {}
+        print = function(text) printed[#printed + 1] = tostring(text) end
+        local ok, result = pcall(IPers[name], ...)
+        print = oldPrint
+        if not ok then return "error " .. tostring(result), "" end
+        return result, table.concat(printed, "\n")
+    end
+    -- What the item takes, by the first letters: etch, score, weld, embroider (m), paint.
+    local function takes(item)
+        return (IPers.isEtchable(item) and "e" or "") .. (IPers.isScorable(item) and "s" or "")
+            .. (IPers.isWeldable(item) and "w" or "") .. (IPers.isEmbroiderable(item) and "m" or "")
+            .. (IPers.isPaintable(item) and "p" or "")
+    end
+    local function good(label, name, ...)
+        local result, text = call(name, ...)
+        eq(label .. ": accepted", tostring(result) .. text, "true")
+    end
+    local function bad(label, want, name, ...)
+        local result, text = call(name, ...)
+        eq(label .. ": refused", result, false)
+        eq(label .. ": says why (" .. text .. ")", text:find(want, 1, true) ~= nil, true)
+    end
+
+    -- By type.
+    local function modItem(name, opts)
+        opts = opts or {}
+        opts.fullType = "MyMod." .. name
+        return mkItem(opts)
+    end
+    eq("setMaterials: before", takes(modItem("Jug")), "ep")
+    good("setMaterials: one", "setMaterials", "MyMod.Jug", "plastic")
+    eq("setMaterials: plastic", takes(modItem("Jug")), "sp")
+    good("setMaterials: several", "setMaterials", "MyMod.Helmet", "metal", "cloth")
+    eq("setMaterials: metal and cloth", takes(modItem("Helmet")), "ewmp")
+    good("setMaterials: replaces the mod's guess", "setMaterials", "MyMod.Statue", "hard")
+    eq("setMaterials: not metal", takes(modItem("Statue", { metal = true })), "ep")
+    good("setMaterials: again", "setMaterials", "MyMod.Statue", "cloth")
+    eq("setMaterials: replaces an earlier call", takes(modItem("Statue", { metal = true })), "mp")
+    good("setMaterials: food", "setMaterials", "MyMod.Gingerbread", "dough")
+    eq("setMaterials: dough isn't painted", takes(modItem("Gingerbread", { class = "Food", category = "Food" })), "s")
+    good("setMaterials: electronics", "setMaterials", "MyMod.Scanner", "metal")
+    eq("setMaterials: electronics still aren't welded", takes(modItem("Scanner", { category = "Electronics" })), "ep")
+    good("setMaterials: a bundle", "setMaterials", "MyMod.PipeBundle", "metal")
+    eq("setMaterials: bundles still take nothing", takes(modItem("PipeBundle")), "")
+    good("setMaterials: paper", "setMaterials", "MyMod.Poster", "paper")
+    eq("setMaterials: paper can't be scrubbed", IPers.isDelicate(modItem("Poster")), true)
+    good("setMaterials: clay", "setMaterials", "MyMod.WaxTablet", "clay")
+    eq("setMaterials: trains the material's skill", IPers.scoringPerk(modItem("WaxTablet")), "Pottery")
+    IPers.materialsOf(modItem("Jug")).metal = true
+    eq("materialsOf: a copy", materialList(modItem("Jug")), "plastic")
+
+    local result, text = call("setMaterials", "MyMod.ReinforcedJug", "plastic", "metal")
+    eq("setMaterials: plastic and metal", result, true)
+    eq("setMaterials: says that metal does nothing", text:find("metal has no effect with plastic", 1, true) ~= nil, true)
+    eq("setMaterials: scored, not etched", takes(modItem("ReinforcedJug", { metal = true })), "sp")
+
+    bad("setMaterials: unknown material", "unknown name wood", "setMaterials", "MyMod.Bad", "wood")
+    bad("setMaterials: one of them unknown", "unknown name wood", "setMaterials", "MyMod.Bad", "cloth", "wood")
+    bad("setMaterials: nil", "unknown name nil", "setMaterials", "MyMod.Bad", nil)
+    bad("setMaterials: nil after another", "unknown name nil", "setMaterials", "MyMod.Bad", "cloth", nil)
+    bad("setMaterials: a table", "unknown name table", "setMaterials", "MyMod.Bad", { "cloth" })
+    bad("setMaterials: none", "no names given", "setMaterials", "MyMod.Bad")
+    bad("setMaterials: two scorable", "only one of these can be scored: leather, plastic", "setMaterials", "MyMod.Bad",
+        "plastic", "leather")
+    bad("setMaterials: no module", "not a full item type", "setMaterials", "Bad", "cloth")
+    bad("setMaterials: no type", "not a full item type", "setMaterials", nil, "cloth")
+    eq("setMaterials: refused calls change nothing", takes(modItem("Bad")), "ep")
+
+    good("block: one", "block", "MyMod.Radar", "weld")
+    eq("block: weld", takes(modItem("Radar", { metal = true })), "ep")
+    good("block: more", "block", "MyMod.Radar", "paint")
+    eq("block: adds up", takes(modItem("Radar", { metal = true })), "e")
+    good("block: all", "block", "MyMod.Sticker", "all")
+    eq("block: all of them", takes(modItem("Sticker", { metal = true })), "")
+    good("block: with setMaterials", "block", "MyMod.Helmet", "embroider")
+    eq("block: beats setMaterials", takes(modItem("Helmet")), "ewp")
+    good("block: score", "block", "MyMod.ReinforcedJug", "score")
+    eq("block: score doesn't bring etching back", takes(modItem("ReinforcedJug", { metal = true })), "p")
+    bad("block: none", "no names given", "block", "MyMod.Bad")
+    bad("block: nil", "unknown name nil", "block", "MyMod.Bad", nil)
+    bad("block: unknown", "unknown name etching. Use: all, etch, score, weld, embroider, paint", "block", "MyMod.Bad",
+        "etching")
+    bad("block: no module", "not a full item type", "block", "Bad", "weld")
+    eq("block: refused calls change nothing", takes(modItem("Bad", { metal = true })), "ewp")
+
+    -- By tag.
+    local function tagged(name, ...)
+        local tags = {}
+        for _, tag in ipairs({ ... }) do tags["Tag_" .. tag] = true end
+        return modItem(name, { tags = tags, metal = true })
+    end
+    for _, name in ipairs({ "plastic", "metal", "cloth", "paper", "clay" }) do
+        good("setMaterialsByTag: " .. name, "setMaterialsByTag", "MyMod:" .. name, name)
+    end
+    eq("by tag: plastic", takes(tagged("T1", "plastic")), "sp")
+    eq("by tag: several tags add up", takes(tagged("T2", "metal", "cloth")), "ewmp")
+    eq("by tag: two scorable, the first in SCORABLE", IPers.scoringMaterial(tagged("T3", "plastic", "paper")), "paper")
+    eq("by tag: clay", takes(tagged("T4", "clay")), "sp")
+    eq("by tag: the type's materials win", takes(tagged("Jug", "metal", "cloth")), "sp")
+    eq("by tag: items without the tag", takes(tagged("T5")), "ewp")
+    good("setMaterialsByTag: again", "setMaterialsByTag", "mymod:cloth", "leather", "cloth")
+    eq("by tag: replaces an earlier call", takes(tagged("T6", "cloth")), "smp")
+    good("blockByTag: weld", "blockByTag", "mymod:nowelding", "weld")
+    good("blockByTag: more", "blockByTag", "mymod:nowelding", "paint")
+    eq("by tag: blocked", takes(tagged("T7", "nowelding")), "e")
+    good("blockByTag: all", "blockByTag", "mymod:nomarks", "all")
+    eq("by tag: all blocked", takes(tagged("T8", "nomarks", "metal")), "")
+
+    for _, name in ipairs({ "setMaterialsByTag", "blockByTag" }) do
+        local value = name == "blockByTag" and "weld" or "cloth"
+        bad(name .. ": not registered", "no such tag", name, "mymod:missing", value)
+        bad(name .. ": vanilla's tag", "vanilla's tags can't be used", name, "base:hasmetal", value)
+        bad(name .. ": vanilla's tag in capitals", "vanilla's tags can't be used", name, "Base:HasMetal", value)
+        bad(name .. ": no namespace", "not a tag id", name, "plastic", value)
+        bad(name .. ": empty", "not a tag id", name, "", value)
+        bad(name .. ": nothing after the colon", "not a tag id", name, "mymod:", value)
+        bad(name .. ": nil", "not a tag id", name, nil, value)
+        bad(name .. ": unknown value", "unknown name wood", name, "mymod:plastic", "wood")
+    end
+    -- In the game, an item whose script names a tag that isn't registered has nil among its tags.
+    local broken = modItem("T9", { metal = true })
+    broken.hasTag = function(_, tag) return tag == nil end
+    eq("by tag: an item with an unregistered tag", takes(broken), "ewp")
+    print, ItemTag.get, ResourceLocation = oldPrint, oldGet, oldLocation
+end)()
 
 -- Scoring: tools, data, action ------------------------------------------------------------------------
 local clayTool = mkItem({ tags = { ClayTool = true }, name = "Clay Tool" })
@@ -1251,10 +1387,8 @@ for _, c in ipairs({ { "paper", notebook }, { "map", map }, { "leather clothing"
                      { "hide", hide }, { "fired pot", firedPot } }) do
     eq("clay tool doesn't score " .. c[1], IPers.toolGrade(clayTool, "score", c[2]), nil)
 end
-IPers.SCORING_TYPES["MyMod.WaxTablet"] = "clay"
 eq("clay tool scores other mod's clay type",
     IPers.toolGrade(clayTool, "score", mkItem({ fullType = "MyMod.WaxTablet" })), "sharp")
-IPers.SCORING_TYPES["MyMod.WaxTablet"] = nil
 table.insert(IPers.SCORING_TOOL_TAGS.leather, "CLAY_TOOL")
 eq("other mod's leather scoring tool", IPers.toolGrade(clayTool, "score", hide), "sharp")
 table.remove(IPers.SCORING_TOOL_TAGS.leather)
@@ -1968,15 +2102,13 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
         mkItem({ fullType = "Base.SleepingBag_Spiffo_Packed", wos = "camping_02_64" })), false)
     eq("rename: bundle", IPers.isRenamable(strip("LeatherStripsBundle")), true)
     eq("rename: rag", IPers.isRenamable(strip("RippedSheets")), true)
-    IPers.SCORING_TYPES["Base.Bandaid"] = "paper"
-    eq("adhesive bandage never scored, even listed", IPers.scoringMaterial(strip("Bandaid")), nil)
-    IPers.SCORING_TYPES["Base.Bandaid"] = nil
+    IPers.setMaterials("Base.Bandaid", "paper")
+    eq("adhesive bandage never scored, even as paper", IPers.scoringMaterial(strip("Bandaid")), nil)
     IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = true
     eq("other mod's unmarkable type", IPers.isEtchable(mkItem({ fullType = "MyMod.Sticker" })), false)
     IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = nil
-    IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = "leather"
-    eq("bundle never scored, even listed", IPers.scoringMaterial(bundle), nil)
-    IPers.SCORING_TYPES["Base.LeatherStripsBundle"] = nil
+    IPers.setMaterials("Base.LeatherStripsBundle", "leather")
+    eq("bundle never scored, even as leather", IPers.scoringMaterial(bundle), nil)
     eq("dirty leather strips: clay tool can't score",
         IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", strip("LeatherStripsDirty")), nil)
     eq("dirty leather strips train Tailoring", IPers.scoringPerk(strip("LeatherStripsDirty")), "Tailoring")
@@ -2692,6 +2824,11 @@ end)()
     eq("melted", marksOf(craft({ { items = { mark(item("Mold"), "A") } }, tags = { "Furnace" } }, item("Anvil"))), "")
     eq("spun or stuffed", marksOf(craft({ { items = { mark(item("WoolRaw"), "A") } } }, item("Pillow_Crafted"))), "")
     eq("clay shaped", marksOf(craft({ { items = { mark(item("Clay"), "A") } } }, item("ClayBowlUnfired"))), "")
+    -- MyMod.WaxTablet was set to clay above.
+    eq("other mod's clay shaped",
+        marksOf(craft({ { items = { mark(mkItem({ fullType = "MyMod.WaxTablet" }), "A") } } }, item("Clay"))), "")
+    eq("other mod's clay made into something else",
+        marksOf(craft({ { items = { mark(mkItem({ fullType = "MyMod.WaxTablet" }), "A") } } }, item("Toy"))), "A")
     eq("scrapped", marksOf(craft({ { items = { mark(item("Pager"), "A") } } }, item("ElectronicsScrap"))), "")
     eq("made of scrap, but not scrap", marksOf(craft({ { items = { mark(item("Blade"), "A") } } }, item("Sword_Scrap"))), "A")
 

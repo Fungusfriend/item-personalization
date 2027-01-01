@@ -114,6 +114,8 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - What sample items are made of: cloth, leather, metal, bone, hard, plastic, several at once, and none for food.
 - The rules name only known materials, and each scorable one has a skill and an entry for its tools.
+- Functions for other mods (`setMaterials`, `setMaterialsByTag`, `block`, `blockByTag`): what each changes, which one wins,
+  and calls with mistakes, which change nothing and say why. Vanilla's and unregistered tags are refused.
 
 ### Item dump
 
@@ -135,7 +137,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 
 - Leather strips (clean and dirty) scored and embroidered.
 - Dirty and sterilized strips and rags embroidered and never etched, and gauze bandages like rags.
-- Adhesive bandages, bundles, and stacks never marked, not even when listed in `SCORING_TYPES`.
+- Adhesive bandages, bundles, and stacks never marked, not even when `setMaterials` says what they're made of.
 
 ### Crafting, sacks, and cooking
 
@@ -331,7 +333,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 134 | SP | [Parts keep their own markings](#case-134-parts-keep-their-own-markings) | 2026-12-30 | pass |
 | 135 | SP | [Broken items](#case-135-broken-items) | 2026-12-30 | pass |
 | 136 | MP | [Parts and broken items sync](#case-136-parts-and-broken-items-sync) | | |
-| 137 | SP | [Same markings with the fire tags](#case-137-same-markings-with-the-fire-tags) | | |
+| 137 | SP | [Same markings with the fire tags](#case-137-same-markings-with-the-fire-tags) | 2027-01-01 | pass |
+| 138 | SP | [Another mod's materials](#case-138-another-mods-materials) | 2027-01-01 | pass |
 
 ### Shared items
 
@@ -2282,6 +2285,73 @@ that replaces the file.
 
 **Pass:** both files are the same.
 
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.22.0): checked with the dump from [case 138](#case-138-another-mods-materials)
+  instead of one of its own, so the test mod was on. Apart from that mod's four items, it was the same as
+  `items-rules.csv`.
+
+### Case 138: Another mod's materials
+
+A small test mod, `tests\IPersMaterialTest`, adds four items and says what they're made of. Vanilla's items should take the
+same markings as in 0.21.0.
+
+**Setup:** 0.22.0 or later deployed to the dev profile (the Mods screen shows the version), debug mode, and
+`items-rules.csv` from [case 132](#case-132-items-the-new-rules-change), as in case 137.
+
+1. Copy the test mod into the dev profile. In PowerShell, in this repo's folder:
+
+   ```powershell
+   Copy-Item -Recurse tests\IPersMaterialTest C:\Development\PZ-Dev\mods\
+   ```
+
+2. Turn on this mod and Item Personalization material test, no others, and load a new game.
+3. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.dumpItems("functions")
+   ```
+
+4. Compare the two files, in PowerShell:
+
+   ```powershell
+   git diff --no-index C:\Development\PZ-Dev\mod_storage\itempersonalization\items-rules.csv C:\Development\PZ-Dev\mod_storage\itempersonalization\items-functions.csv
+   ```
+
+   Only these four lines are added, and none changed:
+
+   ```text
+   IPersTest.Jug,Household,yes,,yes,,plastic,,,yes,yes
+   IPersTest.Plate,Household,,,yes,yes,,yes,yes,yes,yes
+   IPersTest.Radar,Household,yes,,yes,yes,,,,yes,yes
+   IPersTest.Sticker,Household,,,yes,,,,,,
+   ```
+
+5. Look in `console.txt` for the test mod's three mistakes. They're there each time the game loads its Lua:
+
+   ```text
+   [ItemPersonalization] setMaterialsByTag(iperstest:missing): no such tag. Register it in your mod's media/registries.lua
+   [ItemPersonalization] setMaterialsByTag(base:hasmetal): vanilla's tags can't be used here, only a mod's own
+   [ItemPersonalization] setMaterials(IPersTest.Radar): unknown name wood. Use: metal, bone, hard, cloth, clay, dough, paper, leather, plastic, rubber
+   ```
+
+6. Get the jug and a knife:
+
+   ```lua
+   getPlayer():getInventory():AddItem("IPersTest.Jug") getPlayer():getInventory():AddItem("Base.KitchenKnife")
+   ```
+
+7. Open Personalize on the jug. It has Score, but no Etch or Weld-mark. Score it.
+8. Turn the test mod off, and delete `C:\Development\PZ-Dev\mods\IPersMaterialTest`.
+
+**Pass:** also, the scoring shows on the jug.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.22.0): only the four expected lines were added to the dump, and the three mistakes
+  were in `console.txt`, with no errors from either mod. The jug had Score but no Etch or Weld-mark, and the scoring
+  showed on it.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2307,6 +2377,8 @@ that replaces the file.
 | 42.23.0 (Steam build 27379912) | 2026-12-30 | 133 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-30 | 134 | pass |
 | 42.23.0 (Steam build 27379912) | 2026-12-30 | 135 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 137 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 138 | pass |
 
 ## Known limits
 
@@ -2343,7 +2415,7 @@ that replaces the file.
     (vanilla's floor update packet carries no mod data).
   - The list forgets a towel not seen for an in-game year (`AWAY_MAX_HOURS`).
 - Scoring picks items by type, class, and tag, because B42 items have no material. Wood stays with etching. A soft
-  material from another mod gets scoring only if added to `SCORING_TYPES`.
+  material from another mod gets scoring only if that mod says so (`setMaterials`).
 - Etching checks the item's class and display category. Odd items in an allowed category can be etched; add the
   category to `NO_HARD_PARTS_CATEGORIES` if that matters. Soft goods (rags, sheets, towels, pillows, plushies) take
   embroidery instead.
