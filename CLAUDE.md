@@ -187,10 +187,19 @@
 ## Testing
 - Before and after a change to which items take which markings, run `tests/Dump-Items.ps1 <name>` and compare the files. It
   writes the same dump as `ItemPersonalization.dumpItems` in game (`ItemDump.lua`, `TESTING.md` case 130), with a
-  dedicated server and the mods deployed to `PZ-Dev-Dump-NoSteam`. Deploying there needs the user's OK; to try something
-  first, use a throwaway `-DevRoot`. Always compare: the offline tests only know a few sample items. A new
-  rule about item types needs a column there. Leave out what differs between items of one type, such as liquids. The
-  server writes it in `OnLoadMapZones`, once recipes have products.
+  dedicated server and the mods deployed to the dump profile. Always compare: the offline tests only know a few sample
+  items. A new rule about item types needs a column there. Leave out what differs between items of one type, such as
+  liquids. The server writes it in `OnLoadMapZones`, once recipes have products.
+- Make item dumps in `C:\Development\PZ-Dev-Dump-NoSteam`, the script's default profile, so their history stays in one
+  place: `mod_storage\itempersonalization\items-<date>-<name>.csv` in it.
+  - Don't pass `-DevRoot` to dump in a throwaway profile, unless the user asks for that or turns down the deploy.
+  - Deploying there, or changing which other mods are in it, needs the user's OK: ask, with the exact command. The dump
+    itself doesn't. Setup and commands are in `TESTING.md`, "Item dump without the game".
+  - Name dumps `<topic>-<before or after>`, such as `armor-sounds-before`. The script puts the date in front, so leave it
+    out. It stops if today's dump of that name exists: pass `-Force` only to replace a dump that's wrong or outdated, never
+    a "before" dump once the change is deployed. Don't delete or rename old dumps.
+  - The script dumps whatever is deployed there, not the working tree. Before each dump, check that the deployed version
+    and the other mods (the script's `Mods:` line) are the ones you mean to compare.
 - `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API). LuaJIT has `next()`, and the game's Lua
   doesn't.
 - In-game checks are in `TESTING.md`.

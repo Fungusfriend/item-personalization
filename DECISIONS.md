@@ -1592,3 +1592,17 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Telling soft, scorable, and etchable clothing apart by its protection level: probably not worth it. In vanilla,
   plastic and leather protect as well as metal.
 - **By:** Fungusfriend, from a finding by Claude. Claude chose what the sub-points say, and Fungusfriend approved.
+
+### Item dumps are kept in the dump profile
+
+- **Date:** 2027-01-01
+- **Decision:** Claude makes item dumps in `PZ-Dev-Dump-NoSteam` by default, not in throwaway profiles. Dumps are named by
+  date, topic, and before or after, and old ones are kept. `Dump-Items.ps1` adds the date, and
+  refuses to overwrite a dump of the same name from the same day without `-Force`.
+- **Reason:** A history of dumps in a predictable location. With the date added by the script, nobody has to type it, and
+  dumps are less likely to be overwritten by accident. Without the refusal, a "before" dump rerun after the change is
+  deployed would lose the baseline.
+- **Rejected:** Throwaway profiles in Claude's scratchpad as the default: mostly fine, but they leave no history.
+  The time in the name too: longer names, and files pile up.
+- **By:** Fungusfriend (the profile, the date added by the script, and the refusal, from options by Claude); Claude (topic, and
+  before or after)
