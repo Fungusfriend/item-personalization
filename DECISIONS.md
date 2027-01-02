@@ -1606,3 +1606,31 @@ text, so an emoji or added word would break links to the entry.
   The time in the name too: longer names, and files pile up.
 - **By:** Fungusfriend (the profile, the date added by the script, and the refusal, from options by Claude); Claude (topic, and
   before or after)
+
+### Other mods' break functions run in a sandbox
+
+- **Date:** 2027-01-01
+- **Decision:** When the mod works out [the parts of a modded item](#parts-of-other-mods-items-are-worked-out-in-the-game), the
+  item's `OnBreak` function gets its own globals (`setfenv`), instead of the game's with the handlers and `ZombRand` replaced
+  for the time being. Where that left room:
+  - Any other global is an object that does nothing. Raising an error instead was the first plan, but the game logs each one
+    with a stack trace, also when it's caught.
+  - A function is stopped after 100 rolls or 1,000 uses of that object. What it made before that counts.
+  - Other functions in `OnBreak` run in the sandbox too, since vanilla's call each other. Helpers and tables of the mod itself
+    do nothing, so such an item goes by its recipe, or is one piece. A `local` helper can't be reached, and sees the real game.
+- **Reason:** It makes running other mods' code safer. A function could freeze the game by rolling until it gets another
+  number, or change something in the game, though none seen so far does. Two checks in the Lua console showed that it works in
+  the game (42.23.0).
+- **Rejected:** Only the limit for rolls, which leaves side effects possible. Recipes first, and the function only without one:
+  less of other mods' code runs, but that isn't safer. Reading the function's Lua file as text, which breaks on variables and
+  helpers. Recipes only, which find fewer items.
+- **By:** Fungusfriend, from options by Claude. Claude chose what the sub-points say.
+
+### Offline tests have a time limit
+
+- **Date:** 2027-01-01
+- **Decision:** `run-tests.ps1` stops a test file after 20 seconds and counts it as failed. Each takes well under a second.
+- **Reason:** If a limit of [the sandbox](#other-mods-break-functions-run-in-a-sandbox) breaks, its test never ends. Without a
+  time limit, the run would hang there instead of reporting a failure.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, from a suggestion by Claude. Claude chose the 20 seconds.

@@ -3654,7 +3654,7 @@ end)()
         end,
         Unused = function() end,
     }
-    local unused = MyMod_OnBreak.Unused
+    local unused, plainLance = MyMod_OnBreak.Unused, MyMod_OnBreak.Lance
     local bat, handler = OnBreak.BaseballBat, OnBreak.HeadHandler
     local oldScripts = getScriptManager
     getScriptManager = function()
@@ -3670,6 +3670,7 @@ end)()
     Events.init()
     getScriptManager = oldScripts
     eq("break: wrapped only once", OnBreak.BaseballBat == bat and MyMod_OnBreak.Lance == lance, true)
+    eq("break: the wrapper leads to the mod's own function", IPers.breakWrappers[lance] == plainLance, true)
     eq("break: handlers and unnamed functions aren't wrapped", OnBreak.HeadHandler == handler and MyMod_OnBreak.Unused == unused, true)
     for _, name in ipairs({ "Lance", "Nested" }) do
         bag, ground.objects = {}, {}

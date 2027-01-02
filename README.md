@@ -56,8 +56,9 @@ option's tooltip names the part. See [Parts and materials](#parts-and-materials)
   and sticks with a blade on them. Seven ammo straps and holsters and the leather belt have a buckle and leather strips. Three
   pairs of football shoulder pads have a left and a right half.
 - **Items from other mods (`DetectedParts.lua`):** the mod works out their head and handle from what the item's `OnBreak`
-  function gives, and from the recipe that assembles it. That works for weapons and tools made the way vanilla's are. An item
-  without either is one piece. A mod can state the parts with `setParts` instead.
+  function gives, and from the recipe that assembles it. That works for weapons and tools made the way vanilla's are. The
+  function runs in a sandbox, to keep it from changing anything in the game. An item without either is one piece. A mod can
+  state the parts with `setParts` instead.
 - **Parts of parts:** a spear with a hunting knife has three: the knife's blade, its handle, and the long stick.
 - **What a part takes:** what an item of the part's type takes (`IPers.spots`). So a spear can be weld-marked on its metal
   head, but not on the stick. What the whole item never takes, such as a weld-mark on electronics, its parts don't either.
@@ -619,9 +620,11 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 - **Parts without `setParts`:** the mod works out a head and a handle by itself if your item's `OnBreak` function calls
   `OnBreak.HeadHandler` and `OnBreak.HandleHandler`, or a recipe makes only your item from a head (an input with the flag `IsHeadPart`
   or `InheritSharpness`) and a handle (an item whose name ends in `Handle`, `LongStick`, or `ShortBat`). To find out, it runs
-  your function up to three times on an item that nobody has, without a player, and with handlers that make nothing. So don't
-  do anything in it that should only happen when an item really breaks, before you've checked for a player. Use `setParts` if
-  the result is wrong, or for other parts than a head and a handle.
+  your function up to three times on an item that nobody has, without a player, in a sandbox: the handlers make nothing, other
+  functions in `OnBreak` work, and everything else from the game or your mod does nothing. So give the handlers the item types
+  as text in the function itself, not from a global table or function of your own. Only a `local` function that it calls
+  still reaches the game, and the pieces that one makes don't count. Use `setParts` if the result is wrong, or for other parts
+  than a head and a handle.
 - **Parts (`setParts`):** each is a role and a full item type: `head:`, `handle:`, `left:`, `right:`, or only `:`. Each part
   takes what an item of its type takes, and has its own slots. If your item comes apart into items of those types or roles,
   each gets its own markings back (see below for items your own code takes apart). A part can have parts of its own. Two parts
