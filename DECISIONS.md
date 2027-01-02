@@ -1519,7 +1519,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2027-01-01
 - **Decision:** A line for a marking on a part ends with the part's name in parentheses, such as `(Long Stick)`, by the game's own
   item names. The lists to remove a marking do the same.
-- **Reason:** Not recorded.
+- **Reason:** Mostly relevant for debugging, but it tells players where a marking is.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend, from options by Claude
 
@@ -1528,7 +1528,7 @@ text, so an emoji or added word would break links to the entry.
 - **Date:** 2027-01-01
 - **Decision:** On an item made of parts, each part has slots by its own weight, and the minimum counts for each. This changes
   [Slots scale with item size](#slots-scale-with-item-size) for those items: a hunting knife holds 5 markings instead of 3.
-- **Reason:** Not recorded.
+- **Reason:** Best for consistency.
 - **Rejected:** Keeping one limit for the whole item.
 - **By:** Fungusfriend, from options by Claude
 
