@@ -140,18 +140,36 @@ end
 
 local nextId = 1
 -- In the game, tags belong to the item's type. So items with other tags get another type, unless opts names one.
-local function typeForTags(tags)
+local samples = { food = {} } -- one table, since a Lua chunk has room for 200 locals
+function samples.typeForTags(tags)
     local names = {}
     for name in pairs(tags or {}) do names[#names + 1] = name end
     table.sort(names)
     return "Base.Thing" .. table.concat(names)
 end
+-- What vanilla's scripts say about food: FoodType, CustomEatSound, and a tag. Food that isn't here has none of them.
+for values, names in pairs({
+    ["Meat"] = "Ham Hotdog", ["Sausage"] = "Hotdog_single", ["Beef"] = "BeefJerky MeatPatty MincedMeat", ["Poultry"] = "ChickenNuggets",
+    ["Game"] = "Smallbirdmeat", ["Bacon"] = "Bacon BaconRashers", ["Fish"] = "FishFried", ["Fish - FishMeat"] = "FishFillet",
+    ["- - FishMeat"] = "Bluegill", ["- EatingDeadAnimal"] = "DeadBird DeadMouse DeadMouseSkinned DeadMousePups",
+    ["Fruits EatingFruit"] = "Apple WatermelonSliced WatermelonSmashed Cherry DriedApricots", ["- EatingFruit"] = "BerryBlack",
+    ["Vegetables"] = "Carrots Potato Tofu TofuFried Spinach CornSeed CannedCornOpen", ["Mushroom"] = "MushroomGeneric3",
+    ["HotPepper"] = "PepperJalapenoDried", ["Greens"] = "Lettuce Kale", ["NoExplicit"] = "Pumpkin PumpkinSmashed ChickenFried",
+    ["Herb"] = "Basil",
+}) do
+    local foodType, sound, tag = values:match("^(%S+) ?(%S*) ?(%S*)$")
+    for name in names:gmatch("%S+") do
+        samples.food["Base." .. name] = { foodType = foodType ~= "-" and foodType or nil, sound = sound ~= "-" and sound or nil, tag = tag }
+    end
+end
+
 local function mkItem(opts)
     opts = opts or {}
+    local foodData = samples.food[opts.fullType] or {}
     local it = { id = nextId, class = opts.class or "InventoryItem", category = opts.category or "Junk",
                  tags = opts.tags or {}, cond = opts.cond or 10, condMax = opts.condMax or 10,
                  equip = opts.equip, md = nil, synced = 0, name = opts.name or "Thing",
-                 fabric = opts.fabric, fullType = opts.fullType or typeForTags(opts.tags), uses = opts.uses or 0,
+                 fabric = opts.fabric, fullType = opts.fullType or samples.typeForTags(opts.tags), uses = opts.uses or 0,
                  usedSynced = 0, loc = opts.loc or "", fluid = opts.fluid, color = opts.color,
                  dry = opts.dry, clean = opts.clean, container = opts.container, sprite = opts.sprite,
                  wos = opts.wos, dcr = opts.dcr, resilience = opts.resilience or 10, weaponLevel = opts.weaponLevel,
@@ -161,7 +179,11 @@ local function mkItem(opts)
                  rou = opts.rou, rod = opts.rod, weight = opts.weight or 1, metal = opts.metal or false }
     nextId = nextId + 1
     function it:getID() return self.id end
-    function it:hasTag(t) return self.tags[t] == true end
+    function it:hasTag(t) return self.tags[t] == true or (t ~= nil and t == foodData.tag) end
+    ---@return any
+    function it:getFoodType() return opts.foodType or foodData.foodType end
+    ---@return any
+    function it:getCustomEatSound() return opts.eatSound or foodData.sound end
     function it:hasMetal() return self.metal end
     function it:isBroken() return self.condMax > 0 and self.cond <= 0 end
     function it:getCondition() return self.cond end
@@ -214,7 +236,9 @@ local function mkItem(opts)
     -- typeWeight: the script's weight, where the item's own differs from it.
     function it:getScriptItem()
         local weight = self.typeWeight or self.weight
-        return { getActualWeight = function() return weight end, getLoadedScriptBodies = function()
+        return { getActualWeight = function() return weight end, getExistsAsVanilla = function()
+            return not opts.modded and self.fullType:match("^Base%.") ~= nil
+        end, getLoadedScriptBodies = function()
             local bodies = ArrayList.new()
             bodies:add("pz-vanilla")
             bodies:add(opts.script or ("ConditionMax = " .. self.condMax))
@@ -5099,6 +5123,9 @@ end)()
 
     local SEED = { IsSeed = true }
     ItemTag.IS_SEED = ItemTag.IS_SEED or "IsSeed"
+    ItemTag.FISH_MEAT = "FishMeat"
+    local eatenMouse = food("DeadMouse", { weight = 0.02 }) -- partly eaten
+    eatenMouse.typeWeight = 0.05
     for _, c in ipairs({
         { "ham", food("Ham"), "flesh" }, { "bluegill", food("Bluegill"), "flesh" }, { "dead bird", food("DeadBird"), "flesh" },
         { "skinned mouse", food("DeadMouseSkinned"), "flesh" }, { "hotdog wiener", food("Hotdog_single"), "flesh" },
@@ -5110,7 +5137,19 @@ end)()
         { "potato, a seed to vanilla", food("Potato", { tags = SEED }), "plant" },
         { "basil, a seed too", food("Basil", { tags = SEED }), nil }, { "pumpkin seeds", food("PumpkinSeed", { tags = SEED }), nil },
         { "berries", food("BerryBlack"), nil }, { "lettuce", food("Lettuce"), "plant" }, { "kale", food("Kale"), nil }, { "beans", food("Blackbeans"), nil },
-        { "ground beef", food("MincedMeat"), nil }, { "fried chicken", food("ChickenFried"), nil }, { "worm", food("Worm"), nil },
+        { "ground beef", food("MincedMeat"), nil }, { "worm", food("Worm"), nil }, { "bacon strip", food("BaconRashers"), nil },
+        { "bacon", food("Bacon"), "flesh" }, { "fish fillet", food("FishFillet"), "flesh" }, { "fried chicken", food("ChickenFried"), "flesh" },
+        { "fried fish", food("FishFried"), "flesh" }, { "nuggets", food("ChickenNuggets"), "flesh" }, { "hot dog", food("Hotdog"), "flesh" },
+        { "jerky", food("BeefJerky"), "flesh" }, { "beef patty", food("MeatPatty"), "flesh" },
+        { "partly eaten mouse", eatenMouse, "flesh" }, { "mouse pups", food("DeadMousePups", { weight = 0.03 }), nil },
+        { "watermelon chunks", food("WatermelonSmashed"), "plant" }, { "pumpkin chunks", food("PumpkinSmashed"), "plant" },
+        { "fried tofu", food("TofuFried"), "plant" }, { "dried jalapeno", food("PepperJalapenoDried"), "plant" },
+        { "dried apricots", food("DriedApricots"), "plant" }, { "cherry", food("Cherry"), nil }, { "spinach", food("Spinach"), nil },
+        { "dried corn", food("CornSeed", { weight = 0.02 }), nil },
+        { "another mod's ham in Base", food("Base.HoneyHam", { foodType = "Meat", modded = true }), nil },
+        { "another mod's fish", food("MyMod.Perch", { tags = { FishMeat = true } }), "flesh" },
+        { "another mod's dead animal", food("MyMod.Seagull", { eatSound = "EatingDeadAnimal" }), "flesh" },
+        { "another mod's tiny one", food("MyMod.Shrew", { eatSound = "EatingDeadAnimal", weight = 0.02 }), nil },
         { "live animal", mkItem({ fullType = "Base.Animal", class = "AnimalInventoryItem", category = "Animal" }), nil },
         { "another mod's yam", food("MyMod.Yam", { foodType = "Vegetables" }), nil },
         { "other furniture", trophy("Moveables.chair_0", "chair_0"), nil },
@@ -5119,6 +5158,10 @@ end)()
         eq("only scored: " .. c[1], tostring(IPers.isEtchable(c[2])) .. tostring(IPers.isWeldable(c[2])) .. tostring(IPers.isPaintable(c[2]))
             .. tostring(IPers.isEmbroiderable(c[2])), "falsefalsefalsefalse")
     end
+    local openCan = food("CannedCornOpen", { rou = "Base.TinCanEmpty", tags = { HideUncooked = true } })
+    eq("open can: not a plant", IPers.materialsOf(openCan).plant, nil)
+    local openFish = food("MyMod.CannedPerchOpen", { rou = "Base.TinCanEmpty", tags = { FishMeat = true } })
+    eq("another mod's open can of fish: not flesh", IPers.materialsOf(openFish).flesh, nil)
     eq("flesh trains Butchering", IPers.scoringPerk(food("Ham")), "Butchering")
     eq("plants train Agriculture", IPers.scoringPerk(food("Apple")), "Farming")
     eq("a mod's seed potato, stated", IPers.setMaterials("MyMod.Spud", "plant")

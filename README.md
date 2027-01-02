@@ -174,15 +174,18 @@ How the mod works out the materials, and what's left out:
   packets, and schematics; and listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, such as paper bags, money, wallpaper,
   and aluminum foil. Film: plastic and garbage bags. Cord: rope. Paint can be scrubbed off film and cord, not off paper.
   Newspaper, party, and tin foil hats are paper that can also be embroidered.
-- **Scoring flesh and plants:** vanilla's are listed in `MATERIAL_TYPES`, since `FoodType` groups too much together
-  (cherries with apples, and dumplings with ham). Other mods can name theirs with `setMaterials`.
-  - Flesh: cuts of meat, whole fish and fillets, squid, sausages, and dead small animals, skinned or not. Also severed heads, by the
-    tag `AnimalHead`, so other mods' too, and the Deer Head Trophy (`isTrophy`). Not ground or breaded meat, thin slices, bait
-    fish, shellfish, guts, or live animals and insects.
-  - Plants: fruit, vegetables, mushrooms, and tofu, whole or in large slices. Heads of cabbage and lettuce too, but not loose leaves
-    such as kale and spinach. Not herbs, berries, beans, flowers,
-    or seeds, which are too thin or small, or fried, dried, or smashed ones. Vanilla tags potatoes, corn, onions, and garlic as
-    seeds too: what's listed here counts as a plant.
+- **Scoring flesh and plants (`foodMaterial`):** raw, cooked, dried, fried, breaded, smashed, or prepared.
+  - Flesh: meat, fish, sausages, squid, and dead small animals, skinned or not. Also severed heads, by the tag `AnimalHead`, so
+    other mods' too, and the Deer Head Trophy (`isTrophy`). Not loose ground beef, bacon strips and other thin slices, bait fish,
+    shellfish, guts, or live animals and insects.
+  - Plants: fruit, vegetables, mushrooms, and tofu. Heads of cabbage and lettuce too, but not loose leaves such as kale and
+    spinach. Not herbs, berries, cherries, grapes, beans, peas, flowers, or seeds, which are too thin or small, or bags of
+    vegetables. Vanilla tags potatoes, corn, onions, and garlic as seeds too, but they count as plants.
+  - How they're told: the tag `FishMeat` or the eating sound `EatingDeadAnimal`, also in other mods, or for vanilla's food, its
+    `FoodType` (`FOOD_TYPES`). Types lighter than 0.05
+    (`MIN_FOOD_WEIGHT`) are too small. `NOT_FLESH_OR_PLANT` lists what that gets wrong, and `MATERIAL_TYPES` what it misses.
+  - Other mods' food isn't told by its `FoodType`, which soup packets and bags of berries have too. They can name theirs with
+    `setMaterials`.
   - Cooking, burning, freezing, rotting, and eating part of it keep the item, and so its scorings.
 - **Painting:** also anything that takes etching, embroidery, or scoring. Not dough, flesh, or plants: paint would ruin them.
 - **Food:** a marking on food is on what it's in, so food takes what its empty container takes, and has as many slots. Food in
@@ -658,7 +661,7 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
   `plastic`, `rubber`, `flesh` (meat, fish, and dead animals), `plant` (fruit and vegetables), `paper` (single sheets, bags), `film` (thin plastic, such as a bag), and `cord` (rope, cables).
 - **Painted only:** `paper`, `film`, and `cord`, which cutting would ruin. Paint can be scrubbed off `film` and `cord`, but
   not off `paper`, `cardboard`, or `wax`.
-- **Food:** only what's listed, or easy to tell, takes markings. Name the rest: `setMaterials("MyMod.Yam", "plant")`. That also
+- **Food:** only what's easy to tell takes markings, such as fish with vanilla's tag `FishMeat`. Name the rest: `setMaterials("MyMod.Yam", "plant")`. That also
   works for food with a seed tag.
 - **Scored, etched, or both:** `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, `rubber`, `flesh`, and `plant` can be
   scored. `metal`, `stone`, `glass`, `ceramic`, `bone`, `wood`, and `hard` can be etched, and `metal` weld-marked too. Name

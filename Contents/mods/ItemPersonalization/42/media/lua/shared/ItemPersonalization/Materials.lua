@@ -38,7 +38,7 @@ end
 --   paper, film, cord                              cutting would ruin them, but they can be painted: thin paper (maps,
 --                                                  letters, paper bags), thin plastic (plastic bags), and rope
 -- Food goes by what it's in (section 1b), such as a can, a pot, or a bottle. Food without a container is flesh or plant if
--- it's listed. Other food, live animals, and the like have none.
+-- its data says so (foodMaterial), or if it's listed. Other food, live animals, and the like have none.
 IPers.SCORABLE = { "clay", "dough", "wax", "cardboard", "leather", "plastic", "rubber", "flesh", "plant" }
 
 -- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
@@ -183,7 +183,8 @@ end
 --   paper              other literature (letters, cards, photos, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
 --   dough              food whose type ends in "Dough" (bread, pie, and cookie dough; not doughnuts)
---   flesh              severed heads (the ANIMAL_HEAD tag) and mounted ones (isTrophy); meat, fish, and dead animals are listed
+--   flesh              severed heads (the ANIMAL_HEAD tag) and mounted ones (isTrophy)
+--   flesh, plant       fish and dead animals, and vanilla's meat, fruit, and vegetables (foodMaterial)
 --   leather            other items with FabricType Leather (leather strips), LEATHER_TYPES (leather without a
 --                      FabricType), and hides and leather (the LEATHER_* tags)
 IPers.THICK_PAPER_WEIGHT = 0.3
@@ -256,21 +257,10 @@ for material, names in pairs({
         .. "AlcoholWipes SewingPattern",
     film = "Garbagebag Bag_TrashBag",
     cord = "Rope",
-    -- Meat, whole fish, and dead animals. Not ground or breaded meat, thin slices, shellfish, or guts. Food that isn't listed
-    -- takes nothing, since FoodType groups too much together: cherries with apples, and dumplings with ham.
-    flesh = "AligatorGar BlackCrappie BlueCatfish Bluegill ChannelCatfish FlatheadCatfish FreshwaterDrum GreenSunfish "
-        .. "LargemouthBass Muskellunge Paddlefish RedearSunfish Salmon Sauger SmallmouthBass SpottedBass StripedBass Walleye "
-        .. "WhiteBass WhiteCrappie YellowPerch FishFillet Squid DeadBird DeadMouse DeadMouseSkinned DeadRabbit DeadRat "
-        .. "DeadRatSkinned DeadRatBaby DeadRatBabySkinned DeadSquirrel RatKing Bacon Ham HamSlice Hotdog_single Baloney "
-        .. "Pepperoni Salami Sausage Beef Steak MuttonChop Pork PorkChop Venison FrogMeat Rabbitmeat Smallanimalmeat "
-        .. "Smallbirdmeat Chicken ChickenFillet ChickenFoot ChickenWhole ChickenWings TurkeyFillet TurkeyLegs TurkeyWhole "
-        .. "TurkeyWings",
-    -- Fruit, vegetables, mushrooms, and tofu. Not herbs, berries, beans, loose leaves, seeds, or fried or smashed ones.
-    plant = "Apple Banana Grapefruit Lemon Lime Mango Orange Peach Pear Pineapple Watermelon WatermelonSliced Pumpkin "
-        .. "PumpkinSliced HalloweenPumpkin Squash Avocado BellPepper Broccoli Cabbage Carrots Cauliflower Corn Cucumber "
-        .. "Daikon Eggplant Garlic Leek Lettuce Onion PepperHabanero PepperJalapeno Pickles Potato RedRadish SugarBeet SweetPotato "
-        .. "Tofu Tomato Turnip Zucchini MushroomGeneric1 MushroomGeneric2 MushroomGeneric3 MushroomGeneric4 "
-        .. "MushroomGeneric5 MushroomGeneric6 MushroomGeneric7 MushroomsButton",
+    -- Food that foodMaterial can't tell: vanilla gives it no fitting FoodType.
+    flesh = "ChickenFoot ChickenFried Corndog DehydratedMeatStick Squid SquidCalamari",
+    plant = "FrenchFries Fries Garlic HalloweenPumpkin Lettuce Pickles PotatoPancakes Pumpkin PumpkinSliced PumpkinSmashed "
+        .. "Squash TatoDots",
 }) do
     for name in names:gmatch("%S+") do IPers.MATERIAL_TYPES["Base." .. name] = material end
 end
@@ -309,6 +299,39 @@ local function isThickPaper(item)
         or item:getNumberOfPages() > 1 or item:getPageToWrite() > 1
 end
 
+-- Flesh and plants, raw, cooked, dried, fried, or breaded: by the fish tag or the sound of eating a dead animal, also in other
+-- mods, or by FoodType. That one only for vanilla's food: other mods also give it to soup packets and bags of berries.
+-- MATERIAL_TYPES has the rest.
+IPers.FISH_TAGS = { "FISH_MEAT" }
+IPers.DEAD_ANIMAL_SOUND = "EatingDeadAnimal"
+IPers.FOOD_TYPES = {
+    Bacon = "flesh", Beef = "flesh", Fish = "flesh", Game = "flesh", Meat = "flesh", Poultry = "flesh", Sausage = "flesh",
+    Venison = "flesh",
+    Citrus = "plant", Fruits = "plant", HotPepper = "plant", Mushroom = "plant", Vegetables = "plant",
+}
+-- What those rules get wrong: loose or thin meat, small fruit, beans, loose leaves, and bags.
+IPers.NOT_FLESH_OR_PLANT = {}
+for name in ("BaconRashers MincedMeat BrusselSprouts Cherry CornFrozen DriedLentils DriedSplitPeas Edamame GrapeLeaves Grapes "
+    .. "Greenpeas MixedVegetables Peas Spinach"):gmatch("%S+") do
+    IPers.NOT_FLESH_OR_PLANT["Base." .. name] = true
+end
+-- Lighter types are too small: seeds, mouse pups, and slices of baloney. A dead mouse is just heavy enough.
+IPers.MIN_FOOD_WEIGHT = 0.05
+
+local function foodMaterial(item)
+    if not instanceof(item, "Food") or IPers.NOT_FLESH_OR_PLANT[item:getFullType()] then return nil end
+    local material
+    if hasAnyTag(item, IPers.FISH_TAGS) or item:getCustomEatSound() == IPers.DEAD_ANIMAL_SOUND then
+        material = "flesh"
+    else
+        -- Not item:isVanilla(), which is false for a vanilla item that another mod changes.
+        local script = item:getScriptItem()
+        material = script and script:getExistsAsVanilla() and IPers.FOOD_TYPES[item:getFoodType() or ""]
+    end
+    if not material or IPers.typeWeight(item) + 0.0001 < IPers.MIN_FOOD_WEIGHT then return nil end
+    return not IPers.containerType(item) and material or nil -- cans and jars go by what the food is in
+end
+
 IPers.HEAD_TAGS = { "ANIMAL_HEAD" }
 
 -- The Deer Head Trophy, which hangs on a wall as furniture. Told by its tiles, one for each direction it faces: taken off the
@@ -336,7 +359,7 @@ local function softMaterial(item)
     if item:getFabricType() == "Leather" or IPers.LEATHER_TYPES[fullType] then return "leather" end
     if hasAnyTag(item, IPers.LEATHER_TAGS) then return "leather" end
     if hasAnyTag(item, IPers.HEAD_TAGS) or IPers.isTrophy(item) then return "flesh" end
-    return nil
+    return foodMaterial(item)
 end
 
 -- Classes and display categories without hard parts: food, paper, animals, and body parts.
@@ -469,7 +492,8 @@ end
 -- 1b. What food is in ----------------------------------------------------------------------------------------
 -- A marking on food is on its container, and the container is what's left in the end. So food is asked about as the empty
 -- container: soup as the pot, a can of beans as the tin can. That way nothing changes when it's emptied. Sauces and such that
--- leave nothing behind are in the lists above. Everything else (fruit, meat, a bag of chips) takes nothing.
+-- leave nothing behind are in the lists above. Flesh and plants are scored themselves, and everything else (a bag of chips) takes
+-- nothing.
 function IPers.isFood(item)
     return instanceof(item, "Food") or item:getDisplayCategory() == "Food"
 end
@@ -765,11 +789,11 @@ IPers.TINY_TYPES = {
     ["Base.CapGunCap"] = true, ["Base.CocktailUmbrella"] = true, ["Base.Clitter"] = true, -- vanilla's name for glitter
 }
 
--- Vanilla also tags what can be planted whole as a seed, such as potatoes and corn. Those are listed as plants.
+-- Vanilla also tags what can be planted whole as a seed, such as potatoes and corn. Those are plants.
 local function isWholePlant(item)
     local stated = statedMaterials(item)
     if stated then return stated.plant == true end
-    return listedMaterial(item) == "plant"
+    return (listedMaterial(item) or foodMaterial(item)) == "plant"
 end
 
 function IPers.isTiny(item)

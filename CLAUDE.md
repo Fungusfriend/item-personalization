@@ -59,8 +59,11 @@
   (`losesMarksInCraft`), except to what `SAME_FOOD` names, which is the same item again. Baked cookies keep only the tray's: baking keeps the item and has no hook, so `getMarks` leaves out the
   dough's (`isBakedCookies`). Never read `DATA_KEY` past it. What Java makes in `OnCreate` (jar lids, unlabeled cans) is found at the end of the inventory
   (`carryMade` in `Crafting.lua`).
-- Flesh and plants are vanilla lists in `MATERIAL_TYPES`, and heads go by tag. Don't add a rule by `FoodType`, which is too broad: other
-  mods name theirs with `setMaterials`. What's a plant isn't tiny (`isWholePlant`), though vanilla tags potatoes and corn as seeds.
+- Vanilla's flesh and plants go by the fish tag, `CustomEatSound`, and `FoodType` (`foodMaterial`), and heads by tag. Wrong answers go in
+  `NOT_FLESH_OR_PLANT`, missing ones in `MATERIAL_TYPES`. The tag and the sound count in all mods. Keep `FoodType` to
+  vanilla items (`getExistsAsVanilla`; `isVanilla` is false once a mod changes the item): in other mods, it's often wrong, and they name
+  theirs with `setMaterials`. Weigh the type, not the item,
+  which gets lighter as it's eaten. What's a plant isn't tiny (`isWholePlant`), though vanilla tags potatoes and corn as seeds.
   Pumpkin seeds get an eaten pumpkin's markings from vanilla, so `dropEatenMarks` takes them off.
 - An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
   only for what the player can change: missing tools, no room, darkness, a filled tank.
@@ -170,8 +173,8 @@
 - After a game update, check for food: `InventoryItem.getStringItemType` still gives `CannedFood`, `ItemTag.PRESERVED_FOOD` and
   the recipes `MakeJar` and `OpenJarOfFood` are still there, `RecipeCodeOnCreate` (`applyLidCondition`, `openMysteryCan`,
   `openDentedCan`, `openWaterCan`) still adds to the character's inventory, `ItemContainer.AddItem` still adds at the end,
-  and `CraftRecipeData.getAllConsumedItems` still works after `performRecipe`. Also that new meat, fish, fruit, and vegetables are
-  listed, and that the trophy's tiles are still `camping_01_17` and `_18` with the `MoveType` `WallObject`: a `WallOverlay` is drawn into
+  and `CraftRecipeData.getAllConsumedItems` still works after `performRecipe`. Also, in the item dumps, that new
+  food is scorable only if it should be (`foodMaterial`), and that the trophy's tiles are still `camping_01_17` and `_18` with the `MoveType` `WallObject`: a `WallOverlay` is drawn into
   the wall, without an object to hold the markings.
 - After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers
   `OnLoadMapZones`, and `CraftRecipe.getXPAward` / `getOutputs` and `OutputScript.getOutputMapper` (`RecipeMaterials.lua`).

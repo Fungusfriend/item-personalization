@@ -72,7 +72,8 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 - The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
-- Flesh and plants: which food takes scoring and nothing else, heads from other mods, vanilla's seed tag on potatoes, and the skills.
+- Flesh and plants: which food takes scoring and nothing else, by vanilla's tags and food types, also dried, fried, and partly eaten, from
+  other mods only fish, dead animals, and heads, vanilla's seed tag on potatoes, and the skills.
 - Clothing without a `FabricType`: soft types and locations embroidered only, and leather, hide, and plastic ones
   scored, such as boots, ice hockey gloves, and military helmets. Hard ones, such as bone armor, are etched.
 - Vanilla items by material: scored, fabric, no markings at all, and only painted (paper, film, and cord). Literature is
@@ -3172,11 +3173,12 @@ of them takes weld-marks.
 ```lua
 spawnItems([[
     Ham Bluegill DeadBird Deer_Buck_Head Apple WatermelonSliced Potato PepperJalapeno Tofu Lettuce BerryBlack Kale
-    Basil MincedMeat Crisps KitchenKnife ClayTool PaintRed Paintbrush
+    FishFried ChickenNuggets BeefJerky WatermelonSmashed PepperJalapenoDried Fries Basil MincedMeat Crisps KitchenKnife ClayTool PaintRed Paintbrush
 ]])
 ```
 
-1. Open Personalize on each food. The ham, bluegill, dead bird, head, apple, watermelon slice, potato, jalapeno, tofu, and lettuce have Score, and no
+1. Open Personalize on each food. The ham, bluegill, dead bird, head, apple, watermelon slice, potato, jalapeno, tofu, lettuce,
+   fried fish, nuggets, jerky, watermelon chunks, dried jalapeno, and fries have Score, and no
    Etch, Weld-mark, Embroider, or Paint options. The blackberries, kale, basil, ground beef, and chips have only Rename.
 2. Score the ham with the knife and the head with the clay tool. Each gives Butchering XP.
 3. Score the apple and the potato. Each gives Agriculture XP.
@@ -3256,10 +3258,10 @@ Version 0.33.0 makes flesh and plants scorable. Nothing else should change.
 **Setup:** [Item dump without the game](#item-dump-without-the-game), with the mod deployed to the dump profile. The dump from before is
 `items-2027-01-02-food-containers-after.csv`.
 
-1. Run `.\tests\Dump-Items.ps1 flesh-and-plants-after`.
+1. Run `.\tests\Dump-Items.ps1 flesh-and-plant-rules-after`.
 2. Compare the two files.
 
-**Pass:** the only items that change are the listed meat, fish, dead animals, fruit, vegetables, and mushrooms, the severed heads, and the
+**Pass:** the only items that change are meat, fish, dead animals, fruit, vegetables, and mushrooms, also dried, fried, and prepared, the severed heads, and the
 deer head trophy. All of them gain scoring, and nothing else but renaming for the trophy.
 
 ## Results
@@ -3299,8 +3301,8 @@ deer head trophy. All of them gain scoring, and nothing else but renaming for th
 
 ## Known limits
 
-- Meat, fish, fruit, and vegetables from other mods can't be scored unless a mod names their material (`setMaterials`). Severed
-  heads with vanilla's tag can.
+- Meat, fruit, and vegetables from other mods can't be scored unless a mod names their material (`setMaterials`). Fish and severed heads
+  with vanilla's tags, and dead animals with vanilla's eating sound, can.
 - Items from other mods have parts only if their `OnBreak` function or a recipe tells a head and a handle. Others are one
   piece, unless a mod states their parts (`setParts`). A function that gets its pieces from a helper or a table of its own mod
   doesn't tell them.
