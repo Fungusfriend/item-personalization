@@ -15,6 +15,9 @@
     The copy only happens for an item among the running craft's created outputs, so a stale note
     (vanilla's performRecipe throwing) can't touch other items.
 
+    Opening a jar or a can without a label makes its lid or its food in Java (RecipeCodeOnCreate), which puts it in the
+    player's inventory and sends it. Those are found there once performRecipe is done, and sent again with their markings.
+
     Not covered: drying racks (DryingCraftLogic) make their items in Java, with no Lua to hook.
 ]]
 
@@ -108,6 +111,59 @@ local function carry(craft, item)
     end
 end
 
+-- The newest items in the inventory, the newest first. New ones are always added at the end (ItemContainer.AddItem), so what
+-- comes after these later is new. Enough of them that a craft doesn't use them all up.
+local NEWEST = 50
+
+local function newestItems(character)
+    local items = character and character:getInventory():getItems()
+    local newest = { all = items ~= nil and items:size() <= NEWEST }
+    for i = items and items:size() - 1 or -1, 0, -1 do
+        if #newest == NEWEST then break end
+        newest[#newest + 1] = items:get(i)
+    end
+    return newest
+end
+
+-- What was added to the inventory since newestItems. Empty if that can't be told.
+local function addedSince(character, newest)
+    local known, added = {}, {}
+    for _, item in ipairs(newest) do known[item] = true end
+    local items = character:getInventory():getItems()
+    for i = items:size() - 1, 0, -1 do
+        local item = items:get(i)
+        if known[item] then return added end
+        added[#added + 1] = item
+    end
+    return newest.all and added or {}
+end
+
+-- Gives the items that Java made from a used-up can or jar its markings and name.
+local function carryMade(logic, character, newest)
+    local data = character and logic and logic.getRecipeData and logic:getRecipeData()
+    if not data then return end
+    local opened = {}
+    for _, item in ipairs(toArray(data:getAllConsumedItems())) do
+        if item:getContainer() == nil and IPers.isSealed(item)
+            and (item:isCustomName() or #IPers.getMarks(item) > 0) then opened[#opened + 1] = item end
+    end
+    if #opened == 0 then return end
+    local list = ArrayList.new()
+    logic:getCreatedOutputItems(list)
+    local outputs, done = toArray(list), {}
+    local added = addedSince(character, newest)
+    for _, source in ipairs(opened) do
+        for _, made in ipairs(added) do
+            if not done[made] and not contains(outputs, made) and IPers.carryOpened(source, made) then
+                done[made] = true
+                if isServer() then made:syncItemFields() end
+                IPers.log("crafting: markings or name moved to " .. tostring(made:getFullType()))
+                break
+            end
+        end
+    end
+end
+
 if ISHandcraftAction and ISHandcraftAction.performRecipe and Actions and Actions.addOrDropItem then
     local vanillaAddOrDrop = Actions.addOrDropItem
     function Actions.addOrDropItem(character, item, ...)
@@ -122,8 +178,13 @@ if ISHandcraftAction and ISHandcraftAction.performRecipe and Actions and Actions
     ---@diagnostic disable-next-line: duplicate-set-field
     function ISHandcraftAction:performRecipe(...)
         running = { logic = self.logic }
+        local noted, newest = pcall(newestItems, self.character)
         local result = vanillaPerformRecipe(self, ...)
         running = nil
+        if noted then
+            local ok, err = pcall(carryMade, self.logic, self.character, newest)
+            if not ok then IPers.log("crafting: " .. tostring(err)) end
+        end
         return result
     end
 end

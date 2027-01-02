@@ -26,6 +26,7 @@ do
     for key, text in file:read("*a"):gmatch('"([%w_]+)"%s*:%s*"([^\r\n]*)"') do texts[key] = text end
     file:close()
 end
+instanceof = function(_obj, _className) return false end
 getText = function(key, a, ...)
     local text = texts[key] or key
     if a ~= nil then text = text:gsub("%%1", (tostring(a):gsub("%%", "%%%%"))) end

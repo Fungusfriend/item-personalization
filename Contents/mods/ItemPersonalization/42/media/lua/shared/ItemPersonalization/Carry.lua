@@ -204,7 +204,8 @@ local function scan()
         local items = carriedItems()
         local toSync, left = IPers.carryScan(state, items)
         for _, it in ipairs(items) do
-            if IPers.restoreName(it) then toSync[#toSync + 1] = it end
+            local left = IPers.dropEatenMarks(it)
+            if IPers.restoreName(it) or left then toSync[#toSync + 1] = it end
         end
         if isServer() then
             for _, it in ipairs(toSync) do it:syncItemFields() end

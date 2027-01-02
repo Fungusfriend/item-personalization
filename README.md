@@ -117,7 +117,7 @@ How the mod works out the materials, and what's left out:
   | `ArmourMeleeHitRubber` | rubber |
   | `ArmourMeleeHitMagazine` | cardboard |
   | `ArmourMeleeHitKevlar`, or no such sound but `BreakSound` `ArmourBreakKevlar` | cloth only: the plates are inside |
-- **Etching only:** hard goods. Not food, books/paper/maps, worn bandages, loose ammo, animals, or body parts
+- **Etching only:** hard goods. Not food (but what it's in, see "Food" below), books/paper/maps, worn bandages, loose ammo, animals, or body parts
   (`NO_HARD_PARTS_CLASSES`, `NO_HARD_PARTS_CATEGORIES`; gun magazines are in the `Ammo` category too, but allowed:
   `isMagazine`; so are large bones, skulls, tusks, jawbones, and bone clubs among the animal parts: `isBone`; and
   hairspray, which is in the `Appearance` category with worn makeup: `isAerosol`), nor what can be scored, but for the
@@ -175,6 +175,20 @@ How the mod works out the materials, and what's left out:
   and aluminum foil. Film: plastic and garbage bags. Cord: rope. Paint can be scrubbed off film and cord, not off paper.
   Newspaper, party, and tin foil hats are paper that can also be embroidered.
 - **Painting:** also anything that takes etching, embroidery, or scoring. Not dough, which is food.
+- **Food:** a marking on food is on what it's in, so food takes what its empty container takes, and has as many slots. Food in
+  nothing (fruit, meat, a bag of chips) takes no markings but the scorings on dough. None of it can be weld-marked: a torch
+  would burn the food. What food is in (`heldIn`, `containerType`):
+  1. What it leaves when it's used up (`ReplaceOnUse`): a pot of soup is a pot, an open can a tin can, and so on. Not if that's
+     food too, as a pumpkin's seeds.
+  2. Home-canned food (tag `PreservedFood`, which other mods' jars have too) has two parts: the glass jar and the metal lid.
+  3. Sealed cans, which vanilla calls `CannedFood`. Other mods also set that for candy packs and glass jars, so their opened
+     version decides (`CannedCorn` and `CannedCornOpen`). Without one, it's a tin can if vanilla counts it as containing metal.
+     The tin of caviar is a can too (`SEALED_IN`), though vanilla doesn't call it `CannedFood`, and leaves no tin when it's eaten.
+  4. Bottles, tubs, and shakers that leave nothing behind are listed: plastic (such as vinegar, soy sauce, ketchup, peanut butter,
+     and seasonings) in `MATERIAL_TYPES`, and glass (olive oil, hot sauce, jam, marmalade, salt, and pepper), ceramic
+     (gravy) in `ITEM_MATERIALS`.
+
+  Cookie dough on a baking tray has two parts, the tray and the dough, so the tray can be etched and the dough scored.
 - **Nothing** (`isUnmarkable`): adhesive bandages, and what has nothing firm to mark, such as raw fibers, loose tobacco,
   cotton balls, poultices, sponges, charcoal, and fishing nets (`UNMARKABLE_TYPES`); thread, fishing line, twine,
   string, yarn, wire, steel wool, tape, zip ties, rubber bands, and twigs, which are too thin (`isThin`:
@@ -208,7 +222,7 @@ So that thousands of items nearby don't slow down the menu, it goes through them
 tool or material (`IPers.maybeSupply`). Whether a type could be one is remembered. Fluid containers are checked per
 item.
 
-Not paintable, then: food (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
+Not paintable, then: food that isn't in a container (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
 
@@ -288,7 +302,8 @@ Scoring rules (same action as etching, `method = "score"`):
 - **Sound:** vanilla's razor scrape (`ShaveRazor`), as etching's sounds like wood. It lasts about 3 seconds, so
   `ItemPersonalizationEtchAction` plays it again until the action ends.
 - **Firing:** a fired piece keeps the unfired one's name and markings (see [Crafting](#crafting)). Working a piece back
-  into clay wipes it. Dough bakes in place (same item), so its scorings stay anyway.
+  into clay wipes it. Bread dough bakes in place (same item), so its scorings stay anyway. Cookies lose
+  theirs when they're baked or burnt, since they don't keep their shape (`isBakedCookies`).
 
 Weld-marking rules:
 
@@ -387,7 +402,12 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
 - **The same item again** keeps its name and markings, and gets none from the other ingredients: a crucible filled,
   topped up, or emptied, a mug filled by a coffee machine, a pot shared out into bowls (the bowls keep theirs too), a
   lit candle, a fired bowl, a saw with a new blade, a seed packet opened or filled again,
-  an umbrella opened or closed.
+  an umbrella opened or closed, a can opened or emptied, and a home-canned jar filled or opened.
+- **Food packed in something** (cans, jars, bottles, tubs) hands nothing on to what's cooked with it: the markings are on
+  the packaging, not on the food.
+- **Home-canned jars and cookie trays** have parts. The jar and the lid keep their own markings while the jar is sealed, and
+  each has them back when it's opened. Cookie dough's markings are gone once it's baked, eaten, or thrown out, and the tray
+  keeps its own.
 - **Remade items** pass nothing on, since nothing of their surface is left (`isRemade`): whatever is melted in a furnace,
   burned to charcoal, ground, or spun or woven, metal that's forged (a wooden handle in the same craft keeps its
   markings), and anything taken apart for scrap. In any craft: limestone (4 limestone into 4 quicklime), clay shaped into
@@ -410,7 +430,7 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
 
 A filled sack shows its name with what's in it: a sack named `Black Hole` becomes `Black Hole of Dirt`. So do crucibles
 (`Hot Stuff with Iron`), buckets of concrete, clay cement, plaster, or wallpaper paste, gardening spray cans, bowls of
-brain tan, and pipes with tobacco. A pot or mug used for cooking keeps showing its markings, but the dish has vanilla's
+brain tan, and pipes with tobacco. A can or home-canned jar keeps its name when it's opened. A pot or mug used for cooking keeps showing its markings, but the dish has vanilla's
 name. The pot's own name comes back when it's empty.
 
 ## Sandbox options
@@ -518,7 +538,10 @@ saved.
     copies mod data keys with that prefix to the new item (`InventoryItem.copyConditionModData`, called from
     `ItemUser.UseItem`, including when crafting uses a drainable up). Vanilla reads only its own
     `condition:<item type>` keys, which hold numbers. Every vanilla case is the same object in a new state, food
-    included: a pot of soup that's eaten leaves the pot with its markings.
+    included: a pot of soup that's eaten leaves the pot with its markings. That also copies the dough's markings to an
+    emptied baking tray, so `Carry.lua`'s scan drops those within a game minute (`dropEatenMarks`).
+  - **Opening jars and unlabeled cans:** the recipe makes the lid, or the food, in Java (`RecipeCodeOnCreate`) and puts it in the
+    inventory. `Crafting.lua` finds it there after the craft: new items always go last.
   - **Drying and machine washing:** a wet towel or dish cloth turns dry in Java (`InventoryItem.update`, clothes
     dryers), and a washing machine turns a dirty strip or rag into a clean one (`ClothingWasherLogic.update`), as a
     fresh item with nothing copied and no Lua hook. `Carry.lua` scans carried items every game minute (single player

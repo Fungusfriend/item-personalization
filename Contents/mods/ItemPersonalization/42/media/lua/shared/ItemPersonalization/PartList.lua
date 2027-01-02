@@ -166,13 +166,47 @@ function IPers.sampleOf(fullType)
     return samples[fullType] or nil
 end
 
+-- Food that comes apart into something with markings of its own: a sealed jar and its lid, and cookie dough on its tray. The
+-- dough's part is plain dough, since the game has no item for cookie dough without the tray.
+IPers.DOUGH_TYPE = "Base.Dough"
+IPers.COOKIE_DOUGH_PATTERN = "Cookie.*Dough$"
+
+-- Cookies on a tray that are baked, or burnt, which the game no longer counts as cooked. They rise and spread, so what was
+-- scored on the dough is gone. Baking keeps the item, so nothing but this tells it. Bread keeps its shape, and its scorings.
+function IPers.isBakedCookies(item)
+    return instanceof(item, "Food") and item:getFullType():match(IPers.COOKIE_DOUGH_PATTERN) ~= nil
+        and IPers.emptyType(item) ~= nil and (item:isCooked() or item:isBurnt())
+end
+
+local function foodParts(item)
+    if not IPers.isFood(item) then return nil end
+    if IPers.isPreservedJar(item) then
+        return { { role = "", type = IPers.JAR_TYPE }, { role = "", type = IPers.JAR_LID_TYPE } }
+    end
+    local container = IPers.emptyType(item)
+    if container and IPers.materialsOf(item).dough then
+        local tray = { role = "", type = container }
+        return IPers.isBakedCookies(item) and { tray } or { tray, { role = "", type = IPers.DOUGH_TYPE } }
+    end
+    return nil
+end
+
+-- The part that holds the food: its full type, or nil if the item has no parts, or none of them does.
+function IPers.containerPart(item)
+    local container = IPers.containerType(item)
+    for _, part in ipairs(container and IPers.directParts(item) or {}) do
+        if part.type == container then return container end
+    end
+    return nil
+end
+
 -- The parts the item directly consists of: a list of { role, type }, or nil. One whose materials another mod stated goes
 -- by those, as one piece, unless a mod stated its parts too. What nobody stated or listed is worked out.
 function IPers.directParts(item)
     local fullType = item:getFullType()
     local parts = partsByType[fullType]
     if not parts and not IPers.hasStatedMaterials(item) then
-        parts = IPers.ITEM_PARTS[fullType] or IPers.detectedParts(item)
+        parts = IPers.ITEM_PARTS[fullType] or foodParts(item) or IPers.detectedParts(item)
     end
     return parts and #parts > 0 and parts or nil
 end

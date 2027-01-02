@@ -85,7 +85,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 
 ### Weld-marking
 
-- Which items take it: metal hard goods, not soft goods, food, plastic, tiny items, electronics, or the listed types.
+- Which items take it: metal hard goods, not soft goods, food (in cans and pots too), plastic, tiny items, electronics, or the listed types.
 - No weld options on items that can never take one, other mods' entries included.
 - Torch, rods, and mask picking: the worn mask first, not a broken one, never the welded item itself.
 - Torch and rods used and synced, Welding XP, and no damage from adding a weld-mark.
@@ -128,7 +128,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 
 ### Materials
 
-- What sample items are made of: cloth, leather, metal, bone, hard, plastic, several at once, and none for food.
+- What sample items are made of: cloth, leather, metal, bone, hard, plastic, several at once, and none for food without a container.
 - The rules name only known materials, and each scorable one has a skill and an entry for its tools.
 - Functions for other mods (`setMaterials`, `setMaterialsByTag`, `block`, `blockByTag`): what each changes, which one wins,
   and calls with mistakes, which change nothing and say why. Vanilla's and unregistered tags are refused.
@@ -180,6 +180,9 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
   product, one to one, and products that can't be marked.
 - **The same item again:** crucibles filled, topped up, and emptied, a new saw blade, coffee, bowls of soup, cake
   batter.
+- **Food in containers:** what sealed and open cans, jars, pots, sauces, and loose food take, also from other mods. Slots as the empty
+  container's. Cans opened and emptied, cans without a label whose food Java makes, jars with their lids, cookie dough on
+  trays, also baked, burnt, eaten, and marked before 0.32.0, and meals that get nothing from the packaging.
 - **Firing:** one to one, not back to clay, and copies, never shared lists.
 - **Names:** one item into one only.
 - **Filling a sack:** marked before it's sent, other items untouched, and a vanilla error leaving no note.
@@ -444,6 +447,12 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 156 | SP | [Armor sounds](#case-156-armor-sounds) | | |
 | 157 | SP | [Admin parts, skill word, and sheen](#case-157-admin-parts-skill-word-and-sheen) | 2027-01-01 | pass |
 | 158 | MP | [Admin parts, skill word, and sheen sync](#case-158-admin-parts-skill-word-and-sheen-sync) | | |
+| 159 | SP | [Mark food in containers](#case-159-mark-food-in-containers) | | |
+| 160 | SP | [Cans keep their markings](#case-160-cans-keep-their-markings) | | |
+| 161 | SP | [Home-canned jars](#case-161-home-canned-jars) | | |
+| 162 | SP | [Cookie dough on a tray](#case-162-cookie-dough-on-a-tray) | | |
+| 163 | MP | [Food containers sync](#case-163-food-containers-sync) | | |
+| 164 | SP | [Items the food rules change](#case-164-items-the-food-rules-change) | | |
 
 ### Shared items
 
@@ -3031,6 +3040,123 @@ spawnItems("SpearHuntingKnife Cooler BaseballBat NailsBox")
 3. B picks it up, relogs, and dismantles it. Each part has its own line.
 
 **Pass:** as in the steps, with no errors in either console or the server's.
+
+### Case 159: Mark food in containers
+
+**Items:**
+
+```lua
+spawnItems([[
+    CannedCorn CannedTomato Pot Bowl Carrots*2 Ketchup Vinegar2 OilOlive Gravy Caviar Seasoning_Basil Basil Wasabi
+    Guacamole Lard Icing Apple Crisps Pumpkin MayonnaiseFull BeerCan KitchenKnife PaintRed Paintbrush BlowTorch WeldingRods
+    WeldingMask
+]])
+```
+
+1. Open Personalize on the canned corn. It has Etch and Paint, and no Score or Weld-mark option.
+2. The ketchup, vinegar, mayonnaise, and dried basil have Score and Paint. The olive oil and gravy have Etch and Paint. The
+   caviar has Etch and Paint, and no Weld-mark option.
+3. The fresh basil, wasabi, guacamole, lard, icing, apple, chips, and pumpkin have no marking options, only Rename.
+4. Etch on the canned tomatoes (a jar) asks for the part: Jar or Jar Lid. Etch both. The lines name the part.
+5. Make soup in the pot. It has Etch and Paint, and no Weld-mark option. The empty pot has Weld-mark too.
+6. Etch the olive oil, the gravy, and the canned corn. They train Glassmaking, Pottery, and Blacksmithing.
+7. The beer can has the same options as in 0.31.0: drinks didn't change.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 160: Cans keep their markings
+
+**Items:**
+
+```lua
+spawnItems("CannedCorn*2 MysteryCan*2 DentedCan WaterRationCan TinOpener KitchenKnife Pot Carrots*3")
+```
+
+1. Etch `X` on a can of corn and rename it `Ration 7`. Open it with the can opener. The open can has the line and the name.
+2. Eat it all. The empty tin can has the line, and the default name.
+3. Etch `M` on one of the cans without a label, and rename it. Put an open can without markings in the inventory first. Open the marked one.
+   The new open can has the line and the name. The other one has neither.
+4. Open the one without markings. What's in it has no line.
+5. Do step 3 with the dented can and the water ration can. If a can turns out spoiled and nothing is left, no other item gets the line.
+6. Etch the other can of corn, open it, and use it up in a soup. The soup doesn't show the line. The emptied can, if there is one,
+   does.
+7. Save, quit, and load. The lines are the same.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 161: Home-canned jars
+
+**Items:**
+
+```lua
+spawnItems("EmptyJar*2 JarLid*2 BellPepper*12 Vinegar2 Salt Pot KitchenKnife")
+```
+
+**Setup:** Cooking 8 or higher, for the recipe, and a pot full of water.
+
+1. Etch `J` on a jar and `L` on a lid, and rename the jar `Gran's Jar`. Put the other lid in the inventory too.
+2. Jar the bell peppers with the marked jar and lid: put the others down, several tiles away. The sealed jar shows both lines, naming
+   Jar and Jar Lid.
+3. Rename it `Hot Ones`, pick up the other lid, and open the jar. The open jar has `J`, without a part, and the name `Hot Ones`. The
+   lid that came off has `L`. The other lid has nothing.
+4. Eat the peppers. The empty jar has `J`, and within a game minute, its name is `Gran's Jar`.
+5. Jar more peppers with a jar and a lid without markings. Nothing is marked.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 162: Cookie dough on a tray
+
+**Items:**
+
+```lua
+spawnItems("BakingTray CookiesSugarDough*4 KitchenKnife")
+```
+
+**Setup:** an oven.
+
+1. Etch on the cookie dough lists only the baking tray, and Score only the dough. Add `T` to the tray and `D` to the dough of all four.
+2. Bake one. Once it's baked, it has only `T`, and Score is gone from its menu. Take the cookies off. The cookies have no line, and the baking tray has `T`, without a part.
+3. Take the second, raw one, and empty the tray. The tray has only `T`.
+4. Burn another one, made like the first. It has only `T`, as well.
+5. Eat from the third until it's gone. Within a game minute, the tray that's left has only `T`.
+6. Etch `U` on the empty tray from the spawned items and make cookie dough with it, if the recipe is known. The dough shows `U` on the tray.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 163: Food containers sync
+
+**Items:** A types these in chat:
+
+```text
+/additem "Base.CannedCorn"
+/additem "Base.MysteryCan"
+/additem "Base.CannedTomato"
+/additem "Base.CookiesSugarDough"
+/additem "Base.TinOpener"
+/additem "Base.KitchenKnife"
+```
+
+1. A etches the two cans, the jar, its lid, and the tray under the dough, and scores the dough.
+2. A opens the cans and the jar, and empties the tray. A sees each line where it was, and none of the dough's on the tray.
+3. A drops the open cans, the open jar, the lid, and the tray, and B picks them up. B sees the same lines.
+4. Both relog. The lines are the same.
+5. A marks the tray and the dough of another `Base.CookiesSugarDough` and bakes it in an oven. Once it's baked, both see only the
+   tray's line, in the oven and when B takes it out.
+
+**Pass:** as in the steps, with no errors in either console or the server's.
+
+### Case 164: Items the food rules change
+
+Version 0.32.0 lets food in containers be marked. Only food, and what the food lists name, should change.
+
+**Setup:** [Item dump without the game](#item-dump-without-the-game), with the mod deployed to the dump profile. The dump from before is
+`items-2027-01-01-sandbox-after.csv`: no rule about items changed between it and 0.31.0.
+
+1. Run `.\tests\Dump-Items.ps1 food-containers-after`.
+2. Compare the two files. The newer one has one more column, `container`, so leave that out.
+
+**Pass:** the only items with other markings are food in cans, jars, pots, and the like, and listed bottles, tubs, and shakers. None
+of them takes weld-marks.
 
 ## Results
 

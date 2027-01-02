@@ -50,6 +50,15 @@
 - `OnBreak` in a script can name a function in any global table (`findFunction`), not only in `OnBreak`. `Breaking.lua` wraps
   all that scripts name.
 - A part has one name on an item, the one its markings already have (`collect`), or `shareMarks` would give back only some.
+- Food goes by what it's in: `heldIn` gives the empty container, and `materialsOf`, `etchingMaterial`, `materialChoices`, and
+  `slotsOf` ask that instead, so nothing changes when it's emptied. `containerType` is the one answer to which container
+  that is, also for `relationOf`. Don't go by `hasMetal` or `CannedFood` alone: mods set the flag for candy packs and glass
+  jars. Packaging that leaves nothing is listed by type. Food is never weld-marked (`isNeverWeldable`).
+- Sealed jars and cookie dough on a tray have parts (`foodParts`). Filling, opening, and emptying one goes through
+  `containerMarks`, which links the container's markings to its part and back. Packed food hands nothing on in a craft
+  (`isPackedFood`). Baked cookies keep only the tray's: baking keeps the item and has no hook, so `getMarks` leaves out the
+  dough's (`isBakedCookies`). Never read `DATA_KEY` past it. What Java makes in `OnCreate` (jar lids, unlabeled cans) is found at the end of the inventory
+  (`carryMade` in `Crafting.lua`).
 - An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
   only for what the player can change: missing tools, no room, darkness, a filled tank.
 
@@ -156,6 +165,10 @@
 - After a game update, check `OutputMapper.getPatternForResult`, `InputScript.getPossibleInputItems` / `isAcceptsAnyItem`,
   `InventoryItem.isVanilla`, and `LuaManager.getFunctionObject` (still splits the name at dots?) for `DetectedParts.lua`. Also
   that Lua still has `setfenv` and `getfenv` (`se.krka.kahlua.stdlib.BaseLib`): without them, `OnBreak` functions tell no parts.
+- After a game update, check for food: `InventoryItem.getStringItemType` still gives `CannedFood`, `ItemTag.PRESERVED_FOOD` and
+  the recipes `MakeJar` and `OpenJarOfFood` are still there, `RecipeCodeOnCreate` (`applyLidCondition`, `openMysteryCan`,
+  `openDentedCan`, `openWaterCan`) still adds to the character's inventory, `ItemContainer.AddItem` still adds at the end,
+  and `CraftRecipeData.getAllConsumedItems` still works after `performRecipe`.
 - After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers
   `OnLoadMapZones`, and `CraftRecipe.getXPAward` / `getOutputs` and `OutputScript.getOutputMapper` (`RecipeMaterials.lua`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,

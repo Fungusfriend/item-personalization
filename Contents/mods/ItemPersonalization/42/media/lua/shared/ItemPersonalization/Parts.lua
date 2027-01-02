@@ -74,6 +74,49 @@ function IPers.linkMarks(items, roles)
     return out
 end
 
+-- The markings on one of the item's parts, by its full type, as markings of that part by itself.
+function IPers.marksOnPart(item, fullType)
+    local parts, out = IPers.partsOf(item) or {}, {}
+    for _, mark in ipairs(IPers.getMarks(item)) do
+        local part = IPers.partOfMark(parts, mark)
+        if part and part.item:getFullType() == fullType then out[#out + 1] = withPart(mark, nil) end
+    end
+    return out
+end
+
+-- The markings that output, a container that was filled, emptied, or opened, gets from source, the same one before that. One
+-- with parts, such as a sealed jar, has the container's markings on that part, and only those come back.
+-- also (optional): other used-up items that are parts of output: the jar's lid.
+function IPers.containerMarks(source, output, also)
+    local from, to = IPers.containerPart(source), IPers.containerPart(output)
+    if from and not to then return IPers.marksOnPart(source, from) end
+    if not to or from then return IPers.getMarks(source) end
+    local out = {}
+    for _, mark in ipairs(IPers.getMarks(source)) do out[#out + 1] = withPart(mark, ":" .. to) end
+    for _, mark in ipairs(IPers.linkMarks(also or {}, {})) do out[#out + 1] = mark end
+    return out
+end
+
+-- When food on a tray with markings of its own is eaten, vanilla copies all of them to the empty tray. This leaves only the
+-- tray's. Returns true if it changed any.
+function IPers.dropEatenMarks(item)
+    local marks = IPers.getMarks(item)
+    if #marks == 0 or IPers.isFood(item) then return false end
+    local own, dough = ":" .. item:getFullType(), ":" .. IPers.DOUGH_TYPE
+    local kept, changed = {}, false
+    for _, mark in ipairs(marks) do
+        if mark.part == dough or (mark.material == "dough" and not IPers.hasMaterial(item, "dough")) then
+            changed = true
+        elseif mark.part == own then
+            kept[#kept + 1] = withPart(mark, nil)
+            changed = true
+        else
+            kept[#kept + 1] = mark
+        end
+    end
+    return changed and (IPers.replaceMarks(item, kept) or #kept == 0)
+end
+
 local splitPart = IPers.splitPart
 
 -- Which of the made items is each part? The same type first, then the one with the same role: a long stick comes back as
