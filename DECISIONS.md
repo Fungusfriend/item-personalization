@@ -1773,7 +1773,7 @@ text, so an emoji or added word would break links to the entry.
   - Still out: loose ground beef, bacon strips and other thin slices, dried beans and herbs, bags of vegetables, sandwiches, burgers, and
     other dishes, and shellfish, also fried.
   - Kale, spinach, grape leaves, dandelions, seaweed, green onions, and Brussels sprouts stay out.
-- **Reason:** Not recorded.
+- **Reason:** It's still fleshy.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend (the rule, and the greens that stay out). Claude chose the first two points.
 
