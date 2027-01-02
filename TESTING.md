@@ -426,7 +426,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 151 | SP | [Markings from before 0.27.0](#case-151-markings-from-before-0270) | | |
 | 152 | SP | [Another mod's parts](#case-152-another-mods-parts) | | |
 | 153 | MP | [Parts and materials sync](#case-153-parts-and-materials-sync) | | |
-| 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | | |
+| 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | 2027-01-01 | pass |
 | 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | | |
 
 ### Shared items
@@ -2902,6 +2902,12 @@ end
 
 **Repro:** with 0.27.0, step 1 lists no parts, and the pieces in step 3 have no lines.
 
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.28.0): all steps as described. `console.txt` shows the markings moving to both pieces
+  of the hatchet and the machete, and from the spear to the machete and the long stick, with no errors from the mod or
+  `BCGTools_OnBreak`. The item dump is identical to the one from a dedicated server with the same mods.
+
 ### Case 155: Modded parts sync
 
 **Setup:** a dedicated server and two clients, with `BCGTools` on the server too, and the items of
@@ -2942,6 +2948,7 @@ end
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 139 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 140 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 142 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 154 | pass |
 
 ## Known limits
 
