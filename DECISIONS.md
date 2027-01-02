@@ -1553,3 +1553,27 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Without it, items from other mods couldn't offer a choice of parts.
 - **Rejected:** Not recorded.
 - **By:** Claude, accepted by Fungusfriend with the design
+
+### Parts of other mods' items are worked out in the game
+
+- **Date:** 2027-01-01
+- **Decision:** The mod finds the head and handle of a modded item by itself, from the item's `OnBreak` function, run with
+  handlers that only take notes, and from the recipe that assembles it. For modded items, this reverses the rejection of faking
+  `OnBreak` functions in [The parts of vanilla items are listed](#the-parts-of-vanilla-items-are-listed). Vanilla items
+  still go by the list. Where that left room:
+  - `setParts` and materials stated by a mod go first. An item that neither source settles is one piece.
+  - A function runs on a throwaway item, without a player, and only once per type and outcome.
+  - When both sources answer, the function decides. The recipe only replaces a broken handle with the whole one.
+- **Reason:** Most mod-added items, weapons above all, should work without support for each mod. The functions find items that no
+  recipe assembles, such as two machetes of Bushcraft Gear - Tools.
+- **Rejected:** Recipes only, which runs no code of other mods but finds fewer items. A list for each supported mod.
+- **By:** Fungusfriend, from options by Claude. Claude chose what the sub-points say.
+
+### Markings survive when modded items break
+
+- **Date:** 2027-01-01
+- **Decision:** Every function that an item script names in `OnBreak` shares out the markings, not only those in vanilla's
+  `OnBreak` table.
+- **Reason:** Some mods keep their functions in a table of their own, and the markings on their items were lost.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, from a finding by Claude

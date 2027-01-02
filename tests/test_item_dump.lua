@@ -64,6 +64,7 @@ instanceItem = function(item)
     return {
         class = def.class or "InventoryItem",
         getFullType = function() return item end,
+        isVanilla = function() return true end,
         getDisplayCategory = function() return def.category end,
         hasMetal = function() return def.metal == true end,
         hasTag = function(_, tag) return def.tag == tag end,

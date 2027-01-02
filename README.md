@@ -54,7 +54,10 @@ option's tooltip names the part. See [Parts and materials](#parts-and-materials)
 - **Which items have parts (`ITEM_PARTS` in `PartList.lua`):** 113 vanilla items, from what they break into, are dismantled
   into, or are made from. 102 have a head and a handle: axes, hammers, knives, swords, spears, garden tools, maces, and bats
   and sticks with a blade on them. Seven ammo straps and holsters and the leather belt have a buckle and leather strips. Three
-  pairs of football shoulder pads have a left and a right half. Other mods add theirs with `setParts`.
+  pairs of football shoulder pads have a left and a right half.
+- **Items from other mods (`DetectedParts.lua`):** the mod works out their head and handle from what the item's `OnBreak`
+  function gives, and from the recipe that assembles it. That works for weapons and tools made the way vanilla's are. An item
+  without either is one piece. A mod can state the parts with `setParts` instead.
 - **Parts of parts:** a spear with a hunting knife has three: the knife's blade, its handle, and the long stick.
 - **What a part takes:** what an item of the part's type takes (`IPers.spots`). So a spear can be weld-marked on its metal
   head, but not on the stick. What the whole item never takes, such as a weld-mark on electronics, its parts don't either.
@@ -541,6 +544,7 @@ saved.
 | `shared/ItemPersonalization/Core.lua` | Sandbox access, tool and paint rules, marking and name data, text cleanup, time, and wear formulas. |
 | `shared/ItemPersonalization/Materials.lua` | What each item is made of, which markings it takes, and which skill etching or scoring it trains. |
 | `shared/ItemPersonalization/PartList.lua` | Which parts an item has, and on which part and in which material a marking can go. |
+| `shared/ItemPersonalization/DetectedParts.lua` | Works out the head and handle of items from other mods. |
 | `shared/ItemPersonalization/RecipeMaterials.lua` | What the crafting recipes say about the items they make, by the XP they give. |
 | `shared/ItemPersonalization/CraftRules.lua` | Which markings and names a craft passes on, and to which product. |
 | `shared/ItemPersonalization/Parts.lua` | Which part of an item each marking is on, and sharing them out when it comes apart. |
@@ -599,6 +603,12 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
   Pottery for `ceramic`, and Carving for `bone`, `wood`, and `hard`. With several, the first in that order counts. To
   change only the skill, use `ETCHING_TYPES` below.
 - **The order only sets the default:** players choose the material if several fit the marking type.
+- **Parts without `setParts`:** the mod works out a head and a handle by itself if your item's `OnBreak` function calls
+  `OnBreak.HeadHandler` and `OnBreak.HandleHandler`, or a recipe makes only your item from a head (an input with the flag `IsHeadPart`
+  or `InheritSharpness`) and a handle (an item whose name ends in `Handle`, `LongStick`, or `ShortBat`). To find out, it runs
+  your function up to three times on an item that nobody has, without a player, and with handlers that make nothing. So don't
+  do anything in it that should only happen when an item really breaks, before you've checked for a player. Use `setParts` if
+  the result is wrong, or for other parts than a head and a handle.
 - **Parts (`setParts`):** each is a role and a full item type: `head:`, `handle:`, `left:`, `right:`, or only `:`. Each part
   takes what an item of its type takes, and has its own slots. If your item comes apart into items of those types or roles,
   each gets its own markings back (see below for items your own code takes apart). A part can have parts of its own. Two parts
@@ -652,7 +662,8 @@ ItemPersonalization.REMADE_TYPES["MyMod.Ore"] = true         -- a raw material w
 ```
 
 Items with an `OnBreak` function in their script are already handled. Crafted from parts, they give the parts their markings
-back when they break if the function makes them with vanilla's `OnBreak.HeadHandler` and `HandleHandler`. For an item
+back when they break if the function makes them with vanilla's `OnBreak.HeadHandler` and `HandleHandler`. The function can be
+in a table of your own. For an item
 your mod takes apart in its own code, add it to `SEPARABLE_TYPES`, and call `giveBackMarks` for each part, before you send
 the part to clients. It gives the part the markings it had, and those made on the whole item, in place of its own.
 

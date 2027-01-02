@@ -28,16 +28,17 @@ IPers.SEPARABLE_TYPES = {
 }
 
 -- Lua patterns on the full type for handles, whole or broken. For crafts that take an item apart, which don't say
--- which product is which.
+-- which product is which, and for recipes that put one together (DetectedParts.lua).
 IPers.HANDLE_PATTERNS = { "Handle$", "Handle_Broken$", "^Base%.LongStick", "^Base%.Branch_Broken$", "^Base%.ShortBat$" }
 
-function IPers.isHandle(item)
-    local fullType = item:getFullType()
+function IPers.isHandleType(fullType)
     for _, pattern in ipairs(IPers.HANDLE_PATTERNS) do
         if fullType:match(pattern) then return true end
     end
     return false
 end
+
+function IPers.isHandle(item) return IPers.isHandleType(item:getFullType()) end
 
 -- Can the item break or be taken apart into its parts?
 function IPers.isSeparable(item)

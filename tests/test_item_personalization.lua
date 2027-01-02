@@ -196,6 +196,7 @@ local function mkItem(opts)
     function it:getReplaceOnUse() return self.rou end
     function it:getReplaceOnDeplete() return self.rod end
     function it:getOnBreak() return self.onBreak end
+    function it:isVanilla() return true end -- other mods' items have their own tests (test_detected_parts.lua)
     function it:setWorldItem(object) self.world = object end
     function it:isCanBandage() return self.canBandage end
     function it:getActualWeight() return self.weight end
@@ -3564,9 +3565,40 @@ end)()
     eq("break: an unmarked item", marksOf(bag[1]), "")
     -- A mod's function, loaded later.
     function OnBreak.Modded(broken, player) OnBreak.HandleHandler(broken, player, "Base.LongStick_Broken", false) end
-    local bat = OnBreak.BaseballBat
+    -- Functions in a mod's own table, which only the item scripts name. One calls a vanilla one.
+    MyMod_OnBreak = {
+        Lance = function(broken, player)
+            OnBreak.HeadHandler(broken, player, "Base.SpearHead", true)
+            OnBreak.HandleHandler(broken, player, "Base.LongStick_Broken", false)
+        end,
+        Nested = function(broken, player)
+            OnBreak.HeadHandler(broken, player, "Base.SpearHead", true)
+            OnBreak.Modded(broken, player)
+        end,
+        Unused = function() end,
+    }
+    local unused = MyMod_OnBreak.Unused
+    local bat, handler = OnBreak.BaseballBat, OnBreak.HeadHandler
+    local oldScripts = getScriptManager
+    getScriptManager = function()
+        local scripts = {}
+        for i, name in ipairs({ "MyMod_OnBreak.Lance", "MyMod_OnBreak.Lance", "MyMod_OnBreak.Nested", "MyMod_OnBreak.Missing",
+            "Missing.Lance", "OnBreak.BaseballBat", "OnBreak.HeadHandler", "" }) do
+            scripts[i] = { getOnBreak = function() return name ~= "" and name or nil end }
+        end
+        return { getAllItems = function() return mkList(scripts) end }
+    end
     Events.init()
-    eq("break: wrapped only once", OnBreak.BaseballBat, bat)
+    local lance = MyMod_OnBreak.Lance
+    Events.init()
+    getScriptManager = oldScripts
+    eq("break: wrapped only once", OnBreak.BaseballBat == bat and MyMod_OnBreak.Lance == lance, true)
+    eq("break: handlers and unnamed functions aren't wrapped", OnBreak.HeadHandler == handler and MyMod_OnBreak.Unused == unused, true)
+    for _, name in ipairs({ "Lance", "Nested" }) do
+        bag, ground.objects = {}, {}
+        MyMod_OnBreak[name](newSpear(), fighter)
+        eq("break: a function in a mod's own table, " .. name, onGround("Base.SpearHead") .. "/" .. marksOf(bag[1]), "head/s1,s2,s3")
+    end
     bag = {}
     OnBreak.Modded(newSpear(), fighter)
     eq("break: a later mod's function", marksOf(bag[1]), "s1,s2,s3")

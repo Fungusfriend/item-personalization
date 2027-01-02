@@ -535,6 +535,8 @@ end
 require "ItemPersonalization/RecipeMaterials"
 require "ItemPersonalization/Materials"
 require "ItemPersonalization/PartList"
+require "ItemPersonalization/Parts"
+require "ItemPersonalization/DetectedParts"
 
 -- Worn clothing can't be marked: vanilla's own patch action skips its item sync for worn clothing,
 -- so that's not a path this mod relies on.
