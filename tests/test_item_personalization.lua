@@ -1547,15 +1547,25 @@ eq("clay tool scores raw clay", IPers.toolGrade(clayTool, "score", rawClay), "sh
 eq("clay tool scores dough", IPers.toolGrade(clayTool, "score", bread), "sharp")
 eq("clay tool scores pie dough", IPers.toolGrade(clayTool, "score", pieDough), "sharp")
 eq("clay tool: no target, no scoring", IPers.toolGrade(clayTool, "score"), nil)
-for _, c in ipairs({ { "a notebook", notebook }, { "map", map }, { "leather clothing", jacket },
-                     { "hide", hide }, { "fired pot", firedPot } }) do
+for _, c in ipairs({ { "a notebook", notebook }, { "leather clothing", jacket }, { "hide", hide } }) do
+    eq("clay tool scores " .. c[1], IPers.toolGrade(clayTool, "score", c[2]), "sharp")
+end
+for _, c in ipairs({ { "map", map }, { "fired pot", firedPot } }) do
     eq("clay tool doesn't score " .. c[1], IPers.toolGrade(clayTool, "score", c[2]), nil)
+end
+for _, material in ipairs(IPers.SCORABLE) do
+    eq("clay tool scores in " .. material, IPers.toolGrade(clayTool, "score", hide, false, material), "sharp")
+    eq("clay tool scratches out in " .. material, IPers.toolGrade(clayTool, "score", hide, true, material), "sharp")
 end
 eq("clay tool scores other mod's clay type",
     IPers.toolGrade(clayTool, "score", mkItem({ fullType = "MyMod.WaxTablet" })), "sharp")
-table.insert(IPers.SCORING_TOOL_TAGS.leather, "CLAY_TOOL")
-eq("other mod's leather scoring tool", IPers.toolGrade(clayTool, "score", hide), "sharp")
-table.remove(IPers.SCORING_TOOL_TAGS.leather)
+do
+    table.insert(IPers.SCORING_TOOL_TAGS.leather, "RAZOR")
+    local razor = mkItem({ tags = { Razor = true } })
+    eq("other mod's leather scoring tool", IPers.toolGrade(razor, "score", hide), "sharp")
+    eq("other mod's leather scoring tool: not for dough", IPers.toolGrade(razor, "score", bread), nil)
+    table.remove(IPers.SCORING_TOOL_TAGS.leather)
+end
 eq("knife scores", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score"), "sharp")
 eq("knife scores dough", IPers.toolGrade(mkItem({ tags = { SharpKnife = true } }), "score", bread), "sharp")
 do
@@ -1607,12 +1617,12 @@ eq("butter knife scores dull", IPers.toolGrade(mkItem({ class = "HandWeapon", ta
 eq("find scoring tool", IPers.findTool(mkList({ clayTool }), unfiredPot, "score"), clayTool)
 eq("no etching tool", IPers.findTool(mkList({ clayTool }), firedPot), nil)
 eq("find scoring tool for dough", IPers.findTool(mkList({ clayTool }), bread, "score"), clayTool)
-eq("no scoring tool for a notebook", IPers.findTool(mkList({ clayTool }), notebook, "score"), nil)
-eq("no scoring tool for leather", IPers.findTool(mkList({ clayTool }), hide, "score"), nil)
+eq("find scoring tool for a notebook", IPers.findTool(mkList({ clayTool }), notebook, "score"), clayTool)
+eq("find scoring tool for leather", IPers.findTool(mkList({ clayTool }), hide, "score"), clayTool)
 do
     local hideKnife = mkItem({ class = "HandWeapon", tags = { DullKnife = true } })
-    eq("dull knife over clay tool for leather",
-        IPers.findTool(mkList({ clayTool, hideKnife }), hide, "score"), hideKnife)
+    eq("clay tool (sharp) over dull knife for leather",
+        IPers.findTool(mkList({ hideKnife, clayTool }), hide, "score"), clayTool)
     eq("clay tool (sharp) over dull knife for dough",
         IPers.findTool(mkList({ hideKnife, clayTool }), bread, "score"), clayTool)
 end
@@ -1710,6 +1720,19 @@ do -- a marking keeps its maker's level, and its line says how well it was made
     local byAdmin = mkItem({ category = "Tool" })
     IPers.adminAddMark(byAdmin, "etch", "image", "x")
     eq("skill: none on an admin's marking", IPers.getMarks(byAdmin)[1].skill, nil)
+    for i, suffix in ipairs({ "Crude", "Expert", "Masterful" }) do
+        eq("skill: an admin's word " .. i, IPers.ADMIN_SKILLS[i][1], suffix)
+        IPers.adminAddMark(byAdmin, "score", "image", "x", nil, IPers.ADMIN_SKILLS[i][2])
+        local l = IPers.tooltipLines(byAdmin)[i + 1]
+        eq("skill: line of an admin's " .. suffix, l.text .. tostring(l.masterful),
+            "Tooltip_IPers_ScoredWith_" .. suffix .. tostring(suffix == "Masterful"))
+    end
+    local color = { r = 1, g = 1, b = 1 }
+    IPers.adminAddMark(byAdmin, "custom", "image", "Gold-plated", color, IPers.MASTERFUL_SKILL)
+    IPers.adminAddMark(byAdmin, "custom", "image", "Dull", color)
+    local lines = IPers.tooltipLines(byAdmin)
+    eq("skill: custom with the sheen, without a word", lines[5].text .. tostring(lines[5].masterful), "Gold-platedtrue")
+    eq("skill: custom without the sheen", lines[6].text .. tostring(lines[6].masterful), "Dullfalse")
 end
 
 do -- sounds: scoring's own one, played again when it ends
@@ -1762,19 +1785,20 @@ do -- sounds: scoring's own one, played again when it ends
     Metabolics = oldMetabolics
 end
 
-do -- the clay tool scores clay and dough only
+do -- the clay tool scores every scorable material
     local baker = mkChar(mkInventory({ bread, clayTool }), 0, 0, 0)
     eq("score dough with clay tool valid", A:new(baker, bread, clayTool, "image", "x", 0, "score"):isValid(), true)
     local tanner = mkChar(mkInventory({ hide, clayTool }), 0, 0, 0)
     local hideMarks = #IPers.getMarks(hide)
     local ta = A:new(tanner, hide, clayTool, "image", "x", 0, "score")
-    eq("score leather with clay tool invalid", ta:isValid(), false)
-    eq("score leather with clay tool: complete refuses", ta:complete(), false)
-    eq("leather not scored by clay tool", #IPers.getMarks(hide), hideMarks)
+    eq("score leather with clay tool valid", ta:isValid(), true)
+    eq("score leather with clay tool: complete", ta:complete(), true)
+    eq("leather scored by clay tool", #IPers.getMarks(hide), hideMarks + 1)
+    IPers.adminRemoveMark(hide, hideMarks + 1, key(hide, hideMarks + 1))
     local clerkKnife = mkItem({ tags = { SharpKnife = true } })
     local clerk = mkChar(mkInventory({ notebook, clayTool, clerkKnife }), 0, 0, 0)
-    eq("scratch paper scoring with clay tool invalid",
-        A:new(clerk, notebook, clayTool, "scratch", key(notebook, 1), 1, "score"):isValid(), false)
+    eq("scratch paper scoring with clay tool valid",
+        A:new(clerk, notebook, clayTool, "scratch", key(notebook, 1), 1, "score"):isValid(), true)
     eq("scratch paper scoring with knife valid",
         A:new(clerk, notebook, clerkKnife, "scratch", key(notebook, 1), 1, "score"):isValid(), true)
 end
@@ -1807,7 +1831,7 @@ do -- plastic, rubber, and bone
     for _, name in ipairs({ "Bucket", "PaintbucketEmpty", "JerryCan", "TireIron", "TirePump", "Hat_MetalHelmet" }) do
         eq(name .. " is etched", cutMethod(it(name)), "etch")
     end
-    eq("clay tool can't score plastic", IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", it("Bleach")), nil)
+    eq("clay tool scores plastic", IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", it("Bleach")), "sharp")
 
     for _, c in ipairs({ { "LargeAnimalBone", { AnimalBone = true } }, { "Cow_Skull", { AnimalSkull = true } },
                          { "PigTusk" }, { "JawboneBovide" }, { "LargeBoneClub" } }) do
@@ -2667,8 +2691,8 @@ eq("crate towel to the other", (IPers.getMarks(cDry)[1] or {}).text, "CrateOne")
     IPers.UNMARKABLE_TYPES["MyMod.Sticker"] = nil
     IPers.setMaterials("Base.LeatherStripsBundle", "leather")
     eq("bundle never scored, even as leather", IPers.scoringMaterial(bundle), nil)
-    eq("dirty leather strips: clay tool can't score",
-        IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", strip("LeatherStripsDirty")), nil)
+    eq("dirty leather strips: clay tool scores",
+        IPers.toolGrade(mkItem({ tags = { ClayTool = true } }), "score", strip("LeatherStripsDirty")), "sharp")
     eq("dirty leather strips train Tailoring", IPers.scoringPerk(strip("LeatherStripsDirty")), "Tailoring")
 end)()
 
@@ -3831,7 +3855,7 @@ end)()
 ;(function()
     local boxes, pickers, queued, syncOrder = {}, {}, {}, {}
     for _, path in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISTextBox", "ISUI/ISColorPickerHSB",
-        "ISUI/ISCraftingUI" }) do
+        "ISUI/ISCraftingUI", "ISUI/ISComboBox", "ISUI/ISTickBox" }) do
         package.preload[path] = function() end
     end
     local function newMenu()
@@ -3871,15 +3895,60 @@ end)()
     getMouseX = function() return 0 end
     getMouseY = function() return 0 end
     ColorInfo = { new = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end }
+    -- The place and size of a control, and the gamepad's focus on it.
+    local function widget(control, x, y, w, h)
+        control.x, control.y, control.width, control.height = x, y, w, h
+        function control:getX() return self.x end
+        function control:getY() return self.y end
+        function control:getHeight() return self.height end
+        function control:getBottom() return self.y + self.height end
+        function control:setX(v) self.x = v end
+        function control:setY(v) self.y = v end
+        function control:setHeight(v) self.height = v end
+        function control:initialise() end
+        function control:setJoypadFocused(focused, _) self.joypadFocused = focused end
+        return control
+    end
+    ISComboBox = {}
+    function ISComboBox:new(x, y, w, h)
+        local combo = widget({ options = {}, selected = 0 }, x, y, w, h)
+        function combo:addOptionWithData(text, data)
+            self.options[#self.options + 1] = { text = text, data = data }
+            if self.selected == 0 then self.selected = 1 end
+        end
+        function combo:getOptionData(i) return self.options[i].data end
+        function combo:setWidthToOptions(_) end
+        function combo:onJoypadDirDown(_) self.popupMoved = "down" end
+        function combo:onJoypadDirUp(_) self.popupMoved = "up" end
+        return combo
+    end
+    ISTickBox = {}
+    function ISTickBox:new(x, y, w, h, _name)
+        local box = widget({ options = {}, selected = {} }, x, y, w, h)
+        function box:addOption(text) self.options[#self.options + 1] = text end
+        function box:setWidthToFit() end
+        function box:isSelected(i) return self.selected[i] == true end
+        return box
+    end
+    -- The gamepad parts as in vanilla's ISTextBox.lua: row 1 is the text, 0 the buttons.
     ISTextBox = {}
+    function ISTextBox:onGainJoypadFocus(_)
+        self.rows, self.joypadIndexY = { self.entry }, 1
+        self.entry:setJoypadFocused(true)
+    end
+    function ISTextBox:updateButtons() self.ISButtonA = not self.entry.joypadFocused and self.yes or nil end
     function ISTextBox:new(_, _, _, _, text, default, target, onclick, _, p1, p2, p3, p4)
-        local modal = { text = text, default = default, colorBtn = {} }
-        function modal:initialise() end
+        local modal = widget({ text = text, default = default, colorBtn = {}, added = {} }, 0, 0, 320, 160)
+        modal.entry, modal.yes, modal.no = widget({}, 11, 90, 298, 24), widget({}, 90, 124, 60, 20), widget({}, 160, 124, 60, 20)
+        modal.onGainJoypadFocus, modal.updateButtons = ISTextBox.onGainJoypadFocus, ISTextBox.updateButtons
+        function modal:addChild(control) self.added[#self.added + 1] = control end
+        function modal:insertNewLineOfButtons(control) self.rows[#self.rows + 1] = control end
+        function modal:clearISButtonA() self.ISButtonA = nil end
         function modal:addToUIManager() end
         function modal:enableColorPicker() self.hasColor = true end
         function modal.colorBtn:setOnClick(func) self.click = func end
         function modal:ok(typed)
-            self.entry = { getText = function() return typed end }
+            self.entry.getText = function() return typed end
             onclick(target, { internal = "OK", parent = self }, p1, p2, p3, p4)
         end
         boxes[#boxes + 1] = modal
@@ -4045,6 +4114,8 @@ end)()
     IPers.giveMarks(pot, { { method = "score", kind = "image", text = "Hi" } })
     eq("menu: no tool to scratch clay out with", hint(find(open(pot), "ScratchOut").sub.options[1]),
         "trueTooltip_IPers_NeedScratchClayTool")
+    eq("menu: no tool to score plastic with", hint(find(open(mkItem({ fullType = "Base.Bleach" })), "Score")),
+        "trueTooltip_IPers_NeedClayTool")
     items[#items + 1] = mkItem({ tags = { File = true } })
     eq("menu: scratch out with a file", find(open(scratchable), "ScratchOut").sub.options[1].notAvailable, false)
     eq("menu: no etching with a file", hint(find(open(scratchable), "Etch")), "trueTooltip_IPers_NeedTool")
@@ -4429,7 +4500,102 @@ end)()
     modal:ok("Encrusted with diamonds.")
     eq("menu: admin adds a custom marking", IPers.formatMark(IPers.getMarks(crate)[2])
         .. IPers.getMarks(crate)[2].color.r, "Encrusted with diamonds.0.6")
+    eq("menu: no sheen unless it's ticked", IPers.isMasterful(IPers.getMarks(crate)[2]), false)
+    eq("menu: custom markings have no word to pick", tostring(modal.skillCombo) .. modal.sheenBox.options[1], "nilIGUI_IPers_Sheen")
     IPers.adminRemoveMark(crate, 2, IPers.markKey(IPers.getMarks(crate)[2]))
+    choose(find(find(open(crate), "Admin").sub, "Custom"))
+    boxes[#boxes].sheenBox.selected[1] = true
+    boxes[#boxes]:ok("Gold-plated.")
+    eq("menu: a custom marking with the sheen", tostring(IPers.isMasterful(IPers.getMarks(crate)[2]))
+        .. IPers.formatMark(IPers.getMarks(crate)[2]), "trueGold-plated.")
+    IPers.adminRemoveMark(crate, 2, IPers.markKey(IPers.getMarks(crate)[2]))
+
+    -- The word for skill.
+    for _, name in ipairs({ "Etch", "Score", "Weld", "Embroider", "Paint" }) do
+        choose(find(find(open(crate), "Admin").sub, name))
+        modal = boxes[#boxes]
+        local words = {}
+        for i, o in ipairs(modal.skillCombo.options) do words[i] = o.text:gsub("IGUI_IPers_Skill", "") end
+        eq("menu: words to pick, " .. name, table.concat(words, " ") .. modal.skillCombo.selected .. tostring(modal.sheenBox),
+            "None Crude Expert Masterful1nil")
+        modal:ok("none")
+        eq("menu: no word by default, " .. name, IPers.getMarks(crate)[2].skill, nil)
+        IPers.adminRemoveMark(crate, 2, IPers.markKey(IPers.getMarks(crate)[2]))
+        choose(find(find(open(crate), "Admin").sub, name))
+        boxes[#boxes].skillCombo.selected = 3
+        boxes[#boxes]:ok("expert")
+        eq("menu: with a word, " .. name, IPers.formatMark(IPers.getMarks(crate)[2]):match("_Expert$"), "_Expert")
+        IPers.adminRemoveMark(crate, 2, IPers.markKey(IPers.getMarks(crate)[2]))
+    end
+    ;(function()
+        local combo = modal.skillCombo
+        eq("text box: the word is under the text", combo.x .. " " .. combo.y .. " " .. #modal.added, "11 124 1")
+        eq("text box: the buttons are under it", modal.yes.y .. " " .. modal.no.y .. " " .. modal.height, "154 154 190")
+        -- With a gamepad: text, word, buttons, and back.
+        modal.joyfocus = {}
+        modal:onGainJoypadFocus({})
+        local function at()
+            modal:updateButtons()
+            return modal.joypadIndexY .. tostring(modal.entry.joypadFocused) .. tostring(combo.joypadFocused)
+                .. tostring(modal.ISButtonA == modal.yes)
+        end
+        eq("gamepad: the word has its row", modal.rows[2] == combo, true)
+        eq("gamepad: starts in the text", at(), "1truefalsefalse")
+        modal:onJoypadDirDown({})
+        eq("gamepad: down to the word, where A isn't OK", at(), "2falsetruefalse")
+        combo.expanded = true
+        modal:onJoypadDirDown({})
+        eq("gamepad: moves in the open list", combo.popupMoved .. at(), "down2falsetruefalse")
+        modal:onJoypadDirUp({})
+        eq("gamepad: and back up", combo.popupMoved .. at(), "up2falsetruefalse")
+        combo.expanded = false
+        modal:onJoypadDirDown({})
+        eq("gamepad: down to the buttons", at(), "0falsefalsetrue")
+        modal:onJoypadDirDown({})
+        eq("gamepad: that's the end", at(), "0falsefalsetrue")
+        modal:onJoypadDirUp({})
+        eq("gamepad: up to the word", at(), "2falsetruefalse")
+        modal:onJoypadDirUp({})
+        eq("gamepad: up to the text", at(), "1truefalsefalse")
+    end)()
+
+    -- The part and the material, also where the rules allow no marking.
+    ;(function()
+        local STICK = "handle:Base.LongStick"
+        local function labels(option)
+            local out = {}
+            for i, o in ipairs(option.sub and option.sub.options or {}) do out[i] = o.label .. (o.notAvailable and "!" or "") end
+            return table.concat(out, ", ")
+        end
+        local function adminOption(item, label) return find(find(open(item), "Admin").sub, label) end
+        local pike = mkItem({ fullType = "Base.SpearLargeKnife", weight = 3, metal = true })
+        local cooler = mkItem({ fullType = "Base.Cooler" })
+        items[#items + 1], items[#items + 2] = pike, cooler
+        for _, label in ipairs({ "EtchOn", "ScoreOn", "WeldOn", "EmbroiderWith", "Paint", "CustomOn" }) do
+            eq("menu: admin picks a part, " .. label, labels(adminOption(pike, label)), "Large Knife Blade, Small Handle, Long Stick")
+        end
+        choose(adminOption(pike, "WeldOn").sub.options[3])
+        boxes[#boxes].skillCombo.selected = 4
+        boxes[#boxes]:ok("W")
+        local mark = IPers.getMarks(pike)[1]
+        eq("menu: admin welds the stick", mark.method .. mark.part .. tostring(mark.material) .. mark.skill, "weld" .. STICK .. "nil10")
+        for i = 1, 5 do IPers.adminAddMark(pike, "etch", "image", "s" .. i, nil, nil, STICK, "hard") end
+        eq("menu: a full part stays open to admins", labels(adminOption(pike, "EtchOn")), "Large Knife Blade, Small Handle, Long Stick")
+        choose(adminOption(pike, "CustomOn").sub.options[1])
+        boxes[#boxes]:ok("Glowing.")
+        mark = IPers.getMarks(pike)[7]
+        eq("menu: a custom marking keeps its part, unnamed", mark.part .. IPers.markText(pike, mark), "head:Base.LargeKnife/head:Base.LargeKnifeBladeGlowing.")
+
+        eq("menu: admin picks a material", labels(adminOption(cooler, "Paint")),
+            "ContextMenu_IPers_Material_plastic, ContextMenu_IPers_Material_metal")
+        choose(adminOption(cooler, "Paint").sub.options[2])
+        boxes[#boxes]:ok("M")
+        eq("menu: admin paints the material", tostring(IPers.getMarks(cooler)[1].part) .. IPers.getMarks(cooler)[1].material, "nilmetal")
+        eq("menu: no material for a custom marking", tostring(adminOption(cooler, "Custom").sub), "nil")
+        eq("menu: no choice, no submenu", tostring(adminOption(crate, "Etch").sub), "nil")
+        table.remove(items)
+        table.remove(items)
+    end)()
 
     -- Renaming with Admin: furniture and locked items, also with renaming turned off.
     SandboxVars.ItemPersonalization.EnableRename = false

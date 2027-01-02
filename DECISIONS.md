@@ -420,8 +420,10 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Skipping the restore when the match is ambiguous.
 - **By:** Fungusfriend, answering Claude's question
 
-### Clay tool scores clay and dough only
+### ~~Clay tool scores clay and dough only~~
 
+- **Status:** ❌ Superseded 2027-01-01 by
+  [The clay tool scores every scorable material](#the-clay-tool-scores-every-scorable-material).
 - **Date:** 2026-12-15
 - **Decision:** The clay tool scores, and scratches out scorings on, clay (`Base.Clay`, unfired pottery and other mods'
   types scored as clay) and dough, not paper or leather. Those take only the etching tools. Scoring tools beyond the
@@ -1107,7 +1109,9 @@ text, so an emoji or added word would break links to the entry.
 ### A marking's line shows its maker's skill
 
 - **Status:** Partly superseded 2026-12-29 by
-  [Masterful markings have a sheen but no glow](#masterful-markings-have-a-sheen-but-no-glow): no glow. The rest stands.
+  [Masterful markings have a sheen but no glow](#masterful-markings-have-a-sheen-but-no-glow): no glow. And 2027-01-01 by
+  [Admins choose the part and a skill word](#admins-choose-the-part-and-a-skill-word): admin markings can have a word. The
+  rest stands.
 - **Date:** 2026-12-29
 - **Decision:** The line starts with a word for the maker's level: Crudely (0 to 2), none (3 to 6), Expertly (7 to 9),
   or Masterfully (10). At level 10, it also glows, and a light passes over its letters from left to right.
@@ -1634,3 +1638,27 @@ text, so an emoji or added word would break links to the entry.
   time limit, the run would hang there instead of reporting a failure.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend, from a suggestion by Claude. Claude chose the 20 seconds.
+
+### The clay tool scores every scorable material
+
+- **Date:** 2027-01-01
+- **Decision:** The clay tool scores, and scratches out scorings on, wax, cardboard, leather, plastic, and rubber too, not only
+  clay and dough. It counts as sharp for all of them. `SCORING_TOOL_TAGS` keeps a list per material, so other mods can still
+  add a tool for one material.
+- **Reason:** Clay sculpting tools generally are sharp.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose that it counts as sharp for the new materials too, and to keep the lists.
+
+### Admins choose the part and a skill word
+
+- **Date:** 2027-01-01
+- **Decision:** Admin ▸ asks for the part and the material, as the normal options do. Its text box has a list to add a skill word,
+  and the one for custom markings a tick box for the sheen of level 10. Where that left room:
+  - Every part is listed, also full ones and those that don't normally take the marking type, since admins bypass those rules.
+    There's no choice for the whole item, as for players.
+  - Custom markings ask for the part too, but their line doesn't name it: they're shown as written.
+  - No word and no sheen are the defaults. Masterfully comes with the sheen, as on players' markings.
+  - The marking stores a level that gives the word: 2, 7, or 10.
+- **Reason:** Admins should be able to add any kind of marks that are possible and play with all the existing features.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose what the sub-points say.

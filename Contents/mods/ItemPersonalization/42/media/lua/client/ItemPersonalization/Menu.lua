@@ -14,8 +14,7 @@
     One option per method adds a marking. The player describes it, with any words in double quotes:
       Etch...                 "Etched with <description>."  (hard goods, needs an etching tool)
       Score...                "Scored with <description>."  (clay, dough, cardboard and books, leather, plastic,
-                              rubber; same tools,
-                              + clay tool on clay and dough)
+                              rubber; same tools + clay tool)
       Scratch Out >           one entry per etching, scoring, or painting still readable (items that can be
                               etched or scored)
       Weld-mark...            "Welded with <description>."  (metal hard goods, needs a welding torch, rods, and mask)
@@ -43,6 +42,8 @@
 require "ISUI/ISInventoryPaneContextMenu"
 require "ISUI/ISTextBox"
 require "ISUI/ISColorPickerHSB"
+require "ISUI/ISComboBox"
+require "ISUI/ISTickBox"
 require "ItemPersonalization/Core"
 require "ItemPersonalization/Nearby"
 require "TimedActions/ItemPersonalizationEtchAction"
@@ -145,17 +146,87 @@ local function addColorButton(modal, playerNum, color)
     setColor(color)
 end
 
--- onClick(target, button, playerObj, item, extra, place)
-local function openTextBox(playerNum, title, default, maxChars, onClick, item, extra, place)
+-- Puts a combo box or tick box in a row of its own between the text and the buttons of a text box. Call it before the text
+-- box gets the gamepad's focus (setUp of openTextBox).
+local function addControlRow(modal, control)
+    local top, gap = modal.yes:getY(), modal.yes:getY() - modal.entry:getBottom()
+    control:setX(modal.entry:getX())
+    control:setY(top)
+    modal:addChild(control)
+    local moved = control:getHeight() + gap
+    modal.yes:setY(top + moved)
+    modal.no:setY(top + moved)
+    modal:setHeight(modal:getHeight() + moved)
+
+    -- Gamepad: vanilla's text box knows two places, the text (joypadIndexY 1) and the buttons (0). The control is row 2, and
+    -- comes between them. ISPanelJoypad.onJoypadDown clicks what's in the current row.
+    local TEXT, CONTROL, BUTTONS = 1, 2, 0
+    local function go(self, row, joypadData)
+        self.joypadIndexY = row
+        self.entry:setJoypadFocused(row == TEXT, joypadData)
+        control:setJoypadFocused(row == CONTROL, joypadData)
+    end
+    function modal:onGainJoypadFocus(joypadData)
+        ISTextBox.onGainJoypadFocus(self, joypadData)
+        self:insertNewLineOfButtons(control)
+        control:setJoypadFocused(false, joypadData)
+    end
+    function modal:onJoypadDirDown(joypadData)
+        if control.expanded then
+            control:onJoypadDirDown(joypadData)
+        else
+            go(self, self.joypadIndexY == TEXT and CONTROL or BUTTONS, joypadData)
+        end
+    end
+    function modal:onJoypadDirUp(joypadData)
+        if control.expanded then
+            control:onJoypadDirUp(joypadData)
+        else
+            go(self, self.joypadIndexY == BUTTONS and CONTROL or TEXT, joypadData)
+        end
+    end
+    function modal:updateButtons()
+        ISTextBox.updateButtons(self)
+        -- A works the control there, not OK.
+        if self.joyfocus and self.joypadIndexY == CONTROL then self:clearISButtonA() end
+    end
+end
+
+-- Lets an admin pick the word for how well the marking was made: modal.skillCombo, whose data is the level, nil for none.
+local function addSkillCombo(modal)
+    local combo = ISComboBox:new(0, 0, 100, modal.yes:getHeight())
+    combo:initialise()
+    combo:addOptionWithData(getText("IGUI_IPers_SkillNone"), nil)
+    for _, word in ipairs(IPers.ADMIN_SKILLS) do
+        combo:addOptionWithData(getText("IGUI_IPers_Skill" .. word[1]), word[2])
+    end
+    combo:setWidthToOptions(100)
+    addControlRow(modal, combo)
+    modal.skillCombo = combo
+end
+
+-- Lets an admin give a custom marking the sheen of masterful ones: modal.sheenBox.
+local function addSheenBox(modal)
+    local size = modal.yes:getHeight()
+    local box = ISTickBox:new(0, 0, size, size, "")
+    box:initialise()
+    box:addOption(getText("IGUI_IPers_Sheen"))
+    box:setWidthToFit()
+    addControlRow(modal, box)
+    modal.sheenBox = box
+end
+
+-- onClick(target, button, playerObj, item, extra, place). setUp(modal): adds more controls, or nil.
+local function openTextBox(playerNum, title, default, maxChars, onClick, item, extra, place, setUp)
     local playerObj = getSpecificPlayer(playerNum)
     local modal = ISTextBox:new(0, 0, 320, 180, title, default or "", nil, onClick, playerNum, playerObj, item,
         extra, place)
     modal.maxChars = maxChars
     modal.noEmpty = true
     modal:initialise()
+    if setUp then setUp(modal) end
     modal:addToUIManager()
     focusAfterModal(playerNum, modal)
-    return modal
 end
 
 -- Queues the action, with the item and the supplies moved to the main inventory before it, and the supplies put back
@@ -210,11 +281,42 @@ local function materialName(material)
     return getText("ContextMenu_IPers_Material_" .. material)
 end
 
--- Adds the options to add a marking: the part to put it on, then the material if the part has several that fit. Whatever
--- leaves only one choice gets no submenu. label: for a single option. title: for a submenu. blocker: why there's nothing to
--- pick now, or nil.
+-- Adds the options to pick one of the spots (IPers.spots): the part, then the material if the part has several. Whatever
+-- leaves only one choice gets no submenu. label: for a single option. title: for a submenu.
 -- add(menu, label, place, hint) adds the option, or the submenu, for one place: { part, material, item } for
 -- IPers.findSpot, with item for what it's asked about. hint: text for its tooltip that names the part, if no submenu does.
+-- whyNot(spot): why a part among several can't be picked now, or nil. Leave it out if all can.
+local function addSpots(sub, spots, label, title, add, whyNot)
+    local function addPlace(menu, name, spot, material)
+        local place = { part = spot.part, material = material, item = spot.item }
+        local hint = #spots == 1 and spot.part and getText("Tooltip_IPers_OnlyPart", IPers.partName(spot)) or nil
+        add(menu, name, place, hint)
+    end
+    local function addMaterials(menu, spot)
+        for _, material in ipairs(spot.materials) do addPlace(menu, materialName(material), spot, material) end
+    end
+    if #spots == 1 and #spots[1].materials <= 1 then
+        addPlace(sub, label, spots[1], spots[1].materials[1])
+        return
+    end
+    local menu = subMenu(sub, title)
+    if #spots == 1 then
+        addMaterials(menu, spots[1])
+        return
+    end
+    for _, spot in ipairs(spots) do
+        local name, why = IPers.partName(spot), whyNot and whyNot(spot)
+        if why then
+            addBlocked(menu, name, why)
+        elseif #spot.materials <= 1 then
+            addPlace(menu, name, spot, spot.materials[1])
+        else
+            addMaterials(subMenu(menu, name), spot)
+        end
+    end
+end
+
+-- Adds the options to add a marking by the rules. blocker: why there's nothing to pick now, or nil. The rest: as for addSpots.
 local function addPlaces(sub, item, method, label, title, blocker, add)
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
     if blocker then
@@ -227,30 +329,9 @@ local function addPlaces(sub, item, method, label, title, blocker, add)
         addBlocked(sub, label, noRoomText(item, spots[1].part))
         return
     end
-    local function addMaterials(menu, spot, name)
-        for _, material in ipairs(spot.materials) do
-            local place = { part = spot.part, material = material, item = spot.item }
-            local hint = #spots == 1 and spot.part and getText("Tooltip_IPers_OnlyPart", IPers.partName(spot)) or nil
-            add(menu, name or materialName(material), place, hint)
-        end
-    end
-    if #spots == 1 and #spots[1].materials == 1 then
-        addMaterials(sub, spots[1], label)
-        return
-    end
-    local menu = subMenu(sub, title)
-    for _, spot in ipairs(spots) do
-        local name = spot.part and IPers.partName(spot)
-        if not IPers.hasRoom(item, spot.part) then
-            addBlocked(menu, name, noRoomText(item, spot.part))
-        elseif #spots == 1 then
-            addMaterials(menu, spot)
-        elseif #spot.materials == 1 then
-            addMaterials(menu, spot, name)
-        else
-            addMaterials(subMenu(menu, name), spot)
-        end
-    end
+    addSpots(sub, spots, label, title, add, function(spot)
+        return not IPers.hasRoom(item, spot.part) and noRoomText(item, spot.part) or nil
+    end)
 end
 
 -- Puts the lines that there are under each other.
@@ -757,21 +838,32 @@ local function adminChange(playerObj, item, change)
     refreshInventories(playerObj:getPlayerNum())
 end
 
-function Menu.onAdminAddClick(_, button, playerObj, item, method)
+function Menu.onAdminAddClick(_, button, playerObj, item, method, place)
     if button.internal == "OK" then
+        local modal = button.parent
+        local skill
+        if modal.skillCombo then
+            skill = modal.skillCombo:getOptionData(modal.skillCombo.selected)
+        elseif modal.sheenBox and modal.sheenBox:isSelected(1) then
+            skill = IPers.MASTERFUL_SKILL
+        end
         adminChange(playerObj, item, function()
-            return IPers.adminAddMark(item, method, IPers.KIND_IMAGE, button.parent.entry:getText(),
-                button.parent.pickedColor)
+            return IPers.adminAddMark(item, method, IPers.KIND_IMAGE, modal.entry:getText(), modal.pickedColor, skill,
+                place.part, place.material)
         end)
     end
     restoreInventoryFocus(playerObj:getPlayerNum())
 end
 
--- method, the name in the text box title and menu label keys (shared with the normal options), and its own tooltip.
+-- name: in the keys of the menu label and the text box title (shared with the normal options). menu: in the key of the label
+-- with a submenu of parts or materials.
 local ADMIN_ADD = {
-    { IPers.METHOD_ETCH, "Etch" }, { IPers.METHOD_SCORE, "Score" }, { IPers.METHOD_WELD, "Weld" },
-    { IPers.METHOD_EMBROIDER, "Embroider" }, { IPers.METHOD_PAINT, "Paint" },
-    { IPers.METHOD_CUSTOM, "Custom", "Tooltip_IPers_AdminCustom" },
+    { method = IPers.METHOD_ETCH, name = "Etch", menu = "EtchOn" },
+    { method = IPers.METHOD_SCORE, name = "Score", menu = "ScoreOn" },
+    { method = IPers.METHOD_WELD, name = "Weld", menu = "WeldOn" },
+    { method = IPers.METHOD_EMBROIDER, name = "Embroider", menu = "EmbroiderWith" },
+    { method = IPers.METHOD_PAINT, name = "Paint", menu = "Paint" },
+    { method = IPers.METHOD_CUSTOM, name = "Custom", menu = "CustomOn", tooltip = "Tooltip_IPers_AdminCustom" },
 }
 local PICKS_COLOR = { [IPers.METHOD_PAINT] = true, [IPers.METHOD_CUSTOM] = true }
 
@@ -804,11 +896,15 @@ function Menu.onAdminRestoreName(item, playerNum)
     end)
 end
 
-function Menu.onAdminAdd(item, playerNum, method, titleKey)
+-- place: the part and material, as for addSpots.
+function Menu.onAdminAdd(item, playerNum, method, titleKey, place)
     withItemInInventory(getSpecificPlayer(playerNum), item, playerNum, function()
-        local modal = openTextBox(playerNum, getText(titleKey), "", IPers.option("PersonalizationLength"),
-            Menu.onAdminAddClick, item, method)
-        if PICKS_COLOR[method] then addColorButton(modal, playerNum, { r = 0.92, g = 0.92, b = 0.92 }) end
+        openTextBox(playerNum, getText(titleKey), "", IPers.option("PersonalizationLength"), Menu.onAdminAddClick, item,
+            method, place, function(modal)
+                if PICKS_COLOR[method] then addColorButton(modal, playerNum, { r = 0.92, g = 0.92, b = 0.92 }) end
+                -- A custom marking is shown as written, without a word.
+                if method == IPers.METHOD_CUSTOM then addSheenBox(modal) else addSkillCombo(modal) end
+            end)
     end)
 end
 
@@ -834,9 +930,12 @@ local function addAdminOptions(sub, playerNum, item)
         menu:addOption(getText("ContextMenu_IPers_RestoreName"), item, Menu.onAdminRestoreName, playerNum)
     end
     for _, add in ipairs(ADMIN_ADD) do
-        local opt = menu:addOption(getText("ContextMenu_IPers_" .. add[2]), item, Menu.onAdminAdd, playerNum, add[1],
-            "IGUI_IPers_" .. add[2] .. "Title")
-        addTooltip(opt, getText(add[3] or "Tooltip_IPers_Admin"))
+        addSpots(menu, IPers.adminSpots(item, add.method), getText("ContextMenu_IPers_" .. add.name),
+            getText("ContextMenu_IPers_" .. add.menu), function(parent, label, place, hint)
+                local opt = parent:addOption(label, item, Menu.onAdminAdd, playerNum, add.method,
+                    "IGUI_IPers_" .. add.name .. "Title", place)
+                addTooltip(opt, joinLines(hint, getText(add.tooltip or "Tooltip_IPers_Admin")))
+            end)
     end
     local marks = IPers.getMarks(item)
     if #marks == 0 then return end
