@@ -1645,7 +1645,7 @@ text, so an emoji or added word would break links to the entry.
 - **Decision:** The clay tool scores, and scratches out scorings on, wax, cardboard, leather, plastic, and rubber too, not only
   clay and dough. It counts as sharp for all of them. `SCORING_TOOL_TAGS` keeps a list per material, so other mods can still
   add a tool for one material.
-- **Reason:** Not recorded.
+- **Reason:** Clay sculpting tools generally are sharp.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend. Claude chose that it counts as sharp for the new materials too, and to keep the lists.
 
@@ -1659,6 +1659,6 @@ text, so an emoji or added word would break links to the entry.
   - Custom markings ask for the part too, but their line doesn't name it: they're shown as written.
   - No word and no sheen are the defaults. Masterfully comes with the sheen, as on players' markings.
   - The marking stores a level that gives the word: 2, 7, or 10.
-- **Reason:** Not recorded.
+- **Reason:** Admins should be able to add any kind of marks that are possible and play with all the existing features.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend. Claude chose what the sub-points say.
