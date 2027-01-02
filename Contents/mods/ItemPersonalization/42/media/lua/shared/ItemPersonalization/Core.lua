@@ -594,7 +594,8 @@ end
 
 -- Marking data ------------------------------------------------------------------------------------------
 -- Read-only view; returns an empty table for items without markings and never creates mod data
--- (the tooltip calls this for every hovered item).
+-- (the tooltip calls this for every hovered item). Without those on the dough of cookies that are baked by now: they're still
+-- in the mod data until the list changes, but nothing else reads it.
 function IPers.getMarks(item)
     if not item or not item:hasModData() then return {} end
     local list = item:getModData()[IPers.DATA_KEY]
@@ -602,8 +603,11 @@ function IPers.getMarks(item)
     -- Copy into a plain array: after a load, keys are Kahlua doubles and # may not be reliable.
     local out = {}
     local i = 1
+    local baked = list[1] ~= nil and IPers.isBakedCookies(item)
     while list[i] ~= nil do
-        out[i] = list[i]
+        local mark = list[i]
+        local onDough = mark.part == ":" .. IPers.DOUGH_TYPE or (mark.part == nil and mark.method == "score")
+        if not (baked and onDough) then out[#out + 1] = mark end
         i = i + 1
     end
     return out
@@ -644,7 +648,8 @@ function IPers.replaceMarks(output, marks)
 end
 
 -- Slots by size: an item has MinimumSlots, plus one for each of these weights it reaches. One with parts (PartList.lua) has
--- as many as they have together, and each part its own.
+-- as many as they have together, and each part its own. Food has those of the container it's in, so that emptying it doesn't
+-- change them.
 IPers.SLOT_WEIGHTS = {
     0.3, -- screwdrivers, notebooks, caps (rings, keys, and mugs are under it)
     1,   -- bats, axes, shirts, pots
@@ -660,7 +665,7 @@ end
 local function slotsOf(item)
     local slots = IPers.option("MinimumSlots")
     if not IPers.option("ScaleSlots") then return slots end
-    local weight = IPers.typeWeight(item) + 0.0001 -- weights are floats: 0.3 may come out just under
+    local weight = IPers.typeWeight(IPers.heldIn(item) or item) + 0.0001 -- weights are floats: 0.3 may come out just under
     for _, reached in ipairs(IPers.SLOT_WEIGHTS) do
         if weight >= reached then slots = slots + 1 end
     end
@@ -1271,6 +1276,7 @@ IPers.HELD_IN = { ["Base.CakeBatter"] = "Base.Bowl", ["Base.BrainTan"] = "Base.B
 -- Containers that vanilla fills like another type, and that come back as that type when they're emptied.
 IPers.FILLS_LIKE = {
     ["Base.BucketEmpty"] = "Base.Bucket", ["Base.BucketWaterDebug"] = "Base.Bucket", ["Base.ClayBowl"] = "Base.Bowl",
+    ["Base.JarCrafted"] = "Base.EmptyJar",
 }
 
 -- The type an item leaves behind when it's used up: the pot of a soup, the mug of a coffee, the empty sack
@@ -1422,20 +1428,22 @@ IPers.FILLED = "filled"   -- source is the container, and output is it with some
 IPers.EMPTIED = "emptied" -- the reverse
 
 -- Hands source's custom name to output, the item it turned into (SAME, FILLED, or EMPTIED). What's in a
--- container never gives the container its name: vanilla names soups and such after their ingredients.
+-- container never gives the container its name: vanilla names soups and such after their ingredients. A sealed can or jar
+-- keeps its name when it's opened, since only a player can have given it one.
 -- Returns true if a name was copied, also one that waits.
 function IPers.carryName(source, output, relation)
     if not IPers.isRenamable(output) then return false end
     local stored = storedName(source)
     local waiting = stored and stored.held and stored.base
     local own
-    if source:isCustomName() and not instanceof(source, "Food") then own = IPers.customName(source) end
+    local sealed = IPers.isSealed(source)
+    if source:isCustomName() and (sealed or not instanceof(source, "Food")) then own = IPers.customName(source) end
 
     local show, wait
     if relation == IPers.FILLED then
         if IPers.CONTENTS_NAMES[output:getFullType()] then show = own or waiting else wait = own or waiting end
     elseif relation == IPers.EMPTIED then
-        show = waiting or (shownNameKey(source) and own)
+        show = waiting or ((sealed or shownNameKey(source)) and own)
     else
         show, wait = own, waiting
     end
@@ -1488,16 +1496,17 @@ function IPers.relationOf(source, output)
         return IPers.SAME
     end
     if IPers.isUnfired(source) and from:gsub(IPers.UNFIRED_PATTERN, "") == to then return IPers.SAME end
-    local fromEmpty, toEmpty = IPers.emptyType(source), IPers.emptyType(output)
+    local fromEmpty, toEmpty = IPers.containerType(source), IPers.containerType(output)
     if fromEmpty == to then return IPers.EMPTIED end
     if toEmpty and (toEmpty == from or toEmpty == IPers.FILLS_LIKE[from]) then return IPers.FILLED end
     if fromEmpty and fromEmpty == toEmpty then return IPers.SAME end
     return nil
 end
 
--- Copies markings and name from source to the item that took its place. Returns true if anything was copied.
-function IPers.carryAll(source, output, relation)
-    local marks = IPers.copyMarks(source, output)
+-- Copies markings and name from source to the item that took its place. also: as for containerMarks. Returns true if anything
+-- was copied.
+function IPers.carryAll(source, output, relation, also)
+    local marks = IPers.giveMarks(output, IPers.containerMarks(source, output, also))
     local name = IPers.carryName(source, output, relation)
     return marks or name
 end

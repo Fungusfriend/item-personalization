@@ -62,6 +62,7 @@ local COLUMNS = {
     { "scrub", function(item) return IPers.isPaintable(item) and not IPers.isDelicate(item) end },
     { "materials", materials },
     { "parts", parts },
+    { "container", IPers.containerType },
 }
 
 local function cell(value)

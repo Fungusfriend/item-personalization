@@ -37,7 +37,8 @@ end
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
 --   paper, film, cord                              cutting would ruin them, but they can be painted: thin paper (maps,
 --                                                  letters, paper bags), thin plastic (plastic bags), and rope
--- Food, animals, and the like have none, even in a metal can.
+-- Food goes by what it's in (section 1b), such as a can, a pot, or a bottle. Food without a container, animals, and the like
+-- have none.
 IPers.SCORABLE = { "clay", "dough", "wax", "cardboard", "leather", "plastic", "rubber" }
 
 -- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
@@ -221,7 +222,12 @@ for material, names in pairs({
         .. "Glasses Glasses_Prescription Glasses_Macho Glasses_NewWave Glasses_Shooting Glasses_Prescription_Shooting "
         .. "Glasses_SunCheap Glasses_Venetian Glasses_JackieO Glasses_Sun Glasses_CatsEye_Sun Glasses_Cosmetic_CatsEye "
         .. "Glasses_Cosmetic_Normal Glasses_Cosmetic_Normal_HornRimmed Glasses_Cosmetic_Round_Normal Hat_Army "
-        .. "Hat_ArmyDesert Hat_ArmyDesertNew Hat_SWAT Hat_SPHhelmet Hat_Fireman GolfBall Birdie Guitarcase",
+        .. "Hat_ArmyDesert Hat_ArmyDesertNew Hat_SWAT Hat_SPHhelmet Hat_Fireman GolfBall Birdie Guitarcase "
+        -- Bottles, tubs, and shakers of food that leave nothing behind, so nothing else says what they are. The bottles that
+        -- sound like glass are plastic too.
+        .. "BBQSauce BalsamicVinegar RiceVinegar Vinegar2 Vinegar_Jug OilVegetable SesameOil Soysauce Marinara MapleSyrup "
+        .. "TomatoPaste Ketchup Mustard Honey Dip_NachoCheese Dip_Ranch Dip_Salsa PeanutButter Margarine SourCream Yoghurt "
+        .. "SeasoningSalt PowderedGarlic PowderedOnion",
     wax = "Candle CandleLit Soap2",
     rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
         .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter "
@@ -265,7 +271,7 @@ IPers.MATERIAL_PATTERNS = {
     { "^Base%.Shoes_CowboyBoots", "leather" }, { "^Base%.Wallet", "leather" },
     { "^Base%.Paperbag_", "paper" }, { "^Base%.Parcel_", "cardboard" }, { "^Base%.Present_", "cardboard" },
     { "^Base%.ProduceBox_", "cardboard" }, { "^Base%.Wallpaper_", "paper" },
-    { "^Base%.Plasticbag", "film" }, { "^Base%.GroceryBag", "film" },
+    { "^Base%.Plasticbag", "film" }, { "^Base%.GroceryBag", "film" }, { "^Base%.Seasoning_", "plastic" },
 }
 -- The material the item is listed with, or nil.
 local function listedMaterial(item)
@@ -387,7 +393,8 @@ for _, entry in ipairs({
         .. "Necklace_SkullSmall Necklace_SkullSmall_Multi NecklaceLong_Teeth Necklace_Teeth "
         .. "Necklace_BoarTusk Necklace_BoarTusk_Multi Earring_BoarTusk Awl_Bone BoneBead_Large Dice_Bone DullBoneKnife "
         .. "Fleshing_Tool_Bone Fork_Bone Spoon_Bone HatchetHead_Bone KnittingNeedles_Bone SharpBone_Long Whistle_Bone" },
-    { "ceramic", "BrainTan" }, -- the bowl
+    { "ceramic", "BrainTan Gravy" }, -- the bowl, and the gravy boat
+    { "glass", "OilOlive Hotsauce JamFruit JamMarmalade Salt Pepper" },
     { "metal", "HamRadio1 HamRadio2 HamRadioMakeShift BarricadeCube_Folded" },
     { "metal cloth", "ClosedUmbrellaBlack ClosedUmbrellaBlue ClosedUmbrellaRed ClosedUmbrellaTINTED ClosedUmbrellaWhite "
         .. "UmbrellaBlack UmbrellaBlue UmbrellaRed UmbrellaTINTED UmbrellaWhite" },
@@ -430,6 +437,87 @@ end
 -- The item's materials as a list, the main one first, or nil if neither ITEM_MATERIALS nor its sound says.
 local function knownMaterials(item)
     return IPers.ITEM_MATERIALS[item:getFullType()] or armorMaterials(item)
+end
+
+-- 1b. What food is in ----------------------------------------------------------------------------------------
+-- A marking on food is on its container, and the container is what's left in the end. So food is asked about as the empty
+-- container: soup as the pot, a can of beans as the tin can. That way nothing changes when it's emptied. Sauces and such that
+-- leave nothing behind are in the lists above. Everything else (fruit, meat, a bag of chips) takes nothing.
+function IPers.isFood(item)
+    return instanceof(item, "Food") or item:getDisplayCategory() == "Food"
+end
+
+-- Home-canned food: a sealed jar with a lid, which vanilla's recipe OpenJarOfFood opens. Mods' own jars have the tag too.
+IPers.PRESERVED_TAGS = { "PRESERVED_FOOD" }
+IPers.JAR_TYPE = "Base.EmptyJar"
+IPers.JAR_LID_TYPE = "Base.JarLid"
+
+function IPers.isPreservedJar(item)
+    return instanceof(item, "Food") and hasAnyTag(item, IPers.PRESERVED_TAGS)
+end
+
+IPers.CAN_TYPE = "Base.TinCanEmpty"
+-- Sealed cans that the rules below get wrong: one that doesn't leave the usual tin can, and the tin of caviar, which vanilla
+-- doesn't call CannedFood. Caviar is eaten straight from it, and vanilla leaves no tin.
+IPers.SEALED_IN = { ["Base.WaterRationCan"] = "Base.WaterRationCanEmpty", ["Base.Caviar"] = IPers.CAN_TYPE }
+-- What the opened version of a sealed can or jar leaves behind, or nil if there's no such version, or it leaves nothing. It's
+-- told by its name: CannedCornOpen, CannedRoe_Open, or OpenBeans.
+local function leftByOpened(fullType)
+    local module, name = fullType:match("^(.-%.)(.+)$")
+    for _, openedType in ipairs(module and { fullType .. "Open", fullType .. "_Open", module .. "Open" .. name } or {}) do
+        local opened = IPers.sampleOf(openedType)
+        local empty = opened and instanceof(opened, "Food") and IPers.emptyType(opened)
+        if empty then return empty end
+    end
+    return nil
+end
+
+-- What sealed food is in, by type: false for none. CannedFood in an item's script, which getStringItemType tells, isn't enough
+-- by itself: other mods also set it for candy packs and for glass jars. So the opened version decides, or else metal.
+local sealedIn = {}
+local function sealedType(item)
+    local fullType = item:getFullType()
+    if sealedIn[fullType] == nil then
+        ---@type any
+        local container = false
+        if IPers.isPreservedJar(item) then
+            container = IPers.JAR_TYPE
+        elseif IPers.SEALED_IN[fullType] then
+            container = IPers.SEALED_IN[fullType]
+        elseif instanceof(item, "Food") and item:getStringItemType() == "CannedFood" then
+            container = leftByOpened(fullType) or (item:hasMetal() and IPers.CAN_TYPE) or false
+        end
+        sealedIn[fullType] = container
+    end
+    return sealedIn[fullType] or nil
+end
+
+-- The type of the container an item is, with something in it: what it leaves when it's used up, or for a sealed can or jar,
+-- once it's been opened and emptied. nil for other items.
+function IPers.containerType(item)
+    return IPers.emptyType(item) or sealedType(item)
+end
+
+-- A can or jar of food that hasn't been opened yet.
+function IPers.isSealed(item)
+    return not IPers.emptyType(item) and sealedType(item) ~= nil
+end
+
+-- The empty container to ask about the food in it, or nil: for an item that isn't food, food that leaves food (a pumpkin its
+-- seeds), dough, and what's listed or stated by itself.
+function IPers.heldIn(item)
+    if not IPers.isFood(item) or IPers.hasStatedMaterials(item) then return nil end
+    local container = IPers.containerType(item)
+    if not container or knownMaterials(item) or softMaterial(item) then return nil end
+    local sample = IPers.sampleOf(container)
+    return sample and not IPers.isFood(sample) and sample or nil
+end
+
+-- Food whose markings are on what it's packed in, so they don't go to what's cooked with it.
+function IPers.isPackedFood(item)
+    if not IPers.isFood(item) then return false end
+    if IPers.heldIn(item) or IPers.containerPart(item) then return true end
+    return (knownMaterials(item) or listedMaterial(item)) ~= nil
 end
 
 -- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor in the lists
@@ -496,6 +584,8 @@ function IPers.materialsOf(item)
     local soft = softMaterial(item)
     if soft then
         materials[soft] = true
+    elseif IPers.heldIn(item) then
+        return IPers.materialsOf(IPers.heldIn(item))
     elseif hasHardPart(item) then
         if item:hasMetal() then materials.metal = true end
         if IPers.isBone(item) then materials.bone = true end
@@ -728,7 +818,7 @@ IPers.NOT_WELDABLE_PATTERNS = { "^Base%.Specimen_", "^Base%.CeramicCrucible", "^
     "^Base%.Umbrella", "^Base%.ClosedUmbrella", "^Base%.Glasses", "^Base%.CarBattery%d*$" }
 
 local function isNeverWeldable(item)
-    if IPers.isAerosol(item) then return true end
+    if IPers.isAerosol(item) or IPers.isFood(item) then return true end -- a torch would burn the food
     local fullType = item:getFullType()
     if IPers.isElectricalProduct(fullType) then return true end
     if IPers.NOT_WELDABLE_TYPES[fullType] or IPers.NOT_WELDABLE_CATEGORIES[item:getDisplayCategory() or ""] then
@@ -821,6 +911,8 @@ end
 function IPers.materialChoices(item, method)
     local rule, out = IPers.MARKING_RULES[method], {}
     if not rule or not item or IPers.isUnmarkable(item) or IPers.isRuledOut(item, method) then return out end
+    local container = IPers.heldIn(item)
+    if container then return IPers.materialChoices(container, method) end
     local materials = IPers.materialsOf(item)
     if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return out end
     local stated = IPers.hasStatedMaterials(item)
@@ -882,6 +974,7 @@ end
 
 -- The material the item, taken as one piece, is etched as (one of ETCHABLE) by default, which decides the skill. The first that says something counts:
 --   another mod (setMaterials); a mix goes by the first in ETCHABLE
+--   what the food is in (heldIn)
 --   ITEM_MATERIALS, else the armor sound (ARMOR_SOUNDS); a mix goes by the first listed
 --   ETCHING_TYPES and ETCHING_PATTERNS
 --   bone (isBone), and vanilla's tags for glass and stone (ETCHING_TAGS)
@@ -892,6 +985,8 @@ end
 function IPers.etchingMaterial(item)
     local stated = statedMaterials(item)
     if stated then return firstOf(IPers.ETCHABLE, stated) or "hard" end
+    local container = IPers.heldIn(item)
+    if container then return IPers.etchingMaterial(container) end
     local listed = firstListed(item, IPers.ETCHABLE)
     if listed then return listed end
     local fullType = item:getFullType()

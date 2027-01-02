@@ -109,16 +109,16 @@ IPers.recipesReady = function() return worldLoaded end
 eq("dump: written", quietly(IPers.dumpItems, "before"), true)
 eq("dump: file closed", closed, 1)
 eq("dump: sorted, one line per type, without obsolete ones", files["items-before.csv"], table.concat({
-    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub,materials,parts",
-    "Base.Belt2,Accessory,yes,,yes,yes,metal,leather,yes,yes,yes,yes,metal cloth leather,:Base.Buckle :Base.LeatherStrips",
-    "Base.Buckle,Material,yes,,yes,yes,metal,,yes,,yes,yes,metal,",
-    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes,metal,",
-    "Base.LeatherStrips,Material,,,yes,,,leather,,yes,yes,yes,cloth leather,",
-    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes,metal,",
-    "Base.Nails,Material,yes,yes,yes,,,,,,,,metal,",
-    "Base.Notebook,Literature,,,yes,,,cardboard,,,yes,,cardboard,",
-    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes,metal,",
-    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes,cloth,",
+    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub,materials,parts,container",
+    "Base.Belt2,Accessory,yes,,yes,yes,metal,leather,yes,yes,yes,yes,metal cloth leather,:Base.Buckle :Base.LeatherStrips,",
+    "Base.Buckle,Material,yes,,yes,yes,metal,,yes,,yes,yes,metal,,",
+    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes,metal,,",
+    "Base.LeatherStrips,Material,,,yes,,,leather,,yes,yes,yes,cloth leather,,",
+    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes,metal,,",
+    "Base.Nails,Material,yes,yes,yes,,,,,,,,metal,,",
+    "Base.Notebook,Literature,,,yes,,,cardboard,,,yes,,cardboard,,",
+    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes,metal,,",
+    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes,cloth,,",
     "MyMod.Broken,error",
     "MyMod.Missing,no item",
 }, "\n") .. "\n")

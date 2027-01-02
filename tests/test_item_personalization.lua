@@ -176,6 +176,9 @@ local function mkItem(opts)
     function it:setJobType() end
     function it:getDisplayName() return self.name end
     function it:getFabricType() return self.fabric end
+    function it:isCooked() return opts.cooked == true end
+    function it:isBurnt() return opts.burnt == true end
+    function it:getStringItemType() return opts.class == "Food" and "Food" or "Other" end
     ---@return any
     function it:getWeaponHitArmourSound() return opts.hitSound end
     ---@return any
@@ -246,6 +249,7 @@ for name, opts in pairs({
     HandFork = { metal = true, name = "Hand Fork" }, Buckle = { weight = 0.1, name = "Buckle" }, Bowl2 = { name = "Bowl" },
     LeatherStrips = { weight = 0.2, fabric = "Leather", class = "Clothing", loc = "base:x", name = "Leather Strips" },
     SwordBlade = { weight = 2, metal = true, name = "Sword Blade" },
+    Pot = { weight = 1, metal = true, category = "Cooking", name = "Pot" }, Bowl = { weight = 0.5, name = "Bowl" },
     SwordBlade_Broken = { weight = 1.5, metal = true, name = "Broken Sword Blade" },
     Shoulderpad_Football_L = { weight = 2, class = "Clothing", hitSound = "ArmourMeleeHitSportsPadding", name = "Left" },
     Shoulderpad_Football_R = { weight = 2, class = "Clothing", hitSound = "ArmourMeleeHitSportsPadding", name = "Right" },
@@ -4822,6 +4826,259 @@ end)()
     IPers.setMaterials("Base.SpearLargeKnife", "plastic")
     eq("setMaterials: the item is one piece", places(thing("SpearLargeKnife"), "score") .. tostring(IPers.partsOf(pike)),
         "Base.SpearLargeKnife=plasticnil")
+end)()
+
+-- Food in containers ---------------------------------------------------------------------------------
+;(function()
+    ItemTag.PRESERVED_FOOD = "PreservedFood"
+    for name, opts in pairs({
+        TinCanEmpty = { metal = true, weight = 0.2, name = "Tin Can" }, WaterRationCanEmpty = { metal = true, weight = 0.2 },
+        EmptyJar = { tags = { Glass = true }, weight = 0.2, name = "Jar" }, JarLid = { metal = true, weight = 0.1, name = "Jar Lid" },
+        BakingTray = { metal = true, weight = 1, category = "Cooking", name = "Baking Tray" },
+        Dough = { class = "Food", category = "Food", weight = 0.3, name = "Dough" },
+        MayonnaiseEmpty = { weight = 0.2, name = "Empty Mayonnaise Jar" },
+        PumpkinSeed = { class = "Food", category = "Food", weight = 0.1 },
+        CannedCornOpen = { class = "Food", rou = "Base.TinCanEmpty" },
+        OpenHam = { class = "Food", rou = "Base.TinCanEmpty" }, JarOlivesOpen = { class = "Food", rou = "Base.EmptyJar" },
+        WaferPackOpen = { class = "Food" },
+    }) do
+        opts.fullType = "Base." .. name
+        PART_TYPES[opts.fullType] = opts
+    end
+    -- canned: CannedFood = true in the script.
+    local function food(name, opts)
+        opts = opts or {}
+        opts.fullType = name:find(".", 1, true) and name or "Base." .. name
+        opts.class, opts.category = opts.class or "Food", opts.category or "Food"
+        opts.customName, opts.name = opts.name ~= nil, opts.name or "Default"
+        opts.weight = opts.weight or 0.8
+        local it = mkItem(opts)
+        function it:getStringItemType() return opts.canned and "CannedFood" or "Food" end
+        return it
+    end
+    local function plain(name, custom)
+        local opts = {}
+        for k, v in pairs(PART_TYPES["Base." .. name]) do opts[k] = v end
+        opts.customName, opts.name = custom ~= nil, custom or opts.name
+        return mkItem(opts)
+    end
+    local function jar(name, custom) return food(name, { tags = { PreservedFood = true }, metal = true, name = custom }) end
+    local function openJar(name) return food(name, { rou = "Base.EmptyJar" }) end
+    local function cookies(custom) return food("CookiesSugarDough", { rou = "Base.BakingTray", metal = true, weight = 1.9, name = custom }) end
+    local function can(name, custom) return food(name, { canned = true, metal = true, name = custom }) end
+    local function openCan(name, custom) return food(name, { canned = true, metal = true, rou = "Base.TinCanEmpty", name = custom }) end
+
+    -- What takes which marking: e(tch), s(core), w(eld), p(aint), with the material of the first two.
+    local function takes(it)
+        local out = {}
+        for _, method in ipairs({ "etch", "score" }) do
+            for _, spot in ipairs(IPers.spots(it, method)) do out[#out + 1] = table.concat(spot.materials, "/") end
+        end
+        if IPers.isWeldable(it) then out[#out + 1] = "weld" end
+        if IPers.isEmbroiderable(it) then out[#out + 1] = "embroider" end
+        if IPers.isPaintable(it) then out[#out + 1] = "paint" end
+        return table.concat(out, " ")
+    end
+    for _, c in ipairs({
+        { "sealed can", can("CannedCorn"), "metal paint" },
+        { "sealed can, opened name in front", can("Ham"), "metal paint" },
+        { "can without an opened version", can("DentedCan"), "metal paint" },
+        { "open can", openCan("CannedCornOpen"), "metal paint" },
+        { "sealed can without the metal tag", food("MyMod.Pie", { canned = true }), "" },
+        { "sealed jar that a mod calls canned", food("JarOlives", { canned = true }), "glass paint" },
+        { "candy pack that a mod calls canned", food("WaferPack", { canned = true }), "" },
+        { "metal food that's nothing known", food("MyMod.Quesadilla", { metal = true }), "" },
+        { "pot of soup", food("PotOfSoup", { rou = "Pot", metal = true }), "metal paint" },
+        { "bowl of soup", food("SoupBowl", { rou = "Base.Bowl" }), "ceramic paint" },
+        { "cake batter isn't a Food item", food("CakeBatter", { class = "InventoryItem" }), "ceramic paint" },
+        { "mayonnaise", food("MayonnaiseFull", { rou = "Base.MayonnaiseEmpty" }), "plastic paint" },
+        { "pumpkin", food("Pumpkin", { rou = "Base.PumpkinSeed" }), "" },
+        { "apple", food("Apple"), "" },
+        { "ketchup", food("Ketchup"), "plastic paint" },
+        { "vinegar isn't a Food item", food("Vinegar2", { class = "DrainableComboItem" }), "plastic paint" },
+        { "dried basil in a shaker", food("Seasoning_Basil"), "plastic paint" },
+        { "basil", food("Basil"), "" },
+        { "olive oil", food("OilOlive"), "glass paint" },
+        { "gravy", food("Gravy"), "ceramic paint" },
+        { "caviar", food("Caviar", { metal = true }), "metal paint" },
+        { "caviar is a can, whatever its tags", food("Caviar"), "metal paint" },
+        { "wasabi", food("Wasabi"), "" }, { "guacamole", food("Guacamole"), "" }, { "lard", food("Lard"), "" },
+        { "icing", food("Icing"), "" },
+        { "home-canned jar: the jar, then the lid", jar("CannedTomato"), "glass metal paint" },
+        { "a mod's home-canned jar", jar("MyMod.JarPlums"), "glass metal paint" },
+        { "opened home-canned jar", openJar("CannedTomato_Open"), "glass paint" },
+        { "cookie dough on a tray", cookies(), "metal dough paint" },
+        { "pipe with tobacco", food("CanPipe_Tobacco", { category = "Junk", rou = "Base.TinCanEmpty" }), "metal paint" },
+    }) do eq("food: " .. c[1], takes(c[2]), c[3]) end
+    eq("food: glass trains Glassmaking", IPers.etchingPerk(food("SoupJar", { rou = "Base.EmptyJar" })), "Glassmaking")
+    eq("food: gravy trains Pottery", IPers.etchingPerk(food("Gravy")), "Pottery")
+    eq("food: a mod's own word goes first", IPers.setMaterials("MyMod.Tub", "plastic")
+        and takes(food("MyMod.Tub", { canned = true, metal = true })), "plastic paint")
+
+    -- Slots are the container's, so none are lost or gained by emptying it.
+    eq("slots: soup as its pot", IPers.maxMarks(food("PotOfSoup", { rou = "Base.Pot", weight = 4.5 })), IPers.maxMarks(plain("Pot")))
+    eq("slots: sealed can as the empty one", IPers.maxMarks(can("CannedCorn")), IPers.maxMarks(plain("TinCanEmpty")))
+    eq("slots: jar and lid", IPers.maxMarks(jar("CannedTomato")), IPers.maxMarks(plain("EmptyJar")) + IPers.maxMarks(plain("JarLid")))
+
+    -- Crafting, through the hook. made: what Java puts in the inventory. The used-up items leave it.
+    local inv, onCreate = mkInventory({}), {}
+    Actions = { addOrDropItem = function(_, it) inv.list[#inv.list + 1] = it end }
+    ISHandcraftAction = {}
+    function ISHandcraftAction:performRecipe()
+        for _, out in ipairs(self.outputs) do Actions.addOrDropItem(self.character, out) end
+        for _, it in ipairs(onCreate) do inv.list[#inv.list + 1] = it end
+        local left = {}
+        for _, it in ipairs(inv.list) do if not self.used[it] then left[#left + 1] = it end end
+        for it in pairs(self.used) do it.container = nil end
+        inv.list = left
+    end
+    package.loaded["ItemPersonalization/Crafting"] = nil
+    require "ItemPersonalization/Crafting"
+    -- have: other items in the inventory before the craft.
+    local function craft(sources, outputs, made, have)
+        local inputs, used = {}, {}
+        inv = mkInventory({})
+        for _, it in ipairs(have or {}) do inv.list[#inv.list + 1] = it end
+        for i, it in ipairs(sources) do
+            inputs[i] = { items = { it }, destroy = true }
+            used[it], it.container = true, inv
+            inv.list[#inv.list + 1] = it
+        end
+        onCreate = made or {}
+        local data = mkCraftData(inputs)
+        function data:getAllConsumedItems() return mkList(sources) end
+        local logic = { getRecipeData = function() return data end,
+                        getCreatedOutputItems = function(_, l) for _, o in ipairs(outputs) do l:add(o) end end }
+        ISHandcraftAction.performRecipe({ logic = logic, outputs = outputs, used = used, character = mkChar(inv) })
+        return outputs[1]
+    end
+    -- Text and, where it's on a part, that part's name.
+    local function marksOf(it)
+        local out = {}
+        for i, m in ipairs(IPers.getMarks(it)) do
+            out[i] = (m.text or m.kind) .. (m.part and "@" .. tostring(IPers.markPartName(it, m)) or "")
+        end
+        return table.concat(out, ",")
+    end
+    local function etch(it, text, part, material)
+        assert(IPers.addEtching(it, "image", text, nil, part, material), "not etched: " .. text)
+        return it
+    end
+    local function nameOf(it) return it.customName and it.name or nil end
+    local JAR, LID, TRAY, DOUGH = ":Base.EmptyJar", ":Base.JarLid", ":Base.BakingTray", ":Base.Dough"
+
+    -- Cans: the same one sealed, opened, and empty.
+    local corn = craft({ etch(can("CannedCorn", "Ration 7"), "X") }, { openCan("CannedCornOpen") })
+    eq("can opened", marksOf(corn) .. "|" .. tostring(nameOf(corn)), "X|Ration 7")
+    eq("can emptied by a craft", marksOf(craft({ corn }, { plain("TinCanEmpty") })), "X")
+    local mystery = etch(can("MysteryCan", "Dare"), "M")
+    local beans, old = openCan("CannedBeansOpen"), openCan("CannedCornOpen")
+    craft({ mystery }, {}, { beans }, { old, plain("Pot") })
+    eq("can without a label: Java's item", marksOf(beans) .. "|" .. tostring(nameOf(beans)), "M|Dare")
+    eq("can without a label: an older open can is left alone", marksOf(old), "")
+    old = openCan("CannedCornOpen")
+    craft({ etch(can("MysteryCan"), "M") }, {}, {}, { old })
+    eq("can thrown away: an older open can is left alone", marksOf(old), "")
+    local many = {}
+    for i = 1, 60 do many[i] = openCan("CannedCornOpen") end
+    beans = openCan("CannedBeansOpen")
+    craft({ etch(can("MysteryCan"), "M") }, {}, { beans }, many)
+    eq("can without a label: full inventory", marksOf(beans) .. "|" .. marksOf(many[60]) .. "|" .. marksOf(many[1]), "M||")
+    local wasServer = isServer
+    isServer = function() return true end
+    beans = openCan("CannedBeansOpen")
+    craft({ etch(can("MysteryCan"), "M") }, {}, { beans })
+    eq("can without a label: synced", beans.synced, 1)
+    isServer = wasServer
+    local water = plain("WaterRationCanEmpty")
+    craft({ etch(can("WaterRationCan", "Last Drop"), "W") }, {}, { water })
+    eq("water ration", marksOf(water) .. "|" .. tostring(nameOf(water)), "W|Last Drop")
+
+    -- Home canning: jar and lid keep their own, the vegetables' go.
+    local pepper = food("BellPepper", { weight = 1 })
+    IPers.giveMarks(pepper, { { method = "custom", kind = "image", text = "P" } })
+    local sealed = craft({ etch(plain("EmptyJar", "Gran's Jar"), "J"), etch(plain("JarLid"), "L"), pepper }, { jar("CannedBellPepper") })
+    eq("jar sealed", marksOf(sealed), "J@Jar,L@Jar Lid")
+    eq("jar sealed: only the lid marked", marksOf(craft({ plain("EmptyJar"), etch(plain("JarLid"), "L") }, { jar("CannedBellPepper") })), "L@Jar Lid")
+    eq("jar sealed: a crafted jar", marksOf(craft({ etch(mkItem({ fullType = "Base.JarCrafted", tags = { Glass = true } }), "C"),
+        plain("JarLid") }, { jar("CannedBellPepper") })), "C@Jar")
+    IPers.setCustomName(sealed, "Hot Ones")
+    local lid, oldLid = plain("JarLid"), plain("JarLid")
+    local opened = craft({ sealed }, { openJar("CannedBellPepper_Open") }, { lid }, { oldLid })
+    eq("jar opened", marksOf(opened) .. "|" .. marksOf(lid) .. "|" .. marksOf(oldLid), "J|L|")
+    eq("jar opened: name", nameOf(opened), "Hot Ones")
+    local emptied = craft({ opened }, { plain("EmptyJar") })
+    eq("jar emptied: its own name is back", marksOf(emptied) .. "|" .. tostring(nameOf(emptied)), "J|Gran's Jar")
+    sealed = etch(etch(jar("CannedTomato"), "J", JAR), "L", LID)
+    eq("jar: each part is marked in its material", IPers.getMarks(sealed)[1].material .. " " .. IPers.getMarks(sealed)[2].material, "glass metal")
+
+    -- Cookie dough on a tray.
+    local dough = craft({ etch(plain("BakingTray", "Hot Tray"), "T") }, { cookies() })
+    eq("tray filled", marksOf(dough), "T@Baking Tray")
+    eq("dough scored", IPers.addScoring(dough, "image", "D", nil, DOUGH), true)
+    eq("tray etched with dough on it", IPers.addEtching(dough, "image", "U", nil, TRAY), true)
+    eq("tray isn't welded with dough on it", IPers.addWeld(dough, "image", "W", nil, TRAY), false)
+    local six = {}
+    for i = 1, 6 do six[i] = food("CookiesSugar", { weight = 0.3 }) end
+    six[7] = plain("BakingTray")
+    craft({ dough }, six)
+    eq("cookies taken off", marksOf(six[1]) .. "|" .. marksOf(six[7]) .. "|" .. tostring(nameOf(six[7])), "|T,U|Hot Tray")
+    -- From before trays had parts: marks without one.
+    local before = cookies()
+    IPers.giveMarks(before, { { method = "score", kind = "image", text = "D", material = "dough" }, { method = "etch", kind = "image", text = "T" } })
+    eq("older markings: only the tray's come back", marksOf(craft({ before }, { plain("BakingTray") })), "T")
+    -- Baked: the same item, and only the tray's are left. Burnt isn't cooked to the game.
+    for _, state in ipairs({ "cooked", "burnt" }) do
+        local opts = { rou = "Base.BakingTray", metal = true, weight = 1.9 }
+        local batch = food("CookiesSugarDough", opts)
+        etch(batch, "T", TRAY)
+        IPers.addScoring(batch, "image", "D", nil, DOUGH)
+        IPers.addEtching(batch, "image", "U", nil, TRAY)
+        eq(state .. " cookies: before", marksOf(batch), "T@Baking Tray,D@Dough,U@Baking Tray")
+        opts[state] = true
+        eq(state .. " cookies: only the tray's are left", marksOf(batch), "T@Baking Tray,U@Baking Tray")
+        eq(state .. " cookies: only the tray takes markings", takes(batch), "metal paint")
+        eq(state .. " cookies: slots", IPers.maxMarks(batch), IPers.maxMarks(plain("BakingTray")))
+        eq(state .. " cookies: scratched out the right one", tostring(IPers.scratchOut(batch, 2)) .. IPers.getMarks(batch)[1].kind
+            .. " " .. IPers.getMarks(batch)[2].kind, "trueimage scratched")
+        eq(state .. " cookies: then the dough's are gone from the data", #batch:getModData()[IPers.DATA_KEY], 2)
+        eq(state .. " cookies taken off", #IPers.getMarks(craft({ batch }, { plain("BakingTray") })), 2)
+    end
+    local old = food("CookiesSugarDough", { rou = "Base.BakingTray", cooked = true })
+    old:getModData()[IPers.DATA_KEY] = { { method = "score", kind = "image", text = "D", material = "dough" }, { method = "etch", kind = "image", text = "T" } }
+    eq("baked cookies: markings without a part", marksOf(old), "T")
+    local bread = food("BreadDough", { cooked = true })
+    IPers.addScoring(bread, "image", "B")
+    eq("baked bread keeps its scorings", marksOf(bread), "B")
+    -- Eaten: vanilla copies everything.
+    local function eaten(it)
+        local tray = plain("BakingTray")
+        for k, v in pairs(it:getModData()) do if tostring(k):sub(1, 10) == "condition:" then tray:getModData()[k] = v end end
+        return tray
+    end
+    local tray = eaten(dough)
+    eq("dough eaten: changed", IPers.dropEatenMarks(tray), true)
+    eq("dough eaten: the tray's are left", marksOf(tray), "T,U")
+    eq("dough eaten: the eaten item's list is untouched", #IPers.getMarks(dough), 3)
+    eq("dough eaten: once", IPers.dropEatenMarks(tray), false)
+    tray = eaten(before)
+    eq("dough eaten, older markings", tostring(IPers.dropEatenMarks(tray)) .. marksOf(tray), "trueT")
+    local only = cookies()
+    IPers.addScoring(only, "image", "D", nil, DOUGH)
+    tray = eaten(only)
+    eq("dough eaten: nothing of the tray's", tostring(IPers.dropEatenMarks(tray)) .. marksOf(tray), "true")
+    eq("dropEatenMarks: bread baked from scored dough keeps them", (function()
+        local bread = food("Bread")
+        IPers.giveMarks(bread, { { method = "score", kind = "image", text = "B", material = "dough" } })
+        return tostring(IPers.dropEatenMarks(bread)) .. marksOf(bread)
+    end)(), "falseB")
+
+    -- What food is packed in stays out of the meal.
+    local mustard = food("Mustard", { weight = 1 })
+    IPers.addScoring(mustard, "image", "S")
+    eq("sauce used up", marksOf(craft({ mustard, food("Ham", { weight = 1 }) }, { food("Sandwich", { weight = 1 }) })), "")
+    eq("can used up in a meal", marksOf(craft({ etch(can("CannedCorn"), "X") }, { food("Chowder") })), "")
+    eq("filled pot keeps the pot's", marksOf(craft({ etch(plain("Pot"), "P"), mustard }, { food("PotOfSoup", { rou = "Base.Pot" }) })), "P")
 end)()
 
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))

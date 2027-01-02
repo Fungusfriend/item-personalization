@@ -232,6 +232,7 @@ ItemPersonalization = {
     getMarks = function(_item) return {} end,
     hasStatedMaterials = function(item) return item:getFullType() == "My.Stated" end,
     typeWeight = function(item) return item.weight end,
+    isFood = function(_item) return false end,
     recipesReady = function() return worldLoaded end,
 }
 require "ItemPersonalization/PartList"

@@ -1680,3 +1680,50 @@ text, so an emoji or added word would break links to the entry.
 - **Rejected:** Leaving out Agriculture and Butchering until a marking trains them, or making some markings train them.
 - **By:** Fungusfriend (the options, their defaults, and keeping the two without effect). Claude chose the names and the
   tooltips.
+
+### Food takes the markings of its container
+
+- **Date:** 2027-01-02
+- **Decision:** Canned food, pots of soup, cake pans, and other food in a container can be marked as the container can. The
+  markings are on the container, so they're on the empty one afterward. Food in a container can be painted, but not
+  weld-marked. Where that left room:
+  - It has the empty container's slots, not more for the food's weight.
+  - What's cooked with a can or a bottle doesn't get its markings.
+  - An opened can or home-canned jar keeps its name, and so does an emptied water ration can. Emptied dishes still don't name
+    their container.
+- **Reason:** Keeps to the mod's priorities: markings are permanent, and what happens to them is predictable.
+- **Rejected:** Weld-marking canned food.
+- **By:** Fungusfriend (the containers, painting, no weld-marking, and that opened cans keep name and markings). Claude chose the
+  slots, no weld-marking for all food instead of only cans, that meals get no markings, and the rest of the last point.
+
+### How canned food is told apart
+
+- **Date:** 2027-01-02
+- **Decision:** A sealed can is food that the game calls `CannedFood`. For other mods' cans, either its opened version says what
+  it leaves (a tin or a jar), or vanilla has to count it as containing metal. Other food from mods takes markings only if it
+  leaves a container or has the tag of home-canned jars. Caviar counts as canned food too.
+- **Reason:** Only vanilla food should be included, except what's easy to identify, like modded canned food. Mods also use `CannedFood` for
+  candy packs and glass jars. Vanilla's name for caviar is "Tin of Caviar".
+- **Rejected:** Going by `CannedFood` or by containing metal alone.
+- **By:** Fungusfriend accepted the combination that Claude proposed, and added caviar.
+
+### Home-canned jars and cookie trays have parts
+
+- **Date:** 2027-01-02
+- **Decision:** A home-canned jar has a glass jar and a metal lid, and cookie dough on a tray a metal tray and dough. Markings on the
+  dough are gone when it's baked or the tray is emptied. The tray keeps its own. Bread still keeps the scorings on its dough.
+- **Reason:** Cookies don't keep their shape when cooked, so realistically, their scorings go away.
+- **Rejected:** Keeping the dough's markings until the cookies are taken off.
+- **By:** Fungusfriend. Claude chose that the vegetables' markings don't go to the jar, and that
+  burnt cookies lose theirs too.
+
+### Materials of sauce and seasoning containers
+
+- **Date:** 2027-01-02
+- **Decision:** Plastic: BBQ sauce, balsamic, rice, and plain vinegar (also the jug), vegetable and sesame oil, soy sauce, marinara,
+  maple syrup, tomato paste, nacho cheese, ranch, salsa, peanut butter, margarine, sour cream, yogurt, honey, mustard,
+  ketchup, mayonnaise, remoulade, powdered garlic and onion, seasoning salt, and the other seasonings. Glass: olive oil, hot
+  sauce, jam, marmalade, salt, and pepper. Ceramic: gravy. Wasabi, guacamole, lard, and icing can't be marked.
+- **Reason:** Looked at each of the items and based each choice of material on what their 3D model and icon looks like.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend.

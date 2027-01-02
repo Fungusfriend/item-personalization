@@ -8,7 +8,9 @@
       * Items a craft keeps, and fuel, hand nothing on. Crafting.lua leaves them out.
       * A product that's one of the used-up items again (IPers.relationOf: a crucible with more iron in it,
         a lit candle, a fired bowl, an opened seed packet or umbrella), or the container one of them came in, takes the
-        markings and name of that item only.
+        markings and name of that item only. A sealed can or jar is the same one opened. A jar takes its lid's markings too,
+        since the lid comes off again.
+      * Food hands the markings on its container on to nothing else: the mustard's bottle isn't in the sandwich.
       * An item that's remade (isRemade: melted, forged, ground, spun, burned) hands nothing on.
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products
         of one type as items of one type.
@@ -239,19 +241,36 @@ local function staysOnSide(mark, output)
     return false
 end
 
+-- The used-up items without a product of their own that are another part of output, one for each: the lid of a jar.
+local function otherParts(output, sources)
+    local container, found = IPers.containerPart(output), {}
+    for _, part in ipairs(container and IPers.directParts(output) or {}) do
+        for _, source in ipairs(part.type ~= container and sources or {}) do
+            if source:getFullType() == part.type then
+                found[#found + 1] = source
+                break
+            end
+        end
+    end
+    return found
+end
+
 -- sources: Lua array of the items a craft used up, without fuel. outputs: Lua array of all its products.
 -- craft (optional): { roles = { [source] = "head" or "handle" }, tags = Lua array of the recipe's tags }.
--- Returns { [output] = plan } for applyCraft. A plan has source and relation (the same item again), or marks
--- and perhaps nameFrom.
+-- Returns { [output] = plan } for applyCraft. A plan has source, relation, and also (the same item again, and its
+-- other parts), or marks and perhaps nameFrom.
 function IPers.planCraft(sources, outputs, craft)
     local roles, recipeTags = craft and craft.roles or {}, craft and craft.tags or {}
     local plans, restSources, restOutputs = pairUp(sources, outputs)
+    for product, plan in pairs(plans) do plan.also = otherParts(product, restSources) end
     if #restSources == 0 or #restOutputs == 0 then return plans end
 
     local output = heaviest(restOutputs)
     local kept = {}
     for _, source in ipairs(restSources) do
-        if not IPers.isRemade(source, output or restOutputs[1], recipeTags) then kept[#kept + 1] = source end
+        if not IPers.isPackedFood(source) and not IPers.isRemade(source, output or restOutputs[1], recipeTags) then
+            kept[#kept + 1] = source
+        end
     end
     if #kept == 0 then return plans end
 
@@ -290,8 +309,22 @@ end
 -- Carries out the plan for one product. Returns true if it got markings or a name.
 function IPers.applyCraft(plan, output)
     if not plan then return false end
-    if plan.source then return IPers.carryAll(plan.source, output, plan.relation) end
+    if plan.source then return IPers.carryAll(plan.source, output, plan.relation, plan.also) end
     local marked = IPers.giveMarks(output, plan.marks)
     local named = plan.nameFrom ~= nil and IPers.carryName(plan.nameFrom, output, IPers.SAME)
     return marked or named
+end
+
+-- Items that Java makes while a recipe runs, which no recipe lists: the lid of an opened jar, and the food in a can without a
+-- label. source: the used-up can or jar. made: the new item. Returns true if it got markings or a name.
+function IPers.carryOpened(source, made)
+    if not IPers.isSealed(source) then return false end
+    local container = IPers.containerPart(source)
+    for _, part in ipairs(container and IPers.directParts(source) or {}) do
+        if part.type ~= container and part.type == made:getFullType() then
+            return IPers.giveMarks(made, IPers.marksOnPart(source, part.type))
+        end
+    end
+    local relation = IPers.relationOf(source, made)
+    return relation ~= nil and IPers.carryAll(source, made, relation)
 end
