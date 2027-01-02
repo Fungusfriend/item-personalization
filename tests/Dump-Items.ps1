@@ -8,7 +8,8 @@
 .DESCRIPTION
   Starts a dedicated server in debug mode, without Steam, in its own dev profile (PZ-Dev-Dump-NoSteam under the dev
   root), waits until the IPersServerDump mod has written the dump, and stops it. That's while the server loads its
-  world, before it opens its ports. The result is <profile>\mod_storage\itempersonalization\items-<Name>.csv.
+  world, before it opens its ports. The result is <profile>\mod_storage\itempersonalization\items-<date>-<Name>.csv,
+  with the date as yyyy-MM-dd. If that file exists, the script stops before it starts the server, unless -Force is given.
 
   It also prints how the mod's list of parts (PartList.lua) differs from what the game's OnBreak functions give, and
   which items come apart that the list leaves out.
@@ -20,14 +21,18 @@
 
 .EXAMPLE
   .\tests\Dump-Items.ps1 -Setup         # once: create the profile, or update IPersServerDump in it
-  .\tests\Dump-Items.ps1 before         # writes items-before.csv
+  .\tests\Dump-Items.ps1 before         # writes items-<date>-before.csv, such as items-2027-01-01-before.csv
 #>
 [CmdletBinding(DefaultParameterSetName = 'Dump')]
 param(
-    # Name of the dump: letters, digits, - and _.
+    # Name of the dump: letters, digits, - and _. The date goes in front of it by itself.
     [Parameter(Mandatory, Position = 0, ParameterSetName = 'Dump')]
     [ValidatePattern('^[A-Za-z0-9_-]+$')]
     [string]$Name,
+
+    # Overwrite today's dump of the same name.
+    [Parameter(ParameterSetName = 'Dump')]
+    [switch]$Force,
 
     # Create the profile with its server settings, and copy tests\IPersServerDump into it.
     [Parameter(Mandatory, ParameterSetName = 'Setup')]
@@ -99,6 +104,12 @@ foreach ($id in 'ItemPersonalization', $triggerId) {
     if ($mods -cnotcontains $id) { throw "$id isn't in Mods= in $ini. See Get-Help .\tests\Dump-Items.ps1." }
 }
 
+$storage = Join-Path $cacheDir 'mod_storage\itempersonalization'
+$out = Join-Path $storage ("items-{0:yyyy-MM-dd}-{1}.csv" -f (Get-Date), $Name)
+if (-not $Force -and (Test-Path -LiteralPath $out)) {
+    throw "$out already exists. Use another name, or pass -Force to overwrite it."
+}
+
 if (-not $ServerDir) {
     $ServerDir = Get-PzSteamLibraries | ForEach-Object { Join-Path $_ 'steamapps\common\Project Zomboid Dedicated Server' } |
         Where-Object { Test-Path -LiteralPath (Join-Path $_ 'jre64\bin\java.exe') } | Select-Object -First 1
@@ -106,7 +117,6 @@ if (-not $ServerDir) {
 }
 
 # --- Run the server until the dump is written --------------------------------------
-$storage = Join-Path $cacheDir 'mod_storage\itempersonalization'
 $written = Join-Path $storage 'items-server.csv'
 if (Test-Path -LiteralPath $written) { Remove-Item -LiteralPath $written }   # never mistake an old dump for this one
 $log = Join-Path $cacheDir 'dump-output.txt'
@@ -138,8 +148,7 @@ finally {
 }
 if ($result -notlike 'written*') { throw "The dump failed ($result). See $log." }
 
-$out = Join-Path $storage "items-$Name.csv"
-if ($Name -ne 'server') { Move-Item -LiteralPath $written -Destination $out -Force }
+Move-Item -LiteralPath $written -Destination $out -Force
 Select-String -LiteralPath $log -Pattern 'item dump: (\d+ item types, \d+ unreadable)' | Select-Object -First 1 |
     ForEach-Object { Write-Host $_.Matches[0].Groups[1].Value }
 Select-String -LiteralPath $log -Pattern '\[IPersBreakCheck\] (.*)$' |

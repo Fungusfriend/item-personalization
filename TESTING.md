@@ -267,7 +267,9 @@ The server has its own non-Steam profile, `C:\Development\PZ-Dev-Dump-NoSteam`. 
    .\scripts\Deploy-PzMods.ps1 ItemPersonalization -NoSteam -CacheDir C:\Development\PZ-Dev-Dump-NoSteam
    ```
 
-3. Write the dump, in this repo. This one makes `mod_storage\itempersonalization\items-before.csv` in the profile:
+3. Write the dump, in this repo. This one makes `mod_storage\itempersonalization\items-<date>-before.csv` in the profile,
+   with today's date, such as `items-2027-01-01-before.csv`. If today's dump of that name exists, it stops;
+   `-Force` overwrites it:
 
    ```powershell
    .\tests\Dump-Items.ps1 before
