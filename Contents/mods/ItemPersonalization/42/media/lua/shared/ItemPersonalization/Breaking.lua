@@ -5,8 +5,8 @@
     Item Personalization: markings on an item that breaks.
 
     When an item breaks, Java (InventoryItem.setBroken) calls the function that OnBreak in its script names, such as
-    OnBreak.SpearLong(item, player): in single player, or on the server in multiplayer. That calls OnBreak.HeadHandler,
-    HandleHandler, and GroundHandler, which each make a new item, and copies no mod data. So:
+    OnBreak.SpearLong(item, player), or one in a mod's own table: in single player, or on the server in multiplayer. That
+    calls OnBreak.HeadHandler, HandleHandler, and GroundHandler, which each make a new item, and copies no mod data. So:
       * the functions named in scripts are wrapped to note the breaking item and share out its markings at the end;
       * the three handlers are wrapped to find the item each one made. They don't return it, so it's the item of that
         type that wasn't there before.
@@ -23,6 +23,7 @@ require "ItemPersonalization/Parts"
 local IPers = ItemPersonalization
 
 local breaking -- the pieces of the item that's breaking: Lua array of { item, role, zombie }, or nil
+local breakingItem
 
 -- Calls visit(item, zombie) for every item of the type where a handler may put one: with the breaking item, in the
 -- player's inventory, on the ground there, or stuck in the zombie that was hit (zombie is nil for all others).
@@ -126,11 +127,12 @@ local wrapped = {} -- the wrappers, so none is wrapped again
 local function wrapBreak(vanilla)
     local function onBreak(item, player, ...)
         local marks = item and IPers.getMarks(item) or {}
-        if #marks == 0 then return vanilla(item, player, ...) end
+        -- A function that calls another one for the same item: the outer one shares out.
+        if #marks == 0 or (breaking and breakingItem == item) then return vanilla(item, player, ...) end
         local pieces = {}
-        breaking = pieces
+        breaking, breakingItem = pieces, item
         vanilla(item, player, ...)
-        breaking = nil
+        breaking, breakingItem = nil, nil
         local ok, err = pcall(shareOut, item, marks, pieces)
         if not ok then IPers.log("breaking: " .. tostring(err)) end
     end
@@ -146,9 +148,23 @@ local function wrapAll()
     for _, name in ipairs(names) do OnBreak[name] = wrapBreak(OnBreak[name]) end
 end
 
+-- The functions that item scripts name. Mods may keep theirs in a table of their own, such as MyMod_OnBreak.Spear.
+local function wrapNamed()
+    local all = getScriptManager():getAllItems()
+    for i = 0, all:size() - 1 do
+        local holder, key = IPers.findFunction(all:get(i):getOnBreak())
+        if holder and not wrapped[holder[key]] and not (holder == OnBreak and HANDLERS[key] ~= nil) then
+            holder[key] = wrapBreak(holder[key])
+        end
+    end
+end
+
 if OnBreak then
     for name, role in pairs(HANDLERS) do wrapHandler(name, role or nil) end
     wrapAll()
     -- Functions that mods loaded after this one added.
-    Events.OnInitGlobalModData.Add(wrapAll)
+    Events.OnInitGlobalModData.Add(function()
+        wrapAll()
+        wrapNamed()
+    end)
 end

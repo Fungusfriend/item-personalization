@@ -162,8 +162,11 @@ They run with the game API stubbed out, so they don't prove the game calls behav
 - **Choosing the part and the material:** the places on items with parts, parts of parts, and one piece, what the server
   refuses, slots per part, older markings, the skill and tools by part and material, belts, shoulder pads, broken swords, the
   menu's submenus, and `setParts`. That the list fits the game needs [a dump](#item-dump-without-the-game).
+- **Parts of other mods' items** (`test_detected_parts.lua`): from break functions in `OnBreak`, in a mod's own table, and
+  missing ones, several outcomes, broken handles, and parts of parts. From recipes, also ambiguous ones. What goes first, and
+  that nothing is made and everything is put back.
 - **Breaking:** with stubs of vanilla's handlers: the pieces on the ground, in the inventory, and in a zombie, and
-  another item of the same type nearby. On a server, that each piece is sent again.
+  another item of the same type nearby. Functions in a mod's own table. On a server, that each piece is sent again.
 - **Merging:** heavier items first, chance between equally heavy ones, and the product's slot
   limit. One marked item keeps all of its markings.
 - **Size threshold:** just under it, exactly at it, and turned off. One item into several, scraps next to a main
@@ -290,6 +293,11 @@ It also prints how the list of parts (`PartList.lua`) differs from what the game
 items without parts changed what it takes. Of the 113 with parts, seven ammo straps and holsters can be etched now, and the
 ammo straps also scored. `Belt2` and `JawboneBovide_Morningstar` can't be weld-marked anymore. 96 listed items break, with 38
 differences, all expected: broken handles, other forms of a blade, and heads that only a recipe gives back.
+
+**Checked 2027-01-01** (42.23.0, with the rules of 0.28.0, in a throwaway profile, with Bushcraft Gear - Tools and Bushcraft
+Gear - Rare Weapons on): compared with 0.27.0 without those mods, none of vanilla's 5,093 types changed. All nine weapons of
+the first and the Viking Axe of the second have the right parts: metal heads, and wooden handles. The reinforced baseball bat
+is one piece.
 
 ## In-game cases
 
@@ -418,6 +426,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 151 | SP | [Markings from before 0.27.0](#case-151-markings-from-before-0270) | | |
 | 152 | SP | [Another mod's parts](#case-152-another-mods-parts) | | |
 | 153 | MP | [Parts and materials sync](#case-153-parts-and-materials-sync) | | |
+| 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | | |
+| 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | | |
 
 ### Shared items
 
@@ -2858,6 +2868,50 @@ Carving and Blacksmithing at 0. The server runs with `-Ddebug`, for its log.
 
 **Pass:** also, the server log has no `ItemPersonalization` errors, and no `complete: nothing changed`.
 
+### Case 154: Parts of a modded weapon
+
+The mod works out the parts of another mod's weapons, and they keep their markings when the weapon breaks. The test mod is
+[Bushcraft Gear - Tools](https://steamcommunity.com/sharedfiles/filedetails/?id=2423906082) (`BCGTools`), whose break
+functions are in a table of its own.
+
+**Setup:** debug mode, with `BCGTools` on, and a knife. Sandbox: Minimum personalization slots at 5. In the Lua console:
+
+```lua
+for _, name in ipairs({ "HandHatchet", "KukriMachete", "SurvivalKnife", "SpearKukriMachete" }) do
+    getPlayer():getInventory():AddItem("BCGTools." .. name)
+end
+```
+
+1. Open Etch ▸ on each. The hatchet, machete, and knife list a head or blade and a handle. The spear lists the machete's
+   blade, its handle, and the long stick.
+2. Etch `Head` on the hatchet's head and `Grip` on its handle. The tooltip names the part of each.
+3. Equip the hatchet, and break it in the Lua console:
+
+   ```lua
+   getPlayer():getPrimaryHandItem():setCondition(0)
+   ```
+
+   The head on the ground shows `Head`, and the broken handle in your hands shows `Grip`.
+4. Do the same with the machete.
+5. Etch `Blade` on the spear's blade and `Shaft` on its stick, then reclaim the machete. It shows `Blade`, and the long stick
+   shows `Shaft`.
+6. Etch `Edge` on the knife's blade, save, quit to the main menu, and load. The line is still there, with its part.
+7. Write [an item dump](#case-130-item-dump). In its `parts` column, all nine weapons of `BCGTools` have parts.
+
+**Pass:** as in the steps, and `console.txt` has no errors that name `ItemPersonalization` or `BCGTools_OnBreak`.
+
+**Repro:** with 0.27.0, step 1 lists no parts, and the pieces in step 3 have no lines.
+
+### Case 155: Modded parts sync
+
+**Setup:** a dedicated server and two clients, with `BCGTools` on the server too, and the items of
+[case 154](#case-154-parts-of-a-modded-weapon). The server runs with `-Ddebug`, for its log.
+
+1. A etches `Head` on the hatchet's head and `Grip` on its handle, and drops it. B sees both lines, with the parts' names.
+2. B hits zombies with the hatchet until it breaks. The head and the broken handle each show their own line, to A too.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors, and no `complete: nothing changed`.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2891,6 +2945,8 @@ Carving and Blacksmithing at 0. The server runs with `-Ddebug`, for its log.
 
 ## Known limits
 
+- Items from other mods have parts only if their `OnBreak` function or a recipe tells a head and a handle. Others are one
+  piece, unless a mod states their parts (`setParts`).
 - What counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be weld-marked, and a metal
   item from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
 - Etching, or removing a weld-mark, can't damage items without condition, such as a toolbox.

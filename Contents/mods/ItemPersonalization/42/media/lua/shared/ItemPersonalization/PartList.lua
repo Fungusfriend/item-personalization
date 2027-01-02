@@ -10,7 +10,7 @@
 
     The game has no list of an item's parts, so the vanilla ones are here: what the item breaks into, is taken apart into,
     or is made from (OnBreak.lua and the recipes, build 27379912). Small things such as nails, tape, and the strips a head
-    is tied on with are left out.
+    is tied on with are left out. Those of items from other mods are worked out (DetectedParts.lua), or stated (setParts).
 
     A part's name is its path, as in Parts.lua: "handle:Base.LongStick", or "head:Base.HuntingKnife/handle:Base.SmallHandle".
 ]]
@@ -167,11 +167,13 @@ function IPers.sampleOf(fullType)
 end
 
 -- The parts the item directly consists of: a list of { role, type }, or nil. One whose materials another mod stated goes
--- by those, as one piece, unless a mod stated its parts too.
+-- by those, as one piece, unless a mod stated its parts too. What nobody stated or listed is worked out.
 function IPers.directParts(item)
     local fullType = item:getFullType()
     local parts = partsByType[fullType]
-    if not parts and not IPers.hasStatedMaterials(item) then parts = IPers.ITEM_PARTS[fullType] end
+    if not parts and not IPers.hasStatedMaterials(item) then
+        parts = IPers.ITEM_PARTS[fullType] or IPers.detectedParts(item)
+    end
     return parts and #parts > 0 and parts or nil
 end
 
@@ -333,7 +335,8 @@ end
 -- For other mods ---------------------------------------------------------------------------------------------
 --   setParts("MyMod.Trident", "head:MyMod.TridentHead", "handle:Base.LongStick")
 -- As setMaterials and the others in Materials.lua: in OnGameBoot, from media/lua/shared. Each part is a role and a full
--- type: head, handle, left, right, or nothing before the colon. It replaces the parts of an earlier call, and vanilla's.
+-- type: head, handle, left, right, or nothing before the colon. It replaces the parts of an earlier call, vanilla's, and
+-- those the mod works out.
 -- With only the item, it has no parts.
 local ROLES = { [""] = true, head = true, handle = true, left = true, right = true }
 

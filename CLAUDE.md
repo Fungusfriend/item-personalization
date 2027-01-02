@@ -36,6 +36,12 @@
 - `ITEM_PARTS` is from `OnBreak.lua` and the recipes. After a game update, run `tests/Dump-Items.ps1`: its `Parts:` lines say
   where the list differs from what the game's `OnBreak` functions give. Expected are broken handles, blades without a tang, and
   heads that only a recipe gives back.
+- Parts of other mods' items (`DetectedParts.lua`) are worked out once per type, from the item's `OnBreak` function and the
+  recipes. `ITEM_PARTS`, `setParts`, and stated materials go first, and vanilla's own items never get here (`isVanilla`): fix
+  those in the list. It runs other mods' code, so keep it to a throwaway item without a player, in `pcall`, and always put the
+  handlers and `ZombRand` back. Rather no answer than a guess: if sources are ambiguous, the item is one piece.
+- `OnBreak` in a script can name a function in any global table (`findFunction`), not only in `OnBreak`. `Breaking.lua` wraps
+  all that scripts name.
 - A part has one name on an item, the one its markings already have (`collect`), or `shareMarks` would give back only some.
 - An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
   only for what the player can change: missing tools, no room, darkness, a filled tank.
@@ -130,6 +136,8 @@
   `processKeepInputItem` still passes 3 for `MayDegradeLight` (`WEAR_MULTIPLIER`: Lua can't read it), that
   `getLoadedScriptBodies` still holds pairs of mod ID and text, and that both defaults are still 10
   (`Item.conditionMax`, `Item.conditionLowerChance`).
+- After a game update, check `OutputMapper.getPatternForResult`, `InputScript.getPossibleInputItems` / `isAcceptsAnyItem`,
+  `InventoryItem.isVanilla`, and `LuaManager.getFunctionObject` (still splits the name at dots?) for `DetectedParts.lua`.
 - After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers
   `OnLoadMapZones`, and `CraftRecipe.getXPAward` / `getOutputs` and `OutputScript.getOutputMapper` (`RecipeMaterials.lua`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,
