@@ -16,13 +16,16 @@
   go by it. The order counts: the first material that fits a marking type decides its skill and tools, so the main one comes
   first. Naming a metal allows weld-marking: rule it out in the `NOT_WELDABLE_` lists where a torch would ruin the item. Leave
   out parts too small to mark. Items of one soft material go in `MATERIAL_TYPES`; an item is in one list only (a test checks).
+- Armor is told by its hit sound (`ARMOR_SOUNDS`), so don't list armor that has one, unless the sound is wrong: the lists go
+  first. `knownMaterials` is the list or the sound: use it, not `ITEM_MATERIALS`, to ask what an item is made of. `BreakSound`
+  only counts for Kevlar, and is wrong for some others.
 - `RecipeMaterials.lua` reads the recipes' XP once per session. Recipes have no products until a world loads
   (`ScriptManager.PostWorldDictionaryInit`), so don't ask it earlier, such as in `OnGameBoot`: an empty result isn't kept.
   Ingredients aren't used: they're too mixed to tell the material, and in electrical recipes they include tin cans.
 - Scoring is etching for softer material (unfired clay, dough, wax, cardboard, leather, plastic, rubber). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
   takes both only where its hard part is stated (`ITEM_MATERIALS`, `setMaterials`): don't go by `hasMetal` for a scorable
-  item. Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
+  item, except armor that sounds like leather or padding (`ARMOR_SOUNDS_WITH_METAL`). Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
 - Weld-marking (what players see; the code says weld) is for etchable items with metal (`isWeldable`: vanilla's
   `hasMetal`, minus aerosol cans and the `NOT_WELDABLE_` lists), next to etching. Only welding removes a weld
   (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
@@ -136,6 +139,8 @@
   `processKeepInputItem` still passes 3 for `MayDegradeLight` (`WEAR_MULTIPLIER`: Lua can't read it), that
   `getLoadedScriptBodies` still holds pairs of mod ID and text, and that both defaults are still 10
   (`Item.conditionMax`, `Item.conditionLowerChance`).
+- After a game update, compare item dumps from before and after it: a changed armor sound changes the item's material. Check
+  that `InventoryItem.getWeaponHitArmourSound` and `getBreakSound` are still there.
 - After a game update, check `OutputMapper.getPatternForResult`, `InputScript.getPossibleInputItems` / `isAcceptsAnyItem`,
   `InventoryItem.isVanilla`, and `LuaManager.getFunctionObject` (still splits the name at dots?) for `DetectedParts.lua`.
 - After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers

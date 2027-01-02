@@ -1577,3 +1577,18 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Some mods keep their functions in a table of their own, and the markings on their items were lost.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend, from a finding by Claude
+
+### Armor goes by the sound of a hit
+
+- **Date:** 2027-01-01
+- **Decision:** Armor's hit sound (`WeaponHitArmourSound`) says what it's made of, for vanilla's items and other mods'. The
+  vanilla items it covers are no longer listed: 45 names and 12 patterns. Where that left room:
+  - What a mod states, the lists, and the `FabricType` go first. A soft body location only goes before the padding sound.
+  - Leather and padding that count as containing metal have metal parts too, so spiked shin guards can be scored as well as
+    etched, like spiked football shoulder pads.
+  - The break sound only counts for Kevlar, since bulletproof vests have no hit sound.
+  - The leather elbow and knee pads stay listed: they sound like the plastic ones.
+- **Reason:** It's useful data that names the material, and it makes the lists shorter.
+- **Rejected:** Telling soft, scorable, and etchable clothing apart by its protection level: probably not worth it. In vanilla,
+  plastic and leather protect as well as metal.
+- **By:** Fungusfriend, from a finding by Claude. Claude chose what the sub-points say, and Fungusfriend approved.
