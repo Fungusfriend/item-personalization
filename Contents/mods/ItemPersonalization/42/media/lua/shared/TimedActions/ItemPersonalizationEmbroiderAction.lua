@@ -115,8 +115,7 @@ function ItemPersonalizationEmbroiderAction:complete()
             return false
         end
         self.thread:UseAndSync()
-        local xp = IPers.option("EmbroideryXp")
-        if xp > 0 then addXp(chr, Perks.Tailoring, xp) end
+        IPers.giveXp(chr, Perks.Tailoring)
     end
     item:syncItemFields()
     return true

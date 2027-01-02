@@ -39,7 +39,8 @@ ItemTag = { SHOW_CONDITION = "ShowCondition", CHARCOAL = "Charcoal", LIMESTONE =
             LEATHER_CRUDE_TANNED_SMALL = "LeatherCrudeTannedSmall" } -- other LEATHER_ tags "removed"
 Perks = { Carving = "Carving", Maintenance = "Maintenance", Tailoring = "Tailoring", Pottery = "Pottery",
           Cooking = "Cooking", MetalWelding = "MetalWelding", Woodwork = "Woodwork", Blacksmith = "Blacksmith",
-          Masonry = "Masonry", Glassmaking = "Glassmaking", FlintKnapping = "FlintKnapping", Electricity = "Electricity" }
+          Masonry = "Masonry", Glassmaking = "Glassmaking", FlintKnapping = "FlintKnapping", Electricity = "Electricity",
+          Farming = "Farming", Butchering = "Butchering" }
 string.getName = function(perk) return perk end -- the perks here are only names
 Metabolics = { LightDomestic = 1, LightWork = 2 }
 Fluid = { Water = "Water", Petrol = "Petrol", Bleach = "Bleach" }
@@ -757,7 +758,7 @@ tailor.worn[tee] = nil
 eq("embroider complete", ea:complete(), true)
 eq("embroidery stored", IPers.getMarks(tee)[1].method, "embroider")
 eq("thread used + synced", thread.uses == 0 and thread.usedSynced == 1, true)
-eq("tailoring xp", xpGiven[#xpGiven][1] == "Tailoring" and xpGiven[#xpGiven][2] == 3 and #xpGiven == xpBefore + 1, true)
+eq("tailoring xp", xpGiven[#xpGiven][1] == "Tailoring" and xpGiven[#xpGiven][2] == 5 and #xpGiven == xpBefore + 1, true)
 eq("item synced", tee.synced, 1)
 eq("no condition loss", tee.cond, 10)
 eq("empty thread invalid", E:new(tailor, tee, needle, "image", "x", 0, thread):isValid(), false)
@@ -951,9 +952,9 @@ eq("finger paint slower", fa.maxTime, 2 * (100 + 4 * 7))
 eq("finger paint valid", fa:isValid(), true)
 fa:perform()
 eq("fingers: both hands dirty", #painter.dirt == 2 and painter.dirt[1] == "Hand_L" and painter.dirt[2] == "Hand_R", true)
-SandboxVars.ItemPersonalization.PaintingXp = 0
+SandboxVars.ItemPersonalization.CarpentryXp = 0
 eq("finger paint complete", fa:complete(), true)
-SandboxVars.ItemPersonalization.PaintingXp = nil
+SandboxVars.ItemPersonalization.CarpentryXp = nil
 eq("painting xp turned off", #xpGiven, xpBeforePaint + 1)
 eq("can now empty", red.uses, 0)
 eq("empty can invalid", P:new(painter, sign, "image", "x", 0, red, brush):isValid(), false)
@@ -1669,6 +1670,40 @@ eq("scratched scoring", IPers.getMarks(unfiredPot)[1].kind, "scratched")
 eq("scratched keeps score method", IPers.getMarks(unfiredPot)[1].method, "score")
 eq("old etch action defaults to etch", A:new(potter, firedPot, clayTool, "image", "x", 0).method, "etch")
 
+do -- XP per marking: one sandbox option per skill
+    local sv, used = SandboxVars.ItemPersonalization, {}
+    local chr = mkChar(mkInventory({}))
+    local function given(perk)
+        local before = #xpGiven
+        IPers.giveXp(chr, perk)
+        local last = #xpGiven > before and xpGiven[#xpGiven] or nil
+        return last and last[1] .. last[2] or "none"
+    end
+    for name, option in pairs(IPers.XP_OPTIONS) do
+        used[option] = true
+        eq("xp: default for " .. name, given(Perks[name]), name .. (name == "Woodwork" and 3 or 5))
+        sv[option] = 42
+        eq("xp: " .. option .. " sets " .. name, given(Perks[name]), name .. 42)
+        for other in pairs(IPers.XP_OPTIONS) do
+            if other ~= name then
+                eq("xp: " .. option .. " leaves " .. other, given(Perks[other]), other .. (other == "Woodwork" and 3 or 5))
+            end
+        end
+        sv[option] = 0
+        eq("xp: " .. option .. " at 0 gives none", given(Perks[name]), "none")
+        sv[option] = nil
+    end
+    for name in pairs(IPers.DEFAULTS) do
+        if name:match("Xp$") then eq("xp: " .. name .. " belongs to a skill", used[name], true) end
+    end
+    for _, perks in ipairs({ IPers.ETCHING_PERKS, IPers.SCORING_PERKS }) do
+        for material, name in pairs(perks) do
+            eq("xp: option for " .. material, IPers.XP_OPTIONS[name] ~= nil, true)
+        end
+    end
+    eq("xp: no skill, none", given(nil), "none")
+end
+
 do -- a marking keeps its maker's level, and its line says how well it was made
     local function line(skill, method)
         return IPers.formatMark({ method = method or "score", kind = "image", text = "x", skill = skill })
@@ -1686,6 +1721,7 @@ do -- a marking keeps its maker's level, and its line says how well it was made
         action.character.levels = levels
         eq("skill: action complete", action:complete(), true)
         eq("skill: the level of the skill that gets the XP", IPers.getMarks(item)[1].skill, levels[xpGiven[xp + 1][1]])
+        eq("skill: its XP once", #xpGiven == xp + 1 and xpGiven[#xpGiven][2], xpGiven[#xpGiven][1] == "Woodwork" and 3 or 5)
         return item
     end
     local knife = mkItem({ tags = { SharpKnife = true } })

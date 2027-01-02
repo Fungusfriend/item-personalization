@@ -1662,3 +1662,21 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Admins should be able to add any kind of marks that are possible and play with all the existing features.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend. Claude chose what the sub-points say.
+
+### XP options go by skill
+
+- **Date:** 2027-01-02
+- **Decision:** The sandbox has one XP option per skill, 11 in all, instead of one per marking type: Agriculture,
+  Blacksmithing, Butchering, Carpentry, Carving, Cooking, Glassmaking, Masonry, Pottery, Tailoring, and Welding. All default
+  to 5, but Carpentry (painting) to 3. Where that left room:
+  - Embroidery gives 5 Tailoring XP by default instead of 3, since it shares the option with scoring leather.
+  - No marking trains Agriculture or Butchering yet. Their options are there anyway, and their tooltips say that they have no
+    effect for now.
+  - Values set for the old options are lost, except Welding's, whose option keeps its internal name. The mod isn't on the
+    Workshop yet, so that's a MINOR version.
+- **Reason:** This is more sensible for balancing, which is what the options are for. A future update will take advantage
+  of the Agriculture and Butchering skills, and those affect food items, which are often plentiful and may be unbalanced
+  if the same as the other options (which was the only option when they would have fallen under scoring).
+- **Rejected:** Leaving out Agriculture and Butchering until a marking trains them, or making some markings train them.
+- **By:** Fungusfriend (the options, their defaults, and keeping the two without effect). Claude chose the names and the
+  tooltips.

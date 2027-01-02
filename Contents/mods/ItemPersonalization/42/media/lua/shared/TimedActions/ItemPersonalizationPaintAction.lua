@@ -160,8 +160,7 @@ function ItemPersonalizationPaintAction:complete()
         else
             local skill = self.character:getPerkLevel(Perks.Woodwork)
             changed = IPers.addPainting(item, self.kind, self.text, color, skill, self.part, self.material)
-            local xp = IPers.option("PaintingXp")
-            if changed and xp > 0 then addXp(self.character, Perks.Woodwork, xp) end
+            if changed then IPers.giveXp(self.character, Perks.Woodwork) end
         end
         if changed and IPers.paintUsesUp(supply) then supply:UseAndSync() end
     end

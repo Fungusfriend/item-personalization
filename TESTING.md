@@ -123,6 +123,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 ### Sandbox options
 
 - `sandbox-options.txt`, the defaults in `Core.lua`, and the texts agree.
+- XP per marking: each skill's option sets that skill's XP only, its default, and 0 for none.
 - Reset to Defaults, on stubs of the three screens: placed below the mod's options only, and resets all of them.
 
 ### Materials
@@ -337,7 +338,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 9 | SP | [XP and wear](#case-9-xp-and-wear) | | |
 | 10 | SP | [Etching tools](#case-10-etching-tools) | 2026-12-28 | pass |
 | 14 | SP | [Tooltip placement](#case-14-tooltip-placement) | 2026-12-28 | pass |
-| 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | 2026-12-28 | pass |
+| 15 | SP | [Sandbox options off](#case-15-sandbox-options-off) | | |
 | 16 | MP | [Etch and rename sync](#case-16-etch-and-rename-sync) | 2026-12-28 | partial pass |
 | 18 | MP | [Wear syncs](#case-18-wear-syncs) | | |
 | 20 | MP | [Server rules win](#case-20-server-rules-win) | | |
@@ -663,7 +664,7 @@ spawnItems("Spoon*10 ButterKnife*3")
 **Setup:** sandbox: Minimum personalization slots at 10. A character with no Blacksmithing, Maintenance, or Short
 Blade levels. Ten spoons and several fresh butter knives, no other tools.
 
-1. Etch a spoon. Blacksmithing XP goes up by the sandbox amount per etching (check the skills panel or debug).
+1. Etch a spoon. Blacksmithing XP goes up by the sandbox amount, 5 by default (check the skills panel or debug).
 2. Keep etching the spoons, about 30 etchings in total. The spoons and the butter knives each lose 1 condition in about
    1 of 3 etchings, not always both at once.
 3. Put the butter knives away and etch with a kitchen knife. It loses condition too, and gets dull after a while.
@@ -750,7 +751,7 @@ bowl with a scoring, a crowbar with two weld-marks, and an apple. Etching, embro
 rods, and a mask. A character with Welding 0 and Maintenance 0. Click Apply Changes after each change of the options.
 
 1. Turn off Allow renaming, Allow etching, and Allow embroidery. Set Weld-mark removal damage chance and Welding XP per
-   weld-mark to 0.
+   marking to 0.
    - Bat: no Rename..., Restore Original Name, Etch, or Scratch Out. The Paint options are there, and its name and lines
      still show.
    - Apple: no Personalize menu at all.
@@ -917,7 +918,7 @@ world.
    the shirt. Then:
    - The tooltip shows `Embroidered with a red rose.` in the thread's color.
    - The thread has one use less.
-   - Tailoring XP is up by 3.
+   - Tailoring XP is up by 5.
    - The shirt's condition is unchanged.
 2. Embroider `"Property of Bob" in red`. The line is `Embroidered with "Property of Bob" in red.`
 3. Add a third embroidery. It works, then the options are greyed out (`No room for more (3 at most).`).
@@ -975,10 +976,10 @@ Embroider both shirts first, five lines in all, since each tool unpicks one and 
   and painting, and `Item name length (characters)`.
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow weld-marking`, `Allow embroidery`, and
   `Allow painting` are there.
-- `XP per etching`, `XP per scoring`, `Welding XP per weld-mark`, `Tailoring XP per embroidery`,
-  `Carpentry XP per painting`,
-  `Weld-mark removal damage chance (%)`, and `Marking preservation threshold (%)`
-  are there.
+- `<skill> XP per marking` is there 11 times, in this order: Agriculture, Blacksmithing, Butchering, Carpentry, Carving,
+  Cooking, Glassmaking, Masonry, Pottery, Tailoring, and Welding. All default to 5, but Carpentry to 3. The tooltips of
+  Agriculture and Butchering say that they have no effect for now.
+- `Weld-mark removal damage chance (%)` and `Marking preservation threshold (%)` are there.
 
 ### Case 34: Hard and soft, and worn items
 
@@ -2069,7 +2070,7 @@ spawnItems("BaseballBat PaintRed Paintbrush SprayPaint MarkerBlue Sponge PetrolC
 1. Paint the bat with the can. Carpentry XP goes up by the sandbox amount (3, times the game's own XP modifiers).
 2. Paint it with a marker. It goes up again.
 3. Paint over one with spray paint, and scrub one off. It doesn't change.
-4. Set Carpentry XP per painting to 0, and paint the bat once more. It doesn't change.
+4. Set Carpentry XP per marking to 0, and paint the bat once more. It doesn't change.
 
 ### Case 125: Admin rename and custom markings
 
@@ -2607,8 +2608,8 @@ spawnItems([[
 ]])
 ```
 
-**Setup:** sandbox: XP per etching at 5, and Minimum personalization slots at 10. Blacksmithing, Masonry, Glassmaking,
-Pottery, and Carving at 0.
+**Setup:** sandbox: the XP per marking options at their defaults, and Minimum personalization slots at 10. Blacksmithing,
+Masonry, Glassmaking, Pottery, and Carving at 0.
 
 1. Etch each item once, and check the skills after each one. Only one skill gains XP:
 
@@ -2624,7 +2625,8 @@ Pottery, and Carving at 0.
 3. Set Blacksmithing to 10, and leave Carving at 0. Etch the crowbar: it's fast, and the line starts with
    `Masterfully etched with`. Etch the bat: it's slow, and the line starts with `Crudely etched with`.
 4. Scratch out the crowbar's etching. No skill gains XP.
-5. Set XP per etching to 0, restart the game, and etch the bat. No skill gains XP.
+5. Set Carving XP per marking to 0, restart the game, and etch the bat and the crowbar. Carving gains no XP, and
+   Blacksmithing still does.
 
 ### Case 144: Etching XP by material in multiplayer
 
@@ -2693,8 +2695,8 @@ spawnItems([[
 ]])
 ```
 
-**Setup:** gasoline in the gas can. Sandbox: XP per etching and per scoring at 5, and Minimum personalization slots at 10.
-Carving, Masonry, Glassmaking, and Blacksmithing at 0.
+**Setup:** gasoline in the gas can. Sandbox: the XP per marking options at their defaults, and Minimum personalization
+slots at 10. Carving, Masonry, Glassmaking, and Blacksmithing at 0.
 
 1. Open Personalize on each of these. Each has Rename..., Paint, and the options named here, and no others that add a marking:
 
@@ -2756,8 +2758,8 @@ spawnItems([[
 ]])
 ```
 
-**Setup:** gasoline in the gas can. Sandbox: XP per etching and per scoring at 5, and Minimum personalization slots at 5.
-Carving, Blacksmithing, and Tailoring at 0.
+**Setup:** gasoline in the gas can. Sandbox: the XP per marking options at their defaults, and Minimum personalization
+slots at 5. Carving, Blacksmithing, and Tailoring at 0.
 
 1. Open Personalize on the spear. Etch ▸ lists the knife's blade, its handle, and the long stick, with the game's names in
    your language. Weld-mark has no submenu, and its tooltip says `On: ` and the blade's name.
