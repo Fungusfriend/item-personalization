@@ -98,7 +98,12 @@
 - Paint can't be scrubbed off delicate items (`isDelicate`). Spray paint has the can's own color (`paintColor`). Admins
   (`canEditMarks`: the `EditItem` capability, or debug mode) bypass every rule but the text limits (`adminAddMark`,
   `adminRemoveMark`, `Menu.onAdminRename`), on the client, like Rename. Custom markings (`METHOD_CUSTOM`) are theirs
-  only: shown as written, and in no removal's `PREDICATES`.
+  only: shown as written, and in no removal's `PREDICATES`. Where an admin's marking can go is `adminSpots`, not `spots`:
+  every part, whatever it takes. `skill` is the level of the word they picked (`ADMIN_SKILLS`), or of the sheen on a custom
+  marking, and nil for neither.
+- Controls added to vanilla's text box go in with `addControlRow` (`Menu.lua`), which also makes them work with a gamepad. It
+  takes one per text box. After a game update, check that `ISTextBox` still has `yes`, `no`, and `entry`, and still uses
+  `joypadIndexY` 1 for the text and 0 for the buttons.
 - A new sandbox option goes in `sandbox-options.txt`, `IPers.DEFAULTS`, and `Sandbox.json`; a test compares them.
   `SandboxReset.lua` adds the Reset to Defaults button to the game's three option screens. It knows tick boxes and
   number boxes: another option type needs handling there.

@@ -49,6 +49,7 @@
     "ContextMenu_IPers_Material_rubber": "Rubber",
     "ContextMenu_IPers_Admin": "Admin",
     "ContextMenu_IPers_Custom": "Custom Marking...",
+    "ContextMenu_IPers_CustomOn": "Custom Marking",
     "ContextMenu_IPers_AdminRemove": "Remove",
     "ContextMenu_IPers_AdminRemoveAll": "All Markings"
 }

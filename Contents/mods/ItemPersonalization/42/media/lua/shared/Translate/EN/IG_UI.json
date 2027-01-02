@@ -38,6 +38,11 @@
     "IGUI_IPers_NoRods": "Need some welding rods.",
     "IGUI_IPers_NoWeldingMask": "Need a welder mask.",
     "IGUI_IPers_CustomTitle": "Write the marking as it should be shown:",
+    "IGUI_IPers_SkillNone": "No skill word",
+    "IGUI_IPers_SkillCrude": "Crudely",
+    "IGUI_IPers_SkillExpert": "Expertly",
+    "IGUI_IPers_SkillMasterful": "Masterfully (with sheen)",
+    "IGUI_IPers_Sheen": "Master-level sheen",
     "IGUI_IPers_ResetToDefaults": "Reset to Defaults",
     "IGUI_IPers_ResetToDefaults_tooltip": "Sets all of this mod's options to their defaults. Apply or save to keep the change.",
     "IGUI_IPers_NoScratchTool": "Need something to scratch it out with."

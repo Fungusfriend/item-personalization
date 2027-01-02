@@ -47,7 +47,7 @@ option's tooltip names the part. See [Parts and materials](#parts-and-materials)
 | Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
-| Admin ▸ | Admins only (`canEditMarks`). Renames any item, adds any marking to any item, also a custom one (any text and color, shown as written), and removes any marking for good. |
+| Admin ▸ | Admins only (`canEditMarks`). Renames any item, adds any marking to any item, with a skill word if they like, also a custom one (any text and color, shown as written, with or without the sheen), and removes any marking for good. |
 
 ### Parts and materials
 
@@ -70,7 +70,9 @@ option's tooltip names the part. See [Parts and materials](#parts-and-materials)
   default, as before. On shoulder pads, that's the left half.
 - **On a server**, the action sends the part and the material, and the server checks that the item has both, and that the
   material takes the marking (`findSpot`).
-- **Admin options** don't ask for a part.
+- **Admin options** ask for the part and the material too (`adminSpots`). They list every part, also full ones and those that
+  don't normally take the marking type. They ask for a material only where several fit the marking type, and never for a
+  custom marking. A custom marking's line doesn't name its part, but the marking goes with that part when the item comes apart.
 
 ### Which items take what
 
@@ -219,8 +221,9 @@ A marking's line says how skillfully it was made, going by its maker's level in 
 | 7 to 9 | `Expertly etched with <description>.` |
 | 10 | `Masterfully etched with <description>.`, with a sheen that passes over the letters |
 
-The level is stored with the marking when it's made, so it doesn't change later. Markings from before 0.17.0, ones added
-by an admin, and scratched-out and painted-over ones don't say anything about skill.
+The level is stored with the marking when it's made, so it doesn't change later. Markings from before 0.17.0, and
+scratched-out and painted-over ones, don't say anything about skill. Nor do ones added by an admin, unless the admin picks a
+word.
 
 Etching rules:
 
@@ -276,7 +279,7 @@ Etching rules:
 Scoring rules (same action as etching, `method = "score"`):
 
 - **Tools:** the etching tools and weaker dull ones like the plastic knife, plus per material the tools in
-  `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for clay and dough, nothing extra for the others.
+  `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for all of them.
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for wax, cardboard, plastic, and
   rubber, Tailoring for leather. It counts in the etching time formula.
 - **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
@@ -363,8 +366,11 @@ Admin rules:
   mode (`canEditMarks`). In single player, that means debug mode only.
 - **What:** any kind of marking on any item, at once. No tools, materials, or skill, and no check of slots, the item's
   material, worn clothing, light, or the sandbox options. Only the text limit (Personalization length) still applies.
+- **Skill word:** the text box has a list with no word (the default), Crudely, Expertly, and Masterfully, which comes with the
+  sheen (`ADMIN_SKILLS`). The marking stores the level that gives the word: 2, 7, or 10.
 - **Custom markings:** any text, such as `Encrusted with diamonds.`, in any color. It's shown exactly as written, with no
-  "Etched with" before it and no period added. Players can't remove it: only Admin ▸ Remove ▸ does.
+  "Etched with" before it and no period added. Instead of a skill word, its text box has a tick box for the sheen of
+  level 10 (off by default). Players can't remove it: only Admin ▸ Remove ▸ does.
 - **Rename:** any item, also placeable and locked ones, and with Allow renaming items off. Only the name's length limit
   applies. Placeable items other than radios and TVs still lose their name when they're placed and picked up.
 - **Where it's lost:** a marking on an item that can't normally be marked goes the way it would without the mod: placing
@@ -436,7 +442,7 @@ saved.
 
 - **Data:** all markings share one list in the item's mod data, key `ItemPersonalization_Marks`:
   `{ method = "etch"|"score"|"weld"|"embroider"|"paint"|"custom", kind = "image"|"scratched"|"paintedover", text = "...",
-  color = { r, g, b } (paint, thread, and custom), skill = 0-10 (the maker's level),
+  color = { r, g, b } (paint, thread, and custom), skill = 0-10 (the maker's level, or the one an admin's choice stands for),
   part = "handle:Base.LongStick", material = "wood" }`. `part` is a path for a part of a part:
   `"head:Base.HuntingKnife/handle:Base.SmallHandle"`.
   Only the raw text is stored; the prefix is added when drawn, so it follows each viewer's language. Mod data is saved
@@ -612,7 +618,7 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
   and etched without being named here (see "Etching and scoring" above).
 - **Scoring skill:** Pottery for `clay`, Cooking for `dough`, Tailoring for `leather`, and Carving for `wax`, `cardboard`, `plastic`,
   and `rubber`. With several, the first of `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, and `rubber` counts, whatever
-  order you name them in. It also decides whether a clay tool works. Any `dough` rules out painting.
+  order you name them in. Any `dough` rules out painting.
 - **Etching skill:** goes by the material too: Blacksmithing for `metal`, Masonry for `stone`, Glassmaking for `glass`,
   Pottery for `ceramic`, and Carving for `bone`, `wood`, and `hard`. With several, the first in that order counts. To
   change only the skill, use `ETCHING_TYPES` below.

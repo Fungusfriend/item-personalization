@@ -67,7 +67,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 
 - Which items take it, and that they aren't etched: clay, unfired pottery, dough but not doughnuts, notebooks, not
   maps, leather clothing, and hides, a missing tag constant, other mods' types.
-- Tools: the clay tool (clay and dough only, also for scratching out), and screwdrivers as dull tools.
+- Tools: the clay tool (every scorable material, also for scratching out), and screwdrivers as dull tools.
 - The material's skill for time and XP, and no wear.
 - The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
@@ -116,6 +116,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 
 - Who counts as one: a role with `EditItem` on a server, or debug mode.
 - Any marking on any item, past the slots and sandbox options, with the text limit, and removing one or all.
+- The skill word, and the sheen on custom markings.
 - Custom markings: shown as written, in their color, carried over, and not removable by players.
 - Renaming furniture and locked items, with renaming off, and restoring the name.
 
@@ -148,6 +149,8 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
   is entered, and a mask that's put on.
 - Weld-marking: what's missing, the mask put on first unless it's worn, and turned off.
 - Spray cans listed by color, delicate items greyed out, and the Admin submenu, with its color picker, for admins only.
+- The Admin options: the part and the material, the skill word and the sheen in the text box, and reaching them with a
+  gamepad.
 
 ### Strips, rags, and bundles
 
@@ -438,6 +441,8 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | 2027-01-01 | pass |
 | 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | 2027-01-01 | pass |
 | 156 | SP | [Armor sounds](#case-156-armor-sounds) | | |
+| 157 | SP | [Admin parts, skill word, and sheen](#case-157-admin-parts-skill-word-and-sheen) | | |
+| 158 | MP | [Admin parts, skill word, and sheen sync](#case-158-admin-parts-skill-word-and-sheen-sync) | | |
 
 ### Shared items
 
@@ -1152,10 +1157,10 @@ spawnItems([[
    belt. Each has Score..., and only the belt has Etch too. The gloves and belt also have Embroider.
 2. Check the Paint options. They're on the clay, bowl, notebook, leather, gloves, and belt; there are none on the dough.
 3. Open it on a fired clay bowl. It has Etch, not Score.
-4. Have no tool. Score is greyed out: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.` on the clay, bowl,
-   and dough, `Needs a knife, awl, screwdriver, chisel, or punch.` on the notebook, leather, gloves, and belt.
-5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on the clay, bowl, and dough, and greyed
-   out on the notebook, leather, gloves, and belt, and on leather strips. On a bat and the belt, Etch stays greyed out.
+4. Have no tool. Score is greyed out on all of them: `Needs a knife, awl, screwdriver, chisel, punch, or clay tool.`
+5. Have only a clay tool. Score is available with `Using: Clay Sculpting Tool` on all of them, and on leather strips. On a
+   bat and the belt, Etch stays greyed out.
+6. Score the notebook with the clay tool, then scratch the line out with it.
 
 ### Case 52: Score and XP
 
@@ -1714,7 +1719,7 @@ Put the knife down for step 4.
    no Score. The rubber boots have Embroider too.
 2. Score the bleach bottle. The line is terracotta, and you get Carving XP.
 3. Empty the bleach bottle and fill it with water. It keeps the line.
-4. Have only a clay tool. Score is greyed out on the gas can.
+4. Have only a clay tool. Score is available on the gas can and the rubber boots.
 
 ### Case 103: Place a marked radio
 
@@ -2127,7 +2132,8 @@ spawnItems([[
    weld-mark the crowbar. Each line starts with `Masterfully` and shines.
 7. Open Scratch Out on the first bat. Its list has the same words. Scratch out the masterful etching. The line is
    `A scratched-out etching.`, without the light.
-8. Pick Admin ▸ Etch on the crowbar. The line has no word for skill, and neither has the older item's.
+8. Pick Admin ▸ Etch on the crowbar and leave the list at `No skill word`. The line has no word for skill, and neither has the
+   older item's.
 9. Save, quit, and load. The lines are the same.
 
 **Results:**
@@ -2970,6 +2976,55 @@ spawnItems([[
 **Pass:** as in the steps, with no errors in `console.txt`.
 
 **Repro:** with 0.28.0, the spiked shin guard has no Score option.
+
+### Case 157: Admin parts, skill word, and sheen
+
+**Items:**
+
+```lua
+spawnItems("SpearHuntingKnife Cooler BaseballBat NailsBox")
+```
+
+**Setup:** `-debug`.
+
+1. Open Personalize ▸ Admin on the spear. Etch ▸, Score ▸, Weld-mark ▸, Embroider ▸, Paint ▸, and Custom Marking ▸ each list
+   the knife's blade, its handle, and the long stick.
+2. Pick Weld-mark ▸ the long stick. The text box has a list under the text, set to `No skill word`, and OK and Cancel under
+   that. Nothing overlaps or sticks out of the box.
+3. Open the list. It has `No skill word`, `Crudely`, `Expertly`, and `Masterfully (with sheen)`. Pick `Crudely`, type `a star`,
+   and press OK. The line is `Crudely welded with a star. (Long Stick)`.
+4. Etch the blade with `Expertly`, then with `Masterfully`, then with no word. The lines start with `Expertly etched with`,
+   `Masterfully etched with`, and `Etched with`, and name the blade. Only the masterful one has the passing light.
+5. Pick Paint ▸ the long stick, a color, and `Masterfully`. The color button still works, and the light passes over the line.
+6. Pick Custom Marking ▸ the blade. The text box has a tick box `Master-level sheen`, not ticked, and no list. Add `Gold-plated.`
+   without it, and `Blessed.` with it. Both are shown as written, without a part. Only `Blessed.` has the light.
+7. Add more etchings to the long stick than it has slots. The part is never greyed out in Admin ▸.
+8. Dismantle the spear. The knife has the blade's lines, with both custom ones, and the stick has its own.
+9. Open Admin on the cooler. Paint ▸ lists Plastic and Metal. Custom Marking... has no submenu.
+10. Open Admin on the bat and the box of nails. No option but Remove ▸ has a submenu.
+11. Pick a word, then press Cancel. Nothing is added.
+12. With a gamepad, open the text box. D-pad down goes from the text to the list, then to the buttons, and up goes back. A
+    opens the list, and the D-pad moves in it. A ticks the box for a custom marking.
+13. Save, quit, and load. The lines are the same.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 158: Admin parts, skill word, and sheen sync
+
+**Items:** A types this in chat:
+
+```text
+/additem "Base.SpearHuntingKnife"
+```
+
+**Setup:** A is an admin and B an ordinary player.
+
+1. A adds these to the spear with Admin ▸: an etching on the long stick with `Masterfully`, and a custom marking on the blade
+   with the sheen. A drops the spear.
+2. B hovers it. Both lines show as A sees them, with the light.
+3. B picks it up, relogs, and dismantles it. Each part has its own line.
+
+**Pass:** as in the steps, with no errors in either console or the server's.
 
 ## Results
 

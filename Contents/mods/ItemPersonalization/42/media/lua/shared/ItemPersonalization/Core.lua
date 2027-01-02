@@ -158,8 +158,10 @@ IPers.SHARP_TOOL_TAGS = {
 }
 IPers.DULL_TOOL_TAGS = { "DULL_KNIFE", "SCREWDRIVER" }
 -- Scoring takes the etching tools, and for each material (see scoringMaterial) these too, as sharp.
-IPers.SCORING_TOOL_TAGS = { clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, wax = {}, cardboard = {},
-    leather = {}, plastic = {}, rubber = {} }
+IPers.SCORING_TOOL_TAGS = {
+    clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, wax = { "CLAY_TOOL" }, cardboard = { "CLAY_TOOL" },
+    leather = { "CLAY_TOOL" }, plastic = { "CLAY_TOOL" }, rubber = { "CLAY_TOOL" },
+}
 -- Scratching out takes all of those, and these too, as sharp. They can't etch or score.
 IPers.SCRATCH_TOOL_TAGS = { "FILE" }
 
@@ -750,7 +752,7 @@ local MARK_KEYS = {
 
 -- How well a marking was made --------------------------------------------------------------------------
 -- A marking keeps the level its maker had, in the skill it trains, and its line says so: "Crudely etched with ...".
--- Ones without a level say nothing: from before 0.17.0, or added by an admin.
+-- Ones without a level say nothing: from before 0.17.0, or added by an admin who picked no word.
 IPers.CRUDE_SKILL = 2      -- up to this level
 IPers.EXPERT_SKILL = 7     -- from this level
 IPers.MASTERFUL_SKILL = 10 -- from this level; the line gets a sheen, too (Shine.lua)
@@ -764,6 +766,12 @@ local function skillSuffix(skill)
     if skill <= IPers.CRUDE_SKILL then return "_Crude" end
     return ""
 end
+
+-- The words an admin can pick for a marking: the last part of the word's text key (IGUI_IPers_Skill...), and the level
+-- that gives it.
+IPers.ADMIN_SKILLS = {
+    { "Crude", IPers.CRUDE_SKILL }, { "Expert", IPers.EXPERT_SKILL }, { "Masterful", IPers.MASTERFUL_SKILL },
+}
 
 function IPers.isMasterful(c)
     return type(c.skill) == "number" and c.skill >= IPers.MASTERFUL_SKILL
@@ -1142,15 +1150,17 @@ function IPers.canEditMarks(character)
 end
 
 -- Adds any marking to any item, whatever its slots, its material, and the sandbox options. The text limit still
--- applies. A painting or custom marking needs a color. Returns true if it was added.
-function IPers.adminAddMark(item, method, kind, text, color)
+-- applies. A painting or custom marking needs a color. skill: the level its line goes by, or nil for no word and no
+-- sheen. A custom marking has no word, so there it only decides the sheen. part and material: where it is, or nil.
+-- Returns true if it was added.
+function IPers.adminAddMark(item, method, kind, text, color, skill, part, material)
     if method == IPers.METHOD_PAINT or method == IPers.METHOD_CUSTOM then
         if type(color) ~= "table" then return false end
         color = { r = round2(color.r), g = round2(color.g), b = round2(color.b) }
     else
         color = nil
     end
-    return addMark(item, method, kind, text, color)
+    return addMark(item, method, kind, text, color, skill, part, material)
 end
 
 -- Removes any marking for good, and frees its slot. index and expectKey: as for findMarkIndex.

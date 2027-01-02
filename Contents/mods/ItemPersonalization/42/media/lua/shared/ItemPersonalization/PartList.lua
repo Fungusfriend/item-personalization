@@ -296,6 +296,16 @@ function IPers.spots(item, method)
     return out
 end
 
+-- The same for an admin's marking, which goes anywhere: every part of the item, or the item if it's one piece. materials is
+-- empty where the marking type isn't normally possible, and for custom markings.
+function IPers.adminSpots(item, method)
+    local out = {}
+    for _, part in ipairs(IPers.partsOf(item) or { { item = item } }) do
+        out[#out + 1] = { part = part.id, item = part.item, materials = IPers.materialChoices(part.item, method) }
+    end
+    return out
+end
+
 -- The place to mark, and the material to do it in, or nil if the item doesn't have that or can't be marked so.
 -- Without a part: the first with room, else the first. Without a material: the part's default.
 function IPers.findSpot(item, method, part, material)
