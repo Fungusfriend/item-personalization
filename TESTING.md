@@ -441,7 +441,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | 2027-01-01 | pass |
 | 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | 2027-01-01 | pass |
 | 156 | SP | [Armor sounds](#case-156-armor-sounds) | | |
-| 157 | SP | [Admin parts, skill word, and sheen](#case-157-admin-parts-skill-word-and-sheen) | | |
+| 157 | SP | [Admin parts, skill word, and sheen](#case-157-admin-parts-skill-word-and-sheen) | 2027-01-01 | pass |
 | 158 | MP | [Admin parts, skill word, and sheen sync](#case-158-admin-parts-skill-word-and-sheen-sync) | | |
 
 ### Shared items
@@ -3009,6 +3009,10 @@ spawnItems("SpearHuntingKnife Cooler BaseballBat NailsBox")
 
 **Pass:** as in the steps, with no errors in `console.txt`.
 
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.30.0), in single player.
+
 ### Case 158: Admin parts, skill word, and sheen sync
 
 **Items:** A types this in chat:
@@ -3059,6 +3063,7 @@ spawnItems("SpearHuntingKnife Cooler BaseballBat NailsBox")
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 154 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 155 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 154 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 157 | pass |
 
 ## Known limits
 
