@@ -77,6 +77,7 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   scored if it's thick, by weight or pages.
 - Listed vanilla items (`ITEM_MATERIALS`): their materials, marking types, and the material each type goes by, another
   mod's materials instead, and no item in two lists.
+- Armor sounds: the material of each, with and without metal, what goes before them, and the break sound only for Kevlar.
 - Both etched and scored: only where the metal part is stated, and by other mods' materials. Each marking scratched out
   its own way, also under each sandbox option, and refused with the other method.
 - Radios and TVs: names and markings through placing and picking up, and "(On)" kept out of the name.
@@ -428,6 +429,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 153 | MP | [Parts and materials sync](#case-153-parts-and-materials-sync) | | |
 | 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | | |
 | 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | | |
+| 156 | SP | [Armor sounds](#case-156-armor-sounds) | | |
 
 ### Shared items
 
@@ -2912,6 +2914,38 @@ end
 
 **Pass:** also, the server log has no `ItemPersonalization` errors, and no `complete: nothing changed`.
 
+### Case 156: Armor sounds
+
+Version 0.29.0 tells what armor is made of by the sound of a hit on it, instead of a list.
+
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife Needle Thread PaintRed Paintbrush BlowTorch WeldingRods WeldingMask Cuirass_Metal Cuirass_Bone Cuirass_Wood
+    Cuirass_Tire Cuirass_Magazine Vambrace_Leather_Left Vambrace_LeatherSpike_Left Kneepad_Left Kneepad_Left_Leather
+    ShinKneeGuardSpike_L Vest_BulletPolice
+]])
+```
+
+1. Open Personalize on each of these. Each has Rename..., Paint, Embroider, and the options named here, and no others that add
+   a marking:
+
+   | Item | Options |
+   |---|---|
+   | metal cuirass | Etch, Weld-mark |
+   | bone and wooden cuirass | Etch |
+   | tire and magazine cuirass, leather vambrace, both knee pads | Score |
+   | spiked leather vambrace, spiked shin guard | Etch, Score, Weld-mark |
+   | bulletproof vest | none |
+
+2. Etch, then score the spiked shin guard. The etching gives Blacksmithing XP, the scoring Carving XP.
+3. Score the leather knee pad. It gives Tailoring XP.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+**Repro:** with 0.28.0, the spiked shin guard has no Score option.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -2947,7 +2981,7 @@ end
 
 - Items from other mods have parts only if their `OnBreak` function or a recipe tells a head and a handle. Others are one
   piece, unless a mod states their parts (`setParts`).
-- What counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be weld-marked, and a metal
+- Apart from armor with a metal sound, what counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be weld-marked, and a metal
   item from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
 - Etching, or removing a weld-mark, can't damage items without condition, such as a toolbox.
 - The gasoline check looks at the item's own fluid, not at what's in a bag or toolbox: a toolbox with a full gas can in
@@ -2989,7 +3023,7 @@ end
 - Clothing without a `FabricType` takes both etching and embroidery unless its body location is in
   `SOFT_ONLY_LOCATIONS` (underwear, trousers, shirts, ...) or `HARD_ONLY_LOCATIONS` (jewelry, watches, glasses), or it's a
   vanilla type listed as soft, such as a baseball cap (`SOFT_TYPES`, `SOFT_PATTERNS`). A soft hat from another mod takes
-  both unless that mod says it's cloth (`setMaterials`). A garment from another mod in a new body location takes both.
+  both unless that mod says it's cloth (`setMaterials`) or gives it a Kevlar sound. A garment from another mod in a new body location takes both.
 - An etching made before 0.23.0 on an item that's only soft now, such as a baseball cap, stays and keeps its slot, but
   can't be scratched out.
 - Worn clothing can't be marked: take it off first.

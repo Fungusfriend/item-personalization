@@ -30,7 +30,8 @@ end
 --                                                  SCORABLE. With a hard material too, the item can be both etched and
 --                                                  scored.
 --   metal, bone                                    hard
---   wood, stone, glass, ceramic                    hard. Only ITEM_MATERIALS and other mods state these here.
+--   wood, stone, glass, ceramic                    hard. Only ITEM_MATERIALS, armor sounds (wood), and other mods state
+--                                                  these here.
 --   hard                                           hard, and nothing says here what it is. What it's etched as, for the
 --                                                  skill, is in etchingMaterial.
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
@@ -121,14 +122,12 @@ for name in ("Hat_Beany Hat_WoolyHat Hat_ChefHat Hat_SurgicalCap Hat_ShowerCap H
     .. "Hat_GoldStar"):gmatch("%S+") do
     IPers.SOFT_TYPES["Base." .. name] = true
 end
--- Lua patterns on the full type, for soft items with many versions. Bulletproof vests and the body armor made from them
--- count as fabric: their plates are inside.
+-- Lua patterns on the full type, for soft items with many versions.
 IPers.SOFT_PATTERNS = {
     "^Base%.Hat_BaseballCap", "^Base%.Hat_BonnieHat", "^Base%.Hat_BucketHat", "^Base%.Hat_Beret", "^Base%.Hat_GolfHat",
     "^Base%.Hat_WinterHat", "^Base%.Hat_SantaHat", "^Base%.Hat_Shemagh", "^Base%.Hat_Fedora", "^Base%.Hat_Stovepipe",
     "^Base%.Hat_Visor", "^Base%.Hat_FastFood", "^Base%.Animal_Bowtie",
-    "^Base%.Vest_Bullet", "^Base%.%a+_?BodyArmour_", "^Base%.Bracelet_%a+Friendship", "^Base%.FabricRoll_",
-    "^Base%.FirstAidKit_Camping", "^Base%.NormalCarSeat%d$",
+    "^Base%.Bracelet_%a+Friendship", "^Base%.FabricRoll_", "^Base%.FirstAidKit_Camping", "^Base%.NormalCarSeat%d$",
 }
 
 local function isSoftType(item)
@@ -216,11 +215,8 @@ for material, names in pairs({
         .. "WaterPurificationTablets TobaccoChewing Fertilizer MakeupCase_Professional PencilCase PencilCase_Gaming "
         .. "TakeoutBox_Styrofoam Suitcase MeasuringTape Bobber MinnowLure PoolBall Keytar RadioReceiver RadioTransmitter "
         .. "ScannerModule RespiratorFilters RespiratorFiltersRecharged Glasses_Groucho Glasses_Novelty_Xray "
-        .. "Glasses_SafetyGoggles Glasses_SkiGoggles Glasses_SwimmingGoggles WeldingMask Hat_HockeyMask Hat_RidingHelmet "
+        .. "Glasses_SafetyGoggles Glasses_SkiGoggles Glasses_SwimmingGoggles WeldingMask Hat_RidingHelmet "
         .. "Hat_EarMuff_Protectors Hat_ImprovisedGasMask Hat_ImprovisedGasMask_nofilter Hat_JokeArrow Hat_JokeKnife "
-        .. "ShinKneeGuard_L ShinKneeGuard_L_Baseball ShinKneeGuard_L_IceHockey ShinKneeGuard_L_Protective "
-        .. "ShinKneeGuard_L_TINT ShinKneeGuard_R ShinKneeGuard_R_Baseball ShinKneeGuard_R_IceHockey "
-        .. "ShinKneeGuard_R_Protective ShinKneeGuard_R_TINT "
         -- Eyewear with plastic lenses and frames, helmets with a composite shell, and a hard-shell guitar case.
         .. "Glasses Glasses_Prescription Glasses_Macho Glasses_NewWave Glasses_Shooting Glasses_Prescription_Shooting "
         .. "Glasses_SunCheap Glasses_Venetian Glasses_JackieO Glasses_Sun Glasses_CatsEye_Sun Glasses_Cosmetic_CatsEye "
@@ -228,22 +224,22 @@ for material, names in pairs({
         .. "Hat_ArmyDesert Hat_ArmyDesertNew Hat_SWAT Hat_SPHhelmet Hat_Fireman GolfBall Birdie Guitarcase",
     wax = "Candle CandleLit Soap2",
     rubber = "Rubberducky KeyRing_RubberDuck RubberSpider RubberHose HotWaterBottle Eraser DogChew TirePiece "
-        .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter Cuirass_Tire "
-        .. "GreaveTire_Left GreaveTire_Right ThighTire_L ThighTire_R VambraceTire_Left VambraceTire_Right "
-        .. "Shoulderpad_Tire_L Shoulderpad_Tire_R Basketball TennisBall RecoilPad Hat_BuildersRespirator "
+        .. "Gloves_Dish Shoes_Wellies Shoes_FlipFlop Shoes_TireSandals Hat_GasMask Hat_GasMask_nofilter "
+        .. "Basketball TennisBall RecoilPad Hat_BuildersRespirator "
         .. "Hat_BuildersRespirator_nofilter Hat_NBCmask Hat_NBCmask_nofilter",
-    -- Leather and hide without a FabricType: clothing, shoes, holsters, bags, wallets, and balls.
+    -- Leather and hide without a FabricType: clothing, shoes, holsters, bags, wallets, and balls. The pads are here
+    -- because they sound like the plastic ones (ARMOR_SOUNDS).
     leather = "Hat_LeatherStripTied Hat_HideHat Hat_Cowboy_CowHide Hat_Cowboy_Angus Hat_Cowboy_Holstein "
         .. "Hat_Cowboy_Simmental Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Black "
-        .. "Gloves_FingerlessLeatherGloves_Brown Shoes_CrudeLeatherFootwear Shoes_HideBoots Gorget_Leather "
+        .. "Gloves_FingerlessLeatherGloves_Brown Shoes_CrudeLeatherFootwear Shoes_HideBoots "
         .. "Gorget_LeatherWrap Shoes_ArmyBoots Shoes_ArmyBootsDesert Shoes_Black Shoes_BlackBoots Shoes_BlueTrainers "
         .. "Shoes_Bowling Shoes_Brown Shoes_Fancy Shoes_HikingBoots Shoes_Random Shoes_RedTrainers Shoes_RidingBoots "
         .. "Shoes_Sandals Shoes_Strapped Shoes_TrainerTINT Shoes_WorkBoots HolsterAnkle HolsterDouble HolsterSimple "
-        .. "HolsterSimple_Black HolsterSimple_Brown Holster_Hide Codpiece_Leather ElbowPad_Left_Leather "
+        .. "HolsterSimple_Black HolsterSimple_Brown Holster_Hide ElbowPad_Left_Leather "
         .. "ElbowPad_Right_Leather Kneepad_Left_Leather Kneepad_Right_Leather Handbag Purse ToolRoll_Leather Bag_HideSack "
         .. "Bag_DoctorBag Bag_LeatherWaterBag Baseball Football SoccerBall BookFancy_Prop",
-    -- Boxes, decks of cards, and what comes in a box, and armor made from magazines.
-    cardboard = "Cuirass_Magazine Shoebox Hatbox TakeoutBox_Chinese Garbagebag_box PhotoAlbum PhotoAlbum_Old CardDeck "
+    -- Boxes, decks of cards, and what comes in a box.
+    cardboard = "Shoebox Hatbox TakeoutBox_Chinese Garbagebag_box PhotoAlbum PhotoAlbum_Old CardDeck "
         .. "TarotCardDeck CigarettePack TissueBox Matchbox Matches BakingSoda RatPoison Sparklers Crayons Book_Prop "
         .. "Firecracker Firecracker_Crafted SuspiciousPackage Glasses_3dGlasses",
     -- Paper hats, paper bags, and aluminum foil, which is as thin and flexible as paper. The sewing pattern is as heavy as
@@ -259,21 +255,17 @@ end
 -- Lua patterns on the full type, for items with many versions.
 IPers.MATERIAL_PATTERNS = {
     { "^Base%.WalkieTalkie", "plastic" }, { "^Base%.Cooler", "plastic" }, { "^Base%.Bag_ProtectiveCase", "plastic" },
-    { "^Base%.Hat_HardHat", "plastic" }, { "^Base%.Hat_BaseballHelmet", "plastic" },
-    { "^Base%.Hat_BicycleHelmet", "plastic" }, { "^Base%.Hat_CrashHelmet", "plastic" },
-    { "^Base%.Hat_FootballHelmet", "plastic" }, { "^Base%.Hat_HockeyHelmet", "plastic" },
+    { "^Base%.Hat_BaseballHelmet", "plastic" }, { "^Base%.Hat_BicycleHelmet", "plastic" },
+    { "^Base%.Hat_CrashHelmet", "plastic" }, { "^Base%.Hat_FootballHelmet", "plastic" },
     { "^Base%.Hat_RiotHelmet", "plastic" }, { "^Base%.Hat_JockeyHelmet", "plastic" },
-    { "^Base%.Hat_HalloweenMask", "plastic" }, { "^Base%.Gloves_IceHockeyGloves", "plastic" },
-    { "^Base%.ElbowPad_", "plastic" }, { "^Base%.Kneepad_", "plastic" }, { "^Base%.Shinpad_HockeyGoalie_", "plastic" },
-    { "^Base%.Shoulderpads?_Football", "plastic" }, { "^Base%.Shoulderpads_IceHockey", "plastic" },
-    { "^Base%.ThighProtective_", "plastic" }, { "^Base%.Vest_CatcherVest", "plastic" },
+    { "^Base%.Hat_HalloweenMask", "plastic" }, { "^Base%.Shinpad_HockeyGoalie_", "plastic" },
+    { "^Base%.Vest_CatcherVest", "plastic" },
     { "^Base%.RifleCase%d$", "plastic" }, { "^Base%.ShotgunCase%d$", "plastic" }, { "^Base%.GardeningSpray", "plastic" },
     { "^Base%.GloveBox%d$", "plastic" }, { "^Base%.Lightbar", "plastic" },
-    { "^Base%.Shoes_CowboyBoots", "leather" }, { "^Base%.Vambrace_Leather", "leather" }, { "^Base%.Wallet", "leather" },
+    { "^Base%.Shoes_CowboyBoots", "leather" }, { "^Base%.Wallet", "leather" },
     { "^Base%.Paperbag_", "paper" }, { "^Base%.Parcel_", "cardboard" }, { "^Base%.Present_", "cardboard" },
     { "^Base%.ProduceBox_", "cardboard" }, { "^Base%.Wallpaper_", "paper" },
     { "^Base%.Plasticbag", "film" }, { "^Base%.GroceryBag", "film" },
-    { "^Base%.%a+Magazine_[LR]", "cardboard" }, -- armor made from magazines
 }
 -- The material the item is listed with, or nil.
 local function listedMaterial(item)
@@ -354,7 +346,8 @@ end
 -- parts big enough to mark are listed: not a pencil's ferrule, or a fishing rod's reel. Spears and such with a head of stone,
 -- glass, or bone go by the head, those with a metal one by the shaft. Cloth is added for clothing with a soft part.
 -- It's a list, since vanilla's hasMetal alone says too little: tires, unfired clay, and some cookie dough have it too.
--- Items of one soft material are in MATERIAL_TYPES.
+-- Items of one soft material are in MATERIAL_TYPES. Armor that vanilla gives a sound for its material is in neither
+-- (ARMOR_SOUNDS).
 IPers.ITEM_MATERIALS = {} -- { [full type] = list of materials }
 for _, entry in ipairs({
     -- Glasses: the lenses, then the frame.
@@ -375,7 +368,7 @@ for _, entry in ipairs({
         .. "BucketCarvedWallpaperPaste Chopsticks SkewersWooden TongueDepressor Pencil PencilSpiffo BastingBrush Brush "
         .. "Paintbrush PaintbrushCrafted CigarBox CigarBox_Gaming CigarBox_Keepsakes CigarBox_Kids Humidor JewelleryBox "
         .. "JewelleryBox_Fancy BackgammonBoard CheckerBoard ChessBlack ChessWhite OujaBoard Cork Pinecone "
-        .. "DryFirestarterBlock GreaveWood_Right Shoulderpad_Wood_R ThighWood_R VambraceWood_Right" },
+        .. "DryFirestarterBlock" },
     { "wood rubber", "Plunger Spear_Plunger" },
     { "wood plastic", "CanoePadel CanoePadelX2 CanoePadelX2_Broken LaCrosseStick TennisRacket BadmintonRacket BowlingPin" },
     { "plastic wood", "FishingRod FishingRodBreak" },
@@ -391,10 +384,8 @@ for _, entry in ipairs({
     { "bone wood", "Spear_Bone Spear_BoneLong Hatchet_Bone JawboneBovide_Axe JawboneBovide_Club" },
     { "bone", "Earring_BirdSkull Hat_DeerHeadress NecklaceLong_SkullMammal NecklaceLong_SkullMammal_Multi "
         .. "NecklaceLong_SkullSmall NecklaceLong_SkullSmall_Multi Necklace_SkullMammal Necklace_SkullMammal_Multi "
-        .. "Necklace_SkullSmall Necklace_SkullSmall_Multi NecklaceLong_Teeth Necklace_Teeth Necklace_Choker_Bone "
-        .. "Necklace_BoarTusk Necklace_BoarTusk_Multi Earring_BoarTusk GreaveBone_Left GreaveBone_Right "
-        .. "Shoulderpad_Bone_L Shoulderpad_Bone_R ThighBone_L ThighBone_R VambraceBone_Left VambraceBone_Right "
-        .. "Cuirass_BasicBone Cuirass_Bone Gloves_BoneGloves Hat_BoneMask Awl_Bone BoneBead_Large Dice_Bone DullBoneKnife "
+        .. "Necklace_SkullSmall Necklace_SkullSmall_Multi NecklaceLong_Teeth Necklace_Teeth "
+        .. "Necklace_BoarTusk Necklace_BoarTusk_Multi Earring_BoarTusk Awl_Bone BoneBead_Large Dice_Bone DullBoneKnife "
         .. "Fleshing_Tool_Bone Fork_Bone Spoon_Bone HatchetHead_Bone KnittingNeedles_Bone SharpBone_Long Whistle_Bone" },
     { "ceramic", "BrainTan" }, -- the bowl
     { "metal", "HamRadio1 HamRadio2 HamRadioMakeShift BarricadeCube_Folded" },
@@ -402,13 +393,43 @@ for _, entry in ipairs({
         .. "UmbrellaBlack UmbrellaBlue UmbrellaRed UmbrellaTINTED UmbrellaWhite" },
     { "plastic metal", "PenFancy Cooler Cooler_Beer Cooler_Meat Cooler_Seafood Cooler_Soda Lunchbox Lunchbox2 HandTorch "
         .. "Torch FlashLight_AngleHead FlashLight_AngleHead_Army Hat_CrashHelmetFULL_Spiked "
-        .. "Hat_CrashHelmetFULL_Black_Spiked Shoulderpad_Football_Spiked_L Shoulderpad_Football_Spiked_R "
-        .. "Shoulderpads_FootballOnTop_Spiked" },
-    { "leather metal", "Belt2 Vambrace_LeatherSpike_Left Vambrace_LeatherSpike_Right" },
+        .. "Hat_CrashHelmetFULL_Black_Spiked" },
+    { "leather metal", "Belt2" },
 }) do
     local materials = {}
     for material in entry[1]:gmatch("%S+") do materials[#materials + 1] = material end
     for name in entry[2]:gmatch("%S+") do IPers.ITEM_MATERIALS["Base." .. name] = materials end
+end
+
+-- Armor: the sound of a hit on it (WeaponHitArmourSound in its script) says what it's made of, in the same form as
+-- ITEM_MATERIALS. Armor of leather or padding that counts as containing metal has metal parts too, such as spikes.
+-- Tire armor also counts, but stays rubber only. Kevlar is fabric: a vest's plates are inside.
+local PADDING_SOUND = "ArmourMeleeHitSportsPadding"
+IPers.ARMOR_SOUNDS = {
+    ArmourMeleeHitMetal = { "metal" }, ArmourMeleeHitChainmail = { "metal" }, ArmourMeleeHitBone = { "bone" },
+    ArmourMeleeHitWood = { "wood" }, ArmourMeleeHitLeather = { "leather" }, [PADDING_SOUND] = { "plastic" },
+    ArmourMeleeHitRubber = { "rubber" }, ArmourMeleeHitMagazine = { "cardboard" }, ArmourMeleeHitKevlar = { "cloth" },
+}
+IPers.ARMOR_SOUNDS_WITH_METAL = { ArmourMeleeHitLeather = { "leather", "metal" }, [PADDING_SOUND] = { "plastic", "metal" } }
+-- Bulletproof vests have no sound for a hit, only for breaking. That one isn't used for other materials: the hide hockey
+-- mask breaks like wood.
+IPers.KEVLAR_BREAK_SOUND = "ArmourBreakKevlar"
+
+-- What the sound says, or nil. The lists and the FabricType go first. Padding is also the sound of soft things, such as the
+-- athletic cup, so a soft body location goes before that one.
+local function armorMaterials(item)
+    if not isClothing(item) or hasFabric(item) or isSoftType(item) or listedMaterial(item) then return nil end
+    local sound = item:getWeaponHitArmourSound()
+    if not nonEmpty(sound) then
+        return item:getBreakSound() == IPers.KEVLAR_BREAK_SOUND and IPers.ARMOR_SOUNDS.ArmourMeleeHitKevlar or nil
+    end
+    if sound == PADDING_SOUND and IPers.SOFT_ONLY_LOCATIONS[bodyLocation(item)] then return nil end
+    return item:hasMetal() and IPers.ARMOR_SOUNDS_WITH_METAL[sound] or IPers.ARMOR_SOUNDS[sound]
+end
+
+-- The item's materials as a list, the main one first, or nil if neither ITEM_MATERIALS nor its sound says.
+local function knownMaterials(item)
+    return IPers.ITEM_MATERIALS[item:getFullType()] or armorMaterials(item)
 end
 
 -- metal, bone, or hard: clothing with hard parts, and everything else that's neither soft nor in the lists
@@ -460,14 +481,14 @@ function IPers.hasStatedMaterials(item) return statedMaterials(item) ~= nil end
 
 -- What the item is made of, as a set: { metal = true, cloth = true }. Metal is what vanilla counts as containing metal
 -- (InventoryItem.hasMetal: a MetalValue or the HasMetal tag), so also wooden weapons with metal parts. An item of soft
--- material only has a hard material too where that's stated: in ITEM_MATERIALS, or by another mod.
+-- material only has a hard material too where that's stated: in ITEM_MATERIALS, by its armor sound, or by another mod.
 -- What another mod says comes first, and replaces all of it, ITEM_MATERIALS included.
 function IPers.materialsOf(item)
     local stated = statedMaterials(item)
     if stated then return stated end
     local materials = {}
     if hasSoftPart(item) then materials.cloth = true end
-    local listed = IPers.ITEM_MATERIALS[item:getFullType()]
+    local listed = knownMaterials(item)
     if listed then
         for _, name in ipairs(listed) do materials[name] = true end
         return materials
@@ -513,9 +534,9 @@ local function firstOf(names, materials)
     return nil
 end
 
--- The first of the item's ITEM_MATERIALS that's one of names, or nil if there's none, or another mod says what it's made of.
+-- The first of the item's knownMaterials that's one of names, or nil if there's none, or another mod says what it's made of.
 local function firstListed(item, names)
-    local listed = IPers.ITEM_MATERIALS[item:getFullType()]
+    local listed = knownMaterials(item)
     if not listed or statedMaterials(item) then return nil end
     for _, material in ipairs(listed) do
         for _, name in ipairs(names) do
@@ -803,7 +824,7 @@ function IPers.materialChoices(item, method)
     local materials = IPers.materialsOf(item)
     if rule.ruledOutBy and firstOf(rule.ruledOutBy, materials) then return out end
     local stated = IPers.hasStatedMaterials(item)
-    local listed = not stated and IPers.ITEM_MATERIALS[item:getFullType()] or nil
+    local listed = not stated and knownMaterials(item) or nil
     local seen = {}
     local function add(names)
         for _, name in ipairs(names) do
@@ -861,7 +882,7 @@ end
 
 -- The material the item, taken as one piece, is etched as (one of ETCHABLE) by default, which decides the skill. The first that says something counts:
 --   another mod (setMaterials); a mix goes by the first in ETCHABLE
---   ITEM_MATERIALS; a mix goes by the first listed
+--   ITEM_MATERIALS, else the armor sound (ARMOR_SOUNDS); a mix goes by the first listed
 --   ETCHING_TYPES and ETCHING_PATTERNS
 --   bone (isBone), and vanilla's tags for glass and stone (ETCHING_TAGS)
 --   fired pottery: there's an unfired version of it

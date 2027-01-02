@@ -175,6 +175,10 @@ local function mkItem(opts)
     function it:setJobType() end
     function it:getDisplayName() return self.name end
     function it:getFabricType() return self.fabric end
+    ---@return any
+    function it:getWeaponHitArmourSound() return opts.hitSound end
+    ---@return any
+    function it:getBreakSound() return opts.breakSound end
     function it:getFullType() return self.fullType end
     function it:getCurrentUses() return self.uses end
     function it:UseAndSync() self.uses = self.uses - 1; self.usedSynced = self.usedSynced + 1 end
@@ -242,10 +246,10 @@ for name, opts in pairs({
     LeatherStrips = { weight = 0.2, fabric = "Leather", class = "Clothing", loc = "base:x", name = "Leather Strips" },
     SwordBlade = { weight = 2, metal = true, name = "Sword Blade" },
     SwordBlade_Broken = { weight = 1.5, metal = true, name = "Broken Sword Blade" },
-    Shoulderpad_Football_L = { weight = 2, class = "Clothing", name = "Left" },
-    Shoulderpad_Football_R = { weight = 2, class = "Clothing", name = "Right" },
-    Shoulderpad_Football_Spiked_L = { weight = 2, class = "Clothing", metal = true, name = "Spiked Left" },
-    Shoulderpad_Football_Spiked_R = { weight = 2, class = "Clothing", metal = true, name = "Spiked Right" },
+    Shoulderpad_Football_L = { weight = 2, class = "Clothing", hitSound = "ArmourMeleeHitSportsPadding", name = "Left" },
+    Shoulderpad_Football_R = { weight = 2, class = "Clothing", hitSound = "ArmourMeleeHitSportsPadding", name = "Right" },
+    Shoulderpad_Football_Spiked_L = { weight = 2, class = "Clothing", hitSound = "ArmourMeleeHitSportsPadding", metal = true, name = "Spiked Left" },
+    Shoulderpad_Football_Spiked_R = { weight = 2, class = "Clothing", hitSound = "ArmourMeleeHitSportsPadding", metal = true, name = "Spiked Right" },
 }) do
     opts.fullType = "Base." .. name
     PART_TYPES[opts.fullType] = opts
@@ -1289,7 +1293,7 @@ eq("perk wax", IPers.scoringPerk(mkItem({ fullType = "Base.Candle" })), "Carving
     IPers.isElectricalProduct = function(fullType) return electrical[fullType] == true end
     crafted["Base.BaseballBat_Nails"], crafted["Base.GlassPanel"] = "wood", "glass"
     crafted["Base.BoneClub_Spiked"], crafted["Base.ClayBowl"] = "metal", "wood"
-    crafted["Base.GreaveBone_Left"] = "wood"
+    crafted["Base.Awl_Bone"] = "wood"
     for _, c in ipairs({
         { "metal", "Base.Crowbar", "metal", "Blacksmith", { metal = true } },
         { "crafting XP beats metal", "Base.BaseballBat_Nails", "wood", "Carving", { metal = true } },
@@ -1315,7 +1319,7 @@ eq("perk wax", IPers.scoringPerk(mkItem({ fullType = "Base.Candle" })), "Carving
         { "several: the first that can be etched", "Base.Glasses_Cosmetic_70s_Gold", "metal", "Blacksmith" },
         { "stone spear: the head", "Base.SpearStone", "stone", "Masonry" },
         { "glass spear: the head", "Base.SpearGlass", "glass", "Glassmaking" },
-        { "listed bone beats crafting XP", "Base.GreaveBone_Left", "bone", "Carving" },
+        { "listed bone beats crafting XP", "Base.Awl_Bone", "bone", "Carving" },
         { "gunpowder jar", "Base.GunPowder", "glass", "Glassmaking" },
     }) do
         local opts = c[5] or {}
@@ -1782,12 +1786,13 @@ do -- plastic, rubber, and bone
         return mkItem(opts)
     end
     local function wearable(fullType, loc)
-        return it(fullType, { class = "Clothing", category = "ProtectiveGear", loc = loc })
+        return it(fullType, { class = "Clothing", category = "ProtectiveGear", loc = loc,
+                              hitSound = fullType:match("^Hat_HardHat") and "ArmourMeleeHitSportsPadding" })
     end
     for _, c in ipairs({
         { it("Bleach", { category = "Household" }), "plastic" }, { it("PetrolCan"), "plastic" },
         { it("HalloweenCandyBucket", { class = "InventoryContainer" }), "plastic" }, { it("Tacklebox"), "plastic" },
-        { it("WalkieTalkieMakeShift"), "plastic" }, { it("Hat_HardHat_Miner"), "plastic" },
+        { it("WalkieTalkieMakeShift"), "plastic" }, { wearable("Hat_HardHat_Miner", "base:hat"), "plastic" },
         { wearable("Hat_HardHat", "base:hat"), "plastic" }, { wearable("Shoes_Wellies", "base:shoes"), "rubber" },
         { it("Rubberducky"), "rubber" }, { it("NormalTire2", { tags = { WholeTire = true } }), "rubber" },
     }) do
@@ -1941,15 +1946,20 @@ end
 
 do -- clothing without a FabricType that isn't hard
     -- What it takes, by the first letters: etch, score, weld, embroider (m), paint.
-    local function takes(fullType, loc, category)
-        local item = mkItem({ class = loc and "Clothing", category = category or "Accessory", loc = loc,
-                              fullType = "Base." .. fullType })
+    local function takes(fullType, loc, opts)
+        opts = opts or {}
+        opts.class, opts.category, opts.loc, opts.fullType = "Clothing", "Accessory", loc, "Base." .. fullType
+        local item = mkItem(opts)
         return (IPers.isEtchable(item) and "e" or "") .. (IPers.isScorable(item) and "s" or "")
             .. (IPers.isWeldable(item) and "w" or "") .. (IPers.isEmbroiderable(item) and "m" or "")
             .. (IPers.isPaintable(item) and "p" or "")
     end
-    local function all(want, loc, names)
-        for name in names:gmatch("%S+") do eq("clothing: " .. name .. " takes " .. want, takes(name, loc), want) end
+    -- sound: what the armor's hit sound ends in.
+    local function all(want, loc, names, sound)
+        for name in names:gmatch("%S+") do
+            eq("clothing: " .. name .. " takes " .. want,
+                takes(name, loc, { hitSound = sound and "ArmourMeleeHit" .. sound }), want)
+        end
     end
     -- Soft: no etching.
     all("mp", "base:hat", "Hat_BaseballCap Hat_BaseballCap_Reverse Hat_BonnieHat_CamoGreen Hat_Beret Hat_BeretArmy "
@@ -1967,7 +1977,8 @@ do -- clothing without a FabricType that isn't hard
     all("smp", "base:hat", "Hat_HideHat Hat_Cowboy_CowHide Hat_Cowboy_Angus Hat_LeatherStripTied")
     all("smp", "base:hands", "Gloves_FingerlessLeatherGloves Gloves_FingerlessLeatherGloves_Brown")
     all("smp", "base:shoes", "Shoes_HideBoots")
-    all("smp", "base:gorget", "Gorget_Leather Gorget_LeatherWrap")
+    all("smp", "base:gorget", "Gorget_LeatherWrap")
+    all("smp", "base:gorget", "Gorget_Leather", "Leather")
     -- Paper, and foil: not cut.
     all("mp", "base:hat", "Hat_NewspaperHat Hat_PartyHat_Stars Hat_TinFoilHat")
     local foil = mkItem({ fullType = "Base.Aluminum", category = "Material", metal = true })
@@ -1975,36 +1986,101 @@ do -- clothing without a FabricType that isn't hard
     eq("foil isn't weld-marked", IPers.isWeldable(foil), false)
     -- Hard parts: etched as before.
     all("emp", "base:hat", "Hat_DeerHeadress")
-    all("emp", "base:hands", "Gloves_BoneGloves")
-    all("emp", "base:shinplateright", "GreaveBone_Right GreaveWood_Right ShinKneeGuard_R_Metal")
+    all("emp", "base:hands", "Gloves_BoneGloves", "Bone")
+    all("emp", "base:shinplateright", "GreaveBone_Right", "Bone")
+    all("emp", "base:shinplateright", "GreaveWood_Right", "Wood")
+    all("ewmp", "base:shinplateright", "ShinKneeGuard_R_Metal", "Metal")
     all("ep", "base:eyes", "Glasses_Aviators Glasses_MonocleLeft")
     all("esp", "base:eyes", "Glasses_Normal Glasses_OldWeldingGoggles Glasses_Cosmetic_70s_Gold")
     all("smp", "base:hat", "Hat_Cowboy_Plastic Hat_BaseballHelmet_KY")
     -- Plastic and rubber: scored.
-    all("smp", "base:hands", "Gloves_IceHockeyGloves Gloves_IceHockeyGloves_Blue")
+    all("smp", "base:hands", "Gloves_IceHockeyGloves Gloves_IceHockeyGloves_Blue", "SportsPadding")
     all("smp", "base:hat", "Hat_Army Hat_ArmyDesertNew Hat_SWAT Hat_Fireman Hat_SPHhelmet Hat_EarMuff_Protectors Hat_JockeyHelmet03 Hat_RidingHelmet Hat_JokeArrow")
     all("smp", "base:maskfull", "WeldingMask Hat_HalloweenMaskWitch Hat_NBCmask_nofilter Hat_ImprovisedGasMask")
     all("smp", "base:kneeleft", "Kneepad_Left Kneepad_Left_TINT ElbowPad_Right_Military ShinKneeGuard_L_Baseball "
-        .. "Shinpad_HockeyGoalie_L_Blue ThighProtective_L")
-    all("smp", "base:sportshoulderpad", "Shoulderpad_Football_L Shoulderpads_FootballOnTop Shoulderpads_IceHockeyOnTop "
-        .. "Vest_CatcherVest_Red")
+        .. "ThighProtective_L", "SportsPadding")
+    all("smp", "base:calf_left", "Shinpad_HockeyGoalie_L_Blue")
+    all("smp", "base:sportshoulderpad", "Shoulderpad_Football_L Shoulderpads_FootballOnTop Shoulderpads_IceHockeyOnTop",
+        "SportsPadding")
+    all("smp", "base:torsoextravestbullet", "Vest_CatcherVest_Red")
     all("sp", "base:eyes", "Glasses Glasses_Shooting Glasses_Cosmetic_Normal Glasses_SkiGoggles Glasses_Groucho Glasses_3dGlasses")
     -- Leather shoes, holsters, and armor.
     all("smp", "base:shoes", "Shoes_ArmyBoots Shoes_Fancy Shoes_TrainerTINT Shoes_CowboyBoots_Brown Shoes_CowboyBoots")
     all("smp", "base:beltextra", "HolsterSimple HolsterSimple_Black HolsterAnkle")
     all("esmp", "base:beltextra", "HolsterDouble Holster_Hide") -- the buckle is etched
-    all("smp", "base:codpiece", "Codpiece_Leather Kneepad_Left_Leather ElbowPad_Right_Leather Vambrace_Leather_Left")
-    for _, name in ipairs({ "Kneepad_Left_Leather", "Vambrace_Leather_Left" }) do
+    all("smp", "base:codpiece", "Codpiece_Leather Vambrace_Leather_Left", "Leather")
+    all("smp", "base:codpiece", "Kneepad_Left_Leather ElbowPad_Right_Leather", "SportsPadding")
+    for name, sound in pairs({ Kneepad_Left_Leather = "SportsPadding", Vambrace_Leather_Left = "Leather" }) do
         eq(name .. " is leather, not plastic", IPers.scoringMaterial(mkItem({ class = "Clothing", loc = "base:kneeleft",
-            fullType = "Base." .. name })), "leather")
+            fullType = "Base." .. name, hitSound = "ArmourMeleeHit" .. sound })), "leather")
     end
     -- Armor from magazines: cardboard.
-    all("smp", "base:cuirass", "Cuirass_Magazine GreaveMagazine_Left ThighMagazine_R VambraceMagazine_Left")
+    all("smp", "base:cuirass", "Cuirass_Magazine GreaveMagazine_Left ThighMagazine_R VambraceMagazine_Left", "Magazine")
     -- Fabric, also bulletproof vests and the armor made from them, and friendship bracelets, where jewelry is worn.
-    all("mp", "base:torsoextravestbullet", "Vest_BulletPolice GreaveBodyArmour_Left ThighBodyArmour_R_SWAT "
-        .. "Vambrace_BodyArmour_Left_Army HazmatSuit SpiffoSuit HolsterSimple_Green Holster_DuctTape Hat_Antlers")
+    all("mp", "base:torsoextravestbullet", "GreaveBodyArmour_Left ThighBodyArmour_R_SWAT "
+        .. "Vambrace_BodyArmour_Left_Army", "Kevlar")
+    eq("clothing: a vest that only breaks like Kevlar", takes("Vest_BulletPolice", "base:torsoextravestbullet",
+        { breakSound = "ArmourBreakKevlar" }), "mp")
+    all("mp", "base:torsoextravestbullet", "HazmatSuit SpiffoSuit HolsterSimple_Green Holster_DuctTape Hat_Antlers")
     all("mp", "base:leftwrist", "Bracelet_LeftFriendshipTINT")
     all("ep", "base:leftwrist", "Bracelet_LeftChunkyTINT")
+end
+
+do -- armor: the sound of a hit says the material
+    local function armor(sound, opts)
+        opts = opts or {}
+        opts.class, opts.fullType = opts.class or "Clothing", opts.fullType or "MyMod.Armor"
+        opts.hitSound, opts.loc = sound and "ArmourMeleeHit" .. sound, opts.loc or "base:cuirass"
+        return mkItem(opts)
+    end
+    for _, c in ipairs({
+        -- sound, materials, etched as, scored as, cut, and the same for one that counts as containing metal
+        { "Metal", "cloth metal", "metal", nil, "etch", "cloth metal", "metal", nil, "etch" },
+        { "Chainmail", "cloth metal", "metal", nil, "etch", "cloth metal", "metal", nil, "etch" },
+        { "Bone", "bone cloth", "bone", nil, "etch", "bone cloth", "bone", nil, "etch" },
+        { "Wood", "cloth wood", "wood", nil, "etch", "cloth wood", "wood", nil, "etch" },
+        { "Leather", "cloth leather", "hard", "leather", "score", "cloth leather metal", "metal", "leather", "etch score" },
+        { "SportsPadding", "cloth plastic", "hard", "plastic", "score", "cloth metal plastic", "metal", "plastic", "etch score" },
+        { "Rubber", "cloth rubber", "hard", "rubber", "score", "cloth rubber", "metal", "rubber", "score" },
+        { "Magazine", "cardboard cloth", "hard", "cardboard", "score", "cardboard cloth", "metal", "cardboard", "score" },
+        { "Kevlar", "cloth", "hard", nil, nil, "cloth", "metal", nil, nil },
+        { "Unknown", "cloth hard", "hard", nil, "etch", "cloth metal", "metal", nil, "etch" },
+    }) do
+        for i, metal in ipairs({ false, true }) do
+            local item, at = armor(c[1], { metal = metal }), i == 1 and 1 or 5
+            local name = "armor sound: " .. c[1] .. (metal and " with metal" or "")
+            eq(name .. " made of", materialList(item), c[at + 1])
+            eq(name .. " etched as", IPers.etchingMaterial(item), c[at + 2])
+            eq(name .. " scored as", IPers.scoringMaterial(item), c[at + 3])
+            eq(name .. " cut", cutMethod(item), c[at + 4])
+        end
+    end
+    eq("armor sound: metal is weld-marked without the metal tag", IPers.isWeldable(armor("Metal")), true)
+    eq("armor sound: tire armor isn't weld-marked", IPers.isWeldable(armor("Rubber", { metal = true })), false)
+    -- What goes first.
+    eq("armor sound: FabricType first", materialList(armor("Wood", { fabric = "Leather" })), "cloth leather")
+    eq("armor sound: soft types first",
+        materialList(armor("SportsPadding", { fullType = "Base.IceHockeyNeckGuard", loc = "base:gorget" })), "cloth")
+    eq("armor sound: a soft location doesn't rule out metal",
+        materialList(armor("Metal", { loc = "base:torsoextravest" })), "cloth metal")
+    eq("armor sound: a soft location rules out padding",
+        materialList(armor("SportsPadding", { loc = "base:underwearbottom" })), "cloth")
+    eq("armor sound: only clothing", materialList(armor("Wood", { class = "InventoryItem" })), "hard")
+    IPers.setMaterials("MyMod.StatedArmor", "glass")
+    eq("armor sound: another mod's word first", materialList(armor("Metal", { fullType = "MyMod.StatedArmor" })), "glass")
+    -- Breaking only counts for Kevlar.
+    eq("break sound: Kevlar", materialList(armor(nil, { breakSound = "ArmourBreakKevlar" })), "cloth")
+    eq("break sound: others don't count", materialList(armor(nil, { breakSound = "ArmourBreakWood" })), "cloth hard")
+    eq("break sound: the hit sound first", materialList(armor("Metal", { breakSound = "ArmourBreakKevlar" })), "cloth metal")
+    -- Lists of materials as in ITEM_MATERIALS.
+    local known, unknown = {}, {}
+    for _, name in ipairs(IPers.MATERIALS) do known[name] = true end
+    for _, list in ipairs({ IPers.ARMOR_SOUNDS, IPers.ARMOR_SOUNDS_WITH_METAL }) do
+        for sound, materials in pairs(list) do
+            for _, name in ipairs(materials) do if not known[name] then unknown[#unknown + 1] = sound end end
+        end
+    end
+    eq("armor sound: known materials only", table.concat(unknown, " "), "")
 end
 
 do -- vanilla items that had nothing hard to etch
@@ -2141,8 +2217,8 @@ end
 
 do -- items with a scorable material and a stated metal part: etched and scored
     local function marked(...)
-        local belt = mkItem({ class = "Clothing", category = "Accessory", fabric = "Leather", loc = "base:belt",
-                              fullType = "Base.Vambrace_LeatherSpike_Left", metal = true })
+        local belt = mkItem({ class = "Clothing", category = "ProtectiveGear", loc = "base:forearm_left",
+                              fullType = "Base.Vambrace_LeatherSpike_Left", hitSound = "ArmourMeleeHitLeather", metal = true })
         local marks = {}
         for i, method in ipairs({ ... }) do marks[i] = { method = method, kind = "image", text = method } end
         IPers.giveMarks(belt, marks)
@@ -2157,9 +2233,10 @@ do -- items with a scorable material and a stated metal part: etched and scored
     local cooler = mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.Cooler_Beer", metal = true })
     eq("both: cooler", cutMethod(cooler), "etch score")
     for name, want in pairs({ Shoulderpad_Football_Spiked_L = "plastic", Shoulderpads_FootballOnTop_Spiked = "plastic",
-                              Vambrace_LeatherSpike_Right = "leather" }) do
+                              ShinKneeGuardSpike_L_Baseball = "plastic", Vambrace_LeatherSpike_Right = "leather" }) do
         local spiked = mkItem({ class = "Clothing", category = "ProtectiveGear", loc = "base:shoulderpadleft",
-                                fullType = "Base." .. name, metal = true })
+                                fullType = "Base." .. name, metal = true,
+                                hitSound = "ArmourMeleeHit" .. (want == "leather" and "Leather" or "SportsPadding") })
         eq("both: " .. name, cutMethod(spiked), "etch score")
         eq("both: " .. name .. " scored as", IPers.scoringMaterial(spiked), want)
         eq("both: " .. name .. " weld-marked", IPers.isWeldable(spiked), true)
