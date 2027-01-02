@@ -7,7 +7,8 @@
 ```
 
 They run with the game API stubbed out, so they don't prove the game calls behave as expected: that's what the
-[in-game cases](#in-game-cases) are for. They cover the following.
+[in-game cases](#in-game-cases) are for. A test file that takes longer than 20 seconds is stopped and fails, since it's
+probably in an endless loop (`-TimeoutSeconds` to change it). They cover the following.
 
 ### General rules
 

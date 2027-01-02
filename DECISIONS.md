@@ -1625,3 +1625,12 @@ text, so an emoji or added word would break links to the entry.
   less of other mods' code runs, but that isn't safer. Reading the function's Lua file as text, which breaks on variables and
   helpers. Recipes only, which find fewer items.
 - **By:** Fungusfriend, from options by Claude. Claude chose what the sub-points say.
+
+### Offline tests have a time limit
+
+- **Date:** 2027-01-01
+- **Decision:** `run-tests.ps1` stops a test file after 20 seconds and counts it as failed. Each takes well under a second.
+- **Reason:** If a limit of [the sandbox](#other-mods-break-functions-run-in-a-sandbox) breaks, its test never ends. Without a
+  time limit, the run would hang there instead of reporting a failure.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, from a suggestion by Claude. Claude chose the 20 seconds.
