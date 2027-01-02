@@ -44,7 +44,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 
 - The write lock: own, someone else's, a written ID card, admins.
 - When an item has an original name to restore.
-- Which items can be renamed: not placeable items other than radios and TVs, or packed tents and sleeping bags.
+- Which items can be renamed: not placeable items other than radios, TVs, and deer head trophies, or packed tents and sleeping bags.
 - **Light sources:** the name and markings go to the lit, unlit, or refilled item before it's sent, for crafts, putting
   out, dropping, and moving. Default names and other items are left alone.
 - **Filled sacks, buckets, crucibles, bowls of brain tan, and pipes:** the added part ("of Dirt"), not doubled when
@@ -72,6 +72,7 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 - The scoring sound, also for scratching out: played again when it ends, but not after the action stops.
 - Scratching scorings out under scoring's own sandbox option.
 - Plastic and rubber, clothing included.
+- Flesh and plants: which food takes scoring and nothing else, heads from other mods, vanilla's seed tag on potatoes, and the skills.
 - Clothing without a `FabricType`: soft types and locations embroidered only, and leather, hide, and plastic ones
   scored, such as boots, ice hockey gloves, and military helmets. Hard ones, such as bone armor, are etched.
 - Vanilla items by material: scored, fabric, no markings at all, and only painted (paper, film, and cord). Literature is
@@ -183,6 +184,8 @@ probably in an endless loop (`-TimeoutSeconds` to change it). They cover the fol
 - **Food in containers:** what sealed and open cans, jars, pots, sauces, and loose food take, also from other mods. Slots as the empty
   container's. Cans opened and emptied, cans without a label whose food Java makes, jars with their lids, cookie dough on
   trays, also baked, burnt, eaten, and marked before 0.32.0, and meals that get nothing from the packaging.
+- **Flesh and plants:** nothing from what's cut up, skinned, or cooked, a carved pumpkin and a mounted head as the same item, the
+  trophy on the wall and off it, and no markings on an eaten pumpkin's seeds.
 - **Firing:** one to one, not back to clay, and copies, never shared lists.
 - **Names:** one item into one only.
 - **Filling a sack:** marked before it's sent, other items untouched, and a vanilla error leaving no note.
@@ -453,6 +456,11 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 162 | SP | [Cookie dough on a tray](#case-162-cookie-dough-on-a-tray) | | |
 | 163 | MP | [Food containers sync](#case-163-food-containers-sync) | | |
 | 164 | SP | [Items the food rules change](#case-164-items-the-food-rules-change) | | |
+| 165 | SP | [Score flesh and plants](#case-165-score-flesh-and-plants) | | |
+| 166 | SP | [Flesh and plants used up](#case-166-flesh-and-plants-used-up) | | |
+| 167 | SP | [Mount a marked head](#case-167-mount-a-marked-head) | | |
+| 168 | MP | [Flesh, plants, and trophies sync](#case-168-flesh-plants-and-trophies-sync) | | |
+| 169 | SP | [Items the flesh and plant rules change](#case-169-items-the-flesh-and-plant-rules-change) | | |
 
 ### Shared items
 
@@ -986,8 +994,7 @@ Embroider both shirts first, five lines in all, since each tool unpicks one and 
 - `Allow renaming items`, `Allow etching` (not carving), `Allow scoring`, `Allow weld-marking`, `Allow embroidery`, and
   `Allow painting` are there.
 - `<skill> XP per marking` is there 11 times, in this order: Agriculture, Blacksmithing, Butchering, Carpentry, Carving,
-  Cooking, Glassmaking, Masonry, Pottery, Tailoring, and Welding. All default to 5, but Carpentry to 3. The tooltips of
-  Agriculture and Butchering say that they have no effect for now.
+  Cooking, Glassmaking, Masonry, Pottery, Tailoring, and Welding. All default to 5, but Carpentry to 3.
 - `Weld-mark removal damage chance (%)` and `Marking preservation threshold (%)` are there.
 
 ### Case 34: Hard and soft, and worn items
@@ -3158,6 +3165,103 @@ Version 0.32.0 lets food in containers be marked. Only food, and what the food l
 **Pass:** the only items with other markings are food in cans, jars, pots, and the like, and listed bottles, tubs, and shakers. None
 of them takes weld-marks.
 
+### Case 165: Score flesh and plants
+
+**Items:**
+
+```lua
+spawnItems([[
+    Ham Bluegill DeadBird Deer_Buck_Head Apple WatermelonSliced Potato PepperJalapeno Tofu Lettuce BerryBlack Kale
+    Basil MincedMeat Crisps KitchenKnife ClayTool PaintRed Paintbrush
+]])
+```
+
+1. Open Personalize on each food. The ham, bluegill, dead bird, head, apple, watermelon slice, potato, jalapeno, tofu, and lettuce have Score, and no
+   Etch, Weld-mark, Embroider, or Paint options. The blackberries, kale, basil, ground beef, and chips have only Rename.
+2. Score the ham with the knife and the head with the clay tool. Each gives Butchering XP.
+3. Score the apple and the potato. Each gives Agriculture XP.
+4. Scratch out the line on the apple. It reads `A scratched-out scoring.`, and there's no XP.
+5. Set `Butchering XP per marking` to 0, restart, and score the bluegill. There's no Butchering XP.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 166: Flesh and plants used up
+
+**Items:**
+
+```lua
+spawnItems([[
+    Ham Potato Apple Pumpkin*3 DeadBird Bluegill Deer_Buck_Head Carrots Pot KitchenKnife HuntingKnife Saw
+]])
+```
+
+**Setup:** an oven, and water for the pot. Score a line on each food and rename one pumpkin `Jack`.
+
+1. Cook the ham and the potato. Both keep their line, also once they're burnt.
+2. Eat half of the apple. The rest keeps its line.
+3. Carve `Jack` into a jack-o'-lantern. It has the line and the name.
+4. Slice the second pumpkin. The slices have no line.
+5. Eat the third pumpkin. Within a game minute, the seeds it leaves, if any, have no line, and can't be marked.
+6. Butcher the dead bird, fillet the bluegill, and cut the head to a skull. The products have no line.
+7. Make a soup with the carrots. It has no line from them.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 167: Mount a marked head
+
+**Items:**
+
+```lua
+spawnItems([[
+    Deer_Buck_Head*2 Plank*4 Nails*4 Thread_Sinew*4 RippedSheets*20 Hammer Saw Awl Needle KitchenKnife
+]])
+```
+
+**Setup:** a room with a wall facing south and one facing east. Carpentry and Tailoring 6, or the recipe known.
+
+1. Score `H` on one head and rename it `Old Tom`. Etch `P` on both planks for it.
+2. Make the trophy with them. It's called `Old Tom` and has only `H`.
+3. Open Personalize on it. It has Rename and Score, and no Etch or Paint options.
+4. Hang it on the wall facing south, save and reload, and take it down. It has the name and the line.
+5. Hang it on the wall facing east, and take it down. It still has both.
+6. Make the second trophy from a head without markings, hang it, and take it down. It has its default name and no line.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 168: Flesh, plants, and trophies sync
+
+**Items:** A types these in chat:
+
+```text
+/additem "Base.Ham"
+/additem "Base.Pumpkin"
+/additem "Base.Mov_HuntingTrophy"
+/additem "Base.KitchenKnife"
+```
+
+**Setup:** two clients.
+
+1. A scores the ham, the pumpkin, and the trophy, and renames the trophy. A gets Butchering and Agriculture XP.
+2. A carves the pumpkin. The jack-o'-lantern has the line.
+3. A drops the ham and the jack-o'-lantern, and B picks them up. B sees the lines.
+4. A hangs the trophy on a wall, and B takes it down. B sees the name and the line.
+5. Both relog. The names and lines are the same.
+
+**Pass:** as in the steps, with no errors in either console or the server's.
+
+### Case 169: Items the flesh and plant rules change
+
+Version 0.33.0 makes flesh and plants scorable. Nothing else should change.
+
+**Setup:** [Item dump without the game](#item-dump-without-the-game), with the mod deployed to the dump profile. The dump from before is
+`items-2027-01-02-food-containers-after.csv`.
+
+1. Run `.\tests\Dump-Items.ps1 flesh-and-plants-after`.
+2. Compare the two files.
+
+**Pass:** the only items that change are the listed meat, fish, dead animals, fruit, vegetables, and mushrooms, the severed heads, and the
+deer head trophy. All of them gain scoring, and nothing else but renaming for the trophy.
+
 ## Results
 
 | Build | Date | Case | Result |
@@ -3195,6 +3299,8 @@ of them takes weld-marks.
 
 ## Known limits
 
+- Meat, fish, fruit, and vegetables from other mods can't be scored unless a mod names their material (`setMaterials`). Severed
+  heads with vanilla's tag can.
 - Items from other mods have parts only if their `OnBreak` function or a recipe tells a head and a handle. Others are one
   piece, unless a mod states their parts (`setParts`). A function that gets its pieces from a helper or a table of its own mod
   doesn't tell them.
@@ -3212,9 +3318,9 @@ of them takes weld-marks.
 - Restore Original Name uses the script's display name, so generated names (e.g. cooked food) come back as the base
   name. Items with no display name and no `ItemName` translation don't offer it.
 - Rename follows vanilla's write lock, which only exists on literature. The check runs on the client, like vanilla's.
-- Of several radios that look the same, vanilla may place another one than the one picked. Names and markings stay on
-  their own radio. The fix is planned for Reishi Balm.
-- Rename isn't offered on placeable items other than radios and TVs (`isRenamable`): picking one up gives a fresh item
+- Of several radios or deer head trophies that look the same, vanilla may place another one than the one picked. Names and
+  markings stay on their own item. The fix is planned for Reishi Balm.
+- Rename isn't offered on placeable items other than radios, TVs, and deer head trophies (`isRenamable`): picking one up gives a fresh item
   with its default name. Nor is it on packed tents and sleeping bags, which unpack into placeable ones.
 - Drying racks lose names and markings: they make their items in Java, with no Lua hook.
 - Crafting onto something that can't be marked (a bundle, a placeable item, wire) loses the markings.

@@ -33,18 +33,18 @@ option's tooltip names the part. See [Parts and materials](#parts-and-materials)
 
 | Option | What it does |
 |---|---|
-| Rename... | Any item but placeable ones (radios and TVs can be), which come back from the world with their default name, and packed tents and sleeping bags, which unpack into placeable ones (`isRenamable`). Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
+| Rename... | Any item but placeable ones (radios, TVs, and deer head trophies can be), which come back from the world with their default name, and packed tents and sleeping bags, which unpack into placeable ones (`isRenamable`). Uses vanilla's name field (`setName` + `setCustomName`), so the name shows everywhere vanilla shows it. Greyed out (`Locked.`) on literature someone else locked. |
 | Restore Original Name | Shown when the item has a custom name and its script has a display name. Puts that name back. Greyed out like Rename. |
 | Rename Stack (n)... | Shown when several items of the same type and name are selected, such as a collapsed stack (`stackOf`). Moves them to the main inventory, then renames all of them. |
 | Restore Original Names (n) | The same for Restore Original Name. |
 | Etch... | Hard goods, and scorable items with a stated hard part, such as a leather belt or a plunger. Tooltip shows `Etched with <description>.` |
-| Score... | Unfired clay, dough, wax (candles and soap), cardboard (with books and magazines), leather, plastic, and rubber. Tooltip shows `Scored with <description>.` |
+| Score... | Unfired clay, dough, wax (candles and soap), cardboard (with books and magazines), leather, plastic, rubber, flesh (meat, fish, and dead animals), and plants (fruit, vegetables, and mushrooms). Tooltip shows `Scored with <description>.` |
 | Scratch Out ▸ | Items that can be etched or scored. Lists readable etchings, scorings, and paintings, each with its own tool (`scratchMethod`). The chosen one becomes `A scratched-out etching.` (or `scoring.`, `painting.`) and keeps its slot. |
 | Weld-mark... | Metal hard goods. Tooltip shows `Welded with <description>.` |
 | Remove Weld-mark ▸ | Lists weld-marks. The chosen one is taken off with the welding torch. The line is gone and its slot freed. It may damage the item. The only way to remove a weld-mark. It can't be scratched out, painted over, or scrubbed off. |
 | Embroider... | Soft goods. Tooltip shows `Embroidered with <description>.` in the thread's color. With threads of several types or colors in reach, it's a list to pick from (`Embroider ▸`). |
 | Unpick ▸ | Lists embroideries. The chosen one is pulled out: the line is gone and its slot freed. |
-| Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
+| Paint ▸ | Anything that takes etching, scoring, or embroidery, except dough, flesh, and plants. Pick a paint; tooltip shows `Painted with <description>.` in its color. |
 | Paint Over ▸ | Lists paintings, then paints (not markers). The chosen one becomes `A painted-over marking.` in the new color and keeps its slot. |
 | Scrub Off ▸ | Lists paintings (painted-over ones too). The chosen one is washed off: the line is gone and its slot freed. Greyed out on delicate items (`isDelicate`). |
 | Admin ▸ | Admins only (`canEditMarks`). Renames any item, adds any marking to any item, with a skill word if they like, also a custom one (any text and color, shown as written, with or without the sheen), and removes any marking for good. |
@@ -82,10 +82,10 @@ those (`MARKING_RULES`). Some items never take a marking type, whatever they're 
 | Marking | Needs one of | Never with |
 |---|---|---|
 | Etching | metal, stone, glass, ceramic, bone, wood, hard | |
-| Scoring | clay, dough, wax, cardboard, leather, plastic, rubber | |
+| Scoring | clay, dough, wax, cardboard, leather, plastic, rubber, flesh, plant | |
 | Weld-marking | metal | |
 | Embroidery | cloth | |
-| Painting | any material but dough | dough |
+| Painting | any material but dough, flesh, and plant | dough, flesh, plant |
 
 "Hard" is anything hard that vanilla doesn't say more about. Wood, stone, glass, and ceramic are only stated for listed
 items (`ITEM_MATERIALS`), by armor sounds (wood), and by other mods (`setMaterials`). For the rest, which skill an etching trains is
@@ -174,9 +174,19 @@ How the mod works out the materials, and what's left out:
   packets, and schematics; and listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, such as paper bags, money, wallpaper,
   and aluminum foil. Film: plastic and garbage bags. Cord: rope. Paint can be scrubbed off film and cord, not off paper.
   Newspaper, party, and tin foil hats are paper that can also be embroidered.
-- **Painting:** also anything that takes etching, embroidery, or scoring. Not dough, which is food.
+- **Scoring flesh and plants:** vanilla's are listed in `MATERIAL_TYPES`, since `FoodType` groups too much together
+  (cherries with apples, and dumplings with ham). Other mods can name theirs with `setMaterials`.
+  - Flesh: cuts of meat, whole fish and fillets, squid, sausages, and dead small animals, skinned or not. Also severed heads, by the
+    tag `AnimalHead`, so other mods' too, and the Deer Head Trophy (`isTrophy`). Not ground or breaded meat, thin slices, bait
+    fish, shellfish, guts, or live animals and insects.
+  - Plants: fruit, vegetables, mushrooms, and tofu, whole or in large slices. Heads of cabbage and lettuce too, but not loose leaves
+    such as kale and spinach. Not herbs, berries, beans, flowers,
+    or seeds, which are too thin or small, or fried, dried, or smashed ones. Vanilla tags potatoes, corn, onions, and garlic as
+    seeds too: what's listed here counts as a plant.
+  - Cooking, burning, freezing, rotting, and eating part of it keep the item, and so its scorings.
+- **Painting:** also anything that takes etching, embroidery, or scoring. Not dough, flesh, or plants: paint would ruin them.
 - **Food:** a marking on food is on what it's in, so food takes what its empty container takes, and has as many slots. Food in
-  nothing (fruit, meat, a bag of chips) takes no markings but the scorings on dough. None of it can be weld-marked: a torch
+  nothing takes only scorings, and only if it's dough, flesh, or a plant: a bag of chips takes none. No food can be weld-marked: a torch
   would burn the food. What food is in (`heldIn`, `containerType`):
   1. What it leaves when it's used up (`ReplaceOnUse`): a pot of soup is a pot, an open can a tin can, and so on. Not if that's
      food too, as a pumpkin's seeds.
@@ -197,7 +207,7 @@ How the mod works out the materials, and what's left out:
   (`isTiny`: `TINY_TAGS`, `TINY_TYPES`; a list, not a weight limit, so keys and coins stay markable); placeable items
   (`isPlaceable`: the `Moveable` class with a world sprite, such as furniture, appliances, curtains, TVs, radios, placed
   tents, unpacked sleeping bags, and hide rugs; items with a script world sprite, such as generators; and traps,
-  `PLACED_TYPES`; but not radios, walkie-talkies, ham radios, and TVs, `isPlaceableRadio`); items that have to go
+  `PLACED_TYPES`; but not radios, walkie-talkies, ham radios, TVs, and deer head trophies, `keepsMarksPlaced`); items that have to go
   through crafting to be used or moved (`isCraftUsed`: a double-click recipe, such as boxes and cartons, or a
   `CRAFT_USE_PATTERNS` type, packed tents and sleeping bags; not candles and hurricane lanterns, which keep their
   markings when lit and put out, `isFlameSource`, or seed packets, which keep theirs when opened and filled again,
@@ -222,7 +232,7 @@ So that thousands of items nearby don't slow down the menu, it goes through them
 tool or material (`IPers.maybeSupply`). Whether a type could be one is remembered. Fluid containers are checked per
 item.
 
-Not paintable, then: food that isn't in a container (dough included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
+Not paintable, then: food that isn't in a container (dough, flesh, and plants included), loose ammo, animals, animal parts other than bone, and corpses. (Wounds,
 zombie damage, worn bandages, stubble, and makeup are excluded too, but they are character visuals that never show in an
 inventory.)
 
@@ -296,7 +306,8 @@ Scoring rules (same action as etching, `method = "score"`):
 - **Tools:** the etching tools and weaker dull ones like the plastic knife, plus per material the tools in
   `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for all of them.
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for wax, cardboard, plastic, and
-  rubber, Tailoring for leather. It counts in the etching time formula.
+  rubber, Tailoring for leather, Butchering for flesh, and Agriculture (`Farming` in code) for plants. It counts in the
+  etching time formula.
 - **XP:** that skill's XP per marking for each finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
 - **Sound:** vanilla's razor scrape (`ShaveRazor`), as etching's sounds like wood. It lasts about 3 seconds, so
@@ -405,6 +416,9 @@ Crafting makes new items. What they keep of the ones used up (`CraftRules.lua`):
   an umbrella opened or closed, a can opened or emptied, and a home-canned jar filled or opened.
 - **Food packed in something** (cans, jars, bottles, tubs) hands nothing on to what's cooked with it: the markings are on
   the packaging, not on the food.
+- **Flesh and plants** hand nothing on (`losesMarksInCraft`): skinning, slicing, and cooking with them cuts the markings up, and a
+  severed head's are gone with its skin. Two crafts leave it whole, so it keeps its name and markings (`SAME_FOOD`): a pumpkin
+  carved into a jack-o'-lantern, and a stag's head made into a trophy, which gets nothing from the planks. An eaten pumpkin's seeds have none.
 - **Home-canned jars and cookie trays** have parts. The jar and the lid keep their own markings while the jar is sealed, and
   each has them back when it's opened. Cookie dough's markings are gone once it's baked, eaten, or thrown out, and the tray
   keeps its own.
@@ -447,9 +461,9 @@ name. The pot's own name comes back when it's empty.
 | Minimum personalization slots | 1 | 1–10 (all items have this many if scaling is off) |
 | Personalization length (characters) | 80 | 10–200 |
 | Item name length (characters) | 32 | 8–100 (vanilla Rename: 28) |
-| Agriculture XP per marking (no effect yet) | 5 | 0–100 |
+| Agriculture XP per marking | 5 | 0–100 |
 | Blacksmithing XP per marking | 5 | 0–100 |
-| Butchering XP per marking (no effect yet) | 5 | 0–100 |
+| Butchering XP per marking | 5 | 0–100 |
 | Carpentry XP per marking | 3 | 0–100 |
 | Carving XP per marking | 5 | 0–100 |
 | Cooking XP per marking | 5 | 0–100 |
@@ -462,7 +476,7 @@ name. The pot's own name comes back when it's empty.
 | Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
 
 The XP options go by the skill a marking trains, whatever its type (`IPers.XP_OPTIONS`, `IPers.giveXp`): Tailoring's
-counts for embroidery and for scoring leather. No marking trains Agriculture or Butchering yet, so those two do nothing.
+counts for embroidery and for scoring leather.
 
 Reset to Defaults, below the options, sets them all back. It's on all three screens that show them: the admin panel (and
 debug menu), a new single player game, and a hosted server's settings. Nothing changes until the page is applied or
@@ -518,6 +532,8 @@ saved.
   picking it up makes a new item with neither. `Radios.lua` wraps `ISMoveableSpriteProps:placeMoveableInternal` to put
   the name in the mod data (`NAME_KEY`), and `pickUpMoveableInternal` and `instanceItem` to give both back before
   vanilla sends the item. While it's placed, neither shows. One put on the floor as an item stays the same item.
+- **Deer head trophies** go through the same code (`keepsMarksPlaced`). Taken off the wall, one is another item type than the
+  crafted one (`Moveables.camping_01_17` or `_18`), so it's told by its tile (`TROPHY_SPRITES`).
 - **Which radio is placed:** to vanilla, two radios are the same if they have the same world sprite, whatever their
   volume, channel, presets, name, or markings, and it places the first one in the inventory. So of several that look the
   same, another one than the one picked may be placed, or swapped in when rotating. Nothing is lost: names and markings
@@ -639,19 +655,22 @@ blockByTag("mymod:electronic", "weld")          -- block a marking type for item
 - **When:** `OnGameBoot` fires once every mod's Lua has loaded, so the order of the mods doesn't matter.
 - **Materials:** `metal`, `stone`, `glass`, `ceramic` (fired pottery), `bone`, `wood`, `hard` (any other hard thing), `cloth`
   (any part that can be sewn), `clay` (unfired), `dough`, `wax` (also soap), `cardboard` (also books and other thick paper), `leather`,
-  `plastic`, `rubber`, `paper` (single sheets, bags), `film` (thin plastic, such as a bag), and `cord` (rope, cables).
+  `plastic`, `rubber`, `flesh` (meat, fish, and dead animals), `plant` (fruit and vegetables), `paper` (single sheets, bags), `film` (thin plastic, such as a bag), and `cord` (rope, cables).
 - **Painted only:** `paper`, `film`, and `cord`, which cutting would ruin. Paint can be scrubbed off `film` and `cord`, but
   not off `paper`, `cardboard`, or `wax`.
-- **Scored, etched, or both:** `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, and `rubber` can be
+- **Food:** only what's listed, or easy to tell, takes markings. Name the rest: `setMaterials("MyMod.Yam", "plant")`. That also
+  works for food with a seed tag.
+- **Scored, etched, or both:** `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, `rubber`, `flesh`, and `plant` can be
   scored. `metal`, `stone`, `glass`, `ceramic`, `bone`, `wood`, and `hard` can be etched, and `metal` weld-marked too. Name
   both kinds if the item has parts of each: `"leather", "metal"` can be scored, etched, and weld-marked. Leave out parts
   that are too small to mark. If you name no materials, the mod works them out, and an item of yours that it scores that way
   isn't etched or weld-marked, even if it contains metal, unless it's spiked armor with one of vanilla's armor sounds
   (see "Armor sounds" above). Otherwise, only some vanilla items, such as the leather belt and the plunger, are both scored
   and etched without being named here (see "Etching and scoring" above).
-- **Scoring skill:** Pottery for `clay`, Cooking for `dough`, Tailoring for `leather`, and Carving for `wax`, `cardboard`, `plastic`,
-  and `rubber`. With several, the first of `clay`, `dough`, `wax`, `cardboard`, `leather`, `plastic`, and `rubber` counts, whatever
-  order you name them in. Any `dough` rules out painting.
+- **Scoring skill:** Pottery for `clay`, Cooking for `dough`, Tailoring for `leather`, Butchering for `flesh`, Agriculture for
+  `plant`, and Carving for `wax`, `cardboard`, `plastic`, and `rubber`. With several, the first of `clay`, `dough`, `wax`,
+  `cardboard`, `leather`, `plastic`, `rubber`, `flesh`, and `plant` counts, whatever order you name them in. Any `dough`, `flesh`, or
+  `plant` rules out painting.
 - **Etching skill:** goes by the material too: Blacksmithing for `metal`, Masonry for `stone`, Glassmaking for `glass`,
   Pottery for `ceramic`, and Carving for `bone`, `wood`, and `hard`. With several, the first in that order counts. To
   change only the skill, use `ETCHING_TYPES` below.

@@ -22,7 +22,7 @@
 - `RecipeMaterials.lua` reads the recipes' XP once per session. Recipes have no products until a world loads
   (`ScriptManager.PostWorldDictionaryInit`), so don't ask it earlier, such as in `OnGameBoot`: an empty result isn't kept.
   Ingredients aren't used: they're too mixed to tell the material, and in electrical recipes they include tin cans.
-- Scoring is etching for softer material (unfired clay, dough, wax, cardboard, leather, plastic, rubber). It shares
+- Scoring is etching for softer material (unfired clay, dough, wax, cardboard, leather, plastic, rubber, flesh, plant). It shares
   `ItemPersonalizationEtchAction` (`method = "score"`) and trains the material's skill (`SCORING_PERKS`). An item
   takes both only where its hard part is stated (`ITEM_MATERIALS`, `setMaterials`): don't go by `hasMetal` for a scorable
   item, except armor that sounds like leather or padding (`ARMOR_SOUNDS_WITH_METAL`). Scratch Out goes by the marking (`scratchMethod`), and the action refuses another method. Wood stays with etching.
@@ -55,10 +55,13 @@
   that is, also for `relationOf`. Don't go by `hasMetal` or `CannedFood` alone: mods set the flag for candy packs and glass
   jars. Packaging that leaves nothing is listed by type. Food is never weld-marked (`isNeverWeldable`).
 - Sealed jars and cookie dough on a tray have parts (`foodParts`). Filling, opening, and emptying one goes through
-  `containerMarks`, which links the container's markings to its part and back. Packed food hands nothing on in a craft
-  (`isPackedFood`). Baked cookies keep only the tray's: baking keeps the item and has no hook, so `getMarks` leaves out the
+  `containerMarks`, which links the container's markings to its part and back. Packed food, flesh, and plants hand nothing on in a craft
+  (`losesMarksInCraft`), except to what `SAME_FOOD` names, which is the same item again. Baked cookies keep only the tray's: baking keeps the item and has no hook, so `getMarks` leaves out the
   dough's (`isBakedCookies`). Never read `DATA_KEY` past it. What Java makes in `OnCreate` (jar lids, unlabeled cans) is found at the end of the inventory
   (`carryMade` in `Crafting.lua`).
+- Flesh and plants are vanilla lists in `MATERIAL_TYPES`, and heads go by tag. Don't add a rule by `FoodType`, which is too broad: other
+  mods name theirs with `setMaterials`. What's a plant isn't tiny (`isWholePlant`), though vanilla tags potatoes and corn as seeds.
+  Pumpkin seeds get an eaten pumpkin's markings from vanilla, so `dropEatenMarks` takes them off.
 - An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
   only for what the player can change: missing tools, no room, darkness, a filled tank.
 
@@ -77,7 +80,7 @@
   of. Other mods add to those with `setMaterials`, `setMaterialsByTag`, `block`, and `blockByTag`, which must refuse a tag
   that isn't registered: `hasTag(nil)` is true for items whose script names one. Change those, not the answers built on them: `isEtchable`, `isScorable` (`scoringMaterial`), `isEmbroiderable` (an item can be etched and
   embroidered: clothing without a `FabricType`, minus `SOFT_ONLY_LOCATIONS` / `HARD_ONLY_LOCATIONS`, `SOFT_TYPES`, and `SOFT_PATTERNS`; leather clothing is
-  scored and embroidered), `isPaintable` (any material but dough).
+  scored and embroidered), `isPaintable` (any material but dough, flesh, and plant).
   Bundles (`BUNDLE_PATTERNS`), placeable items (`isPlaceable`: `Moveable` with a world sprite, a script world sprite
   such as generators, `PLACED_TYPES` traps), craft-used items (`isCraftUsed`: a double-click recipe or
   `CRAFT_USE_PATTERNS`, packed tents and sleeping bags; not candles and lanterns, `isFlameSource`, or seed packets,
@@ -85,14 +88,14 @@
   (`isTiny`: seeds, needles, nails, quicklime), and adhesive bandages (`UNMARKABLE_TYPES`) take nothing, whatever else matches
   (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings (`ISMoveableSpriteProps`,
   `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world. Placeable items other than
-  radios and TVs can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
+  radios, TVs, and trophies can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
   and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the slots of the item, or of
   the part they're on (`maxMarks`: `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
 - Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, with leather clothing
   without a `FabricType`, cardboard, paper, film (plastic bags), and cord (rope). The last three are only painted: cutting
   would ruin them. Literature is `cardboard` if it's thick (`isThickPaper`), else `paper`. Bone is etched
   though its categories are excluded (`isBone`). Radios, walkie-talkies, ham radios, and TVs are placeable but
-  markable and renamable (`isPlaceableRadio`): `Radios.lua` carries their names and markings through placing and picking
+  markable and renamable (`keepsMarksPlaced`), and so is the Deer Head Trophy (`isTrophy`, by its tiles): `Radios.lua` carries their names and markings through placing and picking
   up. The game adds "(On)" to their names itself, also in `getDisplayName`: read names with `customName` or
   `nameToEdit`.
 - Tools and materials come from vanilla's crafting list, `CraftRecipeManager.getAllItemsFromContainers` (`Nearby.items`,
@@ -117,8 +120,7 @@
   `SandboxReset.lua` adds the Reset to Defaults button to the game's three option screens. It knows tick boxes and
   number boxes: another option type needs handling there.
 - XP options go by skill, not by marking type: give XP with `IPers.giveXp`. A skill that a marking newly trains needs an
-  entry in `XP_OPTIONS`, or it gives none. No marking trains `Farming` or `Butchering` yet: once one does, drop "no effect"
-  from their tooltips, the README, and `workshop.txt`.
+  entry in `XP_OPTIONS`, or it gives none.
 - Embroidery takes the thread's color (`threadColor`): the spool's own, else `THREAD_COLORS`, which has the vanilla
   threads that have none. A mark without a color, as older ones, shows in light blue.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`
@@ -168,7 +170,9 @@
 - After a game update, check for food: `InventoryItem.getStringItemType` still gives `CannedFood`, `ItemTag.PRESERVED_FOOD` and
   the recipes `MakeJar` and `OpenJarOfFood` are still there, `RecipeCodeOnCreate` (`applyLidCondition`, `openMysteryCan`,
   `openDentedCan`, `openWaterCan`) still adds to the character's inventory, `ItemContainer.AddItem` still adds at the end,
-  and `CraftRecipeData.getAllConsumedItems` still works after `performRecipe`.
+  and `CraftRecipeData.getAllConsumedItems` still works after `performRecipe`. Also that new meat, fish, fruit, and vegetables are
+  listed, and that the trophy's tiles are still `camping_01_17` and `_18` with the `MoveType` `WallObject`: a `WallOverlay` is drawn into
+  the wall, without an object to hold the markings.
 - After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers
   `OnLoadMapZones`, and `CraftRecipe.getXPAward` / `getOutputs` and `OutputScript.getOutputMapper` (`RecipeMaterials.lua`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,

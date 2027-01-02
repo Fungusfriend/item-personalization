@@ -47,6 +47,8 @@
     "ContextMenu_IPers_Material_leather": "Leather",
     "ContextMenu_IPers_Material_plastic": "Plastic",
     "ContextMenu_IPers_Material_rubber": "Rubber",
+    "ContextMenu_IPers_Material_flesh": "Flesh",
+    "ContextMenu_IPers_Material_plant": "Plant",
     "ContextMenu_IPers_Admin": "Admin",
     "ContextMenu_IPers_Custom": "Custom Marking...",
     "ContextMenu_IPers_CustomOn": "Custom Marking",

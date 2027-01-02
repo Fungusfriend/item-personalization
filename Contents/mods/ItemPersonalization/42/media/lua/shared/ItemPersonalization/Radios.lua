@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 --[[
-    Item Personalization: radios, walkie-talkies, ham radios, and TVs keep their name and markings when they're
-    placed as furniture and picked up again.
+    Item Personalization: radios, walkie-talkies, ham radios, TVs, and mounted heads (IPers.keepsMarksPlaced) keep
+    their name and markings when they're placed as furniture and picked up again.
 
     Placing one turns it into a world object, and vanilla copies the item's mod data, markings included, to the
     object (ISMoveableSpriteProps:placeMoveableInternal), but not its name. Picking it up (pickUpMoveableInternal)
@@ -23,15 +23,15 @@ local IPers = ItemPersonalization
 local pickedUp -- the world object being picked up, or nil
 
 local function carry(object, item)
-    if IPers.carryRadio(object, item) then
-        IPers.log("radio: name and markings moved to " .. tostring(item:getFullType()))
+    if IPers.carryPlaced(object, item) then
+        IPers.log("placed item: name and markings moved to " .. tostring(item:getFullType()))
     end
 end
 
 -- Vanilla goes on, whatever goes wrong here.
 local function try(f, ...)
     local ok, err = pcall(f, ...)
-    if not ok then IPers.log("radio: " .. tostring(err)) end
+    if not ok then IPers.log("placed item: " .. tostring(err)) end
 end
 
 if ISMoveableSpriteProps and ISMoveableSpriteProps.placeMoveableInternal
@@ -39,7 +39,7 @@ if ISMoveableSpriteProps and ISMoveableSpriteProps.placeMoveableInternal
     local vanillaPlace = ISMoveableSpriteProps.placeMoveableInternal
     ---@diagnostic disable-next-line: duplicate-set-field
     function ISMoveableSpriteProps:placeMoveableInternal(character, square, item, ...)
-        if item then try(IPers.holdRadioName, item) end
+        if item then try(IPers.holdPlacedName, item) end
         return vanillaPlace(self, character, square, item, ...)
     end
 

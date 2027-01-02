@@ -1727,3 +1727,37 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Looked at each of the items and based each choice of material on what their 3D model and icon looks like.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend.
+
+### Flesh and plants can be scored
+
+- **Date:** 2027-01-02
+- **Decision:** Meat, fish, dead animals, and severed heads can be scored, which trains Butchering, and so can fruit, vegetables,
+  mushrooms, and tofu, which trains Agriculture. They can't be painted. Live animals, insects, herbs, berries, beans, flowers, and
+  seeds can't be marked. Where that left room:
+  - Also left out: ground, breaded, fried, dried, and smashed food, thin slices, loose leaves such as kale and spinach, bait fish, shellfish, and guts.
+  - Their tools are those of other scorings.
+- **Reason:** Painting would ruin them. Lettuce is in though it's leafy, because it's a thick head, like cabbage. Herbs, berries, and the like are too thin to be marked. Severed heads could be good for RP.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend (the materials, skills, no painting, severed heads, and lettuce). Claude chose the full lists from the examples given, and the last two
+  points.
+
+### Only listed flesh and plants
+
+- **Date:** 2027-01-02
+- **Decision:** Vanilla's flesh and plants are a list. Other mods' food takes scorings only if a mod names its material
+  (`setMaterials`), or it's a severed head with vanilla's tag.
+- **Reason:** Food varies widely, and mostly has no properties that tell which marking fits. That would be too much to manage, especially with
+  other mods' food.
+- **Rejected:** A rule by `FoodType`, which would have included other mods' food and accepted some wrong matches.
+- **By:** Fungusfriend.
+
+### Flesh and plants hand no markings on, but trophies and carved pumpkins keep them
+
+- **Date:** 2027-01-02
+- **Decision:** Scorings on flesh and plants are gone when they're skinned, sliced, or cooked into something else. A mounted stag
+  head keeps its head's name and markings, and none from the planks. It can be marked and renamed, and keeps both on the wall, like radios. A
+  pumpkin carved into a jack-o'-lantern keeps its own, and an eaten pumpkin's seeds have none.
+- **Reason:** Trophies work like radios when they're placed, so they get the same exception. The rest keeps to the mod's priorities:
+  markings are permanent, and what happens to them is predictable.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend (the trophy keeps the head's markings, and the exception). Claude chose the rest.

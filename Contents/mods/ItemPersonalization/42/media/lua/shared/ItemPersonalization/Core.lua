@@ -93,7 +93,7 @@ function IPers.option(name)
     return v
 end
 
--- Skill (Perks field name) -> the sandbox option for its XP per marking. No marking trains Farming or Butchering yet.
+-- Skill (Perks field name) -> the sandbox option for its XP per marking. Farming is Agriculture in game.
 IPers.XP_OPTIONS = {
     Blacksmith = "BlacksmithingXp",
     Butchering = "ButcheringXp",
@@ -193,7 +193,8 @@ IPers.DULL_TOOL_TAGS = { "DULL_KNIFE", "SCREWDRIVER" }
 -- Scoring takes the etching tools, and for each material (see scoringMaterial) these too, as sharp.
 IPers.SCORING_TOOL_TAGS = {
     clay = { "CLAY_TOOL" }, dough = { "CLAY_TOOL" }, wax = { "CLAY_TOOL" }, cardboard = { "CLAY_TOOL" },
-    leather = { "CLAY_TOOL" }, plastic = { "CLAY_TOOL" }, rubber = { "CLAY_TOOL" },
+    leather = { "CLAY_TOOL" }, plastic = { "CLAY_TOOL" }, rubber = { "CLAY_TOOL" }, flesh = { "CLAY_TOOL" },
+    plant = { "CLAY_TOOL" },
 }
 -- Scratching out takes all of those, and these too, as sharp. They can't etch or score.
 IPers.SCRATCH_TOOL_TAGS = { "FILE" }
@@ -1303,7 +1304,7 @@ end
 -- used up (see "Items the game replaces" below). restoreName then puts the name on the container.
 --
 -- A radio or TV that's on shows "(On)", but the game adds that itself whenever it's asked for the name, so it only
--- has to be kept out of the player's part. While one is placed as furniture, NAME_KEY holds its name (holdRadioName).
+-- has to be kept out of the player's part. While one is placed as furniture, NAME_KEY holds its name (holdPlacedName).
 IPers.NAME_KEY = "condition:ItemPersonalization_Name"
 
 IPers.CONTENTS_NAMES = {
@@ -1429,14 +1430,14 @@ IPers.EMPTIED = "emptied" -- the reverse
 
 -- Hands source's custom name to output, the item it turned into (SAME, FILLED, or EMPTIED). What's in a
 -- container never gives the container its name: vanilla names soups and such after their ingredients. A sealed can or jar
--- keeps its name when it's opened, since only a player can have given it one.
+-- keeps its name when it's opened, since only a player can have given it one, and so does what's in SAME_FOOD.
 -- Returns true if a name was copied, also one that waits.
 function IPers.carryName(source, output, relation)
     if not IPers.isRenamable(output) then return false end
     local stored = storedName(source)
     local waiting = stored and stored.held and stored.base
     local own
-    local sealed = IPers.isSealed(source)
+    local sealed = IPers.isSealed(source) or IPers.isSameFood(source, output)
     if source:isCustomName() and (sealed or not instanceof(source, "Food")) then own = IPers.customName(source) end
 
     local show, wait
@@ -1466,19 +1467,19 @@ function IPers.restoreName(item)
     return true
 end
 
--- Before a radio or TV is placed as furniture: puts its custom name in its mod data, which vanilla copies to the
+-- Before a radio, TV, or trophy is placed as furniture: puts its custom name in its mod data, which vanilla copies to the
 -- placed object.
-function IPers.holdRadioName(item)
-    if not IPers.isPlaceableRadio(item) then return end
+function IPers.holdPlacedName(item)
+    if not IPers.keepsMarksPlaced(item) then return end
     dropShownName(item)
     if not item:isCustomName() then return end
     local name = IPers.customName(item)
     item:getModData()[IPers.NAME_KEY] = { base = name, shown = name }
 end
 
--- Gives a picked-up radio or TV the name and markings of the placed object. Returns true if there were any.
-function IPers.carryRadio(object, item)
-    if not IPers.isPlaceableRadio(item) then return false end
+-- Gives a picked-up radio, TV, or trophy the name and markings of the placed object. Returns true if there were any.
+function IPers.carryPlaced(object, item)
+    if not IPers.keepsMarksPlaced(item) then return false end
     local carried = IPers.copyMarks(object, item)
     local stored = storedName(object)
     if not stored or not stored.base or item:isCustomName() then return carried end
@@ -1488,11 +1489,19 @@ end
 
 -- One item for another --------------------------------------------------------------------------------
 
+-- Food that a craft leaves whole, so that the product still shows its markings: full type -> that of the product.
+IPers.SAME_FOOD = { ["Base.Pumpkin"] = "Base.HalloweenPumpkin", ["Base.Deer_Buck_Head"] = "Base.Mov_HuntingTrophy" }
+
+function IPers.isSameFood(source, output)
+    return IPers.SAME_FOOD[source:getFullType()] == output:getFullType()
+end
+
 -- What output is to source, or nil if they're different things. exact: the full types match.
 function IPers.relationOf(source, output)
     local from, to = source:getFullType(), output:getFullType()
     if from == to then return IPers.SAME, true end
-    if isSameLight(source, output) or isSamePacket(source, output) or isSameUmbrella(source, output) then
+    if isSameLight(source, output) or isSamePacket(source, output) or isSameUmbrella(source, output)
+        or IPers.isSameFood(source, output) then
         return IPers.SAME
     end
     if IPers.isUnfired(source) and from:gsub(IPers.UNFIRED_PATTERN, "") == to then return IPers.SAME end

@@ -98,10 +98,21 @@ function IPers.containerMarks(source, output, also)
 end
 
 -- When food on a tray with markings of its own is eaten, vanilla copies all of them to the empty tray. This leaves only the
--- tray's. Returns true if it changed any.
+-- tray's. Eating a pumpkin copies its markings to the seeds, which keep none. Returns true if it changed any.
 function IPers.dropEatenMarks(item)
     local marks = IPers.getMarks(item)
-    if #marks == 0 or IPers.isFood(item) then return false end
+    if #marks == 0 then return false end
+    if IPers.isFood(item) then
+        local left = {}
+        for _, mark in ipairs(marks) do
+            local eaten = mark.part == nil and (mark.material == "flesh" or mark.material == "plant")
+                and not IPers.hasMaterial(item, mark.material)
+            if not eaten then left[#left + 1] = mark end
+        end
+        if #left == #marks then return false end
+        IPers.replaceMarks(item, left)
+        return true
+    end
     local own, dough = ":" .. item:getFullType(), ":" .. IPers.DOUGH_TYPE
     local kept, changed = {}, false
     for _, mark in ipairs(marks) do
