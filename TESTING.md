@@ -164,8 +164,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   refuses, slots per part, older markings, the skill and tools by part and material, belts, shoulder pads, broken swords, the
   menu's submenus, and `setParts`. That the list fits the game needs [a dump](#item-dump-without-the-game).
 - **Parts of other mods' items** (`test_detected_parts.lua`): from break functions in `OnBreak`, in a mod's own table, and
-  missing ones, several outcomes, broken handles, and parts of parts. From recipes, also ambiguous ones. What goes first, and
-  that nothing is made and everything is put back.
+  missing ones, several outcomes, broken handles, and parts of parts. From recipes, also ambiguous ones. What goes first.
+  The sandbox: functions that meddle with the game, loop without end, fail, or call another one, and that nothing is made,
+  nothing in the game is reached, and everything is put back.
 - **Breaking:** with stubs of vanilla's handlers: the pieces on the ground, in the inventory, and in a zombie, and
   another item of the same type nearby. Functions in a mod's own table. On a server, that each piece is sent again.
 - **Merging:** heavier items first, chance between equally heavy ones, and the product's slot
@@ -301,6 +302,10 @@ differences, all expected: broken handles, other forms of a blade, and heads tha
 Gear - Rare Weapons on): compared with 0.27.0 without those mods, none of vanilla's 5,093 types changed. All nine weapons of
 the first and the Viking Axe of the second have the right parts: metal heads, and wooden handles. The reinforced baseball bat
 is one piece.
+
+**Checked 2027-01-01** (42.23.0, with the rules of 0.29.1, in the dump profile, with Bushcraft Gear - Tools on): the dump is
+identical to the one of 0.29.0, so break functions tell the same parts in the sandbox. The mod logged no errors. The dumps are
+`items-2027-01-01-sandbox-before.csv` and `items-2027-01-01-sandbox-after.csv`.
 
 ## In-game cases
 
@@ -2911,6 +2916,8 @@ end
 - **2027-01-01, pass** (42.23.0, mod 0.28.0): all steps as described. `console.txt` shows the markings moving to both pieces
   of the hatchet and the machete, and from the spear to the machete and the long stick, with no errors from the mod or
   `BCGTools_OnBreak`. The item dump is identical to the one from a dedicated server with the same mods.
+- **2027-01-01, pass** (42.23.0, mod 0.29.1, with break functions in the sandbox): all steps as described, with the same lines
+  in `console.txt`, and no errors from the mod or `BCGTools_OnBreak`. The item dump is identical to the dedicated server's.
 
 ### Case 155: Modded parts sync
 
@@ -2995,11 +3002,13 @@ spawnItems([[
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 142 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 154 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 155 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 154 | pass |
 
 ## Known limits
 
 - Items from other mods have parts only if their `OnBreak` function or a recipe tells a head and a handle. Others are one
-  piece, unless a mod states their parts (`setParts`).
+  piece, unless a mod states their parts (`setParts`). A function that gets its pieces from a helper or a table of its own mod
+  doesn't tell them.
 - Apart from armor with a metal sound, what counts as metal is vanilla's `hasMetal`, so a wooden weapon with a metal part can be weld-marked, and a metal
   item from another mod can't if it has neither a `MetalValue` nor the `HasMetal` tag.
 - Etching, or removing a weld-mark, can't damage items without condition, such as a toolbox.

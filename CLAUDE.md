@@ -41,8 +41,12 @@
   heads that only a recipe gives back.
 - Parts of other mods' items (`DetectedParts.lua`) are worked out once per type, from the item's `OnBreak` function and the
   recipes. `ITEM_PARTS`, `setParts`, and stated materials go first, and vanilla's own items never get here (`isVanilla`): fix
-  those in the list. It runs other mods' code, so keep it to a throwaway item without a player, in `pcall`, and always put the
-  handlers and `ZombRand` back. Rather no answer than a guess: if sources are ambiguous, the item is one piece.
+  those in the list. Rather no answer than a guess: if sources are ambiguous, the item is one piece.
+- It runs other mods' code, so keep it to a throwaway item without a player, in the sandbox (`tryBreak`: `setfenv`, `BASICS`), and
+  always put the function's globals back. Never replace the game's own globals for it. A caught error still goes in the
+  game's log, with a stack trace, so a global that's missing in the sandbox does nothing instead of failing. Give functions
+  that may fail a name: without one, the error's message is lost. A `local` helper of the function keeps the real globals.
+- The sandbox needs the mod's function, not `Breaking.lua`'s wrapper around it: `breakWrappers` leads from one to the other.
 - `OnBreak` in a script can name a function in any global table (`findFunction`), not only in `OnBreak`. `Breaking.lua` wraps
   all that scripts name.
 - A part has one name on an item, the one its markings already have (`collect`), or `shareMarks` would give back only some.
@@ -142,7 +146,8 @@
 - After a game update, compare item dumps from before and after it: a changed armor sound changes the item's material. Check
   that `InventoryItem.getWeaponHitArmourSound` and `getBreakSound` are still there.
 - After a game update, check `OutputMapper.getPatternForResult`, `InputScript.getPossibleInputItems` / `isAcceptsAnyItem`,
-  `InventoryItem.isVanilla`, and `LuaManager.getFunctionObject` (still splits the name at dots?) for `DetectedParts.lua`.
+  `InventoryItem.isVanilla`, and `LuaManager.getFunctionObject` (still splits the name at dots?) for `DetectedParts.lua`. Also
+  that Lua still has `setfenv` and `getfenv` (`se.krka.kahlua.stdlib.BaseLib`): without them, `OnBreak` functions tell no parts.
 - After a game update, check that `IsoWorld.init` still calls `PostWorldDictionaryInit` before it triggers
   `OnLoadMapZones`, and `CraftRecipe.getXPAward` / `getOutputs` and `OutputScript.getOutputMapper` (`RecipeMaterials.lua`).
 - After a game update, check in the bytecode dump: `NetTimedAction.set`, `InventoryItem.syncItemFields`,

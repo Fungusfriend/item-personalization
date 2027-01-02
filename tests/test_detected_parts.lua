@@ -51,6 +51,9 @@ add("My.UnknownPiece", 2, "My_OnBreak.UnknownPiece")
 add("My.Ring", 2, "My_OnBreak.Ring")
 add("My.Counted", 2, "My_OnBreak.Counted")
 add("My.Global", 2, "MyGlobalBreak")
+for name in ("Meddler Calls Wrapped Rerolls Waits Compares OnServer Joins Helped NotLua"):gmatch("%S+") do
+    add("My." .. name, 2, "My_OnBreak." .. name)
+end
 add("My.Axe My.Flail My.Kit My.Double My.Disputed My.Agreed My.Choice My.Tool My.Statue My.Stated My.Mapped1 My.Mapped2", 2)
 
 local function scriptItem(fullType)
@@ -127,7 +130,7 @@ OnBreak = {}
 for _, name in ipairs({ "HeadHandler", "HandleHandler", "GroundHandler" }) do
     OnBreak[name] = function(_item, _player, _newItemString, ...) real = real + 1 end
 end
-local headHandler = OnBreak.HeadHandler
+local headHandler, realOnBreak = OnBreak.HeadHandler, OnBreak
 ZombRand = function(...) return 0 end
 local rand = ZombRand
 local function breaksInto(head, handle)
@@ -168,6 +171,62 @@ My_OnBreak = {
 }
 MyGlobalBreak = breaksInto("My.Spike", "Base.Handle")
 
+-- Functions that do more than call the handlers. touched counts what reaches the game.
+local touched, handlersKept = 0, true
+---@return any
+getPlayer = function() touched = touched + 1 return nil end
+addSound = function(...) touched = touched + 1 end
+isServer = function() return true end
+function My_OnBreak.Meddler(item, player)
+    handlersKept = handlersKept and realOnBreak.HeadHandler == headHandler
+    getPlayer():getInventory():AddItem("Base.Hammer")
+    getPlayer():getModData().broken = (getPlayer():getModData().broken + 1) * 2 - 1
+    addSound(player, 0, 0, 0, 10, 10)
+    brokenSoFar = 1
+    My_OnBreak.total = 1
+    for _ = 0, getPlayer():getInventory():getItems():size() - 1 do addSound() end
+    for _ in pairs(getPlayer()) do addSound() end
+    OnBreak.HeadHandler(item, player, "My.Spike")
+    OnBreak.HandleHandler(item, player, "Base.Handle")
+end
+function My_OnBreak.Calls(item, player) OnBreak.Spear(item, player) end
+local inWrapper = 0
+local function wrappedBreak(item, player)
+    OnBreak.HeadHandler(item, player, "My.Spike")
+    OnBreak.HandleHandler(item, player, "Base.Handle")
+end
+function My_OnBreak.Wrapped(item, player)
+    inWrapper = inWrapper + 1
+    wrappedBreak(item, player)
+end
+local attempts = 0
+function My_OnBreak.Rerolls(item, player)
+    attempts = attempts + 1
+    OnBreak.HeadHandler(item, player, "My.Spike")
+    OnBreak.HandleHandler(item, player, "Base.Handle")
+    repeat local roll = ZombRand(10) until roll == 7
+end
+function My_OnBreak.Waits(item, player)
+    OnBreak.HeadHandler(item, player, "My.Spike")
+    OnBreak.HandleHandler(item, player, "Base.Handle")
+    while getPlayer():isAlive() do end
+end
+function My_OnBreak.Compares(item, player)
+    OnBreak.HeadHandler(item, player, "My.Spike")
+    OnBreak.HandleHandler(item, player, "Base.Handle")
+    if getPlayer():getX() > 5 then addSound() end
+end
+function My_OnBreak.OnServer(item, player)
+    OnBreak.HeadHandler(item, player, isServer() and "My.Ball" or "My.Spike")
+    OnBreak.HandleHandler(item, player, "Base.Handle")
+end
+function My_OnBreak.Joins(item, player)
+    OnBreak.HeadHandler(item, player, My_OnBreak.HEAD)
+    OnBreak.HandleHandler(item, player, "" .. My_OnBreak.HANDLE)
+end
+My_OnBreak.Helped = function(item, player) My_OnBreak.Knife(item, player) end
+My_OnBreak.NotLua = print -- setfenv refuses it, like a Java function in the game
+
 ItemPersonalization = {
     log = function(_msg) end,
     getMarks = function(_item) return {} end,
@@ -179,6 +238,7 @@ require "ItemPersonalization/PartList"
 require "ItemPersonalization/Parts"
 require "ItemPersonalization/DetectedParts"
 local IPers = ItemPersonalization
+IPers.breakWrappers[My_OnBreak.Wrapped] = wrappedBreak
 
 local function partsOf(fullType)
     local names = {}
@@ -209,6 +269,16 @@ for _, case in ipairs({
     { "a function that fails after making the pieces", "My.LatePlayer", "head:My.Spike handle:Base.Handle" },
     { "a piece that doesn't exist", "My.UnknownPiece", "" },
     { "a piece that's the item itself", "My.Ring", "" },
+    { "a function that meddles with the game", "My.Meddler", "head:My.Spike handle:Base.Handle" },
+    { "a function that calls one of vanilla's", "My.Calls", "head:Base.Blade handle:Base.LongStick" },
+    { "a function that Breaking.lua wrapped", "My.Wrapped", "head:My.Spike handle:Base.Handle" },
+    { "a loop that waits for another number", "My.Rerolls", "head:My.Spike handle:Base.Handle" },
+    { "a loop that waits for the game", "My.Waits", "head:My.Spike handle:Base.Handle" },
+    { "a function that fails comparing", "My.Compares", "head:My.Spike handle:Base.Handle" },
+    { "never on a server", "My.OnServer", "head:My.Spike handle:Base.Handle" },
+    { "pieces with names from the mod's own tables", "My.Joins", "" },
+    { "a helper in the mod's own table", "My.Helped", "" },
+    { "not a Lua function", "My.NotLua", "" },
     -- What it's made from
     { "recipe: one product", "My.Axe", "head:My.AxeHead handle:Base.LongHandle" },
     { "recipe: the head by the mapper, the handle by its name", "My.Mapped1", "head:My.Blade handle:Base.LongStick" },
@@ -235,11 +305,20 @@ eq("the list goes first", partsOf("My.PlainSpear"), "head:My.Ball")
 
 -- Side effects --------------------------------------------------------------------
 eq("no piece was made", real, 0)
-eq("all put back", OnBreak.HeadHandler == headHandler and ZombRand == rand, true)
+eq("the game wasn't reached", touched, 0)
+eq("no globals or fields were set", tostring(rawget(_G, "brokenSoFar")) .. tostring(My_OnBreak.total), "nilnil")
+eq("the game's handlers stayed in place", handlersKept and OnBreak.HeadHandler == headHandler and ZombRand == rand, true)
+local outside = 0
+for _, functions in ipairs({ OnBreak, My_OnBreak, { MyGlobalBreak, wrappedBreak } }) do
+    for _, fn in pairs(functions) do if type(fn) == "function" and getfenv(fn) ~= _G then outside = outside + 1 end end
+end
+eq("all functions have their own globals back", outside, 0)
+eq("the wrapper itself didn't run", inWrapper, 0)
+eq("a function that fails isn't run again", attempts, 1)
 eq("recipes are read only once", reads, 1)
 partsOf("My.Counted")
 partsOf("My.Counted")
-eq("the function runs once per outcome, and asking in it is safe", runs, 3)
+eq("the function runs once per outcome", runs, 3)
 eq("findFunction: not a function", IPers.findFunction("ItemPersonalization.ITEM_PARTS"), nil)
 eq("findFunction: nothing", tostring(IPers.findFunction(nil)) .. tostring(IPers.findFunction("")), "nilnil")
 

@@ -122,7 +122,7 @@ local function shareOut(item, marks, pieces)
 end
 
 local HANDLERS = { HeadHandler = IPers.ROLE_HEAD, HandleHandler = IPers.ROLE_HANDLE, GroundHandler = false }
-local wrapped = {} -- the wrappers, so none is wrapped again
+local wrapped = IPers.breakWrappers -- so none is wrapped again, and for DetectedParts.lua
 
 local function wrapBreak(vanilla)
     local function onBreak(item, player, ...)
@@ -136,7 +136,7 @@ local function wrapBreak(vanilla)
         local ok, err = pcall(shareOut, item, marks, pieces)
         if not ok then IPers.log("breaking: " .. tostring(err)) end
     end
-    wrapped[onBreak] = true
+    wrapped[onBreak] = vanilla
     return onBreak
 end
 

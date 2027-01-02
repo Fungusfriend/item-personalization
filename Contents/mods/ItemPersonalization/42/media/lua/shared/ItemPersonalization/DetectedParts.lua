@@ -6,8 +6,8 @@
 
     The vanilla items' parts are listed (PartList.lua), and a mod can state its own (setParts). For any other item that a
     mod adds, this asks two sources, once per type:
-      * the function that OnBreak in its script names. It runs on a throwaway item, without a player, with stand-ins for
-        vanilla's three handlers that only note the pieces. So nothing is made, unless the function does it by itself;
+      * the function that OnBreak in its script names. It runs on a throwaway item, without a player, in a sandbox where
+        vanilla's three handlers only note the pieces, and everything else in the game does nothing;
       * the recipe that puts it together from a head and a handle.
     The first says what the item comes apart into, but often names a broken handle. Then the recipe has the whole one. An
     item without both a head and a handle is one piece.
@@ -116,36 +116,96 @@ function IPers.findFunction(name)
     return holder, key
 end
 
-local HANDLERS = { HeadHandler = "head", HandleHandler = "handle", GroundHandler = false }
+-- Breaking.lua's wrappers: { [wrapper] = the function in it }. The sandbox has to get the function itself.
+IPers.breakWrappers = {}
 
--- What the function makes, for each roll: a list of { head, handle }. Functions may roll for one of several outcomes, three
--- at most in vanilla.
-local function outcomesOf(onBreak, fullType)
-    local outcomes, outcome, roll = {}, {}, 0
-    local saved, savedRand = {}, ZombRand
-    for name, role in pairs(HANDLERS) do
-        saved[name] = OnBreak[name]
-        OnBreak[name] = function(_item, _player, newItemString, ...)
-            if role and not outcome[role] then outcome[role] = newItemString end
-        end
+-- A function that breaks an item runs in a sandbox: its globals are only these, stand-ins for vanilla's handlers and random
+-- numbers, and an object that does nothing for all others, such as getPlayer. It gives itself back when it's called or read, so
+-- that getPlayer():getInventory():AddItem("Base.Axe") runs and adds nothing. An error instead would be logged by the game, also
+-- when it's caught. Left out is pcall, since a function could catch the errors that stop it with that.
+-- Functions here have names, because the game can't show an error in one without (LuaClosure.toStackTraceElement, build 27379912).
+local BASICS = { "ipairs", "pairs", "type", "tostring", "tonumber", "select", "unpack", "math", "string", "table",
+                 "instanceItem", "instanceof" }
+-- More than these, and the function is stopped: it's in a loop that waits for another number, or for the object to end it.
+local MAX_ROLLS, MAX_USES = 100, 1000
+
+-- The object that does nothing.
+local function newNothing()
+    local nothing, uses = {}, 0
+    local function use()
+        uses = uses + 1
+        if uses > MAX_USES then error("it doesn't end") end
+        return nothing
     end
-    ---@diagnostic disable-next-line: duplicate-set-field
-    ZombRand = function(min, max)
+    local function ignore() use() end
+    local function zero() return 0 end
+    local function empty() return "" end
+    setmetatable(nothing, { __index = use, __newindex = ignore, __call = use, __concat = empty,
+                            __add = zero, __sub = zero, __mul = zero, __div = zero, __mod = zero, __unm = zero })
+    return use
+end
+
+-- Runs the function on a throwaway item, with that number for every roll. Returns what it makes, { head, handle }, and an error
+-- if it failed: what it made before that counts.
+local function tryBreak(onBreak, fullType, roll)
+    local outcome, env, entered, rolls = {}, {}, {}, 0
+    local use = newNothing()
+
+    -- Puts a function in the sandbox until the end, and returns it.
+    local function enter(fn)
+        fn = IPers.breakWrappers[fn] or fn
+        if not entered[fn] then
+            local globals = getfenv(fn)
+            setfenv(fn, env)
+            entered[fn] = globals
+        end
+        return fn
+    end
+
+    local function note(role, piece)
+        if type(piece) == "string" and piece ~= "" and not outcome[role] then outcome[role] = piece end
+    end
+    local function noteHead(_item, _player, piece, ...) note("head", piece) end
+    local function noteHandle(_item, _player, piece, ...) note("handle", piece) end
+    local function noteNothing(...) end
+    -- One function in OnBreak may call another.
+    local function otherBreak(_, name)
+        local fn = OnBreak[name]
+        if type(fn) == "function" then return enter(fn) end
+        return use()
+    end
+    local function random(min, max)
+        rolls = rolls + 1
+        if rolls > MAX_ROLLS then error("it rolls without end") end
         if max == nil then min, max = 0, min end
         return math.max(min, math.min(min + roll, max - 1))
     end
-    for r = 0, 2 do
-        roll, outcome = r, {}
-        -- One that needs a player fails, but what it made before that counts.
-        local ok, err = pcall(function() onBreak(instanceItem(fullType), nil) end)
+    local function no() return false end
+
+    for _, name in ipairs(BASICS) do env[name] = _G[name] end
+    env.OnBreak = setmetatable({ HeadHandler = noteHead, HandleHandler = noteHandle, GroundHandler = noteNothing },
+                               { __index = otherBreak })
+    env.ZombRand, env.ZombRandFloat = random, random
+    env.isServer, env.isClient = no, no
+    setmetatable(env, { __index = use })
+
+    local function attempt() enter(onBreak)(instanceItem(fullType), nil) end
+    local ok, err = pcall(attempt)
+    for fn, globals in pairs(entered) do setfenv(fn, globals) end
+    return outcome, not ok and tostring(err) or nil
+end
+
+-- What the function makes, for each roll. Functions may roll for one of several outcomes, three at most in vanilla.
+local function outcomesOf(onBreak, fullType)
+    local outcomes = {}
+    for roll = 0, 2 do
+        local outcome, err = tryBreak(onBreak, fullType, roll)
         outcomes[#outcomes + 1] = outcome
-        if not ok then
-            IPers.log("parts of " .. fullType .. ": its OnBreak function can't be read: " .. tostring(err))
+        if err then
+            IPers.log("parts of " .. fullType .. ": its OnBreak function can't be read: " .. err)
             break
         end
     end
-    ZombRand = savedRand
-    for name, handler in pairs(saved) do OnBreak[name] = handler end
     return outcomes
 end
 
