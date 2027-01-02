@@ -119,8 +119,7 @@ function ItemPersonalizationWeldAction:complete()
         end
     else
         self.rods:UseAndSync()
-        local xp = IPers.option("WeldingXp")
-        if xp > 0 then addXp(chr, Perks.MetalWelding, xp) end
+        IPers.giveXp(chr, Perks.MetalWelding)
     end
     item:syncItemFields()
     return true

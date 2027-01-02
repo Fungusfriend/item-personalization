@@ -107,6 +107,9 @@
 - A new sandbox option goes in `sandbox-options.txt`, `IPers.DEFAULTS`, and `Sandbox.json`; a test compares them.
   `SandboxReset.lua` adds the Reset to Defaults button to the game's three option screens. It knows tick boxes and
   number boxes: another option type needs handling there.
+- XP options go by skill, not by marking type: give XP with `IPers.giveXp`. A skill that a marking newly trains needs an
+  entry in `XP_OPTIONS`, or it gives none. No marking trains `Farming` or `Butchering` yet: once one does, drop "no effect"
+  from their tooltips, the README, and `workshop.txt`.
 - Embroidery takes the thread's color (`threadColor`): the spool's own, else `THREAD_COLORS`, which has the vanilla
   threads that have none. A mark without a color, as older ones, shows in light blue.
 - Tooltip: `ISToolTipInv.render` is wrapped; the Java tooltip has no Lua hook. Don't use mod data `Tooltip`

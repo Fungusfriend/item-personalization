@@ -158,15 +158,12 @@ function ItemPersonalizationEtchAction:complete()
     if self:isScratch() then
         changed = self:canScratch() and IPers.scratchOut(item, self.index, self.text)
     else
-        local xp
         if self:isScoring() then
             changed = IPers.addScoring(item, self.kind, self.text, perk and level, self.part, self.material)
-            xp = IPers.option("ScoringXp")
         else
             changed = IPers.addEtching(item, self.kind, self.text, level, self.part, self.material)
-            xp = IPers.option("EtchingXp")
         end
-        if changed and perk and xp > 0 then addXp(chr, perk, xp) end
+        if changed then IPers.giveXp(chr, perk) end
     end
     if not changed then
         IPers.log("complete: nothing changed (kind " .. tostring(self.kind) .. ")")

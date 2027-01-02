@@ -76,22 +76,94 @@ option ItemPersonalization.MaxNameLength = {
 	translation = ItemPersonalization_MaxNameLength,
 }
 
-option ItemPersonalization.EtchingXp = {
+option ItemPersonalization.AgricultureXp = {
 	type = integer,
 	default = 5,
 	min = 0,
 	max = 100,
 	page = ItemPersonalization,
-	translation = ItemPersonalization_EtchingXp,
+	translation = ItemPersonalization_AgricultureXp,
 }
 
-option ItemPersonalization.ScoringXp = {
+option ItemPersonalization.BlacksmithingXp = {
 	type = integer,
 	default = 5,
 	min = 0,
 	max = 100,
 	page = ItemPersonalization,
-	translation = ItemPersonalization_ScoringXp,
+	translation = ItemPersonalization_BlacksmithingXp,
+}
+
+option ItemPersonalization.ButcheringXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_ButcheringXp,
+}
+
+option ItemPersonalization.CarpentryXp = {
+	type = integer,
+	default = 3,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_CarpentryXp,
+}
+
+option ItemPersonalization.CarvingXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_CarvingXp,
+}
+
+option ItemPersonalization.CookingXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_CookingXp,
+}
+
+option ItemPersonalization.GlassmakingXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_GlassmakingXp,
+}
+
+option ItemPersonalization.MasonryXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_MasonryXp,
+}
+
+option ItemPersonalization.PotteryXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_PotteryXp,
+}
+
+option ItemPersonalization.TailoringXp = {
+	type = integer,
+	default = 5,
+	min = 0,
+	max = 100,
+	page = ItemPersonalization,
+	translation = ItemPersonalization_TailoringXp,
 }
 
 option ItemPersonalization.WeldingXp = {
@@ -101,24 +173,6 @@ option ItemPersonalization.WeldingXp = {
 	max = 100,
 	page = ItemPersonalization,
 	translation = ItemPersonalization_WeldingXp,
-}
-
-option ItemPersonalization.EmbroideryXp = {
-	type = integer,
-	default = 3,
-	min = 0,
-	max = 100,
-	page = ItemPersonalization,
-	translation = ItemPersonalization_EmbroideryXp,
-}
-
-option ItemPersonalization.PaintingXp = {
-	type = integer,
-	default = 3,
-	min = 0,
-	max = 100,
-	page = ItemPersonalization,
-	translation = ItemPersonalization_PaintingXp,
 }
 
 option ItemPersonalization.WeldDamageChance = {

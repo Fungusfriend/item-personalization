@@ -71,10 +71,16 @@ IPers.DEFAULTS = {
     MinimumSlots = 1,
     PersonalizationLength = 80,
     MaxNameLength = 32,
-    EtchingXp = 5,
-    EmbroideryXp = 3,
-    PaintingXp = 3,
-    ScoringXp = 5,
+    AgricultureXp = 5,
+    BlacksmithingXp = 5,
+    ButcheringXp = 5,
+    CarpentryXp = 3,
+    CarvingXp = 5,
+    CookingXp = 5,
+    GlassmakingXp = 5,
+    MasonryXp = 5,
+    PotteryXp = 5,
+    TailoringXp = 5,
     WeldingXp = 5,
     WeldDamageChance = 90,
     CraftSizeThreshold = 60,
@@ -85,6 +91,33 @@ function IPers.option(name)
     local v = sv and sv[name]
     if v == nil then return IPers.DEFAULTS[name] end
     return v
+end
+
+-- Skill (Perks field name) -> the sandbox option for its XP per marking. No marking trains Farming or Butchering yet.
+IPers.XP_OPTIONS = {
+    Blacksmith = "BlacksmithingXp",
+    Butchering = "ButcheringXp",
+    Carving = "CarvingXp",
+    Cooking = "CookingXp",
+    Farming = "AgricultureXp",
+    Glassmaking = "GlassmakingXp",
+    Masonry = "MasonryXp",
+    MetalWelding = "WeldingXp",
+    Pottery = "PotteryXp",
+    Tailoring = "TailoringXp",
+    Woodwork = "CarpentryXp",
+}
+
+-- Gives the XP for a finished marking in the skill it trains (a Perks entry, or nil for none).
+function IPers.giveXp(character, perk)
+    if not perk then return end
+    for name, option in pairs(IPers.XP_OPTIONS) do
+        if Perks[name] == perk then
+            local xp = IPers.option(option)
+            if xp > 0 then addXp(character, perk, xp) end
+            return
+        end
+    end
 end
 
 -- Tags ----------------------------------------------------------------------------------------------

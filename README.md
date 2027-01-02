@@ -260,7 +260,8 @@ Etching rules:
   It changes only the skill, not which markings an item takes: a car door can't be weld-marked, since vanilla doesn't
   count it as containing metal.
 - **Time:** 120 ticks + 5 per character; scratching out 100. Each level of the skill is 4% faster. Dull ×1.5.
-- **XP:** 5 per finished etching (sandbox). None for scratching out.
+- **XP:** that skill's XP per marking for each finished etching ([sandbox](#sandbox-options), default 5). None for
+  scratching out.
 - **Wear:** the item and the tool each roll separately to lose 1 condition, as a tool does in vanilla's crafting. The
   chance is 1 in (resilience × 3 + the skill + Maintenance, plus half the weapon skill if it's a weapon), so skill never
   brings it to 0%.
@@ -282,7 +283,7 @@ Scoring rules (same action as etching, `method = "score"`):
   `SCORING_TOOL_TAGS` as sharp: the clay tool (tag `ClayTool`) for all of them.
 - **Skill (`SCORING_PERKS`):** Pottery for clay, Cooking for dough, Carving for wax, cardboard, plastic, and
   rubber, Tailoring for leather. It counts in the etching time formula.
-- **XP:** that skill's XP per finished scoring (sandbox, default 5). None for scratching out.
+- **XP:** that skill's XP per marking for each finished scoring (sandbox, default 5). None for scratching out.
 - **Wear:** none. The material is soft, so neither the scored item nor the tool loses condition.
 - **Sound:** vanilla's razor scrape (`ShaveRazor`), as etching's sounds like wood. It lasts about 3 seconds, so
   `ItemPersonalizationEtchAction` plays it again until the action ends.
@@ -298,7 +299,7 @@ Weld-marking rules:
 - **Damage:** adding a weld-mark does none. Removing one may cost the item 1 condition: sandbox base (90%) × (1 − 10%
   per Welding + Maintenance level), so 45% at 5 levels total and none at 10. Items without condition can't be damaged.
 - **Time:** 200 ticks + 5 per character; removing 150. Each Welding level is 4% faster.
-- **XP:** Welding XP per finished weld-mark (sandbox, default 5). None for removing one.
+- **XP:** Welding XP for each finished weld-mark (sandbox, default 5). None for removing one.
 
 Embroidery rules:
 
@@ -315,7 +316,7 @@ Embroidery rules:
   gold, like their icons. Thread from other mods without a color sews in light blue.
 - **Cost:** one use of thread per embroidery, like a vanilla patch. No condition loss.
 - **Time:** 150 ticks + 5 per character; unpicking 80. Each Tailoring level is 4% faster.
-- **XP:** Tailoring XP per finished embroidery (sandbox, default 3). None for unpicking.
+- **XP:** Tailoring XP for each finished embroidery (sandbox, default 5). None for unpicking.
 
 Painting rules:
 
@@ -330,7 +331,7 @@ Painting rules:
   takes twice as long and puts dirt on both hands (or gloves). Spray paint and markers don't need a brush.
 - **Time:** 100 ticks + 4 per character; painting over 80; fingers ×2, spray ×0.75. No skill
   makes it faster.
-- **XP:** Carpentry XP per finished painting (sandbox, default 3), with any paint. None for painting over or scrubbing
+- **XP:** Carpentry XP for each finished painting (sandbox, default 3), with any paint. None for painting over or scrubbing
   off.
 - **Scrub Off:** needs a scrubber (tag `CleanStains`: sponges, brushes) and 0.25 L of gasoline (`isGasoline`),
   which vanilla uses to remove graffiti (`ISCleanGraffiti`, 1.25 L for a wall). The tooltip shows the amount as the game
@@ -426,13 +427,22 @@ name. The pot's own name comes back when it's empty.
 | Minimum personalization slots | 1 | 1–10 (all items have this many if scaling is off) |
 | Personalization length (characters) | 80 | 10–200 |
 | Item name length (characters) | 32 | 8–100 (vanilla Rename: 28) |
-| XP per etching (the material's skill) | 5 | 0–100 |
-| XP per scoring (the material's skill) | 5 | 0–100 |
-| Welding XP per weld-mark | 5 | 0–100 |
-| Tailoring XP per embroidery | 3 | 0–100 |
-| Carpentry XP per painting | 3 | 0–100 |
+| Agriculture XP per marking (no effect yet) | 5 | 0–100 |
+| Blacksmithing XP per marking | 5 | 0–100 |
+| Butchering XP per marking (no effect yet) | 5 | 0–100 |
+| Carpentry XP per marking | 3 | 0–100 |
+| Carving XP per marking | 5 | 0–100 |
+| Cooking XP per marking | 5 | 0–100 |
+| Glassmaking XP per marking | 5 | 0–100 |
+| Masonry XP per marking | 5 | 0–100 |
+| Pottery XP per marking | 5 | 0–100 |
+| Tailoring XP per marking | 5 | 0–100 |
+| Welding XP per marking | 5 | 0–100 |
 | Weld-mark removal damage chance (%) | 90 | 0–100 |
 | Marking preservation threshold (%) | 60 | 0–100 (0: size never matters) |
+
+The XP options go by the skill a marking trains, whatever its type (`IPers.XP_OPTIONS`, `IPers.giveXp`): Tailoring's
+counts for embroidery and for scoring leather. No marking trains Agriculture or Butchering yet, so those two do nothing.
 
 Reset to Defaults, below the options, sets them all back. It's on all three screens that show them: the admin panel (and
 debug menu), a new single player game, and a hosted server's settings. Nothing changes until the page is applied or
