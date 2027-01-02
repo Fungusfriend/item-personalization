@@ -690,6 +690,8 @@ text, so an emoji or added word would break links to the entry.
 
 ### Slots scale with item size
 
+- **Status:** Partly superseded 2027-01-01 by [Each part has its own slots](#each-part-has-its-own-slots): items made of
+  parts. The rest stands.
 - **Date:** 2026-12-25
 - **Decision:** Items under 0.3 encumbrance hold the number in "Minimum personalization slots" (1 by default). From 0.3,
   1, and 4 encumbrance they hold one more each. With "Scale personalization slots by item size" off, every item holds
@@ -1203,6 +1205,9 @@ text, so an emoji or added word would break links to the entry.
 
 ### Markings stay linked to the parts of an item
 
+- **Status:** Partly superseded 2027-01-01 by
+  [Players choose the part and the material of a marking](#players-choose-the-part-and-the-material-of-a-marking): a new
+  marking is on a part, not on the whole product. The rest stands.
 - **Date:** 2026-12-30
 - **Decision:** Markings are merged for good only when the product can't reasonably come apart into its parts. Otherwise each
   stays linked to its part, all of them show on the product, and each part gets its own back when the product breaks or
@@ -1293,6 +1298,10 @@ text, so an emoji or added word would break links to the entry.
 
 ### Items with a stated hard part are both etched and scored
 
+- **Status:** Partly superseded 2027-01-01 by
+  [Belts and football shoulder pads have parts](#belts-and-football-shoulder-pads-have-parts) (the leather belt), and by
+  [Players choose the part and the material of a marking](#players-choose-the-part-and-the-material-of-a-marking) (how a
+  painting is scratched out). The rest stands.
 - **Date:** 2027-01-01
 - **Decision:** An item can be both etched and scored, and weld-marked if the hard part is metal, but only where the hard
   part is stated: by another mod's `setMaterials` or `setMaterialsByTag`, or in `METAL_PART_TYPES` for vanilla's leather
@@ -1475,3 +1484,72 @@ text, so an emoji or added word would break links to the entry.
   players choose which part to mark, but it should still make sense.
 - **Rejected:** 67%.
 - **By:** Fungusfriend; Claude (dropping the rounding, which was only there for 67%)
+
+### Players choose the part and the material of a marking
+
+- **Date:** 2027-01-01
+- **Decision:** The menu asks for the part first, and then for the material if the part has several that fit the marking type.
+  There's no submenu for a single choice. The marking keeps its material: scratching it out takes the tools, speed, and skill
+  from it, and scrubbing paint off goes by it. Markings without one use the default. The server checks that the item has the
+  part and the material, and that the material takes the marking. This also settles items for which another mod names several
+  scoring materials: the first in `SCORABLE` stays the default. Where that left room:
+  - Only the innermost parts are listed: a spear made with a knife has the blade, the handle, and the stick. There's no choice
+    for the whole item.
+  - Each part takes what an item of its type takes, and nothing that the whole item never takes.
+  - The lining of leather isn't asked for. Umbrellas and plastic or metal helmets do ask for the fabric.
+  - Wear, the fire risk of welding, and being worn go by the whole item.
+  - Markings from before this have no part. They count on the heaviest part that takes them.
+- **Reason:** Players may want to pick where on the item a marking goes, or which skill they train.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend. Claude chose what the sub-points say, which Fungusfriend accepted with the design.
+
+### The parts of vanilla items are listed
+
+- **Date:** 2027-01-01
+- **Decision:** `ITEM_PARTS` lists the parts of 113 vanilla items: 102 with a head and a handle, 8 belts, ammo straps, and
+  holsters, and 3 pairs of shoulder pads. It includes items whose parts only a recipe gives back. A test-only script compares it
+  with what the game's `OnBreak` functions give, by running them with handlers that only take notes.
+- **Reason:** The game has no list of an item's parts. Some items come apart only by recipe, and some break into a random one of
+  several sets of pieces, so the functions alone don't tell the parts.
+- **Rejected:** Faking the `OnBreak` functions in the mod itself. A shorter list.
+- **By:** Fungusfriend (the full list, and the idea of faking the functions), from a proposal by Claude
+
+### Marked parts are named in the tooltip
+
+- **Date:** 2027-01-01
+- **Decision:** A line for a marking on a part ends with the part's name in parentheses, such as `(Long Stick)`, by the game's own
+  item names. The lists to remove a marking do the same.
+- **Reason:** Not recorded.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend, from options by Claude
+
+### Each part has its own slots
+
+- **Date:** 2027-01-01
+- **Decision:** On an item made of parts, each part has slots by its own weight, and the minimum counts for each. This changes
+  [Slots scale with item size](#slots-scale-with-item-size) for those items: a hunting knife holds 5 markings instead of 3.
+- **Reason:** Not recorded.
+- **Rejected:** Keeping one limit for the whole item.
+- **By:** Fungusfriend, from options by Claude
+
+### Belts and football shoulder pads have parts
+
+- **Date:** 2027-01-01
+- **Decision:** What can be cut up like a belt has a buckle and leather strips as parts, and football shoulder pads have a left
+  and a right half. Both get their markings back when they come apart. Where that left room:
+  - Ammo straps and holsters with a buckle can be etched now, on the buckle. The leather belt can't be weld-marked anymore,
+    since a buckle can't be.
+  - Giving the shoulder pads spikes keeps the sides. Markings from before this go to the left half.
+- **Reason:** A belt can be separated into a buckle and leather strips, so those are parts. Players may want to choose which side a
+  marking goes on.
+- **Rejected:** Ice hockey shoulder pads, and vests.
+- **By:** Fungusfriend, from a list by Claude. Claude chose what the sub-points say, and left out the vests.
+
+### Other mods can state their items' parts
+
+- **Date:** 2027-01-01
+- **Decision:** `setParts` names the parts of an item type, each with a role and a full item type, or makes it one piece. An
+  item another mod gave materials is one piece unless it also gets parts.
+- **Reason:** Without it, items from other mods couldn't offer a choice of parts.
+- **Rejected:** Not recorded.
+- **By:** Claude, accepted by Fungusfriend with the design

@@ -159,6 +159,9 @@ They run with the game API stubbed out, so they don't prove the game calls behav
   forged, melted, spun, shaped clay, scrap). A glove in a forge craft keeps its markings.
 - **Items made of parts:** each marking linked to its part, also parts of parts and two of one type, more than the slots,
   back to each part when dismantled, markings on the whole item, and other mods' items.
+- **Choosing the part and the material:** the places on items with parts, parts of parts, and one piece, what the server
+  refuses, slots per part, older markings, the skill and tools by part and material, belts, shoulder pads, broken swords, the
+  menu's submenus, and `setParts`. That the list fits the game needs [a dump](#item-dump-without-the-game).
 - **Breaking:** with stubs of vanilla's handlers: the pieces on the ground, in the inventory, and in a zombie, and
   another item of the same type nearby. On a server, that each piece is sent again.
 - **Merging:** heavier items first, chance between equally heavy ones, and the product's slot
@@ -281,6 +284,13 @@ the 5,093 types changed, each as decided in DECISIONS.md: 181 of the 190 that we
 open umbrellas. 27 aren't etched anymore, 53 can be scored now, 10 embroidered, and 2 weld-marked. The `materials` column is
 new.
 
+It also prints how the list of parts (`PartList.lua`) differs from what the game's `OnBreak` functions give, as `Parts:` lines.
+
+**Checked 2027-01-01** (42.23.0, with the rules of 0.27.0, in a throwaway profile): compared with 0.26.0, none of the 4,980
+items without parts changed what it takes. Of the 113 with parts, seven ammo straps and holsters can be etched now, and the
+ammo straps also scored. `Belt2` and `JawboneBovide_Morningstar` can't be weld-marked anymore. 96 listed items break, with 38
+differences, all expected: broken handles, other forms of a blade, and heads that only a recipe gives back.
+
 ## In-game cases
 
 Mode: SP is single player, MP is two clients on a server (A and B, see [Setup](#setup)).
@@ -293,6 +303,9 @@ item has no Personalize option, or Rename... and nothing else.
 
 Tools and materials nearby count, too ([case 116](#case-116-tools-and-materials-nearby)). So where a case says to have
 no tool or material, or to put one down, leave it several tiles away, where the loot window doesn't show it.
+
+Since 0.27.0, an item with several parts, or materials that fit, asks for them before the text box or the paints
+([case 148](#case-148-choose-the-part-and-the-material)). Where a case doesn't say which, pick any.
 
 Run the cases in daylight or with a light in hand: marking doesn't work in the dark ([case 98](#case-98-darkness)).
 
@@ -385,20 +398,26 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 131 | SP | [Same markings after the materials refactor](#case-131-same-markings-after-the-materials-refactor) | 2026-12-30 | pass |
 | 132 | SP | [Items the new rules change](#case-132-items-the-new-rules-change) | 2026-12-30 | pass |
 | 133 | SP | [Remade items](#case-133-remade-items) | 2026-12-30 | pass |
-| 134 | SP | [Parts keep their own markings](#case-134-parts-keep-their-own-markings) | 2026-12-30 | pass |
-| 135 | SP | [Broken items](#case-135-broken-items) | 2026-12-30 | pass |
+| 134 | SP | [Parts keep their own markings](#case-134-parts-keep-their-own-markings) | | |
+| 135 | SP | [Broken items](#case-135-broken-items) | | |
 | 136 | MP | [Parts and broken items sync](#case-136-parts-and-broken-items-sync) | | |
 | 137 | SP | [Same markings with the fire tags](#case-137-same-markings-with-the-fire-tags) | 2027-01-01 | pass |
 | 138 | SP | [Another mod's materials](#case-138-another-mods-materials) | 2027-01-01 | pass |
 | 139 | SP | [Soft, leather, and paper clothing](#case-139-soft-leather-and-paper-clothing) | 2027-01-01 | pass |
-| 140 | SP | [Etched and scored](#case-140-etched-and-scored) | 2027-01-01 | pass |
+| 140 | SP | [Etched and scored](#case-140-etched-and-scored) | | |
 | 141 | MP | [Scratch Out syncs on an item with both](#case-141-scratch-out-syncs-on-an-item-with-both) | | |
-| 142 | SP | [Scoring sound](#case-142-scoring-sound) | 2027-01-01 | pass |
+| 142 | SP | [Scoring sound](#case-142-scoring-sound) | | |
 | 143 | SP | [Etching XP by material](#case-143-etching-xp-by-material) | | |
 | 144 | MP | [Etching XP by material in multiplayer](#case-144-etching-xp-by-material-in-multiplayer) | | |
 | 145 | SP | [Items without a hard part](#case-145-items-without-a-hard-part) | | |
 | 146 | SP | [Items with listed materials](#case-146-items-with-listed-materials) | | |
 | 147 | MP | [Listed materials sync](#case-147-listed-materials-sync) | | |
+| 148 | SP | [Choose the part and the material](#case-148-choose-the-part-and-the-material) | | |
+| 149 | SP | [Slots per part](#case-149-slots-per-part) | | |
+| 150 | SP | [Parts come apart with their markings](#case-150-parts-come-apart-with-their-markings) | | |
+| 151 | SP | [Markings from before 0.27.0](#case-151-markings-from-before-0270) | | |
+| 152 | SP | [Another mod's parts](#case-152-another-mods-parts) | | |
+| 153 | MP | [Parts and materials sync](#case-153-parts-and-materials-sync) | | |
 
 ### Shared items
 
@@ -1391,7 +1410,7 @@ The bucket can't come apart again, so markings merge onto it. The knife can: see
 
 1. Etch `Blade 1`, `Blade 2`, and `Blade 3` on a hunting knife blade (`Base.HuntingKnifeBlade`), and `Handle` on a small
    handle. Etch `Mine` on a hammer. Craft the knife.
-   - The knife shows all four lines, though it has 3 slots. It takes no more markings.
+   - The knife shows all four lines, each with its part. The blade is full and takes no more. The handle takes one more.
    - The hammer still shows `Mine`, and the knife doesn't.
 2. Etch two lines each on two planks, and one on a small handle. Craft a wooden bucket (`Base.BucketLargeWood`) with them.
    It has 4 slots: it shows the planks' four lines and not the handle's, because planks are heavier.
@@ -2255,8 +2274,6 @@ spawnItems("Limestone*2 Log*2 Lighter Charcoal*6 MetalBar Hammer Tongs KitchenKn
 
 Crafting and dismantling the knife needs Maintenance 1.
 
-**Setup:** Minimum personalization slots at 2 or more. At 1, the spear's 3 slots are full after step 2.
-
 **Items:**
 
 ```lua
@@ -2265,20 +2282,19 @@ spawnItems("HuntingKnifeBlade SmallHandle LongStick DuctTape*2 Hammer KitchenKni
 
 1. Etch `Blade` on the hunting knife blade and `Grip` on the small handle. Craft the hunting knife. It shows both lines.
 2. Etch `Shaft` on the long stick. Craft a spear from the knife and the stick, with duct tape. It shows all three.
-3. Paint a line on the spear.
+3. Paint a line on the spear's long stick, and one on the knife's blade.
 4. Reclaim the knife from the spear.
-   - The knife shows `Blade` and `Grip`. It may look different: vanilla gives back a plain hunting knife for a forged
+   - The knife shows `Blade`, `Grip`, and its painted line. It may look different: vanilla gives back a plain hunting knife for a forged
      one.
-   - The long stick shows `Shaft`.
-   - The long stick has the painted line too, because it's heavier than the knife.
-5. Dismantle the knife. The blade shows `Blade`. `Grip` is gone with the handle.
+   - The long stick shows `Shaft` and its painted line.
+5. Dismantle the knife. The blade shows `Blade` and its painted line. `Grip` is gone with the handle.
 
 **Pass:** no part shows another part's line.
 
 **Results:**
 
-- **2026-12-30, pass** (42.23.0, mod 0.21.0): the spear was full after step 2 until the slot limit was raised, which is in
-  the setup now.
+- **2026-12-30, pass** (42.23.0, mod 0.21.0): the spear was full after step 2 until the slot limit was raised. Since
+  0.27.0, each part has its own slots, and the player picks the part in step 3.
 
 ### Case 135: Broken items
 
@@ -2480,9 +2496,9 @@ spawnItems("Belt2 Cooler HandTorch NormalTire1 KitchenKnife PlasticKnife PaintRe
 
 **Setup:** sandbox option Minimum personalization slots at 5.
 
-1. Open Personalize on the belt. It has Etch, Score, Weld-mark, Embroider, and Paint. The cooler has all of those but
-   Embroider, and the flashlight neither Weld-mark nor Embroider. The tire has Score and Paint, and no Etch or Weld-mark.
-2. Etch `"Buckle"`, score `"Strap"`, and paint `"Red"` on the belt. The tooltip shows all three.
+1. Open Personalize on the belt. It has Etch, Score, Embroider, and Paint. The cooler has those but Embroider, and
+   Weld-mark, and the flashlight neither Weld-mark nor Embroider. The tire has Score and Paint, and no Etch or Weld-mark.
+2. Etch `"Buckle"`, score `"Strap"`, and paint `"Red"` on the leather strips of the belt. The tooltip shows all three.
 3. Put the kitchen knife out of reach, and keep the plastic knife. Etch is greyed out, and Score isn't.
 4. Open Scratch Out. It lists all three. The etching is greyed out, and the scoring and the painting aren't.
 5. Scratch the scoring out with the plastic knife. It becomes `A scratched-out scoring.`, and the others stay.
@@ -2495,7 +2511,8 @@ spawnItems("Belt2 Cooler HandTorch NormalTire1 KitchenKnife PlasticKnife PaintRe
 
 **Results:**
 
-- **2027-01-01, pass** (42.23.0, mod 0.23.0): all steps as described, with no errors from the mod in `console.txt`.
+- **2027-01-01, pass** (42.23.0, mod 0.23.0): all steps as described, with no errors from the mod in `console.txt`. The belt
+  had Weld-mark then, and no parts.
 
 ### Case 141: Scratch Out syncs on an item with both
 
@@ -2511,7 +2528,8 @@ spawnItems("Belt2 KitchenKnife PlasticKnife PaintRed Paintbrush")
 **Setup:** two clients, 0.23.0 or later on the server and both clients, and the server's sandbox option Minimum
 personalization slots at 5. The server runs with `-Ddebug`, for its log.
 
-1. A etches `"Strap"`, scores `"Strap"`, and paints `"Red"` on the belt, then drops it. B hovers it, and sees all three.
+1. A etches `"Strap"`, scores `"Strap"`, and paints `"Red"` on the leather strips of
+   the belt, then drops it. B hovers it, and sees all three.
 2. A drops the plastic knife, and B picks up the belt and the plastic knife. A keeps the kitchen knife.
 3. B opens Scratch Out. The etching is greyed out, and the scoring and the painting aren't.
 4. B scratches the scoring out. It becomes `A scratched-out scoring.`, and the etching with the same words stays.
@@ -2574,7 +2592,7 @@ Pottery, and Carving at 0.
    | stone block | Masonry |
    | glass tumbler | Glassmaking |
    | white mug, clay bowl | Pottery |
-   | bat, bat with nails, large bone, spear with a knife | Carving |
+   | bat, bat with nails, large bone, the long stick of the spear | Carving |
 
 2. Open Personalize on the car door. There's no Weld-mark option.
 3. Set Blacksmithing to 10, and leave Carving at 0. Etch the crowbar: it's fast, and the line starts with
@@ -2667,9 +2685,9 @@ Carving, Masonry, Glassmaking, and Blacksmithing at 0.
 
    | Item | Skill |
    |---|---|
-   | bat, plunger, hand fork spear, bone hatchet, frame | Carving |
-   | stone spear | Masonry |
-   | glass spear, aviator glasses | Glassmaking |
+   | bat, plunger, hand fork spear (the stick), bone hatchet (either part), frame (Wood) | Carving |
+   | stone spear (the blade) | Masonry |
+   | glass spear (the bottle), aviator glasses (Glass) | Glassmaking |
    | closed umbrella | Blacksmithing |
 
 3. Score the plunger and the candle. Each gives Carving XP.
@@ -2693,13 +2711,152 @@ spawnItems("KitchenKnife Needle Thread SpearStone Plunger Candle ClosedUmbrellaR
 
 **Setup:** a dedicated server and two clients. A has Masonry and Carving at 0.
 
-1. A etches the stone spear. A gains Masonry XP.
+1. A etches the stone spear's blade. A gains Masonry XP.
 2. A etches and scores the plunger, and scores the candle. A gains Carving XP for each.
 3. A embroiders the umbrella, renames it, opens it, and closes it. It keeps the name and the line.
 4. A drops all four. B sees the same names and lines on them.
 5. A relogs. The XP is still there.
 
 **Pass:** as in the steps, with no `ItemPersonalization` errors in the server's log.
+
+### Case 148: Choose the part and the material
+
+**Items:**
+
+```lua
+spawnItems([[
+    KitchenKnife*2 Needle Thread PaintRed Paintbrush Sponge PetrolCan BlowTorch WeldingRods WeldingMask SpearHuntingKnife Axe
+    Belt2 Cooler UmbrellaRed Jacket_Leather Plunger Shoulderpads_Football
+]])
+```
+
+**Setup:** gasoline in the gas can. Sandbox: XP per etching and per scoring at 5, and Minimum personalization slots at 5.
+Carving, Blacksmithing, and Tailoring at 0.
+
+1. Open Personalize on the spear. Etch ▸ lists the knife's blade, its handle, and the long stick, with the game's names in
+   your language. Weld-mark has no submenu, and its tooltip says `On: ` and the blade's name.
+2. Etch `Edge` on the blade: Blacksmithing gains XP. Etch `Shaft` on the long stick: Carving gains XP.
+3. Hover the spear. Each line ends with the name of its part, such as `Etched with Shaft. (Long Stick)`.
+4. Open Scratch Out ▸. Each line names its part, and the tooltips give Blacksmithing for the blade and Carving for the
+   stick. Scratch `Edge` out. The line still names the blade.
+5. Open Personalize on the belt. Etch names the buckle in its tooltip, Score names the leather strips, and there's no
+   Weld-mark. Embroider has no submenu. Paint ▸ lists the buckle and the strips, and each of them lists the paints.
+6. Score `Strap` on the belt. Tailoring gains XP.
+7. Open Paint ▸ on the cooler. It lists Plastic and Metal, then the paints. Paint one line on each. Scratch Out's tooltip gives
+   the chance to lose condition only for the one on metal, if the cooler or the tool has condition.
+8. Open Paint ▸ on the umbrella. It lists Metal and Fabric. Paint the fabric. Scratch Out doesn't list that line, and Scrub Off
+   does. Scrub it off.
+9. Open Paint ▸ on the leather jacket. It lists the paints right away.
+10. Open Personalize on the plunger. Etch and Score have no submenu. Paint ▸ lists Wood and Rubber.
+11. Open Score ▸ on the shoulder pads. It lists the left and the right one. Score one line on each. The tooltip tells them
+    apart.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 149: Slots per part
+
+**Items:**
+
+```lua
+spawnItems("KitchenKnife HuntingKnife PaintRed Paintbrush")
+```
+
+**Setup:** sandbox: Minimum personalization slots at 1, and Scale personalization slots by item size on.
+
+1. Etch the hunting knife's handle twice. In Etch ▸, the handle is greyed out: `No room for more (2 at most).` The blade
+   isn't.
+2. Etch the blade three times. Etch is greyed out now, without a submenu: `No room for more (5 at most).` Paint is, too.
+3. Scratch out a line on the handle. Etch stays greyed out.
+4. Set Minimum personalization slots to 2. Etch ▸ is back, and each part takes one more.
+
+**Pass:** as in the steps.
+
+### Case 150: Parts come apart with their markings
+
+**Items:**
+
+```lua
+spawnItems([[
+    SpearHuntingKnife Sword*3 Belt2 Shoulderpads_Football Shoulderpads_FootballOnTop_Spiked LeatherStrips*4 KitchenKnife*2
+    Scissors Needle Thread*2 Hammer
+]])
+```
+
+**Setup:** debug mode. Sandbox: Minimum personalization slots at 5.
+
+1. On the spear, etch `Blade` on the knife's blade, `Grip` on its handle, and `Shaft` on the long stick. Reclaim the knife.
+   It shows `Blade` and `Grip`, each with its part. The long stick shows `Shaft`.
+2. Etch `Blade` and `Grip` on each of the three swords. Equip one, and break it in the Lua console. Do the same with the others:
+
+   ```lua
+   getPlayer():getPrimaryHandItem():setCondition(0)
+   ```
+
+   The piece of the blade that falls off shows `Blade`. What stays in your hands shows `Grip`, whether it's a handle or a
+   sword with a broken blade.
+3. Etch `Buckle` and score `Strap` on the belt, then cut it up. The buckle shows `Buckle`, and the leather strips show
+   `Strap`.
+4. Score `L` on the left and `R` on the right half of the football shoulder pads, then divide them. Each half shows its own.
+5. Do the same with the spiked ones.
+
+**Pass:** no piece shows another part's line, and `console.txt` has no errors.
+
+### Case 151: Markings from before 0.27.0
+
+**Setup:** debug mode, and version 0.26.0 deployed first. The hunting knife, belt, and cooler each have room for their
+markings with Minimum personalization slots at 5.
+
+1. With 0.26.0, get a hunting knife, a belt, and a cooler. Etch and paint each of them, and score the belt. Save.
+2. Deploy 0.27.0 and load the save. All lines are there. None of them names a part.
+3. Open Scratch Out ▸ on each. It lists the same lines as before. Scratch out the etching on the knife. It works.
+4. Etch `New` on the knife's blade. Only that line names a part.
+5. Dismantle the knife. The blade shows the old lines and `New`.
+
+**Pass:** as in the steps, with no errors in `console.txt`.
+
+### Case 152: Another mod's parts
+
+**Setup:** debug mode, and an item to try it on: a screwdriver, which has no parts.
+
+1. In the Lua console, run this:
+
+   ```lua
+   ItemPersonalization.setParts("Base.Screwdriver", "head:Base.SpearHead", "handle:Base.SmallHandle")
+   ```
+
+2. Get a knife and a screwdriver, and open Etch ▸ on the screwdriver. It lists the spearhead and the small handle.
+3. Run this. `console.txt` says `not a part: Base.SmallHandle`, and the screwdriver still has both parts:
+
+   ```lua
+   ItemPersonalization.setParts("Base.Screwdriver", "Base.SmallHandle")
+   ```
+
+4. Restart the game. Etch on the screwdriver has no submenu again.
+
+**Pass:** as in the steps.
+
+### Case 153: Parts and materials sync
+
+The client sends the part and the material, and the server checks both.
+
+**Items:**
+
+```lua
+spawnItems("KitchenKnife*2 SpearHuntingKnife Cooler PaintRed Paintbrush Belt2 Scissors")
+```
+
+**Setup:** a dedicated server and two clients, and the server's sandbox option Minimum personalization slots at 5. A has
+Carving and Blacksmithing at 0. The server runs with `-Ddebug`, for its log.
+
+1. A etches `Edge` on the spear's blade and `Shaft` on its stick. A gains Blacksmithing XP, then Carving XP.
+2. A paints one line on the cooler's plastic and one on its metal, and etches the belt.
+3. A drops all three. B sees the same lines, with the parts' names.
+4. B picks up the spear and scratches `Edge` out. It becomes `A scratched-out etching.` and still names the blade.
+5. B reclaims the knife. It shows the scratched-out line, and the long stick shows `Shaft`.
+6. A cuts up the belt. The buckle has the line.
+7. Both relog. The lines are still there.
+
+**Pass:** also, the server log has no `ItemPersonalization` errors, and no `complete: nothing changed`.
 
 ## Results
 

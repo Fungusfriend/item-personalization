@@ -26,6 +26,9 @@ instanceof = function(object, class) return object.class == class end
 
 -- By type: what the item's getters return, where it isn't the default.
 local TYPES = {
+    ["Base.Belt2"] = { category = "Accessory", metal = true, fabric = "Leather" },
+    ["Base.Buckle"] = { category = "Material", metal = true },
+    ["Base.LeatherStrips"] = { category = "Material", fabric = "Leather" },
     ["Base.Crowbar"] = { category = "Tool", metal = true },
     ["Base.PropaneTank"] = { category = "Material", metal = true },
     ["Base.Lighter"] = { category = "Junk", metal = true, tag = "StartFire" },
@@ -67,7 +70,8 @@ instanceItem = function(item)
         canBeEquipped = function() return false end,
         getMaxAmmo = function() return 0 end,
         getScriptItem = none, getActualWeight = function() return 0.5 end,
-        getFabricType = none, getWorldObjectSprite = none, getWorldSprite = none, getDoubleClickRecipe = none,
+        getFabricType = function() return def.fabric end, hasModData = function() return false end,
+        getWorldObjectSprite = none, getWorldSprite = none, getDoubleClickRecipe = none,
         getReplaceOnExtinguish = none, getReplaceOnUse = none, getReplaceOnDeplete = none,
         isCanBandage = function() return false end,
     }
@@ -104,18 +108,21 @@ IPers.recipesReady = function() return worldLoaded end
 eq("dump: written", quietly(IPers.dumpItems, "before"), true)
 eq("dump: file closed", closed, 1)
 eq("dump: sorted, one line per type, without obsolete ones", files["items-before.csv"], table.concat({
-    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub,materials",
-    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes,metal",
-    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes,metal",
-    "Base.Nails,Material,yes,yes,yes,,,,,,,,metal",
-    "Base.Notebook,Literature,,,yes,,,cardboard,,,yes,,cardboard",
-    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes,metal",
-    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes,cloth",
+    "type,category,metal,unmarkable,rename,etch,etchmaterial,score,weld,embroider,paint,scrub,materials,parts",
+    "Base.Belt2,Accessory,yes,,yes,yes,metal,leather,yes,yes,yes,yes,metal cloth leather,:Base.Buckle :Base.LeatherStrips",
+    "Base.Buckle,Material,yes,,yes,yes,metal,,yes,,yes,yes,metal,",
+    "Base.Crowbar,Tool,yes,,yes,yes,metal,,yes,,yes,yes,metal,",
+    "Base.LeatherStrips,Material,,,yes,,,leather,,yes,yes,yes,cloth leather,",
+    "Base.Lighter,Junk,yes,,yes,yes,metal,,,,yes,yes,metal,",
+    "Base.Nails,Material,yes,yes,yes,,,,,,,,metal,",
+    "Base.Notebook,Literature,,,yes,,,cardboard,,,yes,,cardboard,",
+    "Base.PropaneTank,Material,yes,,yes,yes,metal,,when empty,,yes,yes,metal,",
+    "Base.Sheet,House  hold,,,yes,,,,,yes,yes,yes,cloth,",
     "MyMod.Broken,error",
     "MyMod.Missing,no item",
 }, "\n") .. "\n")
 eq("dump: says how many", logged[#logged],
-    "[ItemPersonalization] item dump: 8 item types, 2 unreadable, written to items-before.csv")
+    "[ItemPersonalization] item dump: 11 item types, 2 unreadable, written to items-before.csv")
 quietly(IPers.dumpItems, "after")
 eq("dump: the same again", files["items-after.csv"], files["items-before.csv"])
 eq("dump: without a name", quietly(IPers.dumpItems) and files["items-dump.csv"] ~= nil, true)

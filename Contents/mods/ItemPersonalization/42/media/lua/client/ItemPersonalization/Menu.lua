@@ -145,11 +145,11 @@ local function addColorButton(modal, playerNum, color)
     setColor(color)
 end
 
--- onClick(target, button, playerObj, item, extra)
-local function openTextBox(playerNum, title, default, maxChars, onClick, item, extra)
+-- onClick(target, button, playerObj, item, extra, place)
+local function openTextBox(playerNum, title, default, maxChars, onClick, item, extra, place)
     local playerObj = getSpecificPlayer(playerNum)
     local modal = ISTextBox:new(0, 0, 320, 180, title, default or "", nil, onClick, playerNum, playerObj, item,
-        extra)
+        extra, place)
     modal.maxChars = maxChars
     modal.noEmpty = true
     modal:initialise()
@@ -170,13 +170,17 @@ local function queueAction(playerObj, item, action, first, second, before)
     Nearby.putBack(playerObj, second, secondHome)
 end
 
+-- A marking in a list: the start of its text, and the part it's on.
+local function markLabel(item, mark)
+    return IPers.markText(item, mark, shorten(IPers.formatMark(mark), MENU_LABEL_MAX))
+end
+
 -- Adds an option per marking at the given indexes; onPick(item, playerNum, index, key[, extra]).
 local function addMarkList(menu, item, playerNum, indexes, onPick, blocker, hint, extra)
     local marks = IPers.getMarks(item)
     local opts = {}
     for _, i in ipairs(indexes) do
-        local o = menu:addOption(shorten(IPers.formatMark(marks[i]), MENU_LABEL_MAX), item, onPick, playerNum, i,
-            IPers.markKey(marks[i]), extra)
+        local o = menu:addOption(markLabel(item, marks[i]), item, onPick, playerNum, i, IPers.markKey(marks[i]), extra)
         o.notAvailable = blocker ~= nil
         if blocker or hint then addTooltip(o, blocker or hint) end
         opts[#opts + 1] = o
@@ -191,8 +195,72 @@ local function subMenu(parent, label)
     return menu, opt
 end
 
-local function noRoomText(item)
-    return getText("Tooltip_IPers_NoRoom", IPers.maxMarks(item))
+local function noRoomText(item, part)
+    return getText("Tooltip_IPers_NoRoom", IPers.maxMarks(item, part))
+end
+
+-- Adds an option that can't be picked, and why.
+local function addBlocked(menu, label, why)
+    local option = menu:addOption(label)
+    option.notAvailable = true
+    addTooltip(option, why)
+end
+
+local function materialName(material)
+    return getText("ContextMenu_IPers_Material_" .. material)
+end
+
+-- Adds the options to add a marking: the part to put it on, then the material if the part has several that fit. Whatever
+-- leaves only one choice gets no submenu. label: for a single option. title: for a submenu. blocker: why there's nothing to
+-- pick now, or nil.
+-- add(menu, label, place, hint) adds the option, or the submenu, for one place: { part, material, item } for
+-- IPers.findSpot, with item for what it's asked about. hint: text for its tooltip that names the part, if no submenu does.
+local function addPlaces(sub, item, method, label, title, blocker, add)
+    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
+    if blocker then
+        addBlocked(sub, label, blocker)
+        return
+    end
+    local spots = IPers.spots(item, method)
+    -- The only part that takes this may be full while others have room.
+    if #spots == 1 and not IPers.hasRoom(item, spots[1].part) then
+        addBlocked(sub, label, noRoomText(item, spots[1].part))
+        return
+    end
+    local function addMaterials(menu, spot, name)
+        for _, material in ipairs(spot.materials) do
+            local place = { part = spot.part, material = material, item = spot.item }
+            local hint = #spots == 1 and spot.part and getText("Tooltip_IPers_OnlyPart", IPers.partName(spot)) or nil
+            add(menu, name or materialName(material), place, hint)
+        end
+    end
+    if #spots == 1 and #spots[1].materials == 1 then
+        addMaterials(sub, spots[1], label)
+        return
+    end
+    local menu = subMenu(sub, title)
+    for _, spot in ipairs(spots) do
+        local name = spot.part and IPers.partName(spot)
+        if not IPers.hasRoom(item, spot.part) then
+            addBlocked(menu, name, noRoomText(item, spot.part))
+        elseif #spots == 1 then
+            addMaterials(menu, spot)
+        elseif #spot.materials == 1 then
+            addMaterials(menu, spot, name)
+        else
+            addMaterials(subMenu(menu, name), spot)
+        end
+    end
+end
+
+-- Puts the lines that there are under each other.
+local function joinLines(...)
+    local lines = {}
+    for i = 1, select("#", ...) do
+        local line = select(i, ...)
+        if line then lines[#lines + 1] = line end
+    end
+    return #lines > 0 and table.concat(lines, " <LINE> ") or nil
 end
 
 -- Rename ----------------------------------------------------------------------------------------------
@@ -277,18 +345,20 @@ end
 -- Both cut lines with a tool and share one action; method is IPers.METHOD_ETCH or IPers.METHOD_SCORE.
 local CUT_TEXT = {
     [IPers.METHOD_ETCH] = {
-        label = "ContextMenu_IPers_Etch", title = "IGUI_IPers_EtchTitle", noTool = "IGUI_IPers_NoTool",
+        label = "ContextMenu_IPers_Etch", menu = "ContextMenu_IPers_EtchOn", title = "IGUI_IPers_EtchTitle",
+        noTool = "IGUI_IPers_NoTool",
     },
     [IPers.METHOD_SCORE] = {
-        label = "ContextMenu_IPers_Score", title = "IGUI_IPers_ScoreTitle", noTool = "IGUI_IPers_NoScoringTool",
+        label = "ContextMenu_IPers_Score", menu = "ContextMenu_IPers_ScoreOn", title = "IGUI_IPers_ScoreTitle",
+        noTool = "IGUI_IPers_NoScoringTool",
     },
 }
 
--- Which tools marking item needs: the etching tools, and the clay tool too when the item's scoring
--- material takes it (SCORING_TOOL_TAGS). scratching: which tools scratching it out needs, files included.
-local function needToolText(item, method, scratching)
+-- Which tools marking item needs: the etching tools, and the clay tool too when the material that's scored (nil for its
+-- default) takes it (SCORING_TOOL_TAGS). scratching: which tools scratching it out needs, files included.
+local function needToolText(item, method, scratching, material)
     if method == IPers.METHOD_SCORE then
-        for _, tag in ipairs(IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(item) or ""] or {}) do
+        for _, tag in ipairs(IPers.SCORING_TOOL_TAGS[material or IPers.scoringMaterial(item) or ""] or {}) do
             if tag == "CLAY_TOOL" then
                 return getText(scratching and "Tooltip_IPers_NeedScratchClayTool" or "Tooltip_IPers_NeedClayTool")
             end
@@ -297,36 +367,44 @@ local function needToolText(item, method, scratching)
     return getText(scratching and "Tooltip_IPers_NeedScratchTool" or "Tooltip_IPers_NeedTool")
 end
 
-local function queueCut(playerObj, item, kind, text, index, method)
+-- material: the one that's cut, or nil for the item's default. part: where a new marking goes.
+local function queueCut(playerObj, item, kind, text, index, method, material, part)
     local scratching = kind == IPers.ACTION_SCRATCH
-    local tool = IPers.findTool(Nearby.items(playerObj), item, method, scratching)
+    local tool = IPers.findTool(Nearby.items(playerObj), item, method, scratching, material)
     if not tool then
         HaloTextHelper.addBadText(playerObj, getText(scratching and "IGUI_IPers_NoScratchTool" or CUT_TEXT[method].noTool))
         return
     end
     queueAction(playerObj, item, ItemPersonalizationEtchAction:new(playerObj, item, tool, kind, text or "", index or 0,
-        method), tool)
+        method, part, not scratching and material or nil), tool)
 end
 
-function Menu.onCutClick(_, button, playerObj, item, method)
+function Menu.onCutClick(_, button, playerObj, item, method, place)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
         local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
-        if text then queueCut(playerObj, item, IPers.KIND_IMAGE, text, 0, method) end
+        if text then queueCut(playerObj, item, IPers.KIND_IMAGE, text, 0, method, place.material, place.part) end
     end
     restoreInventoryFocus(playerNum)
 end
 
-function Menu.onCut(item, playerNum, method)
+function Menu.onCut(item, playerNum, method, place)
     openTextBox(playerNum, getText(CUT_TEXT[method].title), "", IPers.option("PersonalizationLength"), Menu.onCutClick,
-        item, method)
+        item, method, place)
+end
+
+-- The material that scratching the marking out cuts, or nil if that's the item's default.
+local function cutMaterial(item, mark)
+    local method, target = IPers.scratchMethod(item, mark), IPers.markTarget(item, mark)
+    return IPers.markMaterial(item, mark) or (method == IPers.METHOD_SCORE and IPers.scoringMaterial(target)) or nil
 end
 
 function Menu.onScratch(item, playerNum, index, key)
     local found = IPers.findMarkIndex(item, IPers.ACTION_SCRATCH, index, key)
     if not found then return end
-    queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index,
-        IPers.scratchMethod(item, IPers.getMarks(item)[found]))
+    local mark = IPers.getMarks(item)[found]
+    queueCut(getSpecificPlayer(playerNum), item, IPers.ACTION_SCRATCH, key, index, IPers.scratchMethod(item, mark),
+        cutMaterial(item, mark))
 end
 
 -- A chance as tooltip text, such as "45%". A tiny chance shows as 1%, not as none.
@@ -335,11 +413,12 @@ local function percent(chance)
     return math.floor(chance + 0.5) .. "%"
 end
 
--- The chances that etching, or scratching out, costs the item and the tool condition. nil if neither can lose any.
-local function etchDamageText(playerObj, item, tool)
+-- The chances that etching, or scratching out, costs the item and the tool condition. nil if neither can lose any. The whole
+-- item has one condition. place: what's cut, as for addPlaces.
+local function etchDamageText(playerObj, item, tool, place)
     local itemWears, toolWears = IPers.canWear(item), tool:getConditionMax() > 0
     if not itemWears and not toolWears then return nil end
-    local perk = IPers.etchingPerk(item)
+    local perk = IPers.etchingPerk(place.item, place.material)
     local level, skill = playerObj:getPerkLevel(perk), perk:getName()
     local itemChance = percent(IPers.itemWearChance(item, playerObj, level))
     local toolChance = percent(IPers.toolWearChance(tool, playerObj, level))
@@ -348,44 +427,46 @@ local function etchDamageText(playerObj, item, tool)
     return getText("Tooltip_IPers_EtchDamage", itemChance, toolChance, skill)
 end
 
-local function toolTooltip(playerObj, item, tool, method, scratching)
+local function toolTooltip(playerObj, item, tool, method, place, scratching)
     local text = getText("Tooltip_IPers_UsingTool", tool:getDisplayName())
-    if IPers.toolGrade(tool, method, item, scratching) == "dull" then
+    if IPers.toolGrade(tool, method, place.item, scratching, place.material) == "dull" then
         text = text .. " <LINE> " .. getText("Tooltip_IPers_DullTool")
     end
     -- Scoring never costs condition.
-    local damage = method ~= IPers.METHOD_SCORE and etchDamageText(playerObj, item, tool)
+    local damage = method ~= IPers.METHOD_SCORE and etchDamageText(playerObj, item, tool, place)
     if damage then text = text .. " <LINE> " .. damage end
     return text
 end
 
 -- supplies: Nearby.items, from Menu.fill. The same for the other marking options below.
 local function addCutOptions(sub, playerObj, playerNum, item, blocked, method, supplies)
-    local tool = IPers.findTool(supplies, item, method)
-    local blocker = blocked
-    if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
-    if not blocker and not tool then blocker = needToolText(item, method) end
-    local hint = blocker or toolTooltip(playerObj, item, tool, method)
-    local opt = sub:addOption(getText(CUT_TEXT[method].label), item, Menu.onCut, playerNum, method)
-    opt.notAvailable = blocker ~= nil
-    addTooltip(opt, hint)
+    local texts = CUT_TEXT[method]
+    addPlaces(sub, item, method, getText(texts.label), getText(texts.menu), blocked, function(menu, label, place, hint)
+        local tool = IPers.findTool(supplies, item, method, false, place.material)
+        if not tool then
+            addBlocked(menu, label, needToolText(place.item, method, false, place.material))
+            return
+        end
+        local opt = menu:addOption(label, item, Menu.onCut, playerNum, method, place)
+        opt.notAvailable = false
+        addTooltip(opt, joinLines(hint, toolTooltip(playerObj, item, tool, method, place)))
+    end)
 end
 
 -- Scratch Out covers etchings, scorings, and, on items that can be etched or scored, paintings. Each marking has its own
 -- tool and tooltip, since an item can have both etchings and scorings. One whose method the sandbox has off isn't listed.
 local function addScratchOptions(sub, playerObj, playerNum, item, blocked, supplies)
     local marks, menu = IPers.getMarks(item), nil
-    local blockers, hints = {}, {} -- by method
     for _, index in ipairs(IPers.targets(item, IPers.ACTION_SCRATCH)) do
         if IPers.canRemove(item, IPers.ACTION_SCRATCH, index) then
-            local method = IPers.scratchMethod(item, marks[index])
-            if not blockers[method] and not hints[method] then
-                local tool = IPers.findTool(supplies, item, method, true)
-                blockers[method] = blocked or (not tool and needToolText(item, method, true)) or nil
-                hints[method] = tool and toolTooltip(playerObj, item, tool, method, true) or nil
-            end
+            local mark = marks[index]
+            local method = IPers.scratchMethod(item, mark)
+            local place = { item = IPers.markTarget(item, mark), material = cutMaterial(item, mark) }
+            local tool = IPers.findTool(supplies, item, method, true, place.material)
+            local blocker = blocked or (not tool and needToolText(place.item, method, true, place.material)) or nil
+            local hint = tool and toolTooltip(playerObj, item, tool, method, place, true) or nil
             menu = menu or subMenu(sub, getText("ContextMenu_IPers_ScratchOut"))
-            addMarkList(menu, item, playerNum, { index }, Menu.onScratch, blockers[method], hints[method])
+            addMarkList(menu, item, playerNum, { index }, Menu.onScratch, blocker, hint)
         end
     end
 end
@@ -406,7 +487,7 @@ local function weldingSupplies(playerObj, items, item, removing)
     return torch, rods, mask
 end
 
-local function queueWeld(playerObj, item, kind, text, index)
+local function queueWeld(playerObj, item, kind, text, index, place)
     local torch, rods, mask, missing = weldingSupplies(playerObj, Nearby.items(playerObj), item,
         kind == IPers.ACTION_UNWELD)
     if missing then
@@ -414,7 +495,8 @@ local function queueWeld(playerObj, item, kind, text, index)
         return
     end
     queueAction(playerObj, item,
-        ItemPersonalizationWeldAction:new(playerObj, item, torch, rods, kind, text or "", index or 0), torch, rods,
+        ItemPersonalizationWeldAction:new(playerObj, item, torch, rods, kind, text or "", index or 0,
+            place and place.part, place and place.material), torch, rods,
         function()
             -- As before vanilla's welding: put the mask on. It stays on.
             if not IPers.isWorn(playerObj, mask) then
@@ -423,17 +505,17 @@ local function queueWeld(playerObj, item, kind, text, index)
         end)
 end
 
-function Menu.onWeldClick(_, button, playerObj, item)
+function Menu.onWeldClick(_, button, playerObj, item, _extra, place)
     if button.internal == "OK" then
         local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
-        if text then queueWeld(playerObj, item, IPers.KIND_IMAGE, text, 0) end
+        if text then queueWeld(playerObj, item, IPers.KIND_IMAGE, text, 0, place) end
     end
     restoreInventoryFocus(playerObj:getPlayerNum())
 end
 
-function Menu.onWeld(item, playerNum)
+function Menu.onWeld(item, playerNum, place)
     openTextBox(playerNum, getText("IGUI_IPers_WeldTitle"), "", IPers.option("PersonalizationLength"), Menu.onWeldClick,
-        item)
+        item, nil, place)
 end
 
 function Menu.onUnweld(item, playerNum, index, key)
@@ -449,9 +531,12 @@ local function addWeldOptions(sub, playerObj, playerNum, item, blocked, supplies
         local _, _, _, missing = weldingSupplies(playerObj, supplies, item, false)
         blocker = missing and getText("Tooltip_IPers_Need" .. missing)
     end
-    local opt = sub:addOption(getText("ContextMenu_IPers_Weld"), item, Menu.onWeld, playerNum)
-    opt.notAvailable = blocker ~= nil
-    addTooltip(opt, blocker or getText("Tooltip_IPers_UsesTorchAndRods"))
+    addPlaces(sub, item, IPers.METHOD_WELD, getText("ContextMenu_IPers_Weld"), getText("ContextMenu_IPers_WeldOn"), blocker,
+        function(menu, label, place, hint)
+            local opt = menu:addOption(label, item, Menu.onWeld, playerNum, place)
+            opt.notAvailable = false
+            addTooltip(opt, joinLines(hint, getText("Tooltip_IPers_UsesTorchAndRods")))
+        end)
 
     local indexes = IPers.targets(item, IPers.ACTION_UNWELD)
     if #indexes == 0 then return end
@@ -472,7 +557,7 @@ end
 
 -- Embroidery ------------------------------------------------------------------------------------------
 -- thread: the one picked from the menu, nil for an unpick.
-local function queueEmbroider(playerObj, item, kind, text, index, thread)
+local function queueEmbroider(playerObj, item, kind, text, index, thread, place)
     local items = Nearby.items(playerObj)
     local unpicking = kind == IPers.ACTION_UNPICK
     local tool
@@ -486,21 +571,21 @@ local function queueEmbroider(playerObj, item, kind, text, index, thread)
         return
     end
     queueAction(playerObj, item, ItemPersonalizationEmbroiderAction:new(playerObj, item, tool, kind, text or "",
-        index or 0, thread), tool, thread)
+        index or 0, thread, place and place.part, place and place.material), tool, thread)
 end
 
-function Menu.onEmbroiderClick(_, button, playerObj, item, thread)
+function Menu.onEmbroiderClick(_, button, playerObj, item, thread, place)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
         local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
-        if text then queueEmbroider(playerObj, item, IPers.KIND_IMAGE, text, 0, thread) end
+        if text then queueEmbroider(playerObj, item, IPers.KIND_IMAGE, text, 0, thread, place) end
     end
     restoreInventoryFocus(playerNum)
 end
 
-function Menu.onEmbroider(item, playerNum, thread)
+function Menu.onEmbroider(item, playerNum, thread, place)
     openTextBox(playerNum, getText("IGUI_IPers_EmbroiderTitle"), "", IPers.option("PersonalizationLength"),
-        Menu.onEmbroiderClick, item, thread)
+        Menu.onEmbroiderClick, item, thread, place)
 end
 
 function Menu.onUnpick(item, playerNum, index, key)
@@ -513,30 +598,28 @@ local function addEmbroideryOptions(sub, playerNum, item, blocked, items)
     if not blocker and not IPers.findNeedle(items) then blocker = getText("Tooltip_IPers_NeedNeedle") end
     local threads = IPers.findThreads(items)
     if not blocker and #threads == 0 then blocker = getText("Tooltip_IPers_NeedThread") end
-    if blocker then
-        local opt = sub:addOption(getText("ContextMenu_IPers_Embroider"))
-        opt.notAvailable = true
-        addTooltip(opt, blocker)
-    else
-        -- A list only if there's something to pick.
-        local several = #threads > 1
-        local menu = several and subMenu(sub, getText("ContextMenu_IPers_EmbroiderWith")) or sub
+    -- A list of threads only if there's something to pick.
+    local several = #threads > 1
+    local title = getText("ContextMenu_IPers_EmbroiderWith")
+    local single = getText(several and "ContextMenu_IPers_EmbroiderWith" or "ContextMenu_IPers_Embroider")
+    if blocker then single = getText("ContextMenu_IPers_Embroider") end
+    addPlaces(sub, item, IPers.METHOD_EMBROIDER, single, title, blocker, function(parent, label, place, hint)
+        local menu = several and subMenu(parent, label) or parent
         for _, thread in ipairs(threads) do
             local name = thread:getDisplayName()
-            local label = getText("ContextMenu_IPers_Embroider")
+            local text = label
             if several then
                 local color = IPers.threadColorName(thread)
-                label = color and getText("ContextMenu_IPers_ThreadColor", name, color) or name
+                text = color and getText("ContextMenu_IPers_ThreadColor", name, color) or name
             end
-            local opt = menu:addOption(label, item, Menu.onEmbroider, playerNum, thread)
+            local opt = menu:addOption(text, item, Menu.onEmbroider, playerNum, thread, place)
             opt.itemForTexture = thread -- the icon shows a spool's color
             opt.notAvailable = false
-            local hint = getText("Tooltip_IPers_UsesThread")
             -- In the list, the option itself names the thread.
-            if not several then hint = getText("Tooltip_IPers_UsingTool", name) .. " <LINE> " .. hint end
-            addTooltip(opt, hint)
+            addTooltip(opt, joinLines(hint, not several and getText("Tooltip_IPers_UsingTool", name),
+                getText("Tooltip_IPers_UsesThread")))
         end
-    end
+    end)
 
     local indexes = IPers.targets(item, IPers.ACTION_UNPICK)
     if #indexes == 0 then return end
@@ -548,7 +631,7 @@ local function addEmbroideryOptions(sub, playerNum, item, blocked, items)
 end
 
 -- Painting --------------------------------------------------------------------------------------------
-local function queuePaint(playerObj, item, kind, text, index, paint)
+local function queuePaint(playerObj, item, kind, text, index, paint, place)
     local items = Nearby.items(playerObj)
     if not paint or not items:contains(paint) or not IPers.isUsablePaint(paint) then
         HaloTextHelper.addBadText(playerObj, getText("IGUI_IPers_NoPaint"))
@@ -557,21 +640,21 @@ local function queuePaint(playerObj, item, kind, text, index, paint)
     local brush
     if IPers.paintStyle(paint) == "can" then brush = IPers.findBrush(items, item) end
     queueAction(playerObj, item, ItemPersonalizationPaintAction:new(playerObj, item, kind, text or "", index or 0, paint,
-        brush), paint, brush)
+        brush, place and place.part, place and place.material), paint, brush)
 end
 
-function Menu.onPaintClick(_, button, playerObj, item, paint)
+function Menu.onPaintClick(_, button, playerObj, item, paint, place)
     local playerNum = playerObj:getPlayerNum()
     if button.internal == "OK" then
         local text = IPers.cleanText(button.parent.entry:getText(), IPers.option("PersonalizationLength"))
-        if text then queuePaint(playerObj, item, IPers.KIND_IMAGE, text, 0, paint) end
+        if text then queuePaint(playerObj, item, IPers.KIND_IMAGE, text, 0, paint, place) end
     end
     restoreInventoryFocus(playerNum)
 end
 
-function Menu.onPaint(item, playerNum, paint)
+function Menu.onPaint(item, playerNum, paint, _index, _key, place)
     openTextBox(playerNum, getText("IGUI_IPers_PaintTitle"), "", IPers.option("PersonalizationLength"),
-        Menu.onPaintClick, item, paint)
+        Menu.onPaintClick, item, paint, place)
 end
 
 function Menu.onPaintOver(item, playerNum, paint, index, key)
@@ -605,13 +688,13 @@ local function paintHint(paint, brush)
     return text or cost
 end
 
--- One option per paint under menu; onPick(target, playerNum, paint, index, key).
-local function addPaintList(menu, paints, brush, blocker, target, onPick, playerNum, index, key)
+-- One option per paint under menu; onPick(target, playerNum, paint, index, key, place). where: text for the tooltips, or nil.
+local function addPaintList(menu, paints, brush, target, onPick, playerNum, index, key, place, where)
     for _, paint in ipairs(paints) do
-        local o = menu:addOption(paint:getDisplayName(), target, onPick, playerNum, paint, index, key)
+        local o = menu:addOption(paint:getDisplayName(), target, onPick, playerNum, paint, index, key, place)
         o.itemForTexture = paint -- the icon tells spray cans of different colors apart
-        o.notAvailable = blocker ~= nil
-        local hint = blocker or paintHint(paint, brush)
+        o.notAvailable = false
+        local hint = joinLines(where, paintHint(paint, brush))
         if hint then addTooltip(o, hint) end
     end
 end
@@ -621,15 +704,11 @@ local function addPaintingOptions(sub, playerNum, item, blocked, items)
     local brush = IPers.findBrush(items, item)
     local blocker = blocked
     if not blocker and not IPers.hasRoom(item) then blocker = noRoomText(item) end
-
-    if #paints == 0 then
-        local opt = sub:addOption(getText("ContextMenu_IPers_Paint"))
-        opt.notAvailable = true
-        addTooltip(opt, blocker or getText("Tooltip_IPers_NeedPaint"))
-    else
-        local menu = subMenu(sub, getText("ContextMenu_IPers_Paint"))
-        addPaintList(menu, paints, brush, blocker, item, Menu.onPaint, playerNum)
-    end
+    if not blocker and #paints == 0 then blocker = getText("Tooltip_IPers_NeedPaint") end
+    local paintLabel = getText("ContextMenu_IPers_Paint")
+    addPlaces(sub, item, IPers.METHOD_PAINT, paintLabel, paintLabel, blocker, function(parent, label, place, hint)
+        addPaintList(subMenu(parent, label), paints, brush, item, Menu.onPaint, playerNum, nil, nil, place, hint)
+    end)
 
     local overIndexes = IPers.targets(item, IPers.ACTION_PAINT_OVER)
     if #overIndexes > 0 then
@@ -640,14 +719,14 @@ local function addPaintingOptions(sub, playerNum, item, blocked, items)
         end
         local marks = IPers.getMarks(item)
         for _, i in ipairs(overIndexes) do
-            local label = shorten(IPers.formatMark(marks[i]), MENU_LABEL_MAX)
+            local label = markLabel(item, marks[i])
             if blocked or #covers == 0 then
                 local o = menu:addOption(label)
                 o.notAvailable = true
                 addTooltip(o, blocked or getText("Tooltip_IPers_NeedCoverPaint"))
             else
                 local paintMenu = subMenu(menu, label)
-                addPaintList(paintMenu, covers, brush, nil, item, Menu.onPaintOver, playerNum, i,
+                addPaintList(paintMenu, covers, brush, item, Menu.onPaintOver, playerNum, i,
                     IPers.markKey(marks[i]))
             end
         end
@@ -657,12 +736,16 @@ local function addPaintingOptions(sub, playerNum, item, blocked, items)
     if #scrubIndexes > 0 then
         local menu = subMenu(sub, getText("ContextMenu_IPers_ScrubOff"))
         local scrubber, gasoline = IPers.findScrubber(items, item), IPers.findGasoline(items, item)
-        local scrubBlocker = IPers.isDelicate(item) and getText("Tooltip_IPers_Delicate") or blocked
+        local scrubBlocker = blocked
         if not scrubBlocker and not scrubber then scrubBlocker = getText("Tooltip_IPers_NeedScrubber") end
         if not scrubBlocker and not gasoline then scrubBlocker = getText("Tooltip_IPers_NeedGasoline") end
         local hint = scrubber and getText("Tooltip_IPers_UsingTool", scrubber:getDisplayName()) .. " <LINE> "
             .. getText("Tooltip_IPers_UsesGasoline", FluidUtil.getAmountFormatted(IPers.SCRUB_GASOLINE))
-        addMarkList(menu, item, playerNum, scrubIndexes, Menu.onScrub, scrubBlocker, hint)
+        local marks = IPers.getMarks(item)
+        for _, i in ipairs(scrubIndexes) do
+            local why = IPers.isDelicate(item, marks[i]) and getText("Tooltip_IPers_Delicate") or scrubBlocker
+            addMarkList(menu, item, playerNum, { i }, Menu.onScrub, why, hint)
+        end
     end
 end
 

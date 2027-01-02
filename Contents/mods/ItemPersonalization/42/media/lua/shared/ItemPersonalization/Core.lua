@@ -9,7 +9,7 @@
     client used to build the menu.
 
     Markings: etchings, scorings, welds, embroideries, and paintings share one list in the item's mod data, under
-    DATA_KEY, and one limit (IPers.maxMarks: MinimumSlots, plus the item's size):
+    DATA_KEY. How many fit goes by the item's size, or each part's (IPers.maxMarks):
         { { method = "etch",      kind = "image", text = "a stylized image of an orchid", skill = 7 },
           { method = "etch",      kind = "scratched" },
           { method = "weld",      kind = "image", text = "the number 7" },
@@ -17,7 +17,8 @@
           { method = "paint",     kind = "image", text = '"KEEP OUT"', color = { r = 0.63, g = 0.1, b = 0.1 } },
           { method = "paint",     kind = "paintedover", color = { r = 0.92, g = 0.92, b = 0.92 } } }
     skill is the maker's level (0-10) in the marking's skill when it was made: see "How well a marking was made" below.
-    part, on an item made of parts, says which part the marking is on: see Parts.lua. The tooltip shows them all.
+    part, on an item made of parts, says which part the marking is on: see Parts.lua and PartList.lua. The tooltip shows
+    them all. material says what it was made in, as Materials.lua names it. Markings from before 0.27.0 have none.
     Hard goods take etching, soft goods embroidery, items with both hard and soft parts (shoes, hard
     hats) both; anything that takes either can be painted. Metal hard goods can be welded too.
     The prefix ("Etched with ", "Painted with ", ...) is added when the tooltip is drawn, so it follows the
@@ -171,13 +172,13 @@ end
 
 -- "sharp", "dull", or nil if the item can't etch, or with method METHOD_SCORE score target (not a
 -- tool, too weak, a scoring tool for another material, or broken). Without a target only the etching tools count.
--- scratching: true to scratch a marking out instead.
-function IPers.toolGrade(item, method, target, scratching)
+-- scratching: true to scratch a marking out instead. material: the one that's cut, nil for the target's default.
+function IPers.toolGrade(item, method, target, scratching, material)
     if not item or item:isBroken() then return nil end
     if hasAnyTag(item, IPers.SHARP_TOOL_TAGS) then return "sharp" end
     if scratching and hasAnyTag(item, IPers.SCRATCH_TOOL_TAGS) then return "sharp" end
     if method == IPers.METHOD_SCORE and target then
-        local tags = IPers.SCORING_TOOL_TAGS[IPers.scoringMaterial(target) or ""]
+        local tags = IPers.SCORING_TOOL_TAGS[material or IPers.scoringMaterial(target) or ""]
         if tags and hasAnyTag(item, tags) then return "sharp" end
     end
     if hasAnyTag(item, IPers.DULL_TOOL_TAGS) and (method == IPers.METHOD_SCORE or isStrongEnough(item)) then
@@ -193,13 +194,13 @@ local function conditionRatio(item)
 end
 
 -- Best etching (or with METHOD_SCORE scoring, or with scratching scratch-out) tool, or nil. Sharp beats dull, then a
--- carried one beats one nearby, then the one in better condition wins.
-function IPers.findTool(items, etchedItem, method, scratching)
+-- carried one beats one nearby, then the one in better condition wins. material: as for toolGrade.
+function IPers.findTool(items, etchedItem, method, scratching, material)
     local skipId = etchedItem and etchedItem:getID()
     local best, bestScore
     for i = 0, items:size() - 1 do
         local t = items:get(i)
-        local grade = t:getID() ~= skipId and IPers.toolGrade(t, method, etchedItem, scratching)
+        local grade = t:getID() ~= skipId and IPers.toolGrade(t, method, etchedItem, scratching, material)
         if grade then
             local score = (grade == "sharp" and 10 or 0) + (t:isInPlayerInventory() and 5 or 0) + conditionRatio(t)
             if not best or score > bestScore then best, bestScore = t, score end
@@ -533,6 +534,7 @@ end
 -- Which items take which marking ------------------------------------------------------------------
 require "ItemPersonalization/RecipeMaterials"
 require "ItemPersonalization/Materials"
+require "ItemPersonalization/PartList"
 
 -- Worn clothing can't be marked: vanilla's own patch action skips its item sync for worn clothing,
 -- so that's not a path this mod relies on.
@@ -580,7 +582,8 @@ local function copyMarkList(list)
     local copy = {}
     for i, c in ipairs(list) do
         local color = type(c.color) == "table" and { r = c.color.r, g = c.color.g, b = c.color.b } or nil
-        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color, skill = c.skill, part = c.part }
+        copy[i] = { method = c.method, kind = c.kind, text = c.text, color = color, skill = c.skill, part = c.part,
+                    material = c.material }
     end
     return copy
 end
@@ -603,7 +606,8 @@ function IPers.replaceMarks(output, marks)
     return IPers.giveMarks(output, marks)
 end
 
--- Slots by size: an item has MinimumSlots, plus one for each of these weights it reaches.
+-- Slots by size: an item has MinimumSlots, plus one for each of these weights it reaches. One with parts (PartList.lua) has
+-- as many as they have together, and each part its own.
 IPers.SLOT_WEIGHTS = {
     0.3, -- screwdrivers, notebooks, caps (rings, keys, and mugs are under it)
     1,   -- bats, axes, shirts, pots
@@ -616,8 +620,7 @@ function IPers.typeWeight(item)
     return script and script:getActualWeight() or item:getActualWeight()
 end
 
--- How many markings the item can hold.
-function IPers.maxMarks(item)
+local function slotsOf(item)
     local slots = IPers.option("MinimumSlots")
     if not IPers.option("ScaleSlots") then return slots end
     local weight = IPers.typeWeight(item) + 0.0001 -- weights are floats: 0.3 may come out just under
@@ -627,8 +630,30 @@ function IPers.maxMarks(item)
     return slots
 end
 
-function IPers.hasRoom(item)
-    return #IPers.getMarks(item) < IPers.maxMarks(item)
+-- How many markings the item can hold, or with a part's name (PartList.lua) that part.
+function IPers.maxMarks(item, part)
+    local parts = IPers.partsOf(item)
+    if not parts then return slotsOf(item) end
+    local slots = 0
+    for _, p in ipairs(parts) do
+        if part == nil or p.id == part then slots = slots + slotsOf(p.item) end
+    end
+    return slots
+end
+
+-- Is there room for one more, on that part, or without one on any?
+function IPers.hasRoom(item, part)
+    local marks, parts = IPers.getMarks(item), IPers.partsOf(item)
+    if not parts then return #marks < slotsOf(item) end
+    local used = {}
+    for _, mark in ipairs(marks) do
+        local on = IPers.partOfMark(parts, mark)
+        if on then used[on.id] = (used[on.id] or 0) + 1 end
+    end
+    for _, p in ipairs(parts) do
+        if (part == nil or p.id == part) and (used[p.id] or 0) < slotsOf(p.item) then return true end
+    end
+    return false
 end
 
 function IPers.methodOf(c)
@@ -638,7 +663,8 @@ end
 -- Identifies a marking for an action queued from a menu: removing a marking shifts the ones below it
 -- up, so actions check the marking at their index still matches, and look for it otherwise.
 function IPers.markKey(c)
-    return IPers.methodOf(c) .. "|" .. tostring(c.kind or "") .. "|" .. tostring(c.text or "")
+    return table.concat({ IPers.methodOf(c), tostring(c.kind or ""), tostring(c.part or ""), tostring(c.material or ""),
+        tostring(c.text or "") }, "|")
 end
 
 -- What each removal works on.
@@ -659,19 +685,17 @@ local PREDICATES = {
     [IPers.ACTION_UNWELD] = function(c) return IPers.methodOf(c) == IPers.METHOD_WELD end,
 }
 
-local function isCuttable(item)
-    return IPers.isEtchable(item) or IPers.isScorable(item)
+-- Can the action work on the marking? Scratching out needs one on something that can be etched or scored.
+local function fits(item, action, c)
+    return PREDICATES[action](c) and (action ~= IPers.ACTION_SCRATCH or IPers.scratchMethod(item, c) ~= nil)
 end
 
 -- Indexes of the markings an action (ACTION_SCRATCH, _UNPICK, _PAINT_OVER, _SCRUB, _UNWELD) can work on.
--- Scratching out needs an item that can be etched or scored.
 function IPers.targets(item, action)
-    local pred = PREDICATES[action]
-    if not pred then return {} end
-    if action == IPers.ACTION_SCRATCH and not isCuttable(item) then return {} end
+    if not PREDICATES[action] then return {} end
     local out = {}
     for i, c in ipairs(IPers.getMarks(item)) do
-        if pred(c) then out[#out + 1] = i end
+        if fits(item, action, c) then out[#out + 1] = i end
     end
     return out
 end
@@ -679,13 +703,12 @@ end
 -- Index of the marking an action works on: index itself if it fits and its key is expectKey (or
 -- expectKey is empty), else the first fitting marking with that key. nil if none.
 function IPers.findMarkIndex(item, action, index, expectKey)
-    local pred = PREDICATES[action]
-    if not pred then return nil end
-    if action == IPers.ACTION_SCRATCH and not isCuttable(item) then return nil end
+    if not PREDICATES[action] then return nil end
     local list = IPers.getMarks(item)
     local function matches(i)
         local c = list[i]
-        return c ~= nil and pred(c) and (expectKey == nil or expectKey == "" or IPers.markKey(c) == expectKey)
+        return c ~= nil and (expectKey == nil or expectKey == "" or IPers.markKey(c) == expectKey)
+            and fits(item, action, c)
     end
     if matches(index) then return index end
     if expectKey == nil or expectKey == "" then return nil end
@@ -759,6 +782,15 @@ function IPers.formatMark(c)
     return getText((MARK_KEYS[m] or MARK_KEYS[IPers.METHOD_ETCH]) .. skillSuffix(c.skill), t)
 end
 
+-- The marking's text, then the part it's on, if it's on one: "Etched with a star. (Long Stick)". text: a shorter version of
+-- the marking's own text, or nil. Custom markings show nothing but what the admin wrote.
+function IPers.markText(item, c, text)
+    text = text or IPers.formatMark(c)
+    local part = IPers.methodOf(c) ~= IPers.METHOD_CUSTOM and IPers.markPartName(item, c)
+    if not part then return text end
+    return text .. " " .. getText("Tooltip_IPers_OnPart", part)
+end
+
 -- Paint or thread too dark to read on the dark tooltip (black paint, navy thread) gets a grey band behind its line.
 -- Under this brightness, text reads better on the band than on the tooltip's background.
 IPers.DARK_COLOR_LIMIT = 0.075
@@ -802,7 +834,7 @@ function IPers.tooltipLines(item)
         end
         local colored = style == "painted" or style == "embroidered" or style == "custom"
         local color = colored and type(c.color) == "table" and c.color or nil
-        lines[#lines + 1] = { text = IPers.formatMark(c), style = style, color = color,
+        lines[#lines + 1] = { text = IPers.markText(item, c), style = style, color = color,
                               backdrop = IPers.needsBackdrop(color), masterful = IPers.isMasterful(c) }
     end
     return lines
@@ -932,25 +964,43 @@ function IPers.weldDamageChance(weldingLevel, maintenanceLevel)
 end
 
 -- Changes (authoritative side) ----------------------------------------------------------------------
-function IPers.canEtch(item)
-    return IPers.option("EnableEtching") and IPers.isEtchable(item) and IPers.hasRoom(item)
+local ADD_OPTION = {
+    [IPers.METHOD_ETCH] = "EnableEtching",
+    [IPers.METHOD_SCORE] = "EnableScoring",
+    [IPers.METHOD_WELD] = "EnableWelding",
+    [IPers.METHOD_EMBROIDER] = "EnableEmbroidery",
+    [IPers.METHOD_PAINT] = "EnablePainting",
+}
+
+-- The place for a new marking and its material (findSpot), or nil if it can't be made there now. This is what the server
+-- checks: that the item has the part, the part the material, and that the material takes the marking type.
+local function openSpot(item, method, part, material)
+    if not IPers.option(ADD_OPTION[method]) then return nil end
+    if method == IPers.METHOD_WELD and IPers.weldRisk(item) then return nil end
+    local spot, found = IPers.findSpot(item, method, part, material)
+    if not spot or not IPers.hasRoom(item, spot.part) then return nil end
+    return spot, found
 end
 
-function IPers.canEmbroider(item)
-    return IPers.option("EnableEmbroidery") and IPers.isEmbroiderable(item) and IPers.hasRoom(item)
+-- part and material for these and the add... functions below: where the marking goes. nil for the default.
+function IPers.canEtch(item, part, material)
+    return openSpot(item, IPers.METHOD_ETCH, part, material) ~= nil
 end
 
-function IPers.canPaint(item)
-    return IPers.option("EnablePainting") and IPers.isPaintable(item) and IPers.hasRoom(item)
+function IPers.canEmbroider(item, part, material)
+    return openSpot(item, IPers.METHOD_EMBROIDER, part, material) ~= nil
 end
 
-function IPers.canScore(item)
-    return IPers.option("EnableScoring") and IPers.isScorable(item) and IPers.hasRoom(item)
+function IPers.canPaint(item, part, material)
+    return openSpot(item, IPers.METHOD_PAINT, part, material) ~= nil
 end
 
-function IPers.canWeld(item)
-    return IPers.option("EnableWelding") and IPers.isWeldable(item) and not IPers.weldRisk(item)
-        and IPers.hasRoom(item)
+function IPers.canScore(item, part, material)
+    return openSpot(item, IPers.METHOD_SCORE, part, material) ~= nil
+end
+
+function IPers.canWeld(item, part, material)
+    return openSpot(item, IPers.METHOD_WELD, part, material) ~= nil
 end
 
 local ACTION_OPTION = {
@@ -975,48 +1025,53 @@ function IPers.canRemove(item, action, index, expectKey)
     local found = IPers.findMarkIndex(item, action, index, expectKey)
     local opt = found and actionOption(item, action, IPers.getMarks(item)[found])
     if not opt or not IPers.option(opt) then return nil end
-    if action == IPers.ACTION_SCRUB and IPers.isDelicate(item) then return nil end
+    if action == IPers.ACTION_SCRUB and IPers.isDelicate(item, IPers.getMarks(item)[found]) then return nil end
     if action == IPers.ACTION_UNWELD and (IPers.weldRisk(item) or not IPers.isWeldable(item)) then return nil end
     return found
 end
 
--- skill: the maker's level, or nil to say nothing about it.
-local function addMark(item, method, kind, text, color, skill)
+-- skill: the maker's level, or nil to say nothing about it. part and material: where it is, or nil.
+local function addMark(item, method, kind, text, color, skill, part, material)
     if kind ~= IPers.KIND_IMAGE then return false end
     text = IPers.cleanText(text, IPers.option("PersonalizationLength"))
     if not text then return false end
     local list = IPers.getMarks(item)
-    list[#list + 1] = { method = method, kind = kind, text = text, color = color, skill = skill }
+    list[#list + 1] = { method = method, kind = kind, text = text, color = color, skill = skill, part = part,
+                        material = material }
     storeMarks(item, list)
     return true
 end
 
--- Each returns true if the marking was added. skill: the maker's level.
-function IPers.addEtching(item, kind, text, skill)
-    if not IPers.canEtch(item) then return false end
-    return addMark(item, IPers.METHOD_ETCH, kind, text, nil, skill)
+-- Adds a marking by the rules. part and material: as for canEtch.
+local function addAt(item, method, kind, text, color, skill, part, material)
+    local spot, found = openSpot(item, method, part, material)
+    if not spot then return false end
+    return addMark(item, method, kind, text, color, skill, spot.part, found)
 end
 
-function IPers.addScoring(item, kind, text, skill)
-    if not IPers.canScore(item) then return false end
-    return addMark(item, IPers.METHOD_SCORE, kind, text, nil, skill)
+-- Each returns true if the marking was added. skill: the maker's level.
+function IPers.addEtching(item, kind, text, skill, part, material)
+    return addAt(item, IPers.METHOD_ETCH, kind, text, nil, skill, part, material)
+end
+
+function IPers.addScoring(item, kind, text, skill, part, material)
+    return addAt(item, IPers.METHOD_SCORE, kind, text, nil, skill, part, material)
 end
 
 -- color: the thread's (IPers.threadColor), or nil if it has none.
-function IPers.addEmbroidery(item, kind, text, color, skill)
-    if not IPers.canEmbroider(item) then return false end
+function IPers.addEmbroidery(item, kind, text, color, skill, part, material)
     color = color and { r = color.r, g = color.g, b = color.b }
-    return addMark(item, IPers.METHOD_EMBROIDER, kind, text, color, skill)
+    return addAt(item, IPers.METHOD_EMBROIDER, kind, text, color, skill, part, material)
 end
 
-function IPers.addPainting(item, kind, text, color, skill)
-    if not IPers.canPaint(item) or type(color) ~= "table" then return false end
-    return addMark(item, IPers.METHOD_PAINT, kind, text, { r = color.r, g = color.g, b = color.b }, skill)
+function IPers.addPainting(item, kind, text, color, skill, part, material)
+    if type(color) ~= "table" then return false end
+    color = { r = color.r, g = color.g, b = color.b }
+    return addAt(item, IPers.METHOD_PAINT, kind, text, color, skill, part, material)
 end
 
-function IPers.addWeld(item, kind, text, skill)
-    if not IPers.canWeld(item) then return false end
-    return addMark(item, IPers.METHOD_WELD, kind, text, nil, skill)
+function IPers.addWeld(item, kind, text, skill, part, material)
+    return addAt(item, IPers.METHOD_WELD, kind, text, nil, skill, part, material)
 end
 
 -- Replaces an etching, scoring, or painting with a scratched-out mark. It still takes a slot.
@@ -1024,7 +1079,9 @@ function IPers.scratchOut(item, index, expectKey)
     index = IPers.canRemove(item, IPers.ACTION_SCRATCH, index, expectKey)
     if not index then return false end
     local list = IPers.getMarks(item)
-    list[index] = { method = IPers.methodOf(list[index]), kind = IPers.KIND_SCRATCHED, part = list[index].part }
+    local mark = list[index]
+    list[index] = { method = IPers.methodOf(mark), kind = IPers.KIND_SCRATCHED, part = mark.part,
+                    material = mark.material }
     storeMarks(item, list)
     return true
 end
@@ -1046,7 +1103,8 @@ function IPers.paintOver(item, index, expectKey, color)
     if not index then return false end
     local list = IPers.getMarks(item)
     list[index] = { method = IPers.METHOD_PAINT, kind = IPers.KIND_PAINTED_OVER,
-                    color = { r = color.r, g = color.g, b = color.b }, part = list[index].part }
+                    color = { r = color.r, g = color.g, b = color.b }, part = list[index].part,
+                    material = list[index].material }
     storeMarks(item, list)
     return true
 end

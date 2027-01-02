@@ -92,6 +92,9 @@ ArrayList = { new = function()
     return l
 end }
 
+-- The types that parts are asked about (PartList.lua): mkItem's options.
+PART_TYPES = {} -- global: this file is near the limit of 200 locals
+
 -- The item scripts, for the light sources: which types lit ones turn into. One without a module, as mods may write it.
 getScriptManager = function()
     local list = ArrayList.new()
@@ -104,7 +107,10 @@ getScriptManager = function()
     -- What recipes say about their products has its own tests (test_recipe_materials.lua).
     return { getAllItems = function() return list end, getAllCraftRecipes = function() return ArrayList.new() end,
              ---@return any
-             getItem = function(_, name) return name == "Base.ClayBowlUnfired" and {} or nil end }
+             getItem = function(_, name)
+                 if name == "Base.ClayBowlUnfired" then return {} end
+                 return PART_TYPES[name] and { getDisplayName = function() return PART_TYPES[name].name end } or nil
+             end }
 end
 
 local mkCraftData
@@ -226,6 +232,25 @@ local function mkItem(opts)
     function it:getModule() return "Base" end
     return it
 end
+for name, opts in pairs({
+    LargeKnife = { metal = true, name = "Large Knife" }, LargeKnifeBlade = { metal = true, name = "Large Knife Blade" },
+    SmallHandle = { weight = 0.5, name = "Small Handle" }, LongStick = { weight = 2, name = "Long Stick" },
+    Sapling = { weight = 2, name = "Sapling" }, LongHandle = { weight = 2, name = "Large Handle" },
+    FireAxeHead = { weight = 2, metal = true, name = "Firefighter Axe Head" }, Plunger = { weight = 0.5, name = "Plunger" },
+    HandFork = { metal = true, name = "Hand Fork" }, Buckle = { weight = 0.1, name = "Buckle" }, Bowl2 = { name = "Bowl" },
+    LeatherStrips = { weight = 0.2, fabric = "Leather", class = "Clothing", loc = "base:x", name = "Leather Strips" },
+    SwordBlade = { weight = 2, metal = true, name = "Sword Blade" },
+    SwordBlade_Broken = { weight = 1.5, metal = true, name = "Broken Sword Blade" },
+    Shoulderpad_Football_L = { weight = 2, class = "Clothing", name = "Left" },
+    Shoulderpad_Football_R = { weight = 2, class = "Clothing", name = "Right" },
+    Shoulderpad_Football_Spiked_L = { weight = 2, class = "Clothing", metal = true, name = "Spiked Left" },
+    Shoulderpad_Football_Spiked_R = { weight = 2, class = "Clothing", metal = true, name = "Spiked Right" },
+}) do
+    opts.fullType = "Base." .. name
+    PART_TYPES[opts.fullType] = opts
+end
+---@return any
+instanceItem = function(item) return PART_TYPES[item] and mkItem(PART_TYPES[item]) or nil end
 getSprite = function(_spriteName) return { getSpriteGrid = function() return nil end } end
 instanceof = function(o, cls)
     if cls == "InventoryItem" then return true end
@@ -694,7 +719,8 @@ eq("unpick frees slot", IPers.unpick(jacket, 1, key(jacket, 1)) and IPers.hasRoo
 eq("entries shift up", IPers.getMarks(jacket)[1].text, "Property of Bob")
 -- A second unpick queued from the old menu (index 2 = "Property of Bob" back then) finds it by key.
 eq("stale index matched by key", IPers.findMarkIndex(jacket, "unpick", 2, bobKey), 1)
-eq("key gone -> nil", IPers.findMarkIndex(jacket, "unpick", 1, "embroider|image|a red rose"), nil)
+eq("key gone -> nil", IPers.findMarkIndex(jacket, "unpick", 1, IPers.markKey({ method = "embroider", kind = "image", text = "a red rose",
+    material = "cloth" })), nil)
 eq("unpick by stale index", IPers.unpick(jacket, 2, bobKey), true)
 eq("one left", #IPers.getMarks(jacket), 1)
 eq("unpick refuses etching", IPers.unpick(bat, 1, ""), false)
@@ -995,7 +1021,7 @@ painter.worn[sign] = nil
     IPers.adminAddMark(radar, "weld", "image", "x")
     eq("weldable: other mod's type", tostring(IPers.isWeldable(radar)) .. tostring(IPers.addWeld(radar, "image", "x")),
         "falsefalse")
-    eq("weldable: no removing from a listed type", IPers.unweld(radar, 1, "weld|image|x"), false)
+    eq("weldable: no removing from a listed type", IPers.unweld(radar, 1, key(radar, 1)), false)
     IPers.NOT_WELDABLE_TYPES["MyMod.Radar"] = nil
 
     for _, name in ipairs({ "PropaneTank", "BlowTorch", "Oxygen_Tank", "Extinguisher", "Lantern_Propane",
@@ -1007,14 +1033,14 @@ painter.worn[sign] = nil
         eq("weld risk: empty " .. name, tostring(IPers.weldRisk(tank)) .. tostring(IPers.addWeld(tank, "image", "x")),
             "niltrue")
         tank.uses = 1
-        eq("weld risk: no removing from filled " .. name, IPers.unweld(tank, 1, "weld|image|x"), false)
+        eq("weld risk: no removing from filled " .. name, IPers.unweld(tank, 1, key(tank, 1)), false)
     end
     for _, uses in ipairs({ 5, 0 }) do
         local spray = mkItem({ fullType = "Base.InsectRepellent", tags = { Aerosol = true }, metal = true, uses = uses })
         eq("weldable: aerosol, uses " .. uses, tostring(IPers.isWeldable(spray)) .. tostring(IPers.addWeld(spray, "image", "x")),
             "falsefalse")
         IPers.adminAddMark(spray, "weld", "image", "x")
-        eq("weldable: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, "weld|image|x"), false)
+        eq("weldable: no removing from an aerosol, uses " .. uses, IPers.unweld(spray, 1, key(spray, 1)), false)
     end
     for _, c in ipairs({
         { "hairspray", { fullType = "Base.Hairspray2", category = "Appearance", metal = true, tags = { Aerosol = true } } },
@@ -1026,7 +1052,7 @@ painter.worn[sign] = nil
         local can = mkItem(c[2])
         eq("spray cans: etch " .. c[1], IPers.addEtching(can, "image", "x"), true)
         eq("spray cans: paint " .. c[1], IPers.addPainting(can, "image", "x", { r = 1, g = 0, b = 0 }), true)
-        eq("spray cans: scratch out " .. c[1], IPers.scratchOut(can, 1, "etch|image|x"), true)
+        eq("spray cans: scratch out " .. c[1], IPers.scratchOut(can, 1, key(can, 1)), true)
         eq("spray cans: no welding " .. c[1], IPers.addWeld(can, "image", "x"), false)
     end
     eq("weld risk: uses don't matter on others", IPers.weldRisk(mkItem({ metal = true, uses = 5 })), nil)
@@ -1082,10 +1108,10 @@ painter.worn[sign] = nil
     eq("weld: tooltip style", IPers.tooltipLines(plate)[1].style, "welded")
     eq("weld: tooltip text", IPers.tooltipLines(plate)[1].text, "Tooltip_IPers_WeldedWith_Crude")
     for _, action in ipairs({ "scratch", "unpick", "paintover", "scrub" }) do
-        eq("weld: not removed by " .. action, IPers.canRemove(plate, action, 1, "weld|image|Unit 7"), nil)
+        eq("weld: not removed by " .. action, IPers.canRemove(plate, action, 1, key(plate, 1)), nil)
     end
 
-    local W2 = W:new(welder, plate, torch, nil, "unweld", "weld|image|Unit 7", 1)
+    local W2 = W:new(welder, plate, torch, nil, "unweld", key(plate, 1), 1)
     eq("unweld: valid without rods", W2:isValid(), true)
     rolls = { 89 }
     eq("unweld: complete", W2:complete(), true)
@@ -1098,13 +1124,13 @@ painter.worn[sign] = nil
     IPers.addWeld(plate, "image", "a star")
     welder.levels.MetalWelding = 9
     rolls = { 9.5 }
-    W:new(welder, plate, torch, nil, "unweld", "weld|image|a star", 1):complete()
+    W:new(welder, plate, torch, nil, "unweld", key(plate, 1), 1):complete()
     eq("unweld: skill protects the item", plate.cond, 9)
     IPers.addWeld(plate, "image", "a star")
     welder.levels.MetalWelding, welder.levels.Maintenance = 0, 9
     torch.uses = 1
     rolls = { 9.5 }
-    W:new(welder, plate, torch, nil, "unweld", "weld|image|a star", 1):complete()
+    W:new(welder, plate, torch, nil, "unweld", key(plate, 1), 1):complete()
     eq("unweld: Maintenance protects the item, too", #IPers.getMarks(plate) .. " " .. plate.cond, "0 9")
     welder.levels.MetalWelding, welder.levels.Maintenance = 9, 0
     eq("weld: empty torch", W:new(welder, plate, torch, rods, "image", "x", 0):isValid(), false)
@@ -1351,7 +1377,9 @@ end)()
     local function call(name, ...)
         printed = {}
         print = function(text) printed[#printed + 1] = tostring(text) end
-        local ok, result = pcall(IPers[name], ...)
+        ---@type any
+        local fn = IPers[name]
+        local ok, result = pcall(fn, ...)
         print = oldPrint
         if not ok then return "error " .. tostring(result), "" end
         return result, table.concat(printed, "\n")
@@ -1962,7 +1990,8 @@ do -- clothing without a FabricType that isn't hard
     all("sp", "base:eyes", "Glasses Glasses_Shooting Glasses_Cosmetic_Normal Glasses_SkiGoggles Glasses_Groucho Glasses_3dGlasses")
     -- Leather shoes, holsters, and armor.
     all("smp", "base:shoes", "Shoes_ArmyBoots Shoes_Fancy Shoes_TrainerTINT Shoes_CowboyBoots_Brown Shoes_CowboyBoots")
-    all("smp", "base:beltextra", "HolsterSimple HolsterSimple_Black HolsterDouble Holster_Hide HolsterAnkle")
+    all("smp", "base:beltextra", "HolsterSimple HolsterSimple_Black HolsterAnkle")
+    all("esmp", "base:beltextra", "HolsterDouble Holster_Hide") -- the buckle is etched
     all("smp", "base:codpiece", "Codpiece_Leather Kneepad_Left_Leather ElbowPad_Right_Leather Vambrace_Leather_Left")
     for _, name in ipairs({ "Kneepad_Left_Leather", "Vambrace_Leather_Left" }) do
         eq(name .. " is leather, not plastic", IPers.scoringMaterial(mkItem({ class = "Clothing", loc = "base:kneeleft",
@@ -2112,7 +2141,7 @@ end
 do -- items with a scorable material and a stated metal part: etched and scored
     local function marked(...)
         local belt = mkItem({ class = "Clothing", category = "Accessory", fabric = "Leather", loc = "base:belt",
-                              fullType = "Base.Belt2", metal = true })
+                              fullType = "Base.Vambrace_LeatherSpike_Left", metal = true })
         local marks = {}
         for i, method in ipairs({ ... }) do marks[i] = { method = method, kind = "image", text = method } end
         IPers.giveMarks(belt, marks)
@@ -2120,8 +2149,8 @@ do -- items with a scorable material and a stated metal part: etched and scored
     end
     local sandbox = SandboxVars.ItemPersonalization
     local belt = marked("etch", "score", "paint")
-    eq("both: belt", cutMethod(belt), "etch score")
-    eq("both: belt weld-marked too", IPers.isWeldable(belt), true)
+    eq("both: vambrace", cutMethod(belt), "etch score")
+    eq("both: vambrace weld-marked too", IPers.isWeldable(belt), true)
     eq("both: flashlight isn't weld-marked",
         IPers.isWeldable(mkItem({ fullType = "Base.HandTorch", metal = true, tags = { Flashlight = true } })), false)
     local cooler = mkItem({ class = "InventoryContainer", category = "Container", fullType = "Base.Cooler_Beer", metal = true })
@@ -3315,7 +3344,8 @@ end)()
     local pike = spear(out, stick())
     eq("parts: all shown, whatever fits", #IPers.tooltipLines(pike), 6)
     eq("parts: of a part", IPers.getMarks(pike)[2].part, "head:Base.LargeKnife/handle:Base.SmallHandle")
-    eq("parts: no room for more", IPers.hasRoom(pike), false)
+    eq("parts: no room for more on the stick", IPers.hasRoom(pike, "handle:Base.LongStick"), false)
+    eq("parts: room on the blade", IPers.hasRoom(pike, "head:Base.LargeKnife/head:Base.LargeKnifeBlade"), true)
     p1, p2 = craft({ { items = { pike } } }, item("LargeKnife", { weight = 1.2, onBreak = "OnBreak.LargeKnife" }),
         item("LongStick", { weight = 2 }))
     eq("taken apart: the knife's own, with its parts", partsOf(p1), "blade=head:Base.LargeKnifeBlade grip=handle:Base.SmallHandle")
@@ -3333,15 +3363,85 @@ end)()
     eq("taken apart: markings on the whole item", marksOf(p1) .. "|" .. marksOf(p2), "W|P")
     -- Work on a part's marking keeps it on its part.
     pike = spear(mark(item("SpearHead"), "head"), item("LongStick"))
-    IPers.paintOver(pike, 1, "paint|image|head", { r = 0, g = 0, b = 0 })
+    IPers.paintOver(pike, 1, IPers.markKey(IPers.getMarks(pike)[1]), { r = 0, g = 0, b = 0 })
     eq("parts: painted over", IPers.getMarks(pike)[1].part, "head:Base.SpearHead")
-    IPers.scratchOut(pike, 1, "paint|paintedover|")
+    IPers.scratchOut(pike, 1, IPers.markKey(IPers.getMarks(pike)[1]))
     eq("parts: scratched out", IPers.getMarks(pike)[1].kind .. IPers.getMarks(pike)[1].part, "scratchedhead:Base.SpearHead")
     -- More work on one item keeps its parts; what can't come apart merges them.
     out = craft({ { items = { knife() } } }, item("LargeKnife_Black", { weight = 1.2, onBreak = "OnBreak.LargeKnife" }))
     eq("parts: kept through other crafts", partsOf(out), "blade=head:Base.LargeKnifeBlade grip=handle:Base.SmallHandle")
     out = craft({ { items = { knife() } }, { items = { item("Frame") } } }, item("Trophy", { weight = 3 }))
     eq("parts: merged for good", partsOf(out), "blade=nil grip=nil")
+    -- Markings that were put on a part of the whole item go with it, also in the material they were made in.
+    local function blank(name) return item(name, { weight = 3, onBreak = "OnBreak." .. name }) end
+    local picked = blank("SpearLargeKnife")
+    IPers.addEtching(picked, "image", "S", 5, "handle:Base.LongStick")
+    IPers.addEtching(picked, "image", "G", 5, "head:Base.LargeKnife/handle:Base.SmallHandle")
+    IPers.addWeld(picked, "image", "B", 5)
+    p1, p2 = craft({ { items = { picked } } }, item("LargeKnife", { metal = true }), item("LongStick_Broken", { weight = 1.5 }))
+    eq("picked part: back with the knife", partsOf(p1), "G=handle:Base.SmallHandle B=head:Base.LargeKnifeBlade")
+    eq("picked part: back with the stick", partsOf(p2), "S=nil")
+    eq("picked part: with its material", IPers.getMarks(p1)[1].material .. IPers.getMarks(p1)[2].material
+        .. IPers.getMarks(p2)[1].material, "hardmetalhard")
+    -- The part keeps the one name it has, or only some of its markings would come back.
+    local sapling = craft({ { items = { item("LargeKnife") }, head = true }, { items = { mark(item("Sapling", { weight = 2 }), "old") },
+        handle = true } }, blank("SpearLargeKnife"))
+    eq("one name per part: listed as it is", IPers.partsOf(sapling)[3].id, "handle:Base.Sapling")
+    eq("one name per part: no other", IPers.addEtching(sapling, "image", "new", 5, "handle:Base.LongStick"), false)
+    eq("one name per part: added", IPers.addEtching(sapling, "image", "new", 5, "handle:Base.Sapling"), true)
+    p1, p2 = craft({ { items = { sapling } } }, item("LargeKnife"), item("LongStick_Broken", { weight = 1.5 }))
+    eq("one name per part: both come back", marksOf(p2), "old,new")
+    -- The handle of a sword that comes back with a stump of its blade.
+    local shares
+    do
+        local sword, shard = blank("Sword"), item("Sword_Shard")
+        IPers.addEtching(sword, "image", "blade", 5, "head:Base.SwordBlade")
+        IPers.addEtching(sword, "image", "grip", 5, "handle:Base.SmallHandle")
+        local stump = item("Sword_Broken")
+        shares = IPers.shareMarks(sword, IPers.getMarks(sword), { { item = shard, role = "head" }, { item = stump, role = "handle" } })
+        eq("broken sword: the shard", shares[shard][1].text .. tostring(shares[shard][1].part), "bladenil")
+        eq("broken sword: still on the handle", shares[stump][1].text .. tostring(shares[stump][1].part),
+            "griphandle:Base.SmallHandle")
+    end
+    -- A belt that's cut up, one from before parts, and one that's sewn.
+    local function belt() return item("Belt2", { weight = 0.2, metal = true }) end
+    local function cutUp(it)
+        local buckle, strips = craft({ { items = { it } } }, item("Buckle", { weight = 0.1 }),
+            mkItem({ fullType = "Base.LeatherStrips", weight = 0.2, fabric = "Leather" }))
+        return marksOf(buckle) .. "|" .. marksOf(strips)
+    end
+    local buckled = belt()
+    IPers.addEtching(buckled, "image", "E")
+    IPers.addScoring(buckled, "image", "S")
+    eq("belt: on its parts", partsOf(buckled), "E=:Base.Buckle S=:Base.LeatherStrips")
+    eq("belt: cut up", cutUp(buckled), "E|S")
+    eq("belt: from before parts", cutUp((function()
+        local old = belt()
+        IPers.giveMarks(old, { { method = "etch", kind = "image", text = "E" }, { method = "score", kind = "image", text = "S" } })
+        return old
+    end)()), "E|S")
+    local sewn = craft({ { items = { mark(item("LeatherStrips", { weight = 0.2 }), "L") }, destroy = true },
+        { items = { mark(item("Buckle", { weight = 0.1 }), "B") } } }, belt())
+    eq("belt: sewn", partsOf(sewn), "L=:Base.LeatherStrips B=:Base.Buckle")
+    eq("belt: made into something else keeps its markings", marksOf(craft({ { items = { buckled } } }, item("Strap"))), "E,S")
+    -- Shoulderpads that are divided, which uses up leather strips too, and given spikes.
+    local function pads(name) return item(name or "Shoulderpads_Football", { weight = 4, class = "Clothing" }) end
+    local function divide(it, spiked)
+        local half = spiked and "Shoulderpad_Football_Spiked_" or "Shoulderpad_Football_"
+        local l, r = craft({ { items = { it } }, { items = { mark(item("LeatherStrips", { weight = 0.2 }), "strip") }, destroy = true } },
+            item(half .. "L", { weight = 2, class = "Clothing" }), item(half .. "R", { weight = 2, class = "Clothing" }))
+        return marksOf(l) .. "|" .. marksOf(r)
+    end
+    local pair = pads()
+    IPers.addScoring(pair, "image", "L", 5, "left:Base.Shoulderpad_Football_L")
+    IPers.addScoring(pair, "image", "R", 5, "right:Base.Shoulderpad_Football_R")
+    eq("shoulderpads: each side keeps its own", divide(pair), "L|R")
+    eq("shoulderpads: one from before parts goes left", divide(mark(pads(), "old")), "old|")
+    local spikes = craft({ { items = { pair } }, { items = { item("Nails", { weight = 0.01 }) } } }, pads("Shoulderpads_FootballOnTop_Spiked"))
+    eq("spiked: the sides stay", partsOf(spikes), "L=left:Base.Shoulderpad_Football_L R=right:Base.Shoulderpad_Football_R")
+    eq("spiked: a marked side takes what spikes allow", IPers.addEtching(spikes, "image", "new", 5, "right:Base.Shoulderpad_Football_R"), true)
+    eq("spiked: named as it is now", IPers.markPartName(spikes, IPers.getMarks(spikes)[1]), "Spiked Left")
+    eq("spiked: divided", divide(spikes, true), "L|R,new")
     -- Two parts of one type, and other mods' items.
     IPers.SEPARABLE_TYPES["Base.RaffleBowl"] = true
     local raffle = craft({ { items = { mark(item("Bowl2"), "bowl") } },
@@ -3389,6 +3489,7 @@ end)()
     local stickIn, weights = false, { ["Base.LongStick_Broken"] = 1.5, ["Base.BaseballBat_Broken"] = 1.5 }
     local function piece(fullType) return mkItem({ fullType = fullType, weight = weights[fullType] or 0.5 }) end
     OnBreak = {}
+    ---@diagnostic disable-next-line: duplicate-set-field
     function OnBreak.GroundHandler(_item, _player, newItemString, _bonusCount) ground:put(piece(newItemString)) end
     function OnBreak.HeadHandler(_item, _player, newItemString, ...)
         local new = piece(newItemString)
@@ -3492,10 +3593,10 @@ end)()
     }) do
         local it = painted(c[2])
         eq("delicate: " .. c[1], IPers.isDelicate(it), c[3])
-        eq("scrub off: " .. c[1], IPers.scrubOff(it, 1, "paint|image|P"), not c[3])
+        eq("scrub off: " .. c[1], IPers.scrubOff(it, 1, IPers.markKey(IPers.getMarks(it)[1])), not c[3])
     end
     local page = painted({ class = "Literature", category = "Literature" })
-    eq("delicate: can be painted over", IPers.paintOver(page, 1, "paint|image|P", { r = 1, g = 1, b = 1 }), true)
+    eq("delicate: can be painted over", IPers.paintOver(page, 1, IPers.markKey(IPers.getMarks(page)[1]), { r = 1, g = 1, b = 1 }), true)
 end)()
 
 -- Admins --------------------------------------------------------------------------------------------------
@@ -3543,11 +3644,12 @@ end)()
     local copy = mkItem({ fullType = "Base.Toolbox", category = "Tool" })
     IPers.copyMarks(toolbox, copy)
     eq("admin: a custom marking carries over", IPers.tooltipLines(copy)[1].text, "Blessed")
-    IPers.adminRemoveMark(box, 5, "custom|image|Burnt")
-    IPers.adminRemoveMark(box, 4, "custom|image|Encrusted with 100% diamonds")
-    eq("admin: remove, list has moved", IPers.adminRemoveMark(box, 3, "paint|image|Two"), true)
+    local two = IPers.markKey(IPers.getMarks(box)[2])
+    IPers.adminRemoveMark(box, 5, IPers.markKey(IPers.getMarks(box)[5]))
+    IPers.adminRemoveMark(box, 4, IPers.markKey(IPers.getMarks(box)[4]))
+    eq("admin: remove, list has moved", IPers.adminRemoveMark(box, 3, two), true)
     eq("admin: removed the right one", IPers.getMarks(box)[1].text .. #IPers.getMarks(box), "One2")
-    eq("admin: remove, gone", IPers.adminRemoveMark(box, 1, "paint|image|Two"), false)
+    eq("admin: remove, gone", IPers.adminRemoveMark(box, 1, two), false)
     eq("admin: remove all", IPers.adminRemoveAllMarks(box) and #IPers.getMarks(box), 0)
     eq("admin: nothing to remove", IPers.adminRemoveAllMarks(box), false)
 end)()
@@ -3625,7 +3727,7 @@ end)()
     local function newMenu()
         local menu = { options = {} }
         function menu:addOption(label, target, onSelect, ...)
-            local o = { label = label, target = target, onSelect = onSelect, args = { ... } }
+            local o = { label = label, target = target, onSelect = onSelect, args = { n = select("#", ...), ... } }
             self.options[#self.options + 1] = o
             return o
         end
@@ -3717,7 +3819,7 @@ end)()
             if o.label == "ContextMenu_IPers_" .. label or o.label == label then return o end
         end
     end
-    local function choose(option) option.onSelect(option.target, unpack(option.args)) end
+    local function choose(option) option.onSelect(option.target, unpack(option.args, 1, option.args.n)) end
     local function nails(n)
         local list = {}
         for i = 1, n do
@@ -3850,8 +3952,7 @@ end)()
                                 { method = "score", kind = "image", text = "S" } })
         items[#items + 1] = mkItem({ fullType = "Base.PlasticKnife", tags = { DullKnife = true } })
         local menu = open(belt)
-        eq("menu: both, a plastic knife can't etch", tostring(find(menu, "Etch").notAvailable)
-            .. tostring(find(menu, "Score").notAvailable), "truefalse")
+        eq("menu: both, a plastic knife can't etch", find(menu, "Etch").toolTip.description, "Tooltip_IPers_NoRoom")
         local out = find(menu, "ScratchOut").sub.options
         eq("menu: both, one Scratch Out list", #out, 2)
         eq("menu: both, a tool for each", tostring(out[1].notAvailable) .. tostring(out[2].notAvailable), "truefalse")
@@ -4122,6 +4223,53 @@ end)()
     SandboxVars.ItemPersonalization.EnableWelding = nil
     for _ = 1, 4 do table.remove(items) end
 
+    -- The part, then the material, and no submenu for a single choice.
+    ;(function()
+        local function labels(option)
+            local out = {}
+            for i, o in ipairs(option.sub and option.sub.options or {}) do out[i] = o.label .. (o.notAvailable and "!" or "") end
+            return table.concat(out, ", ")
+        end
+        local knife = mkItem({ tags = { SharpKnife = true } })
+        local pike = mkItem({ fullType = "Base.SpearLargeKnife", weight = 3, metal = true })
+        local cooler = mkItem({ fullType = "Base.Cooler" })
+        items[#items + 1], items[#items + 2], items[#items + 3] = knife, pike, cooler
+        eq("menu: parts to etch", labels(find(open(pike), "EtchOn")), "Large Knife Blade, Small Handle, Long Stick")
+        queued = {}
+        choose(find(open(pike), "EtchOn").sub.options[3])
+        boxes[#boxes]:ok("S")
+        eq("menu: the action gets the part", queued[1].part .. " " .. queued[1].material, "handle:Base.LongStick hard")
+        queued[1]:complete()
+        eq("menu: marked there", IPers.getMarks(pike)[1].part, "handle:Base.LongStick")
+        eq("menu: lists name the part", find(open(pike), "ScratchOut").sub.options[1].label:match("Tooltip_IPers_OnPart$") ~= nil, true)
+        queued = {}
+        choose(find(open(pike), "ScratchOut").sub.options[1])
+        eq("menu: scratching finds the part by itself", tostring(queued[1].part) .. queued[1].method .. queued[1]:perk(), "niletchCarving")
+        for i = 1, 2 do IPers.addEtching(pike, "image", "s" .. i, 5, "handle:Base.LongStick") end
+        eq("menu: a full part is greyed out", labels(find(open(pike), "EtchOn")), "Large Knife Blade, Small Handle, Long Stick!")
+        eq("menu: paints under each part", labels(find(open(pike), "Paint")), "Large Knife Blade, Small Handle, Long Stick!")
+        eq("menu: paints", #find(open(pike), "Paint").sub.options[1].sub.options > 1, true)
+        choose(find(open(pike), "Paint").sub.options[2].sub.options[1])
+        boxes[#boxes]:ok("P")
+        eq("menu: paints the part", queued[#queued].part, "head:Base.LargeKnife/handle:Base.SmallHandle")
+
+        local belt = mkItem({ fullType = "Base.Belt2", class = "Clothing", loc = "base:belt", fabric = "Leather" })
+        items[#items + 1] = belt
+        local etch = find(open(belt), "Etch")
+        eq("menu: one part, no submenu", tostring(etch.sub) .. etch.toolTip.description:sub(1, 22), "nilTooltip_IPers_OnlyPart")
+        IPers.addEtching(belt, "image", "E")
+        eq("menu: the only part is full", tostring(find(open(belt), "Etch").notAvailable) .. find(open(belt), "Etch").toolTip.description, "trueTooltip_IPers_NoRoom")
+        eq("menu: the other part isn't", find(open(belt), "Score").notAvailable, false)
+
+        eq("menu: materials to paint", labels(find(open(cooler), "Paint")),
+            "ContextMenu_IPers_Material_plastic, ContextMenu_IPers_Material_metal")
+        choose(find(open(cooler), "Paint").sub.options[2].sub.options[1])
+        boxes[#boxes]:ok("M")
+        eq("menu: paints the material", tostring(queued[#queued].part) .. tostring(queued[#queued].material), "nilmetal")
+        eq("menu: one material, no submenu", tostring(find(open(cooler), "Score").sub), "nil")
+        for _ = 1, 4 do table.remove(items) end
+    end)()
+
     -- Darkness: only markings are greyed out.
     local awl = mkItem({ tags = { Awl = true } })
     items[#items + 1] = awl
@@ -4131,7 +4279,7 @@ end)()
     local function why(option) return tostring(option.notAvailable) .. tostring(option.toolTip.description) end
     local tooDark = "trueContextMenu_TooDarkToSee"
     eq("menu: no etching in the dark", why(find(dark, "Etch")), tooDark)
-    eq("menu: no painting in the dark", why(find(dark, "Paint").sub.options[1]), tooDark)
+    eq("menu: no painting in the dark", why(find(dark, "Paint")), tooDark)
     eq("menu: no scratching out in the dark", why(find(dark, "ScratchOut").sub.options[1]), tooDark)
     eq("menu: no painting over in the dark", why(find(dark, "PaintOver").sub.options[1]), tooDark)
     eq("menu: no scrubbing in the dark", why(find(dark, "ScrubOff").sub.options[1]), tooDark)
@@ -4171,7 +4319,7 @@ end)()
     modal:ok("Encrusted with diamonds.")
     eq("menu: admin adds a custom marking", IPers.formatMark(IPers.getMarks(crate)[2])
         .. IPers.getMarks(crate)[2].color.r, "Encrusted with diamonds.0.6")
-    IPers.adminRemoveMark(crate, 2, "custom|image|Encrusted with diamonds.")
+    IPers.adminRemoveMark(crate, 2, IPers.markKey(IPers.getMarks(crate)[2]))
 
     -- Renaming with Admin: furniture and locked items, also with renaming turned off.
     SandboxVars.ItemPersonalization.EnableRename = false
@@ -4207,6 +4355,161 @@ end)()
     boxes[#boxes]:ok("late")
     eq("menu: no longer an admin when the box closes", #IPers.getMarks(shotgun), 1)
     getText = oldGetText
+end)()
+
+;(function() -- choosing the part and the material (PartList.lua)
+    local function places(item, method)
+        local out = {}
+        for i, spot in ipairs(IPers.spots(item, method)) do
+            out[i] = IPers.partName(spot) .. "=" .. table.concat(spot.materials, "+")
+        end
+        return table.concat(out, ", ")
+    end
+    local function thing(name, opts)
+        opts = opts or {}
+        opts.fullType = "Base." .. name
+        return mkItem(opts)
+    end
+    local STICK, GRIP, BLADE = "handle:Base.LongStick", "head:Base.LargeKnife/handle:Base.SmallHandle",
+        "head:Base.LargeKnife/head:Base.LargeKnifeBlade"
+    local pike = thing("SpearLargeKnife", { weight = 3, metal = true })
+    eq("places: parts of parts", places(pike, "etch"), "Large Knife Blade=metal, Small Handle=hard, Long Stick=hard")
+    eq("places: weld on the blade only", places(pike, "weld"), "Large Knife Blade=metal")
+    eq("places: none to score", places(pike, "score"), "")
+    eq("places: a belt", places(thing("Belt2"), "etch") .. "; " .. places(thing("Belt2"), "score"), "Buckle=hard; Leather Strips=leather")
+    local function materialsOf(item, method)
+        local spot = IPers.spots(item, method)[1]
+        return spot and tostring(spot.part) .. " " .. table.concat(spot.materials, "+") or "none"
+    end
+    eq("materials: one piece, default first", materialsOf(thing("SpearPlain", { metal = true }), "etch"), "nil metal")
+    eq("materials: several to paint", materialsOf(thing("Cooler"), "paint"), "nil plastic+metal")
+    eq("materials: umbrella", materialsOf(thing("UmbrellaRed"), "paint"), "nil metal+cloth")
+    eq("materials: leather's lining isn't asked for", materialsOf(mkItem({ class = "Clothing", fabric = "Leather", loc = "base:jacket",
+        fullType = "Base.Jacket_Leather" }), "paint"), "nil leather")
+    IPers.setMaterials("MyMod.Shield", "rubber", "leather", "wax")
+    eq("materials: another mod's, in the order of SCORABLE", materialsOf(mkItem({ fullType = "MyMod.Shield" }), "score"),
+        "nil wax+leather+rubber")
+
+    -- What the server refuses.
+    eq("refused: a part it doesn't have", IPers.canEtch(pike, "handle:Base.LongHandle"), false)
+    eq("refused: a part that has parts", IPers.canEtch(pike, "head:Base.LargeKnife"), false)
+    eq("refused: a marking type the part doesn't take", IPers.canWeld(pike, STICK), false)
+    eq("refused: a material the part doesn't have", IPers.canEtch(pike, STICK, "metal"), false)
+    eq("refused: a material that doesn't take the marking", IPers.canEtch(thing("Plunger"), nil, "rubber"), false)
+    eq("refused: a part on an item in one piece", IPers.canEtch(thing("Plunger"), STICK), false)
+    eq("allowed: the same material for another marking", IPers.canScore(thing("Plunger"), nil, "rubber"), true)
+
+    -- Slots: each part its own.
+    eq("slots: all parts together", IPers.maxMarks(pike), 8)
+    eq("slots: of a part", IPers.maxMarks(pike, GRIP), 2)
+    for i = 1, 3 do IPers.addEtching(pike, "image", "s" .. i, 5, STICK) end
+    eq("slots: the stick is full", IPers.addEtching(pike, "image", "s4", 5, STICK), false)
+    eq("slots: the blade isn't", IPers.addEtching(pike, "image", "b1", 5, BLADE), true)
+    eq("slots: without a part, the first with room", IPers.addEtching(pike, "image", "b2") and IPers.getMarks(pike)[5].part, BLADE)
+    local old = thing("Axe", { weight = 3 })
+    IPers.giveMarks(old, { { method = "weld", kind = "image", text = "1" }, { method = "etch", kind = "image", text = "2" },
+        { method = "paint", kind = "image", text = "3" } })
+    eq("slots: markings without a part count on the heaviest that takes them", tostring(IPers.hasRoom(old, "head:Base.FireAxeHead"))
+        .. tostring(IPers.hasRoom(old, "handle:Base.LongHandle")), "falsetrue")
+    SandboxVars.ItemPersonalization.ScaleSlots = false
+    eq("slots: not scaled", IPers.maxMarks(pike) .. IPers.maxMarks(pike, STICK), "31")
+    SandboxVars.ItemPersonalization.ScaleSlots = nil
+
+    -- The tooltip.
+    eq("tooltip: names the part", IPers.tooltipLines(pike)[1].text:match("%(.*") or IPers.tooltipLines(pike)[1].text,
+        IPers.formatMark(IPers.getMarks(pike)[1]) .. " Tooltip_IPers_OnPart")
+    local plunger = thing("Plunger")
+    IPers.addEtching(plunger, "image", "x")
+    eq("tooltip: nothing to name on one piece", IPers.markPartName(plunger, IPers.getMarks(plunger)[1]), nil)
+    IPers.adminAddMark(pike, "custom", "image", "As written", { r = 1, g = 1, b = 1 })
+    local linked = IPers.linkMarks({ pike }, { [pike] = "head" })
+    IPers.giveMarks(plunger, linked)
+    eq("tooltip: a custom marking stays as written", IPers.markText(pike, linked[#linked]), "As written")
+
+    -- The action: tools, skill, and speed by the part and its material.
+    local Etch = ItemPersonalizationEtchAction
+    local knife = mkItem({ tags = { SharpKnife = true } })
+    local spear = thing("SpearLargeKnife", { weight = 3, metal = true })
+    local chr = mkChar(mkInventory({ spear, knife }), 0, 0, 0)
+    local function etch(part, material) return Etch:new(chr, spear, knife, "image", "x", 0, "etch", part, material) end
+    eq("action: skill of the blade", etch(BLADE):perk(), "Blacksmith")
+    eq("action: skill of the stick", etch(STICK):perk(), "Carving")
+    eq("action: part and material arrive under their names", etch(STICK, "hard").part .. etch(STICK, "hard").material, STICK .. "hard")
+    eq("action: not in a material it hasn't", tostring(etch(STICK, "metal"):isValid()) .. tostring(etch(STICK, "metal"):complete()), "falsefalse")
+    chr.levels.Blacksmith = 10
+    eq("action: faster with the blade's skill", etch(BLADE).maxTime < etch(STICK).maxTime, true)
+    local given = #xpGiven
+    eq("action: done", etch(BLADE):complete(), true)
+    eq("action: XP in the blade's skill", xpGiven[given + 1][1], "Blacksmith")
+    local made = IPers.getMarks(spear)[1]
+    eq("action: saved", made.part .. " " .. made.material .. made.skill, BLADE .. " metal10")
+    eq("scratch: in the same skill", Etch:new(chr, spear, knife, "scratch", IPers.markKey(IPers.getMarks(spear)[1]), 1, "etch"):perk(), "Blacksmith")
+    IPers.scratchOut(spear, 1, IPers.markKey(IPers.getMarks(spear)[1]))
+    made = IPers.getMarks(spear)[1]
+    eq("scratch: keeps its place", made.kind .. made.part .. made.material, "scratched" .. BLADE .. "metal")
+
+    -- The material of a marking decides how it comes off.
+    local red = { r = 1, g = 0, b = 0 }
+    local cooler, umbrella = thing("Cooler"), thing("UmbrellaRed")
+    IPers.addPainting(cooler, "image", "p", red, 5, nil, "plastic")
+    IPers.addPainting(cooler, "image", "m", red, 5, nil, "metal")
+    eq("scratch: painting on plastic", IPers.scratchMethod(cooler, IPers.getMarks(cooler)[1]), "score")
+    eq("scratch: painting on metal", IPers.scratchMethod(cooler, IPers.getMarks(cooler)[2]), "etch")
+    IPers.addPainting(umbrella, "image", "f", red, 5, nil, "cloth")
+    eq("scratch: not on fabric", #IPers.targets(umbrella, "scratch"), 0)
+    eq("scratch: fabric can be scrubbed", IPers.canRemove(umbrella, "scrub", 1, ""), 1)
+    local shield = mkItem({ fullType = "MyMod.Shield" })
+    IPers.addPainting(shield, "image", "w", red, 5, nil, "wax")
+    eq("scrub: not off wax", IPers.canRemove(shield, "scrub", 1, ""), nil)
+    shield = mkItem({ fullType = "MyMod.Shield" })
+    IPers.addPainting(shield, "image", "r", red, 5, nil, "rubber")
+    eq("scrub: off rubber", IPers.canRemove(shield, "scrub", 1, ""), 1)
+    local fired = mkItem({ fullType = "Base.ClayBowl" })
+    IPers.giveMarks(fired, { { method = "score", kind = "image", text = "x", material = "clay" } })
+    eq("material that's gone: the default", tostring(IPers.markMaterial(fired, IPers.getMarks(fired)[1]))
+        .. IPers.scratchMethod(fired, IPers.getMarks(fired)[1]), "niletch")
+    local copy = thing("Cooler")
+    IPers.copyMarks(cooler, copy)
+    eq("copies keep the material", IPers.getMarks(copy)[2].material, "metal")
+    eq("key: tells two places apart", IPers.markKey(IPers.getMarks(cooler)[1]) ~= IPers.markKey({ method = "paint", kind = "image", text = "p", material = "metal" }), true)
+
+    -- The list itself.
+    local wrong, count = {}, 0
+    for fullType, parts in pairs(IPers.ITEM_PARTS) do
+        count = count + 1
+        for _, part in ipairs(parts) do
+            if part.type == fullType or not part.type:match("^Base%.[%w_]+$") then wrong[#wrong + 1] = fullType end
+        end
+        if #parts ~= 2 then wrong[#wrong + 1] = fullType end
+    end
+    eq("list: every line was read", count .. table.concat(wrong, " "), "113")
+
+    -- Other mods.
+    local said
+    local realPrint = print
+    local function set(...)
+        said = nil
+        print = function(text) said = text end
+        local ok = IPers.setParts(...)
+        print = realPrint
+        return ok
+    end
+    eq("setParts", set("MyMod.Trident", "head:Base.LargeKnifeBlade", "handle:Base.LongStick"), true)
+    local trident = mkItem({ fullType = "MyMod.Trident" })
+    eq("setParts: places", places(trident, "etch"), "Large Knife Blade=metal, Long Stick=hard")
+    eq("setParts: can come apart", IPers.isSeparable(trident), true)
+    for _, bad in ipairs({ "Base.LongStick", "arm:Base.LongStick", "handle:LongStick", "handle:Base.Long/Stick" }) do
+        eq("setParts: refuses " .. bad, tostring(set("MyMod.Trident", bad)) .. tostring(said ~= nil), "falsetrue")
+    end
+    eq("setParts: refuses nil", set("MyMod.Trident", nil), false)
+    eq("setParts: refuses a bad type", set("Trident", "handle:Base.LongStick"), false)
+    eq("setParts: a mistake changes nothing", #IPers.partsOf(trident), 2)
+    eq("setParts: none", set("MyMod.Trident") and IPers.partsOf(trident), nil)
+    set("MyMod.Ring", "head:MyMod.Ring")
+    eq("setParts: a part of itself", #(IPers.partsOf(mkItem({ fullType = "MyMod.Ring" })) or {}), 0)
+    IPers.setMaterials("Base.SpearLargeKnife", "plastic")
+    eq("setMaterials: the item is one piece", places(thing("SpearLargeKnife"), "score") .. tostring(IPers.partsOf(pike)),
+        "Base.SpearLargeKnife=plasticnil")
 end)()
 
 print(fails == 0 and "\nall passed" or ("\n" .. fails .. " failed"))

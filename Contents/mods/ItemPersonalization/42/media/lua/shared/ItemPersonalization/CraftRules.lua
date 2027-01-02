@@ -15,7 +15,8 @@
       * If the product can come apart again (Parts.lua), it takes them all, and each stays linked to its part.
         Otherwise they're merged: markings of heavier items go first when they don't all fit, and chance decides
         between equally heavy ones.
-      * Taking an item apart gives each part its own markings back.
+      * Taking an item apart gives each part its own markings back. Cutting a belt up and dividing a pair of shoulderpads
+        count as that, too.
       * An item hands nothing on to a product of less than CraftSizeThreshold percent of its weight. Parts always
         keep theirs.
       * A name is handed on only when the craft turns one item into one other. Merged items don't name the
@@ -166,10 +167,30 @@ local function heaviest(items)
     return best
 end
 
--- Does the craft take source apart? Then the products are a handle and something else (a knife off a spear), or one part
--- that can't come apart further (the head of a hammer).
+-- Are all the products parts that source is listed with (PartList.lua)?
+local function arePartsOf(source, outputs)
+    for _, output in ipairs(outputs) do
+        local _, listed = IPers.roleOfPiece(source, output)
+        if not listed then return false end
+    end
+    return true
+end
+
+-- Does the item have a head or a handle, as far as anyone knows? Not a belt or a pair.
+local function hasMainPart(item)
+    local parts = IPers.directParts(item)
+    for _, part in ipairs(parts or {}) do
+        if part.role == IPers.ROLE_HEAD or part.role == IPers.ROLE_HANDLE then return true end
+    end
+    return parts == nil
+end
+
+-- Does the craft take source apart? Then the products are its listed parts, a handle and something else (a knife off a
+-- spear), or one part that can't come apart further (the head of a hammer).
 local function isTakenApart(source, outputs)
     if not IPers.isSeparable(source) then return false end
+    if arePartsOf(source, outputs) then return true end
+    if not hasMainPart(source) then return false end
     if #outputs == 1 then return not IPers.isSeparable(outputs[1]) end
     local handles = 0
     for _, output in ipairs(outputs) do
@@ -182,7 +203,7 @@ end
 local function planPieces(source, outputs)
     local made = {}
     for i, output in ipairs(outputs) do
-        made[i] = { item = output, role = IPers.isHandle(output) and IPers.ROLE_HANDLE or IPers.ROLE_HEAD }
+        made[i] = { item = output, role = (IPers.roleOfPiece(source, output)) }
     end
     local shares = IPers.shareMarks(source, IPers.getMarks(source), made)
     local plans = {}
@@ -195,7 +216,25 @@ local function isAssembly(sources, output, roles)
     if #sources < 2 or not IPers.isSeparable(output) then return false end
     if IPers.SEPARABLE_TYPES[output:getFullType()] then return true end
     for _, source in ipairs(sources) do
-        if roles[source] then return true end
+        if roles[source] or arePartsOf(output, { source }) then return true end
+    end
+    return false
+end
+
+-- The item that a craft with other ingredients takes apart, or nil: dividing shoulderpads uses up leather strips.
+local function dividedItem(sources, outputs)
+    if #outputs < 2 then return nil end
+    for _, source in ipairs(sources) do
+        if arePartsOf(source, outputs) then return source end
+    end
+    return nil
+end
+
+-- A marking on one side of a pair stays there when the pair is changed: spikes on shoulderpads.
+local function staysOnSide(mark, output)
+    local role = mark.part and mark.part:match("^(%a*):")
+    for _, part in ipairs(role and IPers.isSide(role) and IPers.directParts(output) or {}) do
+        if part.role == role then return true end
     end
     return false
 end
@@ -216,8 +255,10 @@ function IPers.planCraft(sources, outputs, craft)
     end
     if #kept == 0 then return plans end
 
-    if #restSources == 1 and isTakenApart(kept[1], restOutputs) then
-        for piece, plan in pairs(planPieces(kept[1], restOutputs)) do plans[piece] = plan end
+    local apart = #restSources == 1 and isTakenApart(kept[1], restOutputs) and kept[1]
+        or dividedItem(kept, restOutputs)
+    if apart then
+        for piece, plan in pairs(planPieces(apart, restOutputs)) do plans[piece] = plan end
     elseif #restSources > 1 and #restSources == #restOutputs and oneType(restSources) and oneType(restOutputs) then
         -- One to one, such as 2 planks into 2 painted planks. For other mods' recipes: no vanilla one gets here with
         -- markings to hand on (build 27379912). Fired bricks and bowls of soup are paired by pairUp.
@@ -234,7 +275,9 @@ function IPers.planCraft(sources, outputs, craft)
             if not IPers.isMuchSmaller(source, output) then big[#big + 1] = source end
         end
         local marks = IPers.mergeMarks(big, output)
-        if #big > 1 or not IPers.isSeparable(output) then marks = IPers.withoutParts(marks) end
+        if #big > 1 or not IPers.isSeparable(output) then
+            marks = IPers.withoutParts(marks, function(mark) return staysOnSide(mark, output) end)
+        end
         plans[output] = { marks = marks }
     end
     if output and #sources == 1 and #outputs == 1 and not instanceof(output, "Food")

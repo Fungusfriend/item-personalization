@@ -7,9 +7,12 @@
 -- (IsoWorld.init and GameServer.main, build 27379912). By then other mods have set their items' materials, in OnGameBoot.
 
 require "ItemPersonalization/ItemDump"
+require "IPersBreakCheck"
 
 Events.OnLoadMapZones.Add(function()
     if not isServer() then return end
+    local checked, err = pcall(IPersBreakCheck)
+    if not checked then print("[IPersBreakCheck] failed: " .. tostring(err)) end
     local ok, written = pcall(ItemPersonalization.dumpItems, "server")
     print("[IPersServerDump] " .. ((ok and written) and "written" or ("failed: " .. tostring(written))))
 end)

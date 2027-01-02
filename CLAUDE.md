@@ -28,6 +28,15 @@
   (`ACTION_UNWELD`): keep it out of the other removals' `PREDICATES`. The menu puts the welder mask on; `ItemPersonalizationWeldAction` only checks
   that the character has one, since worn state may reach the client late. No welding or removing welds on filled tanks,
   or items holding gasoline or strong alcohol (`weldRisk`).
+- Parts and materials (`PartList.lua`): `IPers.spots(item, method)` is the one answer to where a marking can go (part, and
+  materials with the default first). `takesMarking`, the menu, and the server's check (`findSpot`) all go by it. A part is asked
+  as an item of its own type (`sampleOf`), so fix a wrong part in `ITEM_PARTS` and a wrong material in `Materials.lua`. Tools,
+  skill, and delicacy go by the marking's target and material (`markTarget`, `markMaterial`), never by the whole item. Wear,
+  `weldRisk`, and worn state go by the whole item.
+- `ITEM_PARTS` is from `OnBreak.lua` and the recipes. After a game update, run `tests/Dump-Items.ps1`: its `Parts:` lines say
+  where the list differs from what the game's `OnBreak` functions give. Expected are broken handles, blades without a tang, and
+  heads that only a recipe gives back.
+- A part has one name on an item, the one its markings already have (`collect`), or `shareMarks` would give back only some.
 - An item that can never take a marking type gets no option for it. Grey an option out, with the reason in its tooltip,
   only for what the player can change: missing tools, no room, darkness, a filled tank.
 
@@ -55,8 +64,8 @@
   (`isUnmarkable`). Placing and picking up, or taking apart, would lose or hide markings (`ISMoveableSpriteProps`,
   `ISTakeGenerator`, `TrapBO`, `ISRemoveTrapAction`), and nothing shows them in the world. Placeable items other than
   radios and TVs can't be renamed either (`isRenamable`): they come back with their default name. Nor can packed tents
-  and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the item's slots (`maxMarks`:
-  `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
+  and sleeping bags (`isPacked`), which unpack into placeable ones. All markings share the slots of the item, or of
+  the part they're on (`maxMarks`: `MinimumSlots`, plus one per `SLOT_WEIGHTS` size reached).
 - Plastic and rubber have no vanilla tag: they're listed in `MATERIAL_TYPES` and `MATERIAL_PATTERNS`, with leather clothing
   without a `FabricType`, cardboard, paper, film (plastic bags), and cord (rope). The last three are only painted: cutting
   would ruin them. Literature is `cardboard` if it's thick (`isThickPaper`), else `paper`. Bone is etched
@@ -87,7 +96,7 @@
 - A marking stores its maker's level as `skill`, read before the XP is given, in the skill that marking type trains.
   `formatMark` picks the text by it (`_Crude`, `_Expert`, `_Masterful` keys: whole texts, since word order differs by
   language), and `Shine.lua` draws the sheen of level 10. A new marking type needs all four texts. A field added
-  to a marking has to be copied in `copyMarkList`, or crafting and drying lose it.
+  to a marking has to be copied in `copyMarkList` and `withPart` (`Parts.lua`), or crafting and drying lose it.
 - Crafting makes new items and copies no mod data. `Crafting.lua` wraps `ISHandcraftAction:performRecipe` and
   `Actions.addOrDropItem` to copy names and markings onto each product before vanilla adds and sends it. It finds what
   was used up; the rules (kept items, fuel, the same item again, remade items, size threshold, merging) are in
@@ -169,5 +178,6 @@
   first, use a throwaway `-DevRoot`. Always compare: the offline tests only know a few sample items. A new
   rule about item types needs a column there. Leave out what differs between items of one type, such as liquids. The
   server writes it in `OnLoadMapZones`, once recipes have products.
-- `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API).
+- `tests/run-tests.ps1` runs the offline tests (LuaJIT with stubs for the game API). LuaJIT has `next()`, and the game's Lua
+  doesn't.
 - In-game checks are in `TESTING.md`.

@@ -27,6 +27,23 @@ local function materials(item)
     return table.concat(names, " ")
 end
 
+-- The innermost parts a player can pick from.
+local function parts(item)
+    local names = {}
+    for i, part in ipairs(IPers.partsOf(item) or {}) do names[i] = part.id end
+    return table.concat(names, " ")
+end
+
+-- The materials the marking can be made in: the default of each part that takes it, and "default/other" for a part that has
+-- several.
+local function spotMaterials(method)
+    return function(item)
+        local names = {}
+        for i, spot in ipairs(IPers.spots(item, method)) do names[i] = table.concat(spot.materials, "/") end
+        return table.concat(names, " ")
+    end
+end
+
 -- Name and value of each column after the type. A value is text, or true or false (yes, or empty).
 local COLUMNS = {
     { "category", function(item) return item:getDisplayCategory() end },
@@ -34,8 +51,8 @@ local COLUMNS = {
     { "unmarkable", IPers.isUnmarkable },
     { "rename", IPers.isRenamable },
     { "etch", IPers.isEtchable },
-    { "etchmaterial", function(item) return IPers.isEtchable(item) and IPers.etchingMaterial(item) end },
-    { "score", IPers.scoringMaterial },
+    { "etchmaterial", spotMaterials(IPers.METHOD_ETCH) },
+    { "score", spotMaterials(IPers.METHOD_SCORE) },
     { "weld", function(item)
         if not IPers.isWeldable(item) then return false end
         return IPers.WELD_WHEN_EMPTY_TYPES[item:getFullType()] and "when empty" or true
@@ -44,6 +61,7 @@ local COLUMNS = {
     { "paint", IPers.isPaintable },
     { "scrub", function(item) return IPers.isPaintable(item) and not IPers.isDelicate(item) end },
     { "materials", materials },
+    { "parts", parts },
 }
 
 local function cell(value)

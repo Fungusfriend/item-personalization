@@ -13,7 +13,7 @@
     "Sandbox_ItemPersonalization_EnablePainting": "Allow painting",
     "Sandbox_ItemPersonalization_EnablePainting_tooltip": "Lets players paint images or text onto items with paint, spray paint, or a marker, paint over paintings, and scrub them off.",
     "Sandbox_ItemPersonalization_ScaleSlots": "Scale personalization slots by item size",
-    "Sandbox_ItemPersonalization_ScaleSlots_tooltip": "Bigger items hold more personalizations. Items under 0.3 encumbrance (rings, keys, mugs) hold the minimum, and each higher size holds one more: 0.3 or more (screwdrivers, notebooks), 1 or more (bats, shirts), and 4 or more (shotguns, logs). Off: every item holds the minimum. Personalizations an item already has are never removed.",
+    "Sandbox_ItemPersonalization_ScaleSlots_tooltip": "Bigger items hold more personalizations. Items under 0.3 encumbrance (rings, keys, mugs) hold the minimum, and each higher size holds one more: 0.3 or more (screwdrivers, notebooks), 1 or more (bats, shirts), and 4 or more (shotguns, logs). In an item made of parts, such as a blade and its handle, each part counts by itself. Off: every item, or part, holds the minimum. Personalizations an item already has are never removed.",
     "Sandbox_ItemPersonalization_MinimumSlots": "Minimum personalization slots",
     "Sandbox_ItemPersonalization_MinimumSlots_tooltip": "How many personalizations the smallest items can hold: etchings, scorings, weld-marks, embroidery, and paintings together. If scaling is off, all items hold this many. Scratched-out and painted-over markings still take their slot; unpicking an embroidery, scrubbing a painting off, or removing a weld-mark frees it.",
     "Sandbox_ItemPersonalization_PersonalizationLength": "Personalization length (characters)",
