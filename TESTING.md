@@ -427,7 +427,7 @@ Run the cases in daylight or with a light in hand: marking doesn't work in the d
 | 152 | SP | [Another mod's parts](#case-152-another-mods-parts) | | |
 | 153 | MP | [Parts and materials sync](#case-153-parts-and-materials-sync) | | |
 | 154 | SP | [Parts of a modded weapon](#case-154-parts-of-a-modded-weapon) | 2027-01-01 | pass |
-| 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | | |
+| 155 | MP | [Modded parts sync](#case-155-modded-parts-sync) | 2027-01-01 | pass |
 
 ### Shared items
 
@@ -2910,13 +2910,22 @@ end
 
 ### Case 155: Modded parts sync
 
-**Setup:** a dedicated server and two clients, with `BCGTools` on the server too, and the items of
-[case 154](#case-154-parts-of-a-modded-weapon). The server runs with `-Ddebug`, for its log.
+**Setup:** a dedicated server and two clients, with `BCGTools` on the server too. The server runs with `-Ddebug`, for its
+log. A is an admin, and has a knife and a `BCGTools.HandHatchet` from the debug menu's item list. Don't use the Lua code of
+[case 154](#case-154-parts-of-a-modded-weapon): in multiplayer, `AddItem` on a client adds an item that the server doesn't
+know. Actions with it stop at once, and it's gone after a re-log.
 
 1. A etches `Head` on the hatchet's head and `Grip` on its handle, and drops it. B sees both lines, with the parts' names.
 2. B hits zombies with the hatchet until it breaks. The head and the broken handle each show their own line, to A too.
 
 **Pass:** also, the server log has no `ItemPersonalization` errors, and no `complete: nothing changed`.
+
+**Results:**
+
+- **2027-01-01, pass** (42.23.0, mod 0.28.0): all steps as described. The server log shows the markings moving to the
+  hatchet's head and handle. A first try with items from case 154's Lua code failed, as the setup now explains: the server
+  logged five errors from `ItemPersonalizationEtchAction`, which got no item. There were none after the re-log, with items
+  from the debug menu.
 
 ## Results
 
@@ -2949,6 +2958,7 @@ end
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 140 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 142 | pass |
 | 42.23.0 (Steam build 27379912) | 2027-01-01 | 154 | pass |
+| 42.23.0 (Steam build 27379912) | 2027-01-01 | 155 | pass |
 
 ## Known limits
 
