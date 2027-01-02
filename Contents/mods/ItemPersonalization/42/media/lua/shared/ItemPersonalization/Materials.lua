@@ -25,7 +25,7 @@ end
 
 -- 1. What it's made of --------------------------------------------------------------------------------------
 -- The materials. An item can have several: a leather jacket is { leather, cloth }, a metal helmet { metal, cloth }.
---   clay, dough, wax, cardboard, leather, plastic, rubber   soft enough to score (SCORABLE). With several, the first
+--   clay, dough, wax, cardboard, leather, plastic, rubber, flesh, plant   soft enough to score (SCORABLE). With several, the first
 --                                                  decides the skill and tools: in the order of ITEM_MATERIALS, else of
 --                                                  SCORABLE. With a hard material too, the item can be both etched and
 --                                                  scored.
@@ -37,9 +37,9 @@ end
 --   cloth                                          can be sewn: fabric, and the soft parts of shoes, hats, and armor
 --   paper, film, cord                              cutting would ruin them, but they can be painted: thin paper (maps,
 --                                                  letters, paper bags), thin plastic (plastic bags), and rope
--- Food goes by what it's in (section 1b), such as a can, a pot, or a bottle. Food without a container, animals, and the like
--- have none.
-IPers.SCORABLE = { "clay", "dough", "wax", "cardboard", "leather", "plastic", "rubber" }
+-- Food goes by what it's in (section 1b), such as a can, a pot, or a bottle. Food without a container is flesh or plant if
+-- its data says so (foodMaterial), or if it's listed. Other food, live animals, and the like have none.
+IPers.SCORABLE = { "clay", "dough", "wax", "cardboard", "leather", "plastic", "rubber", "flesh", "plant" }
 
 -- Clothing body locations (lower case, as tostring(item:getBodyLocation()) gives them).
 -- Clothing without a vanilla FabricType has hard parts (shoes, hard hats, helmets, belts, armor), so
@@ -183,6 +183,8 @@ end
 --   paper              other literature (letters, cards, photos, seed packets) and maps
 --   clay               Base.Clay and unfired pottery (every vanilla type ending in "Unfired")
 --   dough              food whose type ends in "Dough" (bread, pie, and cookie dough; not doughnuts)
+--   flesh              severed heads (the ANIMAL_HEAD tag) and mounted ones (isTrophy)
+--   flesh, plant       fish and dead animals, and vanilla's meat, fruit, and vegetables (foodMaterial)
 --   leather            other items with FabricType Leather (leather strips), LEATHER_TYPES (leather without a
 --                      FabricType), and hides and leather (the LEATHER_* tags)
 IPers.THICK_PAPER_WEIGHT = 0.3
@@ -255,6 +257,10 @@ for material, names in pairs({
         .. "AlcoholWipes SewingPattern",
     film = "Garbagebag Bag_TrashBag",
     cord = "Rope",
+    -- Food that foodMaterial can't tell: vanilla gives it no fitting FoodType.
+    flesh = "ChickenFoot ChickenFried Corndog DehydratedMeatStick Squid SquidCalamari",
+    plant = "FrenchFries Fries Garlic HalloweenPumpkin Lettuce Pickles PotatoPancakes Pumpkin PumpkinSliced PumpkinSmashed "
+        .. "Squash TatoDots",
 }) do
     for name in names:gmatch("%S+") do IPers.MATERIAL_TYPES["Base." .. name] = material end
 end
@@ -293,6 +299,49 @@ local function isThickPaper(item)
         or item:getNumberOfPages() > 1 or item:getPageToWrite() > 1
 end
 
+-- Flesh and plants, raw, cooked, dried, fried, or breaded: by the fish tag or the sound of eating a dead animal, also in other
+-- mods, or by FoodType. That one only for vanilla's food: other mods also give it to soup packets and bags of berries.
+-- MATERIAL_TYPES has the rest.
+IPers.FISH_TAGS = { "FISH_MEAT" }
+IPers.DEAD_ANIMAL_SOUND = "EatingDeadAnimal"
+IPers.FOOD_TYPES = {
+    Bacon = "flesh", Beef = "flesh", Fish = "flesh", Game = "flesh", Meat = "flesh", Poultry = "flesh", Sausage = "flesh",
+    Venison = "flesh",
+    Citrus = "plant", Fruits = "plant", HotPepper = "plant", Mushroom = "plant", Vegetables = "plant",
+}
+-- What those rules get wrong: loose or thin meat, small fruit, beans, loose leaves, and bags.
+IPers.NOT_FLESH_OR_PLANT = {}
+for name in ("BaconRashers MincedMeat BrusselSprouts Cherry CornFrozen DriedLentils DriedSplitPeas Edamame GrapeLeaves Grapes "
+    .. "Greenpeas MixedVegetables Peas Spinach"):gmatch("%S+") do
+    IPers.NOT_FLESH_OR_PLANT["Base." .. name] = true
+end
+-- Lighter types are too small: seeds, mouse pups, and slices of baloney. A dead mouse is just heavy enough.
+IPers.MIN_FOOD_WEIGHT = 0.05
+
+local function foodMaterial(item)
+    if not instanceof(item, "Food") or IPers.NOT_FLESH_OR_PLANT[item:getFullType()] then return nil end
+    local material
+    if hasAnyTag(item, IPers.FISH_TAGS) or item:getCustomEatSound() == IPers.DEAD_ANIMAL_SOUND then
+        material = "flesh"
+    else
+        -- Not item:isVanilla(), which is false for a vanilla item that another mod changes.
+        local script = item:getScriptItem()
+        material = script and script:getExistsAsVanilla() and IPers.FOOD_TYPES[item:getFoodType() or ""]
+    end
+    if not material or IPers.typeWeight(item) + 0.0001 < IPers.MIN_FOOD_WEIGHT then return nil end
+    return not IPers.containerType(item) and material or nil -- cans and jars go by what the food is in
+end
+
+IPers.HEAD_TAGS = { "ANIMAL_HEAD" }
+
+-- The Deer Head Trophy, which hangs on a wall as furniture. Told by its tiles, one for each direction it faces: taken off the
+-- wall, it's another item type than the crafted one.
+IPers.TROPHY_SPRITES = { camping_01_17 = true, camping_01_18 = true }
+
+function IPers.isTrophy(item)
+    return instanceof(item, "Moveable") and IPers.TROPHY_SPRITES[item:getWorldSprite() or ""] == true
+end
+
 local function softMaterial(item)
     local fullType = item:getFullType()
     local listed = listedMaterial(item)
@@ -309,7 +358,8 @@ local function softMaterial(item)
     end
     if item:getFabricType() == "Leather" or IPers.LEATHER_TYPES[fullType] then return "leather" end
     if hasAnyTag(item, IPers.LEATHER_TAGS) then return "leather" end
-    return nil
+    if hasAnyTag(item, IPers.HEAD_TAGS) or IPers.isTrophy(item) then return "flesh" end
+    return foodMaterial(item)
 end
 
 -- Classes and display categories without hard parts: food, paper, animals, and body parts.
@@ -442,7 +492,8 @@ end
 -- 1b. What food is in ----------------------------------------------------------------------------------------
 -- A marking on food is on its container, and the container is what's left in the end. So food is asked about as the empty
 -- container: soup as the pot, a can of beans as the tin can. That way nothing changes when it's emptied. Sauces and such that
--- leave nothing behind are in the lists above. Everything else (fruit, meat, a bag of chips) takes nothing.
+-- leave nothing behind are in the lists above. Flesh and plants are scored themselves, and everything else (a bag of chips) takes
+-- nothing.
 function IPers.isFood(item)
     return instanceof(item, "Food") or item:getDisplayCategory() == "Food"
 end
@@ -513,8 +564,15 @@ function IPers.heldIn(item)
     return sample and not IPers.isFood(sample) and sample or nil
 end
 
--- Food whose markings are on what it's packed in, so they don't go to what's cooked with it.
-function IPers.isPackedFood(item)
+-- Flesh and plants: food, severed heads, and the trophy made of one.
+function IPers.isFleshOrPlant(item)
+    local materials = IPers.materialsOf(item)
+    return materials.flesh == true or materials.plant == true
+end
+
+-- Food whose markings don't go to what's made of it: they're on what it's packed in, or cut up with it.
+function IPers.losesMarksInCraft(item)
+    if IPers.isFleshOrPlant(item) then return true end
     if not IPers.isFood(item) then return false end
     if IPers.heldIn(item) or IPers.containerPart(item) then return true end
     return (knownMaterials(item) or listedMaterial(item)) ~= nil
@@ -605,7 +663,7 @@ IPers.MARKING_RULES = {
     [IPers.METHOD_PAINT] = {
         needs = { "metal", "stone", "glass", "ceramic", "bone", "wood", "hard", "cloth", "clay", "wax", "cardboard",
             "leather", "plastic", "rubber", "paper", "film", "cord" },
-        ruledOutBy = { "dough" }, -- it's food
+        ruledOutBy = { "dough", "flesh", "plant" }, -- it's food
     },
 }
 
@@ -638,7 +696,7 @@ end
 
 -- Skill each material trains and speeds up (Perks field names).
 IPers.SCORING_PERKS = { clay = "Pottery", dough = "Cooking", wax = "Carving", cardboard = "Carving", leather = "Tailoring",
-    plastic = "Carving", rubber = "Carving" }
+    plastic = "Carving", rubber = "Carving", flesh = "Butchering", plant = "Farming" } -- Farming: Agriculture in game
 IPers.ETCHING_PERKS = { metal = "Blacksmith", stone = "Masonry", glass = "Glassmaking", ceramic = "Pottery",
     bone = "Carving", wood = "Carving", hard = "Carving" }
 
@@ -731,7 +789,15 @@ IPers.TINY_TYPES = {
     ["Base.CapGunCap"] = true, ["Base.CocktailUmbrella"] = true, ["Base.Clitter"] = true, -- vanilla's name for glitter
 }
 
+-- Vanilla also tags what can be planted whole as a seed, such as potatoes and corn. Those are plants.
+local function isWholePlant(item)
+    local stated = statedMaterials(item)
+    if stated then return stated.plant == true end
+    return (listedMaterial(item) or foodMaterial(item)) == "plant"
+end
+
 function IPers.isTiny(item)
+    if isWholePlant(item) then return false end
     return IPers.TINY_TYPES[item:getFullType()] == true or hasAnyTag(item, IPers.TINY_TAGS)
 end
 
@@ -745,7 +811,8 @@ IPers.PLACED_TYPES = {
 -- Placeable items: furniture, appliances, TVs, radios, placed tents, unpacked sleeping bags, hide rugs
 -- (the Moveable class, Radio included, with a world sprite), generators (a script world sprite), and
 -- PLACED_TYPES. Nothing shows markings or a name on a placed object. Most items also lose them, or have them hidden, when
--- they're placed and picked up (ISMoveableSpriteProps, ISTakeGenerator). TVs and radios don't: see isPlaceableRadio.
+-- they're placed and picked up (ISMoveableSpriteProps, ISTakeGenerator). TVs, radios, and trophies don't: see
+-- keepsMarksPlaced.
 function IPers.isPlaceable(item)
     if IPers.PLACED_TYPES[item:getFullType()] then return true end
     if nonEmpty(item:getWorldObjectSprite()) then return true end
@@ -759,6 +826,11 @@ function IPers.isPlaceableRadio(item)
     if not instanceof(item, "Radio") or not IPers.isPlaceable(item) then return false end
     local sprite = nonEmpty(item:getWorldSprite()) and getSprite(item:getWorldSprite())
     return not (sprite and sprite:getSpriteGrid())
+end
+
+-- Placeable items that Radios.lua keeps the name and markings of: the radios and TVs above, and trophies.
+function IPers.keepsMarksPlaced(item)
+    return IPers.isPlaceableRadio(item) or IPers.isTrophy(item)
 end
 
 -- Lua patterns on the full type for items that a craft unpacks before use: packed tents and sleeping bags.
@@ -781,19 +853,19 @@ function IPers.isCraftUsed(item)
     return nonEmpty(item:getDoubleClickRecipe()) and not IPers.isFlameSource(item) and not IPers.isSeedPacket(item)
 end
 
--- Bundles, placeable items (not radios and TVs), craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no
+-- Bundles, placeable items (not radios, TVs, and trophies), craft-used items, thin and tiny items, and UNMARKABLE_TYPES: no
 -- etching, scoring, embroidery, or painting, whatever else matches.
 function IPers.isUnmarkable(item)
     return IPers.UNMARKABLE_TYPES[item:getFullType()] == true or IPers.isBundle(item)
-        or (IPers.isPlaceable(item) and not IPers.isPlaceableRadio(item))
+        or (IPers.isPlaceable(item) and not IPers.keepsMarksPlaced(item))
         or IPers.isCraftUsed(item) or IPers.isThin(item) or IPers.isTiny(item)
 end
 
 -- Rename: any item but placeable ones, which come back from the world as a fresh item with its
--- default name (not radios and TVs), and packed ones, which unpack into a placeable item.
+-- default name (not radios, TVs, and trophies), and packed ones, which unpack into a placeable item.
 function IPers.isRenamable(item)
     if IPers.isPacked(item) then return false end
-    return not IPers.isPlaceable(item) or IPers.isPlaceableRadio(item)
+    return not IPers.isPlaceable(item) or IPers.keepsMarksPlaced(item)
 end
 
 -- Welding: hard goods that vanilla counts as containing metal (InventoryItem.hasMetal: a MetalValue or the HasMetal

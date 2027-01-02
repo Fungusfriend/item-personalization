@@ -1727,3 +1727,67 @@ text, so an emoji or added word would break links to the entry.
 - **Reason:** Looked at each of the items and based each choice of material on what their 3D model and icon looks like.
 - **Rejected:** Not recorded.
 - **By:** Fungusfriend.
+
+### Flesh and plants can be scored
+
+- **Status:** Partly superseded 2027-01-02 by [Dried, fried, and prepared food can be scored too](#dried-fried-and-prepared-food-can-be-scored-too):
+  most of the food that's also left out below can be scored.
+- **Date:** 2027-01-02
+- **Decision:** Meat, fish, dead animals, and severed heads can be scored, which trains Butchering, and so can fruit, vegetables,
+  mushrooms, and tofu, which trains Agriculture. They can't be painted. Live animals, insects, herbs, berries, beans, flowers, and
+  seeds can't be marked. Where that left room:
+  - Also left out: ground, breaded, fried, dried, and smashed food, thin slices, loose leaves such as kale and spinach, bait fish, shellfish, and guts.
+  - Their tools are those of other scorings.
+- **Reason:** Painting would ruin them. Lettuce is in though it's leafy, because it's a thick head, like cabbage. Herbs, berries, and the like are too thin to be marked. Severed heads could be good for RP.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend (the materials, skills, no painting, severed heads, and lettuce). Claude chose the full lists from the examples given, and the last two
+  points.
+
+### ~~Only listed flesh and plants~~
+
+- **Status:** ❌ Superseded 2027-01-02 by [Flesh and plants go by vanilla's data](#flesh-and-plants-go-by-vanillas-data).
+- **Date:** 2027-01-02
+- **Decision:** Vanilla's flesh and plants are a list. Other mods' food takes scorings only if a mod names its material
+  (`setMaterials`), or it's a severed head with vanilla's tag.
+- **Reason:** Food varies widely, and mostly has no properties that tell which marking fits. That would be too much to manage, especially with
+  other mods' food.
+- **Rejected:** A rule by `FoodType`, which would have included other mods' food and accepted some wrong matches.
+- **By:** Fungusfriend.
+
+### Flesh and plants hand no markings on, but trophies and carved pumpkins keep them
+
+- **Date:** 2027-01-02
+- **Decision:** Scorings on flesh and plants are gone when they're skinned, sliced, or cooked into something else. A mounted stag
+  head keeps its head's name and markings, and none from the planks. It can be marked and renamed, and keeps both on the wall, like radios. A
+  pumpkin carved into a jack-o'-lantern keeps its own, and an eaten pumpkin's seeds have none.
+- **Reason:** Trophies work like radios when they're placed, so they get the same exception. The rest keeps to the mod's priorities:
+  markings are permanent, and what happens to them is predictable.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend (the trophy keeps the head's markings, and the exception). Claude chose the rest.
+
+### Dried, fried, and prepared food can be scored too
+
+- **Date:** 2027-01-02
+- **Decision:** Dried, fried, breaded, and prepared flesh can be scored, and so can dried, smashed, and fried plants. Where that left room:
+  - Also in: beef patties, hot dogs, corndogs, meat dumplings, calamari, pumpkin chunks, fries, and potato pancakes.
+  - Still out: loose ground beef, bacon strips and other thin slices, dried beans and herbs, bags of vegetables, sandwiches, burgers, and
+    other dishes, and shellfish, also fried.
+  - Kale, spinach, grape leaves, dandelions, seaweed, green onions, and Brussels sprouts stay out.
+- **Reason:** It's still fleshy.
+- **Rejected:** Not recorded.
+- **By:** Fungusfriend (the rule, and the greens that stay out). Claude chose the first two points.
+
+### Flesh and plants go by vanilla's data
+
+- **Date:** 2027-01-02
+- **Decision:** Vanilla's flesh and plants are told by the fish tag, the sound of eating a dead animal, and `FoodType`, instead of by a list.
+  14 exceptions and 18 items that vanilla gives no fitting type are still listed. The tag and the sound also count for other mods'
+  food, and `FoodType` doesn't: the rest of their food takes scorings only if a mod names its material (`setMaterials`), or it's a severed
+  head with vanilla's tag.
+- **Reason:** Tags and metadata can take the place of most of the lists. In the mods checked, all 7 foods with the tag or the sound
+  were flesh, but only about half of the `FoodType` matches in Build 42 mods were right: soup packets, bags of wings, and packaged
+  berries have the same food types.
+- **Rejected:** The sound `EatingFruit`, which berries have too. `FoodType` for other mods' food, also without packaged items, where
+  about 1 in 4 would still be wrong. Using only the tag, the sound, and
+  the food types with few exceptions, which would have left more items listed.
+- **By:** Fungusfriend asked for tags and metadata in place of the lists. Claude proposed which ones, and Fungusfriend opened the tag and the sound to all mods.

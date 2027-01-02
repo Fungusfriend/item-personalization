@@ -10,7 +10,8 @@
         a lit candle, a fired bowl, an opened seed packet or umbrella), or the container one of them came in, takes the
         markings and name of that item only. A sealed can or jar is the same one opened. A jar takes its lid's markings too,
         since the lid comes off again.
-      * Food hands the markings on its container on to nothing else: the mustard's bottle isn't in the sandwich.
+      * Food hands the markings on its container on to nothing else: the mustard's bottle isn't in the sandwich. Flesh and plants
+        hand nothing on either, as they're cut up or skinned. A carved pumpkin and a mounted head are the same item again.
       * An item that's remade (isRemade: melted, forged, ground, spun, burned) hands nothing on.
       * The rest hand their markings on to the heaviest product, or one to one if there are as many products
         of one type as items of one type.
@@ -268,7 +269,7 @@ function IPers.planCraft(sources, outputs, craft)
     local output = heaviest(restOutputs)
     local kept = {}
     for _, source in ipairs(restSources) do
-        if not IPers.isPackedFood(source) and not IPers.isRemade(source, output or restOutputs[1], recipeTags) then
+        if not IPers.losesMarksInCraft(source) and not IPers.isRemade(source, output or restOutputs[1], recipeTags) then
             kept[#kept + 1] = source
         end
     end
